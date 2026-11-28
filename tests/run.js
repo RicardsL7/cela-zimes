@@ -5067,6 +5067,10 @@ exit 0
     const a = rdT('admin.js'), ah = rdT('admin.html');
     ok(a.includes("admRpc('admin_driver_licence_review'") && ah.includes('id="admDrivers"') && ah.includes('data-tab="drivers"'), 'admin.html — Šoferi');
     ok(rdT('supabase/functions/ride-pay/index.ts').includes("o.fare?.kind === 'tariff' ? 'Brauciens' : 'Kopbrauciens'"), 'Stripe produkta nosaukums');
+    // Īpašnieka lēmums 29.11.2026: lietotājiem (šoferiem, pasažieriem) lietotnes komisiju nerāda — tā ir tikai noteikumos (5. p.)
+    ok(!ui.includes('tu saņem cenu mīnus') && !ui.includes('ar karti tu saņem') && !ui.includes('lietotnes komisija atgriezta')
+      && !ui.includes('pirms lietotnes komisijas'), 'komisija lietotāju skatos netiek rādīta');
+    ok(rdT('terms.html').includes('lietotne ietur 10 % komisiju'), 'noteikumos komisija paliek (atklātība)');
   });
 }
 Promise.all(pending).then(() => {

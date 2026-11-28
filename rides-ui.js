@@ -823,7 +823,6 @@ function ridesPayDriverCard() {
   if (!rides.payDrv) { ridesPayDriverLoad(); return rEl('div', { class: 'r-pay-card' }, rEl('p', { class: 'fine', text: 'Pārbaudu kartes maksājumus…' })); }
   const d = rides.payDrv;
   if (d.error) return null;
-  const pct = ridesFeePct();
   // Jaunam kontam Stripe vajag e-pastu (izmaksu paziņojumiem)
   const email = d.connected ? null : rEl('input', { class: 'r-input', id: 'rpPayEmail', type: 'email', autocomplete: 'email', maxlength: 120, placeholder: 'tavs@epasts.lv' });
   if (email && rides.payEmail) email.value = rides.payEmail;
@@ -844,11 +843,11 @@ function ridesPayDriverCard() {
   };
   const box = rEl('div', { class: 'r-pay-card' + (d.ready ? ' r-pay-ready' : '') },
     rEl('div', { class: 'r-pay-head' }, rEl('b', { text: '💳 Kartes maksājumi' }), rides.payCfg && rides.payCfg.test ? rEl('span', { class: 'r-pay-badge', text: 'TESTS' }) : null));
-  if (d.ready) box.append(rEl('p', { class: 'r-pay-txt', text: `Pasažieri var tev samaksāt ar karti. Tu saņem cenu mīnus ${pct} % lietotnes komisija — nauda nonāk tavā bankas kontā caur Stripe.` }));
+  if (d.ready) box.append(rEl('p', { class: 'r-pay-txt', text: 'Pasažieri var tev samaksāt ar karti — nauda nonāk tavā bankas kontā caur Stripe.' }));
   else {
     box.append(rEl('p', { class: 'r-pay-txt', text: d.connected
       ? 'Pieslēgšana nav pabeigta — Stripe vēl vajag dažus datus.'
-      : `Lai pasažieri var samaksāt ar karti tieši lietotnē, pieslēdz maksājumu saņemšanu. Datus un bankas kontu pārbauda Stripe; tu saņem cenu mīnus ${pct} % komisija.` }));
+      : 'Lai pasažieri var samaksāt ar karti tieši lietotnē, pieslēdz maksājumu saņemšanu. Datus un bankas kontu pārbauda Stripe.' }));
     if (email) box.append(rEl('label', { class: 'r-label', for: 'rpPayEmail', text: 'Tavs e-pasts (uz to Stripe sūtīs paziņojumus par izmaksām)' }), email, msg);   // ziņa zem lauka
     box.append(rEl('button', { class: 'btn primary', type: 'button', text: d.connected ? 'Turpināt pieslēgšanu' : 'Pieslēgt maksājumus', onclick: go }));
     if (!email) box.append(msg);
@@ -857,9 +856,8 @@ function ridesPayDriverCard() {
 }
 // Šoferim: cena un vai samaksāts
 function ridesDriverPayLine(o, ok) {
-  const { driver } = rideSplit(o.price_cents, ridesFeePct());
   const p = rides.pay[o.id];
-  const text = `Cena ${rideMoney(o.price_cents)}` + (ridesPayOn() ? ` · ar karti tu saņem ${rideMoney(driver)}` : '');
+  const text = `Cena ${rideMoney(o.price_cents)}`;                   // komisiju lietotnē nerāda (tā ir noteikumos)
   const ri = rideRefundInfo(p, o.price_cents);                       // A05: pilna / daļēja / apstrādē
   const line = rEl('div', { class: 'r-pay-line' + (p && p.paid && ri.state === 'none' ? ' r-paid' : '') },
     rEl('span', { text }),
@@ -892,7 +890,7 @@ function ridesRefundBtn(o, p) {
             refund_pending_cents: r.pending_cents || 0, refund_state: full ? 'full' : r.pending ? 'pending' : 'partial' };
           box.remove();
           const ri = rideRefundInfo(rides.pay[o.id], o.price_cents);
-          say(full ? `✓ Atmaksāts pasažierim ${rideMoney(r.amount || amount)}. Nauda un lietotnes komisija atgriezta no tava Stripe konta.`
+          say(full ? `✓ Atmaksāts pasažierim ${rideMoney(r.amount || amount)}. Nauda atgriezta no tava Stripe konta.`
             : r.pending ? `Atmaksa ${rideMoney(r.amount || amount)} pieņemta un tiek apstrādāta — pasažieris naudu saņems, kad banka to apstiprinās.`
             : `Atmaksāta tikai daļa — ${ri.text.replace('↩ ', '')}. Mēģini vēlreiz vai sazinies ar lietotnes īpašnieku.`, !full && !r.pending);
           const line = wrap.parentElement && wrap.parentElement.querySelector('.r-pay-line b');
@@ -1656,7 +1654,7 @@ function ridesMyStatsView() {
     ridesStatRow('Pārvesti pasažieri', n('carried')),
     ridesStatRow('Nobrauktais', '≈ ' + n('km_approx') + ' km', 'aptuveni: taisne no sākuma līdz galamērķim × 1,3'));
   const money = rEl('div', { class: 'r-card r-stat-card' }, rEl('b', { class: 'r-stat-t', text: '💳 Kartes maksājumi' }),
-    ridesStatRow('Saņemts kā šoferim', rideMoney(n('earned_card_cents')), 'pirms lietotnes komisijas'),
+    ridesStatRow('Saņemts kā šoferim', rideMoney(n('earned_card_cents')), 'ar karti'),
     ridesStatRow('Samaksāts kā pasažierim', rideMoney(n('paid_card_cents'))),
     rEl('p', { class: 'fine', text: 'Skaidrā naudā samaksātais šeit netiek skaitīts.' }));
   const since = ridesDateLv(st.since);

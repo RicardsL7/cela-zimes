@@ -754,4 +754,6 @@
 - **Produkcijā 29.11.2026** (ar īpašnieka atļauju): SQL Nr. 39 (SHA-256 `98587935d9383db7…`) → `status.sql` VISS KĀRTĪBĀ;
   `ride-pay` izvietots (kods = repozitorijs, `9f8fbb6f1ec05d29…`, „Verify JWT” ieslēgts).
 - **Juridiski (pirms PAY_LIVE):** platformas pienākumi (ATD, VID dati par braucieniem), čeki, nodokļi — jurists (B03).
-
+- **29.11.2026, īpašnieka lēmums:** lietotnes komisiju lietotājiem vairs nerāda („ar karti tu saņem X €”, „cenu mīnus 10 %
+  komisija”, „pirms lietotnes komisijas”); šoferis redz tikai cenu. Komisija paliek noteikumos (5. punkts) — tests to pārbauda.
+  „Licencēts pārvadātājs” un tarifa sadalījums paliek.
