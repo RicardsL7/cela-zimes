@@ -740,6 +740,7 @@
   "Mūziķis": "Musician",
   "Nakts gājējs": "Night walker",
   "Nauda {*} atmaksāta uz tavu karti. Bankā tā parādīsies 5–10 darba dienu laikā.": "{*} has been refunded to your card. It will appear in your bank within 5–10 business days.",
+  "Nav atļauts no šīs vietnes": "Not allowed from this website",
   "Nav datu.": "No data.",
   "Nav droši zināms, vai zīme attiecas uz šo ielas pusi.": "It's not certain whether the sign applies to this side of the street.",
   "Nav iestatīts": "Not set",

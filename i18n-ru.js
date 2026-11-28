@@ -740,6 +740,7 @@
   "Mūziķis": "Музыкант",
   "Nakts gājējs": "Ночной странник",
   "Nauda {*} atmaksāta uz tavu karti. Bankā tā parādīsies 5–10 darba dienu laikā.": "{*} возвращено на вашу карту. В банке деньги появятся в течение 5–10 рабочих дней.",
+  "Nav atļauts no šīs vietnes": "Не разрешено с этого сайта",
   "Nav datu.": "Нет данных.",
   "Nav droši zināms, vai zīme attiecas uz šo ielas pusi.": "Неизвестно точно, относится ли знак к этой стороне улицы.",
   "Nav iestatīts": "Не задано",

@@ -151,6 +151,15 @@ GitHub tos palaiž automātiski katrai izmaiņai (cilne **Actions** → „Testi
 - **E2E — kopbrauciens caur lietotni** (Playwright + Chromium + lokāls PostgreSQL + Supabase Auth un PostgREST programmas):
   `PGHOST=localhost PGUSER=postgres PGPASSWORD=… CZ_E2E_BIN=<mape ar auth, postgrest> node tests/e2e/rides-flow.js` — sk. „Uzvedības testi (B17)”.
 
+## Maksājumu funkcijas CORS (B22)
+- `ride-pay` pieņem pārlūka pieprasījumus tikai no lietotnes adresēm: `https://growlab.cc`, `https://www.growlab.cc`,
+  `https://ricardsl7.github.io`, Capacitor (`https://localhost`, `capacitor://localhost`) un `http://localhost` /
+  `127.0.0.1` izstrādei. Agrāk — no jebkuras vietnes (`*`). Svešai vietnei priekšpārbaude un pieprasījums → 403, funkcija
+  neko nelasa. Android lietotne atver `https://growlab.cc`, tāpēc tai nekas nemainās. Pieprasījumus bez `Origin`
+  (serveris) sargā lietotāja pieteikšanās kā līdz šim. `weather` jau bija tāpat; `stripe-webhook` CORS nevajag (to sauc Stripe).
+- Jauna lietotnes adrese (piem. cits domēns) → jāpievieno `ORIGINS` (`supabase/functions/ride-pay/index.ts` un
+  `weather/index.ts`) un jāizvieto funkcijas. Testi (`tests/run.js`, B22) palaiž visu `ride-pay` ar dažādām adresēm.
+
 ## Pieskāriena laukumi (B21)
 - Katrai pogai, saitei un ievades laukam lietotnē — vismaz **24 × 24 px** (WCAG 2.2, 2.5.8); svarīgākās pogas — 44 px.
   Izņēmums (WCAG to atļauj): saite teikuma vidū. Mazam tekstam laukumu palielina ar `padding` un negatīvu `margin`

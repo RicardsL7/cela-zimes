@@ -693,3 +693,15 @@
 - **Tests:** kartes dūmu tests mēra visus redzamos laukumus (galvenais skats ar atvērtām kartes atsaucēm, iestatījumi,
   bez atrašanās vietas atļaujas — statusa josla un ziņošanas logs); ar veco CSS tas ir sarkans (pārbaudīts).
 
+## B22 (audits 2) — ride-pay CORS tikai lietotnes adresēm (28.11.2026)
+
+- **Kas bija:** `ride-pay` atbildēja ar `Access-Control-Allow-Origin: *` — jebkura vietne varēja sūtīt pieprasījumus
+  (darbībām vajadzēja lietotāja JWT, tāpēc tiešs risks mazs).
+- **Tagad:** `corsFor()` — atļautas tikai lietotnes adreses (kā `weather`: growlab.cc, www.growlab.cc, ricardsl7.github.io,
+  localhost izstrādei) un Capacitor (`https://localhost`, `capacitor://localhost`); `Vary: Origin`; priekšpārbaude 204.
+  Svešai adresei — 403 jau pirms pieteikšanās pārbaudes (ne Stripe, ne datubāze netiek aiztikti). Visām atbildēm (arī
+  kļūdām) ir pareizais Allow-Origin, lai lietotne redz kļūdas tekstu.
+- **Testi:** `run.js` +3 (272/272) — visa `ride-pay` programma Node vidē: 7 atļautas adreses (priekšpārbaude, atbilde,
+  kļūda), 8 svešas (arī `growlab.cc.evil…`, `http://growlab.cc`, `null`) → 403 bez neviena pieprasījuma; bez Origin —
+  kā līdz šim; nevienā funkcijā nav `*`.
+

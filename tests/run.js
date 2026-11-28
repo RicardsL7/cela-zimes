@@ -4816,6 +4816,69 @@ exit 0
   });
 }
 
+// ---------- B22 (audits 2): ride-pay pieņem pārlūka pieprasījumus tikai no lietotnes adresēm (nevis „*”) ----------
+{
+  const fs22 = require('fs'), path22 = require('path');
+  const RP22 = path22.join(__dirname, '..', 'supabase', 'functions', 'ride-pay', 'index.ts');
+  // Visa ride-pay programma Node vidē (tipi izmesti), ar viltotu Deno un fetch — tā pati, kas tiek izvietota
+  function loadRidePay(st) {
+    const strip = require('module').stripTypeScriptTypes;
+    if (typeof strip !== 'function') throw new Error('vajag Node 22.13+ (module.stripTypeScriptTypes)');
+    const src = strip(fs22.readFileSync(RP22, 'utf8'), { mode: 'transform' });   // Fail(…, public status) — vajag „transform”
+    const env = { STRIPE_SECRET_KEY: 'sk_test_x', SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_ROLE_KEY: 'sb_secret_x' };
+    let handler = null;
+    const Deno = { env: { get: k => env[k] }, serve: h => { handler = h; } };
+    st.calls = [];
+    const fetch = async (url, init = {}) => {
+      const u = String(url); st.calls.push(u);
+      const auth = (init.headers && (init.headers.Authorization || init.headers.authorization)) || '';
+      if (u === 'https://db.test/auth/v1/user') return new Response(auth === 'Bearer ok' ? '{"id":"u1"}' : '{}', { status: auth === 'Bearer ok' ? 200 : 401 });
+      return new Response('{"error":"neparedzēts"}', { status: 500 });
+    };
+    new Function('Deno', 'fetch', src)(Deno, fetch);
+    return async (method, origin, auth, body) => {
+      const h = {}; if (origin !== null) h.origin = origin; if (auth) h.authorization = auth;
+      if (body) h['content-type'] = 'application/json';
+      const res = await handler(new Request('https://fn.test/', { method, headers: h, body: body ? JSON.stringify(body) : undefined }));
+      return { status: res.status, acao: res.headers.get('access-control-allow-origin'), vary: res.headers.get('vary'), body: await res.text() };
+    };
+  }
+  test('B22: lietotnes adreses — priekšpārbaude 204 un atbilde ar to pašu Allow-Origin', async () => {
+    for (const o of ['https://growlab.cc', 'https://www.growlab.cc', 'https://ricardsl7.github.io', 'https://localhost', 'capacitor://localhost', 'http://localhost:8080', 'http://127.0.0.1:5500']) {
+      const st = {}; const call = loadRidePay(st);
+      const pre = await call('OPTIONS', o);
+      eq(pre.status, 204, o + ' priekšpārbaude'); eq(pre.acao, o, o + ' Allow-Origin'); eq(pre.vary, 'Origin', 'Vary: Origin (kešs pa adresēm)');
+      const r = await call('POST', o, 'Bearer ok', { action: 'config' });
+      eq(r.status, 200, o + ' config: ' + r.body); eq(r.acao, o, o + ' atbildes Allow-Origin');
+      ok(JSON.parse(r.body).test === true, 'atbilde no funkcijas');
+      const e = await call('POST', o, 'Bearer nav', { action: 'config' });
+      eq(e.status, 401, 'bez pieteikšanās — 401'); eq(e.acao, o, 'arī kļūdas atbildei ir Allow-Origin (lietotne redz kļūdas tekstu)');
+    }
+  });
+  test('B22: sveša vietne — 403, nekas netiek lasīts, Allow-Origin nav tās adrese', async () => {
+    for (const o of ['https://evil.example', 'https://growlab.cc.evil.example', 'http://growlab.cc', 'https://growlab.cc:8443', 'null', 'https://localhost.evil.example', 'http://localhost.evil.example', 'capacitor://evil']) {
+      const st = {}; const call = loadRidePay(st);
+      const pre = await call('OPTIONS', o);
+      eq(pre.status, 403, o + ' priekšpārbaude'); ok(pre.acao !== o && pre.acao !== '*', o + ' Allow-Origin: ' + pre.acao);
+      const r = await call('POST', o, 'Bearer ok', { action: 'config' });
+      eq(r.status, 403, o + ' pieprasījums'); ok(r.acao !== o && r.acao !== '*', o + ' Allow-Origin');
+      eq(st.calls.length, 0, o + ': ne pieteikšanās, ne Stripe, ne datubāze');
+    }
+  });
+  test('B22: bez Origin (serveris, curl) — kā līdz šim, sargā pieteikšanās; nekur funkcijās nav „*”', async () => {
+    const st = {}; const call = loadRidePay(st);
+    eq((await call('POST', null, 'Bearer ok', { action: 'config' })).status, 200, 'ar pieteikšanos');
+    eq((await call('POST', null, '', { action: 'config' })).status, 401, 'bez pieteikšanās');
+    eq((await call('GET', 'https://growlab.cc')).status, 405, 'tikai POST');
+    const dir = path22.join(__dirname, '..', 'supabase', 'functions');
+    for (const d of fs22.readdirSync(dir)) {
+      const f = path22.join(dir, d, 'index.ts'); if (!fs22.existsSync(f)) continue;
+      const t = fs22.readFileSync(f, 'utf8');
+      ok(!t.includes("'Access-Control-Allow-Origin': '*'"), d + ': nav Allow-Origin *');
+    }
+  });
+}
+
 Promise.all(pending).then(() => {
   console.log(results.join('\n'));
   console.log(`\n${pass} izdevās, ${fail} neizdevās`);

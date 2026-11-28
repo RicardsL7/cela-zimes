@@ -27,13 +27,28 @@ const FEE_PCT = Math.min(30, Math.max(0, Number(Deno.env.get('PAY_FEE_PERCENT') 
 const APP_URLS = ['https://growlab.cc/', 'https://www.growlab.cc/', 'https://ricardsl7.github.io/cela-zimes/', 'http://localhost:', 'http://127.0.0.1:'];   // growlab.cc — galvenā adrese (29.10.)
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+// <cors> B22: pieprasījumus no pārlūka pieņem tikai no lietotnes adresēm (agrāk — no jebkuras vietnes, „*”). Android
+// lietotne (Capacitor) atver https://growlab.cc, tāpēc tās izcelsme ir tā pati; https://localhost / capacitor://localhost —
+// Capacitor iebūvētās lapas. Pieprasījumi bez Origin (serveris, curl) pārlūka noteikumiem nepakļaujas — tos sargā lietotāja
+// pieteikšanās (JWT) kā līdz šim. Svešai vietnei: priekšpārbaude (OPTIONS) un pieprasījums → 403, bez Allow-Origin tai.
+const ORIGINS = ['https://growlab.cc', 'https://www.growlab.cc', 'https://ricardsl7.github.io', 'https://localhost', 'capacitor://localhost'];
+const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+function corsFor(origin: string | null): { ok: boolean; headers: Record<string, string> } {
+  const ok = !origin || ORIGINS.includes(origin) || LOCAL.test(origin);
+  return {
+    ok,
+    headers: {
+      'Access-Control-Allow-Origin': ok && origin ? origin : ORIGINS[0],
+      'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
+      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Access-Control-Max-Age': '600',
+      'Vary': 'Origin',
+    },
+  };
+}
+// </cors>
 const json = (b: unknown, status = 200) =>
-  new Response(JSON.stringify(b), { status, headers: { ...cors, 'content-type': 'application/json' } });
+  new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } });
 
 class Fail extends Error {
   stripeStatus?: number; stripeType?: string;
@@ -289,7 +304,15 @@ function rigaStart(unit: 'day' | 'month', now = Date.now()): number {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+  const c = corsFor(req.headers.get('origin'));
+  if (!c.ok) return new Response(JSON.stringify({ error: 'Nav atļauts no šīs vietnes' }), { status: 403, headers: { ...c.headers, 'content-type': 'application/json' } });
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: c.headers });
+  const res = await handle(req);
+  for (const [k, v] of Object.entries(c.headers)) res.headers.set(k, v);
+  return res;
+});
+
+async function handle(req: Request): Promise<Response> {
   try {
     if (req.method !== 'POST') throw new Fail('Tikai POST', 405);
     const test = /^(sk|rk)_test_/.test(SK);
@@ -644,4 +667,4 @@ Deno.serve(async (req) => {
     if (!(e instanceof Fail)) console.error(e);
     return json({ error: err.message }, err.status);
   }
-});
+}
