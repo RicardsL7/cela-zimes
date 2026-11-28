@@ -39,3 +39,4 @@
 36 client-errors.sql
 37 reports-2-vote-once.sql
 38 grants-1-tables.sql
+39 fares-1-tariff.sql

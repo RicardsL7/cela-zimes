@@ -501,7 +501,7 @@ async function handle(req: Request): Promise<Response> {
         if (!retOk) throw new Fail('Nederīga atgriešanās adrese');
         const oid = String(body.offer_id ?? '');
         if (!UUID.test(oid)) throw new Fail('Nederīgs brauciens');
-        const [o] = await db(`ride_offers?id=eq.${oid}&select=id,status,price_cents,driver_id,request:ride_requests(user_id,from_name,to_name)`);
+        const [o] = await db(`ride_offers?id=eq.${oid}&select=id,status,price_cents,driver_id,fare,request:ride_requests(user_id,from_name,to_name)`);
         if (!o || !o.request || o.request.user_id !== uid) throw new Fail('Brauciens nav atrasts', 404);
         if (o.status !== 'accepted') throw new Fail('Maksāt var tikai par saskaņotu braucienu');
         if (!(o.price_cents >= 100)) throw new Fail('Šim braucienam nav norādīta cena');
@@ -523,7 +523,7 @@ async function handle(req: Request): Promise<Response> {
         const params = (destination: string) => ({
           mode: 'payment', locale: 'auto', client_reference_id: oid,
           line_items: { 0: { quantity: 1, price_data: { currency: 'eur', unit_amount: o.price_cents,
-            product_data: { name: `Kopbrauciens: ${short(o.request.from_name)} → ${short(o.request.to_name)}` } } } },
+            product_data: { name: `${o.fare?.kind === 'tariff' ? 'Brauciens' : 'Kopbrauciens'}: ${short(o.request.from_name)} → ${short(o.request.to_name)}` } } } },   // licencēts pārvadātājs — „Brauciens”
           payment_intent_data: { application_fee_amount: fee, transfer_data: { destination }, metadata: { offer_id: oid } },
           metadata: { offer_id: oid },
           success_url: withQ(ret, 'pay=ok'), cancel_url: withQ(ret, 'pay=cancel'),

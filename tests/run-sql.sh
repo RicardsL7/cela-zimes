@@ -78,6 +78,9 @@ STEPS=(
   t:profiles-privacy-test.sql t:driver-accounts-test.sql t:client-errors-test.sql t:account-delete-test.sql
   t:anon-cleanup-test.sql t:cleanup-test.sql
   t:reports-test.sql t:ratings-stats-test.sql t:permissions-test.sql
+  # Tarifs licencētiem pārvadātājiem (29.11.2026; palaižama atkārtoti); pēc tā — cenu un tiesību scenāriji vēlreiz
+  s:fares-1-tariff.sql s:fares-1-tariff.sql
+  t:fares-test.sql t:cost-share-test.sql t:grants-test.sql t:account-delete-test.sql
 )
 
 fail=0; pass=0

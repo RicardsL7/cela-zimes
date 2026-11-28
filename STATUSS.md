@@ -740,3 +740,16 @@
   šoferim → čats abos virzienos → iekāpa → pabeigts → vērtējumi — bez kļūdām. Tajā pašā reizē atrasta un labota iPhone
   kļūda: valodas izvēles logs nereaģēja (piekrišanas logs to padarīja „inert”; sheets.js / i18n.js, kartes dūmu tests).
 
+## Tarifs licencētiem pārvadātājiem (29.11.2026, īpašnieka lēmums „B — īsts pārvadājums”)
+
+- **Kas:** licencētam (īpašnieka apstiprinātam) pārvadātājam cena pēc tarifa — iekāpšana 1,00 € + 0,50 €/km + 0,15 €/min,
+  mazākā 2,50 €; to aprēķina un fiksē datubāze (šoferis nemaina), pasažieris redz sadalījumu un „Licencēts pārvadātājs” pirms
+  pieņemšanas. Šoferi bez licences — kopbrauciens ar izdevumu griestiem kā līdz šim (B03). Lauks „Ceļa izdevumu daļa
+  (neobligāti, līdz 2,00 €)” → „Ceļa izdevumi, līdz X €” (tikai bez licences).
+- **Licence:** šoferis iesniedz (pārvadātājs, ATD atļaujas Nr., auto numurs) → admin.html „Šoferi” → apstiprina / atsaka.
+- **Fails:** `supabase/fares-1-tariff.sql` (SQL Nr. 39); `rides.js`, `rides-ui.js`, `admin.*`, `ride-pay` (Stripe produkta
+  nosaukums „Brauciens” pārvadātājam); noteikumi un privātuma politika 2026-11-29 (lv/en/ru) — lietotājiem logs „ir mainīti”.
+- **Testi:** SQL 1146/1146 (jauns `tests/fares-test.sql` — 32), `run.js` 282/282 (JS formula = SQL), E2E 31/31 (licences
+  iesniegšana → apstiprināšana → tarifa cena → pasažieris redz sadalījumu), kartes un bezsaistes dūmu testi.
+- **Juridiski (pirms PAY_LIVE):** platformas pienākumi (ATD, VID dati par braucieniem), čeki, nodokļi — jurists (B03).
+

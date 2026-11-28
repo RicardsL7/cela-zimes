@@ -118,6 +118,35 @@ function rideFareCapCents(r) {
   const h = Math.sin(rad(r.to_lat - r.from_lat) / 2) ** 2 + Math.cos(rad(r.from_lat)) * Math.cos(rad(r.to_lat)) * Math.sin(rad(r.to_lng - r.from_lng) / 2) ** 2;
   return Math.min(RIDE_PRICE_MAX, Math.max(RIDE_CAP_MIN, Math.round(2 * 6371 * Math.asin(Math.sqrt(h)) * 1.3 * RIDE_CENTS_PER_KM)));
 }
+// Tarifs licencētiem pārvadātājiem (supabase/fares-1-tariff.sql — tā pati formula datubāzē; cenu aprēķina un fiksē
+// datubāze, lietotne to tikai rāda). Attālums: maršruts (route_m / route_s), ja ir, citādi taisnā līnija × 1,3 un
+// aptuvens laiks (pirmie 10 km — 2 min/km, tālāk — 1 min/km).
+const RIDE_TARIFF_DEFAULT = { base: 100, per_km: 50, per_min: 15, min: 250 };
+function rideTripEstimate(r) {
+  if (!r) return null;
+  let km;
+  if (Number.isFinite(r.route_m) && r.route_m > 0) km = r.route_m / 1000;
+  else {
+    const rad = d => d * Math.PI / 180;
+    const h = Math.sin(rad(r.to_lat - r.from_lat) / 2) ** 2 + Math.cos(rad(r.from_lat)) * Math.cos(rad(r.to_lat)) * Math.sin(rad(r.to_lng - r.from_lng) / 2) ** 2;
+    km = 2 * 6371 * Math.asin(Math.sqrt(h)) * 1.3;
+  }
+  if (!Number.isFinite(km)) return null;
+  const mins = Math.max(1, Number.isFinite(r.route_s) && r.route_m > 0 ? Math.round(r.route_s / 60) : Math.round(Math.min(km, 10) * 2 + Math.max(km - 10, 0)));
+  return { km: Math.round(km * 10) / 10, min: mins };
+}
+function rideTariffQuote(km, mins, t = RIDE_TARIFF_DEFAULT) {
+  const total = Math.min(RIDE_PRICE_MAX, Math.max(t.min, t.base + Math.round(km * t.per_km) + mins * t.per_min));
+  return { kind: 'tariff', km, min: mins, base: t.base, per_km: t.per_km, per_min: t.per_min, min_cents: t.min, total };
+}
+// Sadalījums tekstā: „1,00 € + 10,2 km × 0,50 € + 20 min × 0,15 €”
+function rideFareText(f) {
+  if (!f || f.kind !== 'tariff') return '';
+  const km = String(f.km).replace('.', ',');
+  const parts = `${rideMoney(f.base)} + ${km} km × ${rideMoney(f.per_km)} + ${f.min} min × ${rideMoney(f.per_min)}`;
+  const raw = f.base + Math.round(Number(f.km) * f.per_km) + f.min * f.per_min;
+  return raw < f.total ? `${parts} (mazākā cena ${rideMoney(f.total)})` : parts;
+}
 // "4,50" / "4.5" / "4" → 450 (centi); tukšs → null; nederīgs → NaN
 function rideParsePrice(text) {
   const t = String(text ?? '').trim().replace(/\s|€|eur/gi, '').replace(',', '.');
@@ -277,6 +306,10 @@ class LocalRideStore {
   }
   _save(d) { try { this.storage && this.storage.setItem(this.key, JSON.stringify(d)); } catch { /* */ } }
   async init() { return true; }
+  async licence() { return null; }                         // demo: licencēšana tikai ar serveri
+  async licenceSubmit() { throw new Error('Licenci var pievienot tikai ar kontu serverī'); }
+  async licenceWithdraw() { return true; }
+  async tariff() { return RIDE_TARIFF_DEFAULT; }
   async profile() { const d = this._load(); const p = d.profiles[this.id]; return p ? { ...p, phone: (d.contacts[this.id] || {}).phone || '' } : null; }
   async saveProfile(p) {
     const d = this._load();
@@ -392,6 +425,7 @@ function rideCoarseToReq(x, myId = null) {
     depart_at: x.depart_at, seats: x.seats, status: x.status, created_at: x.created_at,
     note: '', user_id: x.mine ? myId : null, passenger: null, coarse: true,
     ...(x.cap_cents != null ? { cap_cents: Number(x.cap_cents) } : {}),                       // B03: precīzais maksimums
+    ...(x.fare && x.fare.kind === 'tariff' ? { fare: x.fare } : {}),                          // tarifa cena (licencētam šoferim)
     rating: { avg: x.pas_avg != null ? Number(x.pas_avg) : null, count: x.pas_count || 0, rides: x.pas_rides || 0 },
   };
 }
@@ -573,6 +607,21 @@ SupabaseRideStore.prototype.pay = async function (action, body = {}) {
   return j;
 };
 
+// ---------- Pārvadātāja licence un tarifs (supabase/fares-1-tariff.sql) ----------
+// Kamēr SQL Nr. 39 nav palaists — licence = null (nav), tarifs = noklusējums.
+SupabaseRideStore.prototype.licence = async function () {
+  try { return await this._rest('rpc/driver_licence_my', { method: 'POST', body: '{}' }); }
+  catch (e) { if (rideRpcMissing(e, 'driver_licence_my')) return null; throw e; }
+};
+SupabaseRideStore.prototype.licenceSubmit = function (carrier, permit, plate) {
+  return this._rest('rpc/driver_licence_submit', { method: 'POST', body: JSON.stringify({ p_carrier: carrier, p_permit: permit, p_plate: plate }) });
+};
+SupabaseRideStore.prototype.licenceWithdraw = function () { return this._rest('rpc/driver_licence_withdraw', { method: 'POST', body: '{}' }); };
+SupabaseRideStore.prototype.tariff = async function () {
+  try { return await this._rest('rpc/fare_tariff', { method: 'POST', body: '{}' }) || RIDE_TARIFF_DEFAULT; }
+  catch (e) { if (rideRpcMissing(e, 'fare_tariff')) return RIDE_TARIFF_DEFAULT; throw e; }
+};
+
 // ---------- Vērtējumi, ziņošana, vēsture (F13; supabase/rides-9-ratings.sql) ----------
 SupabaseRideStore.prototype.myHistory = function (limit = 50) {
   return this._rest('rpc/my_ride_history', { method: 'POST', body: JSON.stringify({ lim: limit }) });
@@ -700,6 +749,6 @@ function createRideStore(cfg) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { RIDE_CENTS_PER_KM, rideCoarseToReq, rideOtherDeleted, rideRefundInfo, rideTripCheck, RIDE_TRIP_ORDER, rideFareCapCents, rideParsePrice, rideMoney, rideSplit, RIDE_FEE_PCT, rideDist, rideProject, rideMatchRoute, rideIsLive, rideListForDriver, rideValidate, rideProfileValid,
+  module.exports = { RIDE_TARIFF_DEFAULT, rideTripEstimate, rideTariffQuote, rideFareText, RIDE_CENTS_PER_KM, rideCoarseToReq, rideOtherDeleted, rideRefundInfo, rideTripCheck, RIDE_TRIP_ORDER, rideFareCapCents, rideParsePrice, rideMoney, rideSplit, RIDE_FEE_PCT, rideDist, rideProject, rideMatchRoute, rideIsLive, rideListForDriver, rideValidate, rideProfileValid,
     rideTimeText, rideDistText, rideStage, rideFresh, rideEtaMinutes, ridePassengerStatus, rideDriverStatus, rideUnread, rideMsgTime, rideStatsEmpty, rideHistWithdrawn, RIDE_DECLINED_SHOW_MS, rideDeclinedAt, rideDeclinedRecent, rideDeclinedText, RIDE_REPORT_REASONS, rideCountText, rideRatingText, rideStarsText, rideAvg, rideDateText, ridePayText, rideSummaryPending, rideHistoryFromOffer, rideRateErr, rideRpcMissing, rideErrorText, LocalRideStore, SupabaseRideStore, createRideStore, RIDE_OFFER_STATUS };
 }

@@ -130,11 +130,33 @@ function step(name, ok, detail = '') {
       const t = await body(D).innerText();
       if (/Anna|pie veikala/.test(t) || !/aptuveni/.test(t)) throw new Error('kartītē: ' + t.slice(0, 400));
     });
+    // ---------- Licencēts pārvadātājs (supabase/fares-1-tariff.sql): iesniedz → īpašnieks apstiprina → cena pēc tarifa ----------
+    const did = await userId(D);
+    await ok('šoferis: „Pievieno licenci” → forma → „Iesniegt pārbaudei” → gaida pārbaudi', async () => {
+      try { await body(D).locator('.r-lic-link').click({ timeout: T }); }
+      catch (e) { throw new Error(e.message.split('\n')[0] + ' | ' + JSON.stringify(await D.evaluate(() => ({ lic: rides.licence === undefined ? 'undef' : rides.licence, tab: rides.tab, demo: !!rides.store.demo, fn: typeof rides.store.licence, text: document.getElementById('ridesBody').innerText.slice(0, 500) })))); }
+      await D.fill('#rlCarrier', 'SIA Testa Pārvadājumi'); await D.fill('#rlPermit', 'L-0001'); await D.fill('#rlPlate', 'ab-1234');
+      await click(D, 'Iesniegt pārbaudei');
+      await body(D).getByText('Iesniegts — gaida pārbaudi', { exact: false }).waitFor({ timeout: T });
+    });
+    step('serverī: licence gaida pārbaudi, numurs normalizēts', q(`select status || '/' || plate from driver_licences where user_id = '${did}'`) === 'pending/AB1234');
+    q(`update driver_licences set status = 'approved', reviewed_at = now() where user_id = '${did}'`);   // īpašnieks (admin.html) apstiprina
+    await ok('pēc apstiprināšanas: „✓ Apstiprināts” un kartītē „Cena pēc tarifa” bez summas lauka', async () => {
+      await D.evaluate(() => { rides.licence = undefined; ridesRender(true); });
+      await body(D).getByText('✓ Apstiprināts', { exact: false }).waitFor({ timeout: T });
+      await body(D).getByText('Cena pēc tarifa', { exact: true }).first().waitFor({ timeout: T });
+      if (await body(D).locator('.r-card .r-price').count()) throw new Error('licencētam nav jāievada summa');
+    });
     await ok('šoferis: „Paņemšu” → piedāvājums nosūtīts', async () => {
       await click(D, 'Paņemšu');
       await body(D).getByText('Gaida pasažiera atbildi').waitFor({ timeout: T });
     });
-    const did = await userId(D);
+    step('serverī: cenu noteica datubāze pēc tarifa', q(`select (o.price_cents = (ride_fare_quote(o.request_id) ->> 'total')::int and o.fare ->> 'kind' = 'tariff' and o.price_cents >= 250)::text from ride_offers o where o.driver_id = '${did}'`) === 'true',
+      q(`select price_cents || ' ' || fare from ride_offers where driver_id = '${did}'`));
+    await ok('pasažieris redz „Licencēts pārvadātājs” un cenas sadalījumu pirms pieņemšanas', async () => {
+      await body(P).getByText('Licencēts pārvadātājs', { exact: true }).first().waitFor({ timeout: T });
+      if (!/Cena pēc tarifa: .*km ×/.test(await body(P).innerText())) throw new Error('nav sadalījuma');
+    });
 
     // ---------- Pieņemšana ----------
     await ok('pasažieris redz piedāvājumu (šofera vārds) → „Pieņemt”', async () => {

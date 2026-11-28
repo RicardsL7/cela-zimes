@@ -718,6 +718,16 @@ html:not(.navigating):not(.previewing) .loader { top: calc(env(safe-area-inset-t
 .r-price-box { display: inline-flex; align-items: center; gap: 4px; flex: none; }
 .r-price-box b { color: var(--fg); }
 .r-input.r-price { width: 74px; text-align: right; padding: 6px 8px; }
+.r-fare { margin: 8px 0 2px; }
+.r-fare .r-price-row { margin: 0; }
+.r-fare-total { font: 700 18px var(--font-body); color: var(--fg); }
+.r-fare-parts { margin: 2px 0 0; }
+.r-lic-badge { display: inline-block; font: 700 11px var(--font-body); letter-spacing: .03em; color: #0b5d2a; background: #d7f5e1; border-radius: 99px; padding: 2px 8px; margin-right: 4px; }
+@media (prefers-color-scheme: dark) { .r-lic-badge { color: #a6f0c0; background: #123d24; } }
+.r-lic-link { display: block; min-height: 44px; text-align: left; margin: 0 0 8px; }
+.r-lic-card .r-label { margin-top: 4px; }
+.r-tariff { margin: 0; font: 600 14px var(--font-body); }
+.r-pay-txt.bad { color: var(--bad, #c81e3a); }
 .r-pay-card { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; display: grid; gap: 6px; }
 .r-pay-card.r-pay-ready { border-color: color-mix(in srgb, var(--go) 55%, var(--line)); }
 .r-pay-head { display: flex; align-items: center; gap: 8px; }

@@ -108,6 +108,10 @@ async function admFees() {
 async function admErrors() {
   try { return await admRpc('admin_client_errors', { p_days: 7 }) || []; } catch (e) { if (e.message === 'forbidden') throw e; return null; }
 }
+// Pārvadātāju licences (supabase/fares-1-tariff.sql). Ja SQL Nr. 39 vēl nav palaists — null (cilne to pasaka).
+async function admLicences() {
+  try { return await admRpc('admin_driver_licences') || []; } catch (e) { if (e.message === 'forbidden') throw e; return null; }
+}
 async function admStart() {
   if (typeof RIDES_CONFIG === 'undefined' || !RIDES_CONFIG.url) { admSay('Serveris nav iestatīts.', true); return; }
   adm.auth = new CzAuth(RIDES_CONFIG, { storage: admStorage });
@@ -129,9 +133,9 @@ async function admLoad() {
     const ok = await admRpc('is_app_admin');
     if (ok !== true) { admSay(''); admShow('denied'); return; }
     if (!adm.stats) { admSay(''); admShow('panel'); admSkeleton(); }
-    const [stats, reports, fees, cleanup, errors] = await Promise.all([admRpc('admin_stats'), admRpc('admin_user_reports', { lim: 200 }),
-      admFees(), admCleanup(), admErrors()]);
-    adm.stats = stats; adm.reports = reports || []; adm.fees = fees; adm.cleanup = cleanup; adm.errors = errors;
+    const [stats, reports, fees, cleanup, errors, lic] = await Promise.all([admRpc('admin_stats'), admRpc('admin_user_reports', { lim: 200 }),
+      admFees(), admCleanup(), admErrors(), admLicences()]);
+    adm.stats = stats; adm.reports = reports || []; adm.fees = fees; adm.cleanup = cleanup; adm.errors = errors; adm.lic = lic;
     adm.at = new Date(); admSay(''); admShow('panel'); admRender();
     $a('admUpdated').textContent = 'Atjaunots ' + adm.at.toLocaleTimeString('lv-LV', { hour: '2-digit', minute: '2-digit' });
   } catch (e) {
@@ -175,11 +179,14 @@ function admIcon(name) {
 function admRender() {
   for (const b of document.querySelectorAll('.adm-tab')) b.setAttribute('aria-selected', String(b.dataset.tab === adm.tab));
   $a('admStats').hidden = adm.tab !== 'stats'; $a('admReports').hidden = adm.tab !== 'reports'; $a('admErrors').hidden = adm.tab !== 'errors';
+  $a('admDrivers').hidden = adm.tab !== 'drivers';
+  const waiting = (adm.lic || []).filter(l => l.status === 'pending').length;
+  $a('admLicCount').textContent = waiting; $a('admLicCount').hidden = !waiting;
   const fresh = (adm.reports || []).filter(r => r.status === 'new').length;
   $a('admNewCount').textContent = fresh; $a('admNewCount').hidden = !fresh;
   const today = (adm.errors || []).filter(e => e.day === admToday()).length;
   $a('admErrCount').textContent = today; $a('admErrCount').hidden = !today;
-  admRenderStats(); admRenderReports(); admRenderErrors();
+  admRenderStats(); admRenderReports(); admRenderErrors(); admRenderDrivers();
 }
 function admSkeleton() {
   $a('admStats').replaceChildren(
@@ -370,6 +377,54 @@ function admRenderErrors() {
   }
 }
 
+// ---------- Pārvadātāju licences ----------
+const ADM_LIC_STATUS = { pending: 'Gaida pārbaudi', approved: 'Apstiprināts', rejected: 'Atteikts' };
+function admRenderDrivers() {
+  const box = $a('admDrivers'), all = adm.lic;
+  const head = admEl('div', { class: 'fine', style: 'margin:0 0 6px' },
+    admEl('p', { style: 'margin:0 0 4px', text: 'Šoferi, kuri iesnieguši pārvadātāja licenci. Apstiprinātiem cenu aprēķina pēc tarifa; pārējiem — tikai ceļa izdevumu daļa.' }),
+    admEl('p', { style: 'margin:0', text: 'Pirms apstiprināšanas pārbaudi Autotransporta direkcijas (ATD) un CSDD e-pakalpojumu sarakstos: vai atļauja ir spēkā un vai šim auto numuram ir licences kartīte.' }));
+  if (all == null) {
+    box.replaceChildren(head, admEl('div', { class: 'card adm-none' }, admIcon('warn'),
+      admEl('p', { text: 'Licences vēl nav ieslēgtas serverī (supabase/fares-1-tariff.sql, Nr. 39).' })));
+    return;
+  }
+  if (!all.length) {
+    box.replaceChildren(head, admEl('div', { class: 'card adm-none' }, admIcon('done'), admEl('p', { text: 'Neviens šoferis vēl nav iesniedzis licenci.' })));
+    return;
+  }
+  box.replaceChildren(head);
+  for (const l of all) {
+    const msg = admEl('p', { class: 'adm-row-msg', hidden: true });
+    const note = admEl('input', { class: 'adm-input', type: 'text', maxlength: 300, placeholder: 'Piezīme šoferim (piem. kāpēc atteikts)', value: l.note || '' });
+    const actions = admEl('div', { class: 'adm-actions' });
+    const review = async st => {
+      for (const b of actions.querySelectorAll('button')) b.disabled = true;
+      try {
+        await admRpc('admin_driver_licence_review', { p_user: l.user_id, p_status: st, p_note: note.value.trim() });
+        l.status = st; l.note = note.value.trim(); l.reviewed_at = st === 'pending' ? null : new Date().toISOString(); admRender();
+      } catch { msg.textContent = 'Neizdevās saglabāt — mēģini vēlreiz.'; msg.hidden = false; for (const b of actions.querySelectorAll('button')) b.disabled = false; }
+    };
+    const act = (icon, text, st, cls = '') => admEl('button', { class: 'adm-act ' + cls, type: 'button', onclick: () => review(st) }, admIcon(icon), text);
+    if (l.status !== 'approved') actions.append(act('check', 'Apstiprināt', 'approved', 'ok'));
+    if (l.status !== 'rejected') actions.append(act('x', 'Atteikt', 'rejected'));
+    if (l.status !== 'pending') actions.append(act('undo', 'Atpakaļ uz „Gaida”', 'pending'));
+    const when = new Date(l.submitted_at).toLocaleString('lv-LV', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const st = l.status === 'pending' ? 'new' : l.status === 'approved' ? 'reviewed' : 'closed';
+    box.append(admEl('article', { class: 'adm-report st-' + st },
+      admEl('div', { class: 'adm-report-top' },
+        admEl('b', { text: l.name || '(bez vārda)' }),
+        admEl('span', { class: 'adm-status st-' + st, text: ADM_LIC_STATUS[l.status] || l.status }),
+        admEl('small', { text: 'iesniegts ' + when })),
+      admEl('dl', { class: 'adm-lic' },
+        admEl('dt', { text: 'Pārvadātājs' }), admEl('dd', { text: l.carrier }),
+        admEl('dt', { text: 'Licences Nr.' }), admEl('dd', { text: l.permit_no }),
+        admEl('dt', { text: 'Auto numurs' }), admEl('dd', { text: l.plate + (l.car ? ' · ' + l.car : '') }),
+        admEl('dt', { text: 'Piedāvājumi' }), admEl('dd', { text: admNum(l.offers) })),
+      note, actions, msg));
+  }
+}
+
 // ---------- Notikumi ----------
 document.addEventListener('DOMContentLoaded', () => {
   $a('admLoginForm').addEventListener('submit', async e => {
@@ -382,9 +437,9 @@ document.addEventListener('DOMContentLoaded', () => {
     finally { btn.disabled = false; }
   });
   $a('admRefresh').addEventListener('click', admLoad);
-  $a('admSignOut').addEventListener('click', async () => { await adm.auth.signOut(); adm.stats = adm.reports = adm.fees = adm.errors = null; admSay('Tu esi izrakstījies.'); admShow('login'); });
+  $a('admSignOut').addEventListener('click', async () => { await adm.auth.signOut(); adm.stats = adm.reports = adm.fees = adm.errors = adm.lic = null; admSay('Tu esi izrakstījies.'); admShow('login'); });
   for (const b of document.querySelectorAll('.adm-tab')) b.addEventListener('click', () => { adm.tab = b.dataset.tab; admRender(); });
   admStart();
 });
 
-if (typeof module !== 'undefined') module.exports = { ADM_REASONS, ADM_STATUS, admStorage };
+if (typeof module !== 'undefined') module.exports = { ADM_REASONS, ADM_STATUS, ADM_LIC_STATUS, admStorage };

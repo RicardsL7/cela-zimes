@@ -55,10 +55,27 @@ atkārtoti pilnā datubāzē un salīdzinot visas funkcijas, politikas, trigerus
 | 35 | rides-21-driver-accounts.sql | B10: šofera Stripe kontu piesaista tikai ride-pay (service_role); klients neraksta | **nē — aizsargāts** (pēc 36) |
 | 36 | client-errors.sql | B12: lietotnes kļūdu pieraksts (client_error), saraksts admin.html, 30 d. | **nē — aizsargāts** (pēc 37) |
 | 37 | reports-2-vote-once.sql | B17: ziņojuma balss no viena konta skaitās vienreiz (viens konts vairs nevar paslēpt ziņojumu) | **nē — aizsargāts** (pēc 38) |
-| 38 | grants-1-tables.sql | B24: tabulu tiesības — lietotnei tikai vajadzīgais (anon tabulām tieši — nekas, nekur TRUNCATE); jaunām tabulām automātisku tiesību nav | jā (kamēr nav jaunāku) |
+| 38 | grants-1-tables.sql | B24: tabulu tiesības — lietotnei tikai vajadzīgais (anon tabulām tieši — nekas, nekur TRUNCATE); jaunām tabulām automātisku tiesību nav | **nē — aizsargāts** (pēc 39) |
+| 39 | fares-1-tariff.sql | Tarifs licencētiem pārvadātājiem (iekāpšana + km + min); licences iesniegšana / apstiprināšana; bez licences — izdevumu griesti kā līdz šim | jā (kamēr nav jaunāku) |
 
-**Produkcijā:** palaisti visi 1–38 (22–31 — 08.11.2026, 32–35 — 10.11.2026, 36 — 11.11.2026, 37 — 27.11.2026, 38 — 28.11.2026, ar īpašnieka atļauju; pēc tam `status.sql` — VISS KĀRTĪBĀ). Jaunus failus — tikai pēc kārtas no `ORDER.txt`.
+**Produkcijā:** palaisti visi 1–38 (39 — gaida īpašnieka atļauju; 22–31 — 08.11.2026, 32–35 — 10.11.2026, 36 — 11.11.2026, 37 — 27.11.2026, 38 — 28.11.2026, ar īpašnieka atļauju; pēc tam `status.sql` — VISS KĀRTĪBĀ). Jaunus failus — tikai pēc kārtas no `ORDER.txt`.
 Faili ar `cz_migration_begin` (27–…) atkārtoti palaižami tikai, kamēr nav palaists jaunāks (tad tie paši atsakās).
+
+## Tarifs licencētiem pārvadātājiem (29.11.2026)
+
+- `fares-1-tariff.sql` (Nr. 39): tabula `fare_tariffs` (viena rinda `default`: iekāpšana 100 c, 50 c/km, 15 c/min, mazākā cena
+  250 c) — lasa `fare_tariff()` (publiska). Mainīt tarifu: `update public.fare_tariffs set per_km_cents = 55, updated_at = now() where id = 'default';`
+  (jau nosūtītie piedāvājumi saglabā savu cenu).
+- `driver_licences` (pārvadātājs, ATD atļaujas Nr., auto numurs, statuss) — tikai caur funkcijām: šoferis `driver_licence_submit /
+  _my / _withdraw`, īpašnieks `admin_driver_licences / admin_driver_licence_review` (admin.html → „Šoferi”). Mainīti dati → atkal
+  „gaida pārbaudi”. Dzēšot kontu — dzēšas.
+- `ride_offer_price_check`: apstiprinātam pārvadātājam cenu nosaka datubāze (`ride_fare_quote` → `price_cents` un `fare` ar
+  sadalījumu), šofera ievadītā summa netiek ņemta; citiem — B03 izdevumu griesti kā līdz šim (`fare.kind = 'share'`).
+- `ride_requests.route_m / route_s` — maršruta garums un laiks no pasažiera lietotnes; trigeris atmet neticamus (< taisnā līnija,
+  > 3× garāks, > 130 km/h vai < 5 km/h). Bez maršruta: taisnā līnija × 1,3, laiks 2 min/km pirmos 10 km, tālāk 1 min/km.
+- Šoferu saraksts (`ride_requests_open / _coarse`) atdod arī `fare` (tarifa cena) — atgriežamā tabula mainās, tāpēc funkcijas
+  dzēš un izveido no jauna (kā rides-19).
+- Pārbaude: `tests/fares-test.sql` (32), `tests/run.js` (JS formula = SQL formula).
 
 ## Tabulu tiesības — tikai vajadzīgais (B24)
 

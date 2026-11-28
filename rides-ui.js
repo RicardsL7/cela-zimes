@@ -13,6 +13,7 @@ const rides = {
   ratingSum: {}, ratingAt: {}, rateDraft: {}, reportOpen: null, reportDraft: {}, summarySeen: [],
   statsView: false, myStats: null, myStatsErr: false, adminView: false, admin: null, adminFees: null, adminErr: null,   // F16
   adminBusy: false, isAdmin: false, isAdminFor: null,
+  licence: undefined, licForm: false, licBusy: false, tariff: null,      // pārvadātāja licence un tarifs (fares-1-tariff.sql)
   live: { timer: null, lastDrv: null, lastPas: 0, route: null, routeKey: '', routeAt: 0, carMarker: null, pasMarker: null, destMarker: null },
 };
 try { rides.seenMsg = JSON.parse(localStorage.getItem('cz.rides.seenMsg') || '{}'); } catch { rides.seenMsg = {}; }
@@ -250,6 +251,7 @@ function ridesViewSig() {
     rides.chat ? rides.chat.offerId : null,
     rides.tab === 'drive' ? rides.openList.map(r => r.id + r.status) : null,
     rides.pay, rides.payCfg, rides.payDrv,
+    rides.licence === undefined ? 'u' : rides.licence, rides.licForm, rides.tariff,   // pārvadātāja licence un tarifs
     rides.accountView, rides.accountMode, rides.accountBusy, rides.accountMsg, rides.providers,
     rides.store && rides.store.auth ? [rides.store.auth.userId, rides.store.auth.isAnon, rides.store.auth.email] : null,
     // F13: vēsture, kopsavilkumi, vērtējumi, ziņošana
@@ -340,6 +342,88 @@ function ridesCarPrompt() {
     err);
 }
 
+// ---------- Pārvadātāja licence un tarifs (supabase/fares-1-tariff.sql) ----------
+// Licencēts (īpašnieka apstiprināts) pārvadātājs: cenu aprēķina datubāze pēc tarifa — iekāpšana + km + minūtes.
+// Bez licences: kopbrauciens, tikai ceļa izdevumu daļa (B03).
+function ridesLicensed() { return !!(rides.licence && rides.licence.status === 'approved'); }
+function ridesTariff() { return rides.tariff || RIDE_TARIFF_DEFAULT; }
+function ridesQuote(r) { const e = rideTripEstimate(r); return e ? rideTariffQuote(e.km, e.min, ridesTariff()) : null; }
+function ridesTariffText(t = ridesTariff()) {
+  return `${rideMoney(t.base)} iekāpšana + ${rideMoney(t.per_km)}/km + ${rideMoney(t.per_min)}/min, mazākā cena ${rideMoney(t.min)}`;
+}
+async function ridesLicenceLoad() {
+  if (rides.licBusy || !rides.store || !rides.store.licence) return;
+  rides.licBusy = true;
+  try {
+    const [l, t] = await Promise.all([rides.store.licence(), rides.store.tariff().catch(() => null)]);
+    rides.licence = l || null; if (t) rides.tariff = t;
+  } catch (e) { console.warn('Licence', e); rides.licence = null; }
+  rides.licBusy = false;
+  ridesRender();
+}
+function ridesDbMsg(e, fallback) {
+  try { const m = JSON.parse(e && e.body || '{}').message; if (m && /[a-zāčēģīķļņšūž]/i.test(m) && !/^[a-z_]+$/.test(m)) return m; } catch { /* */ }
+  return fallback;
+}
+// Pasažierim un šoferim: cenas sadalījums un „Licencēts pārvadātājs”
+function ridesFareNote(o) {
+  if (!o || !o.fare || o.fare.kind !== 'tariff') return null;
+  return rEl('p', { class: 'fine r-fare-parts' }, rEl('span', { class: 'r-lic-badge', text: 'Licencēts pārvadātājs' }), ' Cena pēc tarifa: ' + rideFareText(o.fare));
+}
+function ridesLicenceCard() {
+  const l = rides.licence;
+  if (l === undefined) { ridesLicenceLoad(); return null; }
+  if (!rides.store || rides.store.demo) return null;
+  const form = !l || rides.licForm;
+  if (!l && !rides.licForm) {
+    return rEl('button', { class: 'link-btn r-lic-link', type: 'button', text: '🪪 Esi licencēts pārvadātājs? Pievieno licenci — cena pēc tarifa',
+      onclick: () => { rides.licForm = true; ridesRender(true); } });
+  }
+  const box = rEl('div', { class: 'r-pay-card r-lic-card' + (l && l.status === 'approved' && !rides.licForm ? ' r-pay-ready' : '') },
+    rEl('div', { class: 'r-pay-head' }, rEl('b', { text: '🪪 Licencēts pārvadātājs' })));
+  if (form) {
+    const v = l || {};
+    const inp = (id, label, val, attrs = {}) => {
+      const i = rEl('input', { class: 'r-input', id, maxlength: attrs.maxlength || 120, ...attrs });
+      i.value = val || '';
+      return [rEl('label', { class: 'r-label', for: id, text: label }), i];
+    };
+    const [lc, c] = inp('rlCarrier', 'Pārvadātājs (uzņēmums vai IK, kam ir ATD speciālā atļauja)', v.carrier, { autocomplete: 'organization' });
+    const [lp, pn] = inp('rlPermit', 'Speciālās atļaujas (licences) numurs', v.permit_no, { maxlength: 40 });
+    const [lpl, pl] = inp('rlPlate', 'Auto valsts numurs (ar licences kartīti)', v.plate, { maxlength: 12, autocapitalize: 'characters' });
+    const msg = rEl('p', { class: 'r-err', hidden: true });
+    const send = async e => {
+      const btn = e.currentTarget; btn.disabled = true; msg.hidden = true;
+      try {
+        rides.licence = await rides.store.licenceSubmit(c.value, pn.value, pl.value);
+        rides.licForm = false; ridesRender(true); ridesToast('Licence iesniegta — pēc pārbaudes cena tiks rēķināta pēc tarifa.');
+      } catch (err) { msg.textContent = ridesDbMsg(err, 'Neizdevās iesniegt. Pārbaudi internetu un mēģini vēlreiz.'); msg.hidden = false; btn.disabled = false; }
+    };
+    box.append(rEl('p', { class: 'r-pay-txt', text: 'Ja tev ir Autotransporta direkcijas speciālā atļauja (licence) pasažieru pārvadājumiem ar vieglo auto un auto licences kartīte, brauciena cenu aprēķina pēc tarifa:' }),
+      rEl('p', { class: 'r-tariff', text: ridesTariffText() }),
+      rEl('p', { class: 'fine', text: 'Datus pārbauda lietotnes uzturētājs; līdz tam vari prasīt tikai ceļa izdevumu daļu.' }),
+      lc, c, lp, pn, lpl, pl, msg,
+      rEl('div', { class: 'r-actions' },
+        rEl('button', { class: 'btn ghost', type: 'button', text: 'Atcelt', onclick: () => { rides.licForm = false; ridesRender(true); } }),
+        rEl('button', { class: 'btn primary', type: 'button', text: 'Iesniegt pārbaudei', onclick: send })));
+    return box;
+  }
+  const who = `${l.carrier} · ${l.plate} · licence ${l.permit_no}`;
+  if (l.status === 'approved') box.append(rEl('p', { class: 'r-pay-txt', text: '✓ Apstiprināts. Taviem piedāvājumiem cenu aprēķina pēc tarifa:' }), rEl('p', { class: 'r-tariff', text: ridesTariffText() }));
+  else if (l.status === 'rejected') box.append(rEl('p', { class: 'r-pay-txt bad', text: 'Licence nav apstiprināta. Izlabo datus un iesniedz vēlreiz.' }),
+    l.note ? rEl('p', { class: 'fine', text: 'Iemesls: ' + l.note }) : '');
+  else box.append(rEl('p', { class: 'r-pay-txt', text: 'Iesniegts — gaida pārbaudi. Līdz apstiprināšanai vari prasīt tikai ceļa izdevumu daļu.' }));
+  box.append(rEl('p', { class: 'fine', text: who }),
+    rEl('div', { class: 'r-actions' },
+      rEl('button', { class: 'btn ghost', type: 'button', text: 'Noņemt licenci', onclick: async e => {
+        e.currentTarget.disabled = true;
+        try { await rides.store.licenceWithdraw(); rides.licence = null; } catch (err) { ridesToast(rideErrorText(err), true); }
+        ridesRender(true);
+      } }),
+      rEl('button', { class: 'btn ghost', type: 'button', text: 'Labot datus', onclick: () => { rides.licForm = true; ridesRender(true); } })));
+  return box;
+}
+
 // Adreses lauks ar ieteikumiem (tā pati meklēšana, kas galamērķim).
 function ridesPlaceInput(id, placeholder, onPick, initial) {
   const input = rEl('input', { class: 'r-input', id, placeholder, autocomplete: 'off', enterkeyhint: 'search' });
@@ -388,6 +472,17 @@ function ridesNeedView() {
     rEl('span', { text: 'Kartes dati iepriekš nav jāievada. Kad šoferis pieņems braucienu ar cenu, parādīsies poga „Maksāt ar karti” — tā atvērs drošu Stripe lapu. Vari samaksāt arī skaidrā naudā.' })));
   return wrap;
 }
+// Maršruta garums un laiks pieprasījumam (tarifa cenai). Ja maršruta serveris neatbild 5 s laikā — bez tā (datubāze
+// tad rēķina aptuveni). Datubāze neticamu maršrutu pati atmet (supabase/fares-1-tariff.sql).
+async function ridesRouteFor(f, t) {
+  if (typeof osrmFetch !== 'function' || !f || !t) return {};
+  try {
+    const d = await Promise.race([osrmFetch([f, t]), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 5000))]);
+    const r = d && d.routes && d.routes[0];
+    if (r && r.distance > 0 && r.duration > 0) return { route_m: Math.round(r.distance), route_s: Math.round(r.duration) };
+  } catch (e) { console.warn('Maršruts pieprasījumam', e); }
+  return {};
+}
 function ridesNeedForm() {
   const here = state.me ? { name: 'Mana atrašanās vieta', lat: state.me.lat, lng: state.me.lng } : null;
   rides.from = here; rides.to = null;
@@ -407,6 +502,7 @@ function ridesNeedForm() {
       depart_at: depart ? depart.toISOString() : '', seats: +seats.value, note: note.value.trim() };
     const e = rideValidate(req);
     if (e) { err.textContent = e; err.hidden = false; return; }
+    Object.assign(req, await ridesRouteFor(f, t));                 // tarifam: maršruta km un laiks (ja serveris atbild)
     try { await rides.store.createRequest(req); rides.extraForm = false; await ridesRefresh(true); ridesRender(true); ridesToast('Pieprasījums publicēts — šoferi to redz.'); }
     catch (x) { err.textContent = 'Neizdevās publicēt. Pamēģini vēlreiz.'; err.hidden = false; console.warn(x); }
   };
@@ -474,6 +570,7 @@ function ridesRequestCard(r) {
     for (const o of pending) {
       card.append(rEl('div', { class: 'r-offer' },
         ridesPerson(o.driver, '', [o.eta_min != null ? `var paņemt pēc ~${o.eta_min} min` : '', o.price_cents ? 'cena ' + rideMoney(o.price_cents) : 'bez maksas / vienosieties'].filter(Boolean).join(' · '), o.driver_id),
+        ridesFareNote(o),
         o.note ? rEl('p', { class: 'r-note', text: '“' + o.note + '”' }) : null,
         rEl('div', { class: 'r-actions' },
           ridesChatBtn(o.id, (o.driver && o.driver.name) || 'Šoferis'),
@@ -523,6 +620,8 @@ function ridesDriveView() {
   if (rides.profile && !rides.profile.car) wrap.append(ridesCarPrompt());
   const payCard = ridesPayDriverCard();
   if (payCard) wrap.append(payCard);
+  const licCard = ridesLicenceCard();
+  if (licCard) wrap.append(licCard);
   const mine = rides.myOffers.filter(o => o.status === 'accepted' || o.status === 'pending');
   const declined = ridesDeclinedList();                                   // F12
   if (mine.length || declined.length) {
@@ -550,6 +649,8 @@ function ridesEtaMin(r) {
 function ridesOpenCard(x) {
   const r = x.req;
   const cap = rideFareCapCents(r);
+  const lic = ridesLicensed();
+  const fare = lic ? (r.fare || ridesQuote(r)) : null;            // licencēts pārvadātājs — cena pēc tarifa (nosaka datubāze)
   const price = rEl('input', { class: 'r-input r-price', type: 'text', inputmode: 'decimal', maxlength: 6, placeholder: '0', 'aria-label': 'Cena eiro' });
   if (rides.priceDraft && rides.priceDraft[r.id]) price.value = rides.priceDraft[r.id];
   price.addEventListener('input', () => { (rides.priceDraft || (rides.priceDraft = {}))[r.id] = price.value; });
@@ -561,14 +662,17 @@ function ridesOpenCard(x) {
     ridesRoute(r),
     r.note ? rEl('p', { class: 'r-note', text: '“' + r.note + '”' }) : null,
     r.coarse ? rEl('p', { class: 'fine r-coarse', text: RIDES_COARSE_HINT }) : null,
-    rEl('label', { class: 'r-price-row' },
-      rEl('span', { text: `Ceļa izdevumu daļa (neobligāti, līdz ${rideMoney(cap)})` }),
-      rEl('span', { class: 'r-price-box' }, price, rEl('b', { text: '€' }))),
+    fare ? rEl('div', { class: 'r-fare' },
+      rEl('div', { class: 'r-price-row' }, rEl('span', { text: 'Cena pēc tarifa' }), rEl('b', { class: 'r-fare-total', text: rideMoney(fare.total) })),
+      rEl('p', { class: 'fine r-fare-parts', text: rideFareText(fare) }))
+      : rEl('label', { class: 'r-price-row' },
+        rEl('span', { text: `Ceļa izdevumi, līdz ${rideMoney(cap)}` }),
+        rEl('span', { class: 'r-price-box' }, price, rEl('b', { text: '€' }))),
     rEl('div', { class: 'r-actions' },
       rEl('button', { class: 'btn ghost', type: 'button', text: 'Kartē', onclick: () => { map.easeTo({ center: [r.from_lng, r.from_lat], zoom: r.coarse ? 13 : 15 }); } }),
       rEl('button', { class: 'btn primary', type: 'button', text: 'Paņemšu', onclick: async e => {
         const say = (text, bad = true) => { msg.textContent = text; msg.className = 'r-msg' + (bad ? ' bad' : ''); msg.hidden = false; setStatus(text); };
-        const cents = rideParsePrice(price.value);
+        const cents = fare ? null : rideParsePrice(price.value);     // tarifs — summu neievada
         if (Number.isNaN(cents)) { say('Cenu ieraksti skaitļos, piem. 4,50'); price.focus(); return; }
         if (cents != null && cents > cap) { say(`Summa var būt līdz ${rideMoney(cap)} — tās ir aptuvenās ceļa izmaksas (kopbrauciens nav peļņas pārvadājums).`); price.focus(); return; }
         if (cents != null && cents > 0 && cents < 100) { say('Mazākā cena ir 1 €.'); price.focus(); return; }
@@ -577,7 +681,7 @@ function ridesOpenCard(x) {
         try {
           await rides.store.offer(r.id, { eta_min: ridesEtaMin(r), price_cents: cents || null });
           if (rides.priceDraft) delete rides.priceDraft[r.id];
-          say('✓ Piedāvājums nosūtīts — gaidi pasažiera atbildi.', false);
+          say(fare ? `✓ Piedāvājums nosūtīts (${rideMoney(fare.total)} pēc tarifa) — gaidi pasažiera atbildi.` : '✓ Piedāvājums nosūtīts — gaidi pasažiera atbildi.', false);
         } catch (err) {
           console.warn(err);
           const t = String(err && err.message || '');
@@ -603,6 +707,8 @@ function ridesMyOfferCard(o) {
   if (r.coarse) card.append(rEl('p', { class: 'fine r-coarse', text: RIDES_COARSE_HINT }));
   if (ok) card.append(rEl('p', { class: 'r-trip', id: 'trip-' + o.id, text: rideDriverStatus(o, state.me) }));
   if (o.price_cents) card.append(ridesDriverPayLine(o, ok));
+  const fn = ridesFareNote(o);
+  if (fn) card.append(fn);
   const acts = rEl('div', { class: 'r-actions' });
   if (st !== 'onboard') acts.append(rEl('button', { class: 'btn ghost', type: 'button', text: 'Atcelt', onclick: async e => {
     e.currentTarget.disabled = true;
@@ -1273,7 +1379,7 @@ async function ridesDeleteAccount(say) {
     }
     await rides.store.deleteAccount(unclosed);
     a.forgetLocal(); ridesSetSignedOut(true);
-    rides.profile = null; rides.myReqs = []; rides.offers = {}; rides.myOffers = []; rides.msgs = {}; rides.pay = {}; rides.payDrv = null; rides.payDrvOk = {}; rides.payDrvTries = {};
+    rides.profile = null; rides.myReqs = []; rides.offers = {}; rides.myOffers = []; rides.msgs = {}; rides.pay = {}; rides.payDrv = null; rides.payDrvOk = {}; rides.payDrvTries = {}; rides.licence = undefined; rides.licForm = false;
     ridesHistoryReset();
     rides.accountMode = null;
     rides.accountMsg = { text: '✓ Konts un tā dati ir dzēsti.' + (unclosed ? ' Kartes maksājumu (Stripe) kontu lietotnes īpašnieks slēgs manuāli.' : ''), bad: false };

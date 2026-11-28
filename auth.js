@@ -10,13 +10,15 @@
 // Viena sesija visām funkcijām: localStorage "cz.auth.session" (vecās cz.rides.session /
 // cz.traffic.session tiek pārņemtas, nevis izmestas).
 
-const CZ_TERMS_VERSION = '2026-11-08b';       // B03: kopbrauciens = izdevumu dalīšana, ≤ 12 c/km (iepr. 2026-11-08 — A15)
-const CZ_PRIVACY_VERSION = '2026-11-10c';      // B08: radaru balsis ar kontu, 30 d. (iepr. 2026-11-10b — B07 Turnstile, 180 d.)
+const CZ_TERMS_VERSION = '2026-11-29';        // tarifs licencētiem pārvadātājiem (iepr. 2026-11-08b — B03 izdevumu dalīšana)
+const CZ_PRIVACY_VERSION = '2026-11-29';      // pārvadātāja licences dati, maršruta garums (iepr. 2026-11-10c — B08 radaru balsis)
 // B23: piekrišanu prasošās izmaiņas — tās pašas, kas privacy.html / terms.html „Izmaiņas” (tests pārbauda; jaunākā augšā).
 // Piekrišanas logs (ja agrāk piekrita vecākai versijai) parāda, kas mainījies kopš tās — lai nav „Piekrītu” bez lasīšanas.
 // KĀRTĪBA: nebūtisks precizējums → lapā ieraksts „(precizējums, bez jaunas piekrišanas)”, versiju NEMAINA, šeit nepievieno.
 // Būtiskas izmaiņas krāj un izlaiž kopā (abus dokumentus vienā dienā): starp laidieniem ≥ 14 dienas (tests). README — B23.
 const CZ_POLICY_CHANGES = [
+  { doc: 'terms', v: '2026-11-29', text: 'Braucieni ar licencētiem pārvadātājiem — cena pēc tarifa (iekāpšana + km + minūtes); kopbraucieni bez licences — kā līdz šim.' },
+  { doc: 'privacy', v: '2026-11-29', text: 'Pārvadātāja licences dati (ja šoferis tos iesniedz); maršruta garums un laiks cenas aprēķinam.' },
   { doc: 'privacy', v: '2026-11-10c', text: 'Ziņot par radariem var tikai ar (anonīmu) kontu; ieraksts, kurš konts ziņoja, glabājas 30 dienas.' },
   { doc: 'privacy', v: '2026-11-10b', text: 'Pārbaude, ka neesi robots (Cloudflare Turnstile); anonīmi konti, kas 180 dienas nav lietoti, tiek dzēsti.' },
   { doc: 'privacy', v: '2026-11-10', text: 'Pilns ārējo karšu pakalpojumu saraksts un to valstis.' },

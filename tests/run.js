@@ -3554,7 +3554,7 @@ test('A08: datubāzes testos ir VISI supabase/*.sql faili un visi SQL scenāriji
   });
   test('B03: teksti — „ceļa izdevumu daļa”, noteikumi, versijas', () => {
     const ui = fs.readFileSync(path.join(ROOT, 'rides-ui.js'), 'utf8');
-    ok(/Ceļa izdevumu daļa \(neobligāti, līdz \$\{rideMoney\(cap\)\}\)/.test(ui), 'cenas lauks');
+    ok(ui.includes('text: `Ceļa izdevumi, līdz ${rideMoney(cap)}`'), 'cenas lauks (bez licences — izdevumu griesti)');
     ok(/kopbrauciens nav peļņas pārvadājums/.test(ui) && /Summa pārsniedz ceļa izmaksas/.test(ui), 'paziņojumi');
     ok(!/līdz 300 €/.test(ui), 'vairs nav 300 €');
     for (const f of ['index.html']) {
@@ -3562,8 +3562,9 @@ test('A08: datubāzes testos ir VISI supabase/*.sql faili un visi SQL scenāriji
       ok(/ne vairāk kā aptuvenās ceļa izmaksas \(~12 c\/km\)/.test(h), f + ': noteikumi lietotnē');
     }
     const t = fs.readFileSync(path.join(ROOT, 'terms.html'), 'utf8');
-    ok(/Kopbraucieni ir izdevumu dalīšana, ne peļņas pārvadājumi/.test(t) && /attālums × 1,3 × 12 c\/km, vismaz 2 €/.test(t), 'terms.html');
-    ok(/CZ_TERMS_VERSION = '2026-11-08b'/.test(fs.readFileSync(path.join(ROOT, 'auth.js'), 'utf8')), 'jauna noteikumu versija → piekrišana no jauna');
+    ok(t.includes('<b>Kopbrauciens</b> (šoferis bez licences) ir izdevumu dalīšana, ne peļņas pārvadājums') && /attālums × 1,3 × 12 c\/km, vismaz 2 €/.test(t), 'terms.html: kopbrauciens bez licences');
+    ok(t.includes('<b>Brauciens ar licencētu pārvadātāju:</b> cenu aprēķina lietotne pēc tarifa'), 'terms.html: licencēts pārvadātājs — tarifs');
+    ok(fs.readFileSync(path.join(ROOT, 'auth.js'), 'utf8').includes("CZ_TERMS_VERSION = '2026-11-29'"), 'jauna noteikumu versija → piekrišana no jauna');
   });
 }
 
@@ -4934,8 +4935,8 @@ exit 0
     const since = A23.czPolicyChangesSince;
     eq(since(null).length, 0, 'jauns lietotājs — saraksta nav');
     eq(since({ terms: A23.CZ_TERMS_VERSION, privacy: A23.CZ_PRIVACY_VERSION }).length, 0, 'jau piekritis jaunākajai');
-    eq(since({ terms: '2026-11-08', privacy: '2026-11-10' }).map(c => c.doc + ' ' + c.v).join(), 'privacy 2026-11-10c,privacy 2026-11-10b,terms 2026-11-08b', 'kopš 08 / 10');
-    eq(since({ terms: '2026-11-08b', privacy: '2026-11-10b' }).map(c => c.v).join(), '2026-11-10c', 'tikai viena jaunāka');
+    eq(since({ terms: '2026-11-08', privacy: '2026-11-10' }).map(c => c.doc + ' ' + c.v).join(), 'terms 2026-11-29,privacy 2026-11-29,privacy 2026-11-10c,privacy 2026-11-10b,terms 2026-11-08b', 'kopš 08 / 10');
+    eq(since({ terms: '2026-11-29', privacy: '2026-11-10c' }).map(c => c.doc + ' ' + c.v).join(), 'privacy 2026-11-29', 'tikai viena jaunāka');
     eq(since({}).length, A23.CZ_POLICY_CHANGES.length, 'bez versijām — visas');
     const h = rd23('index.html');
     ok(h.includes('<ul id="consentChanges" class="consent-changes"') && h.indexOf('id="consentUpdated"') < h.indexOf('id="consentChanges"'), 'index.html — saraksts zem paziņojuma');
@@ -5037,6 +5038,35 @@ exit 0
     ok(sh.includes("if (sib.hasAttribute('data-cz-top')) continue;") && sh.indexOf("data-cz-top") < sh.indexOf("sib.inert = true"), 'sheets.js izlaiž slāni virs pārklājumiem');
     ok(i.includes("box.setAttribute('data-cz-top', '')") && i.includes("attributeFilter: ['inert', 'aria-hidden']"), 'i18n.js: logs atzīmēts un atjauno sevi');
     ok(rdL('tests/map-smoke.js').includes('L.reopen'), 'kartes dūmu tests atkārto iPhone secību');
+  });
+}
+// ---------- Tarifs licencētiem pārvadātājiem (supabase/fares-1-tariff.sql, 29.11.2026) ----------
+{
+  const fsT = require('fs'), pathT = require('path'), rdT = f => fsT.readFileSync(pathT.join(__dirname, '..', f), 'utf8');
+  const RT = require(pathT.join(__dirname, '..', 'rides.js'));
+  test('Tarifs: JS formula = SQL formula (tests/fares-test.sql skaitļi)', () => {
+    eq(RT.rideTariffQuote(10, 20).total, 900, '10 km / 20 min = 9,00 €');
+    eq(RT.rideTariffQuote(0.5, 1).total, 250, 'mazākā cena 2,50 €');
+    eq(RT.rideTariffQuote(900, 700).total, 30000, 'ne vairāk par 300 €');
+    eq(RT.rideTariffQuote(44, 45).total, 2975, 'Rīga → Jelgava pa maršrutu 44 km / 45 min = 29,75 €');
+    const e = RT.rideTripEstimate({ from_lat: 56.9496, from_lng: 24.1052, to_lat: 56.6511, to_lng: 23.7214 });
+    ok(e.km >= 48 && e.km <= 55 && e.min >= 55 && e.min <= 66, 'bez maršruta — kā SQL ride_trip_estimate: ' + JSON.stringify(e));
+    eq(JSON.stringify(RT.rideTripEstimate({ from_lat: 56.9, from_lng: 24.1, to_lat: 56.9, to_lng: 24.2, route_m: 12345, route_s: 1260 })), '{"km":12.3,"min":21}', 'ar maršrutu');
+    const q = rdT('supabase/fares-1-tariff.sql');
+    ok(q.includes("values ('default', 100, 50, 15, 250)") && JSON.stringify(RT.RIDE_TARIFF_DEFAULT) === '{"base":100,"per_km":50,"per_min":15,"min":250}', 'noklusējuma tarifs sakrīt');
+    ok(q.includes('least(k, 10) * 2 + greatest(k - 10, 0)') && rdT('rides.js').includes('Math.min(km, 10) * 2 + Math.max(km - 10, 0)'), 'aptuvenā laika formula abās vietās');
+    eq(RT.rideFareText(RT.rideTariffQuote(10, 20)), '1,00 € + 10 km × 0,50 € + 20 min × 0,15 €', 'sadalījums');
+    ok(RT.rideFareText(RT.rideTariffQuote(0.5, 1)).includes('(mazākā cena 2,50 €)'), 'mazākā cena sadalījumā');
+  });
+  test('Tarifs: lietotne — licencētam cena pēc tarifa (bez ievades), citiem izdevumu griesti; licences kartīte; admin cilne', () => {
+    const ui = rdT('rides-ui.js');
+    ok(ui.includes("const cents = fare ? null : rideParsePrice(price.value);"), 'licencētam summu neievada (cenu nosaka datubāze)');
+    ok(ui.includes('function ridesLicenceCard()') && ui.includes("rides.store.licenceSubmit(c.value, pn.value, pl.value)"), 'licences forma');
+    ok(ui.includes('Object.assign(req, await ridesRouteFor(f, t));'), 'pieprasījumam pievieno maršruta km un laiku');
+    ok(ui.includes('ridesFareNote(o)'), 'pasažieris redz sadalījumu un „Licencēts pārvadātājs”');
+    const a = rdT('admin.js'), ah = rdT('admin.html');
+    ok(a.includes("admRpc('admin_driver_licence_review'") && ah.includes('id="admDrivers"') && ah.includes('data-tab="drivers"'), 'admin.html — Šoferi');
+    ok(rdT('supabase/functions/ride-pay/index.ts').includes("o.fare?.kind === 'tariff' ? 'Brauciens' : 'Kopbrauciens'"), 'Stripe produkta nosaukums');
   });
 }
 Promise.all(pending).then(() => {

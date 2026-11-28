@@ -151,6 +151,21 @@ GitHub tos palaiž automātiski katrai izmaiņai (cilne **Actions** → „Testi
 - **E2E — kopbrauciens caur lietotni** (Playwright + Chromium + lokāls PostgreSQL + Supabase Auth un PostgREST programmas):
   `PGHOST=localhost PGUSER=postgres PGPASSWORD=… CZ_E2E_BIN=<mape ar auth, postgrest> node tests/e2e/rides-flow.js` — sk. „Uzvedības testi (B17)”.
 
+## Braucienu cena: tarifs licencētiem pārvadātājiem (29.11.2026)
+- **Divi režīmi.** Licencēts pārvadātājs (īpašnieks apstiprinājis) — cenu aprēķina datubāze pēc tarifa:
+  **iekāpšana + km × likme + minūtes × likme**, ne mazāk par mazāko cenu (sākumā 1,00 € + 0,50 €/km + 0,15 €/min, min. 2,50 €).
+  Šoferis cenu neievada un mainīt nevar; pasažieris redz cenu un sadalījumu pirms pieņemšanas; pēc tam tā nemainās.
+  Šoferis bez licences — kopbrauciens, tikai ceļa izdevumu daļa (B03, ~12 c/km), kā līdz šim.
+- **Attālums un laiks:** pasažiera lietotne pieprasījumam pievieno maršrutu (OSRM km un laiks); datubāze atmet neticamu.
+  Bez maršruta — taisnā līnija × 1,3 un 2 min/km pirmos 10 km, tālāk 1 min/km.
+- **Licence:** šoferis „Kopā” → „Es braucu” → „🪪 Pievieno licenci” (pārvadātājs, ATD atļaujas Nr., auto numurs) →
+  īpašnieks **admin.html → „Šoferi”** pārbauda ATD / CSDD sarakstos un apstiprina vai atsaka (ar piezīmi). Mainīti dati →
+  atkal jāpārbauda. Par pārvadātāju bez licences platformai draud sods (Autopārvadājumu likums, 57.¹ p.) — neapstiprini nepārbaudot.
+- **Tarifa maiņa:** Supabase SQL — `update public.fare_tariffs set per_km_cents = 55, updated_at = now() where id = 'default';`
+  (jau nosūtītie piedāvājumi saglabā savu cenu). Formula tā pati `rides.js` (`rideTariffQuote`) — tests to salīdzina.
+- **Pirms īstiem maksājumiem ar pārvadātājiem** (jurists, B03): platformas pienākumi pret ATD / VID (reģistrācija, datu
+  nodošana par braucieniem), čeki pasažierim, nodokļi. Līdz tam maksājumi — testa režīmā.
+
 ## Tabulu tiesības (B24)
 - Lietotne (`anon` — bez konta, `authenticated` — ar kontu) tabulām tieši drīkst tikai to, ko tā tiešām dara —
   saraksts `supabase/grants-1-tables.sql`. Viss pārējais — tikai caur funkcijām. TRUNCATE nevienam.
