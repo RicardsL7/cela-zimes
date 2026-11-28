@@ -57,7 +57,7 @@ atkārtoti pilnā datubāzē un salīdzinot visas funkcijas, politikas, trigerus
 | 37 | reports-2-vote-once.sql | B17: ziņojuma balss no viena konta skaitās vienreiz (viens konts vairs nevar paslēpt ziņojumu) | **nē — aizsargāts** (pēc 38) |
 | 38 | grants-1-tables.sql | B24: tabulu tiesības — lietotnei tikai vajadzīgais (anon tabulām tieši — nekas, nekur TRUNCATE); jaunām tabulām automātisku tiesību nav | jā (kamēr nav jaunāku) |
 
-**Produkcijā:** palaisti visi 1–37 (22–31 — 08.11.2026, 32–35 — 10.11.2026, 36 — 11.11.2026, 37 — 27.11.2026, ar īpašnieka atļauju; pēc tam `status.sql` — VISS KĀRTĪBĀ). Jaunus failus — tikai pēc kārtas no `ORDER.txt`.
+**Produkcijā:** palaisti visi 1–38 (22–31 — 08.11.2026, 32–35 — 10.11.2026, 36 — 11.11.2026, 37 — 27.11.2026, 38 — 28.11.2026, ar īpašnieka atļauju; pēc tam `status.sql` — VISS KĀRTĪBĀ). Jaunus failus — tikai pēc kārtas no `ORDER.txt`.
 Faili ar `cz_migration_begin` (27–…) atkārtoti palaižami tikai, kamēr nav palaists jaunāks (tad tie paši atsakās).
 
 ## Tabulu tiesības — tikai vajadzīgais (B24)

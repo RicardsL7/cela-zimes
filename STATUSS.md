@@ -734,5 +734,6 @@
 - **Testi:** SQL 1041/1041 (jauns `tests/grants-test.sql` — 21 pārbaude: precīzs saraksts, lietotnes ceļš caur lietotnes
   lomām, atteikumi; kopbraucienu scenāriji vēlreiz gala datubāzē); `run.js` +3 (279/279) — katram lietotnes un ride-pay
   tiešajam tabulas izsaukumam ir tiesības un katrai tiesībai ir izmantotājs; E2E 26/26.
-- **Produkcijā:** jāpalaiž SQL Nr. 38 (ar īpašnieka atļauju), pēc tam `status.sql` → VISS KĀRTĪBĀ.
+- **Produkcijā palaists 28.11.2026** (ar īpašnieka atļauju; fails sakrīt ar repozitoriju — SHA-256 `8fb3e8db51b35d48…`),
+  pēc tam `status.sql` (jaunā, ar tiesību pārbaudēm) → VISS KĀRTĪBĀ.
 
