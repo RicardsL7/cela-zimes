@@ -704,4 +704,7 @@
 - **Testi:** `run.js` +3 (272/272) — visa `ride-pay` programma Node vidē: 7 atļautas adreses (priekšpārbaude, atbilde,
   kļūda), 8 svešas (arī `growlab.cc.evil…`, `http://growlab.cc`, `null`) → 403 bez neviena pieprasījuma; bez Origin —
   kā līdz šim; nevienā funkcijā nav `*`.
+- **Izvietots 28.11.2026** (Supabase panelī; kods sakrīt ar repozitoriju — SHA-256 `5c618eebd3ce0ded…`; „Verify JWT” ieslēgts
+  kā līdz šim). Pārbaudīts dzīvajā vietnē: no https://growlab.cc priekšpārbaude iziet (vārti noraida tikai nederīgu JWT —
+  401), no https://supabase.com pārlūks pieprasījumu bloķē.
 
