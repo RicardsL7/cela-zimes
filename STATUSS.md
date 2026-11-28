@@ -721,3 +721,18 @@
 - **Testi:** `run.js` +4 (276/276); vecie testi vairs nav piesieti konkrētai versijai (salīdzina ≥), tāpēc nākamā
   politikas izmaiņa tos nelauž; kartes dūmu tests — lietotājs ar veco piekrišanu redz logu ar 3 izmaiņām; E2E 26/26.
 
+## B24 (audits 2) — tabulu tiesības tikai vajadzīgās (28.11.2026)
+
+- **Kas bija:** Supabase noklusējums — `anon` un `authenticated` lomām VISAS tiesības gandrīz visās tabulās (arī TRUNCATE,
+  kas neievēro RLS). No datu noplūdes sargāja tikai RLS; maciņa, monētu, ziņojumu, klātbūtnes, statistikas, adminu tabulas
+  būtu atvērtas, ja kāds kļūdas pēc pievienotu politiku vai izslēgtu RLS. Jaunas tabulas automātiski saņēma visu.
+- **Labots:** `supabase/grants-1-tables.sql` (SQL Nr. 38) — viss nost, `authenticated` atpakaļ tikai to, ko lietotne dara
+  tieši (10 tabulas; `ride_offers` / `ride_requests` mainīt — tikai `status`; `ride_payments` — tikai lasīt; `user_reports` —
+  tikai pievienot). `anon` tabulām tieši — nekas (bez konta viss iet caur funkcijām). Jaunām tabulām automātisku tiesību nav.
+- **status.sql** pārbauda arī TRUNCATE / REFERENCES / TRIGGER, kolonnu tiesības visām tabulām un ziņo par jaunu tabulu ar
+  lietotnes tiesībām.
+- **Testi:** SQL 1041/1041 (jauns `tests/grants-test.sql` — 21 pārbaude: precīzs saraksts, lietotnes ceļš caur lietotnes
+  lomām, atteikumi; kopbraucienu scenāriji vēlreiz gala datubāzē); `run.js` +3 (279/279) — katram lietotnes un ride-pay
+  tiešajam tabulas izsaukumam ir tiesības un katrai tiesībai ir izmantotājs; E2E 26/26.
+- **Produkcijā:** jāpalaiž SQL Nr. 38 (ar īpašnieka atļauju), pēc tam `status.sql` → VISS KĀRTĪBĀ.
+

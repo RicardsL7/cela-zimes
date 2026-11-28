@@ -151,6 +151,14 @@ GitHub tos palaiž automātiski katrai izmaiņai (cilne **Actions** → „Testi
 - **E2E — kopbrauciens caur lietotni** (Playwright + Chromium + lokāls PostgreSQL + Supabase Auth un PostgREST programmas):
   `PGHOST=localhost PGUSER=postgres PGPASSWORD=… CZ_E2E_BIN=<mape ar auth, postgrest> node tests/e2e/rides-flow.js` — sk. „Uzvedības testi (B17)”.
 
+## Tabulu tiesības (B24)
+- Lietotne (`anon` — bez konta, `authenticated` — ar kontu) tabulām tieši drīkst tikai to, ko tā tiešām dara —
+  saraksts `supabase/grants-1-tables.sql`. Viss pārējais — tikai caur funkcijām. TRUNCATE nevienam.
+- **Jaunai tabulai** lietotnes tiesību automātiski nav. Ja lietotne to lieto tieši (REST), migrācijā:
+  `grant select, insert on public.X to authenticated;` + ieraksts `tests/grants-test.sql` (`want`). Tests `run.js` (B24)
+  atrod katru tiešo izsaukumu `rides.js`, `auth.js`, `traffic-gl.js`, `ride-pay` un pārbauda, ka tiesības ir.
+- Ja lietotnē parādās „permission denied for table …” — trūkst tieši vienas tiesības; NEdod „grant all”.
+
 ## Privātuma politikas un noteikumu izmaiņas (B23)
 - **Būtiska izmaiņa** (jauni dati, jauns saņēmējs, ilgāka glabāšana, jauns pienākums lietotājam) → jauna versija:
   `privacy.html` / `terms.html` „Versija” un izmaiņu ieraksts sadaļā „Izmaiņas”, tā pati versija `auth.js`

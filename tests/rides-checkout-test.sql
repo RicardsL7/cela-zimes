@@ -88,8 +88,14 @@ select pg_temp.ok('A04: paid payment cannot be replaced by a new session',
 
 -- ---------- Old rows (before this file) keep working: attempt defaults to 1 ----------
 select pg_temp.as_user('a0000000-0000-0000-0000-00000000000a', $q$select ride_offer_accept('22222222-0000-0000-0000-0000000000b2')$q$);
-select pg_temp.ok('old app path (direct insert) still works', pg_temp.as_user('a0000000-0000-0000-0000-00000000000a',
-  $q$insert into ride_payments (offer_id, session_id, attempt) values ('22222222-0000-0000-0000-0000000000b2', 'cs_test_OLDAPPsession1', 99)$q$) is null);
-select pg_temp.ok('…attempt forced to 1 for client inserts', (select attempt from ride_payments where offer_id = '22222222-0000-0000-0000-0000000000b2') = 1);
+-- B24 (grants-1-tables.sql): pēc tā lietotnei tiešas ride_payments rakstīšanas tiesības vairs nav — tad vecais ceļš atsakās
+create temp table b24 as select has_table_privilege('authenticated', 'public.ride_payments', 'insert') as can_ins;
+create temp table old_ins as select pg_temp.as_user('a0000000-0000-0000-0000-00000000000a',
+  $q$insert into ride_payments (offer_id, session_id, attempt) values ('22222222-0000-0000-0000-0000000000b2', 'cs_test_OLDAPPsession1', 99)$q$) as err;
+select pg_temp.ok('old app path (direct insert) still works — or, after B24, is refused by table rights',
+  case when (select can_ins from b24) then (select err is null from old_ins) else (select err ~ 'permission denied' from old_ins) end);
+select pg_temp.ok('…attempt forced to 1 for client inserts (after B24: no row written by the client)',
+  case when (select can_ins from b24) then (select attempt from ride_payments where offer_id = '22222222-0000-0000-0000-0000000000b2') = 1
+       else not exists (select 1 from ride_payments where offer_id = '22222222-0000-0000-0000-0000000000b2') end);
 select pg_temp.ok('new flow continues with attempt 2', pg_temp.save_as('a0000000-0000-0000-0000-00000000000a', '22222222-0000-0000-0000-0000000000b2', 'cs_test_NEWFLOWsession', 2) = 'true');
 rollback;

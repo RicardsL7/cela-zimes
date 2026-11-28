@@ -66,7 +66,7 @@ echo "),"
 echo "exp_tpriv(t, r, act, ok) as (values"
 q "select format('  (%L, %L, %L, %s)', c.relname, r, a, has_table_privilege(r, c.oid, a)::text)
    from pg_class c join pg_namespace n on n.oid = c.relnamespace, unnest(array['anon', 'authenticated']) r,
-        unnest(array['SELECT', 'INSERT', 'UPDATE', 'DELETE']) a
+        unnest(array['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER']) a
    where n.nspname = 'public' and c.relkind = 'r' order by 1" | sep
 echo "),"
 
@@ -75,6 +75,20 @@ q "select format('  (%L, %L, %L, %s)', table_name, column_name, r, has_column_pr
    from information_schema.columns, unnest(array['anon', 'authenticated']) r
    where table_schema = 'public' and table_name in ('ride_offers', 'ride_requests', 'ride_payments') order by 1" | sep
 echo "),"
+
+# B24: kolonnu tiesības (grant update (status) …) lietotnes lomām — visām tabulām, precīzi (gan trūkstošās, gan liekās)
+echo "exp_cacl(t, c, r, act) as (values"
+cacl=$(q "select format('  (%L, %L, %L, %L)', c.relname, a.attname, g.rolname, x.privilege_type)
+   from pg_attribute a join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace,
+        aclexplode(a.attacl) x join pg_roles g on g.oid = x.grantee
+   where n.nspname = 'public' and c.relkind = 'r' and a.attnum > 0 and not a.attisdropped and g.rolname in ('anon', 'authenticated')
+   order by 1")
+if [ -n "$cacl" ]; then echo "$cacl" | sep; else echo "  (null::text, null::text, null::text, null::text)"; fi
+echo "),"
+act_cacl_sql="select c.relname t, a.attname::text c, g.rolname::text r, x.privilege_type act
+  from pg_attribute a join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace,
+       aclexplode(a.attacl) x join pg_roles g on g.oid = x.grantee
+  where n.nspname = 'public' and c.relkind = 'r' and a.attnum > 0 and not a.attisdropped and g.rolname in ('anon', 'authenticated')"
 
 # A15: ārējās atslēgas un to ON DELETE darbība (piem. dzēšot profilu, brauciens otram paliek — SET NULL, nevis CASCADE)
 echo "exp_fk(t, k, def) as (values"
@@ -88,6 +102,7 @@ crons=$(q "select format('  (%L, %L)', jobname, schedule) from cron.job where jo
 if [ -n "$crons" ]; then echo "$crons" | sep; else echo "  (null::text, null::text)"; fi
 echo "),"
 
+echo "act_cacl as ($act_cacl_sql),"
 cat <<'EOF'
 act_cron as (
   select (xpath('/row/jobname/text()', x))[1]::text name, (xpath('/row/schedule/text()', x))[1]::text sched
@@ -136,6 +151,18 @@ problems(kas, objekts, problema) as (
     where case when exists (select 1 from information_schema.columns x where x.table_schema = 'public' and x.table_name = e.t and x.column_name = e.c)
                then has_column_privilege(e.r, to_regclass('public.' || quote_ident(e.t)), e.c, 'UPDATE') <> e.ok end
   union all
+  select 'tiesības', e.t || '.' || e.c || ' ' || e.act || ' — ' || e.r, 'nav atļauts (vajadzētu būt)'
+    from exp_cacl e where e.t is not null and exists (select 1 from information_schema.columns x where x.table_schema = 'public' and x.table_name = e.t and x.column_name = e.c)
+      and not exists (select 1 from act_cacl a where a.t = e.t and a.c = e.c and a.r = e.r and a.act = e.act)
+  union all
+  select 'tiesības', a.t || '.' || a.c || ' ' || a.act || ' — ' || a.r, 'atļauts (nevajadzētu)'
+    from act_cacl a where not exists (select 1 from exp_cacl e where e.t = a.t and e.c = a.c and e.r = a.r and e.act = a.act)
+  union all
+  select 'tiesības', c.relname || ' — ' || r, 'jauna tabula ar lietotnes tiesībām (B24: tikai caur migrāciju ar nolūku)'
+    from pg_class c join pg_namespace n on n.oid = c.relnamespace, unnest(array['anon', 'authenticated']) r
+    where n.nspname = 'public' and c.relkind = 'r' and not exists (select 1 from exp_tpriv e where e.t = c.relname)
+      and has_table_privilege(r, c.oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER')
+  union all
   select 'ārējā atslēga', e.t || '.' || e.k, case when x.oid is null then 'trūkst' else 'cita: ' || pg_get_constraintdef(x.oid) end
     from exp_fk e left join pg_constraint x on x.conname = e.k and x.contype = 'f' and x.conrelid = to_regclass('public.' || quote_ident(e.t))
     where x.oid is null or pg_get_constraintdef(x.oid) <> e.def
@@ -146,7 +173,7 @@ problems(kas, objekts, problema) as (
   select 'migrācija', e.seq || ' ' || e.name, 'nav atzīmēts cz_migrations' from exp_mig e
     where not exists (select 1 from act_mig m where m.seq = e.seq and m.name = e.name)
 )
-select kas, objekts, problema from problems
+select distinct kas, objekts, problema from problems
 union all
 select 'VISS KĀRTĪBĀ', 'datubāze atbilst supabase/ORDER.txt', '' where not exists (select 1 from problems)
 order by 1, 2;

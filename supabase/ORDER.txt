@@ -38,3 +38,4 @@
 35 rides-21-driver-accounts.sql
 36 client-errors.sql
 37 reports-2-vote-once.sql
+38 grants-1-tables.sql

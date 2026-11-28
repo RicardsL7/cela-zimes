@@ -70,6 +70,14 @@ STEPS=(
   s:reports-2-vote-once.sql s:reports-2-vote-once.sql
   # B17: uzvedības scenāriji (agrāk — SQL teksta pārbaudes tests/run.js)
   t:reports-test.sql t:ratings-stats-test.sql t:permissions-test.sql
+  # B24 (audits 2): tabulu tiesības — tikai vajadzīgais, anon tabulām tieši netiek klāt (palaižama atkārtoti);
+  # pēc tam vēlreiz atkārtojamie scenāriji, kas lieto lietotnes lomas (vienreizējie — 2. daļā, gala datubāzē)
+  s:grants-1-tables.sql s:grants-1-tables.sql
+  t:grants-test.sql
+  t:rides-checkout-test.sql t:presence-privacy-test.sql t:open-privacy-test.sql t:cost-share-test.sql t:radar-votes-test.sql
+  t:profiles-privacy-test.sql t:driver-accounts-test.sql t:client-errors-test.sql t:account-delete-test.sql
+  t:anon-cleanup-test.sql t:cleanup-test.sql
+  t:reports-test.sql t:ratings-stats-test.sql t:permissions-test.sql
 )
 
 fail=0; pass=0
@@ -153,6 +161,11 @@ for f in $(grep -lE "cz_migrations where seq > [0-9]+\)" supabase/*.sql); do   #
   else bad_ "aizsardzība: $(basename "$f") NEatteicās" "$out"; fi
 done
 out=$(status_check ok) && ok_ "status.sql pēc atteikumiem: nekas nav mainījies" || bad_ "status.sql pēc atteikumiem" "$out"
+# B24 (audits 2): vienreizējie kopbraucienu scenāriji (atstāj datus, tāpēc 1. daļā atkārtot nevar) — vēlreiz gala datubāzē,
+# kur lietotnes lomām ir tikai grants-1-tables.sql tiesības: lietotnes ceļi strādā, nekas neatsakās ar „permission denied”
+for t in rides-guard-test.sql rides-accept-test.sql rides-trip-test.sql rides-checkout-test.sql grants-test.sql; do run_test "$t"; done
+DB="$ODB" run_parallel rides-accept-parallel.sh
+out=$(status_check ok) && ok_ "status.sql pēc scenārijiem: VISS KĀRTĪBĀ" || bad_ "status.sql pēc scenārijiem" "$out"
 # B18 (audits 2): maksājumu pārbaudes vaicājumi — darbojas uz gala shēmas un TIKAI LASA (tikai lasīšanas transakcijā)
 for f in tools/pay-check.sql tools/pay-recent.sql; do
   if out=$(PGOPTIONS='-c default_transaction_read_only=on' psql -X -q -At -v ON_ERROR_STOP=1 -f "$f" 2>&1); then

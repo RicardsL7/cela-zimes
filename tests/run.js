@@ -4948,6 +4948,87 @@ exit 0
   });
 }
 
+// ---------- B24 (audits 2): tabulu tiesības — lietotnei tikai tas, ko tā tiešām dara (supabase/grants-1-tables.sql) ----------
+{
+  const fs24 = require('fs'), path24 = require('path');
+  const R24 = path24.join(__dirname, '..'), rd24 = f => fs24.readFileSync(path24.join(R24, f), 'utf8');
+  // Piešķirtās tiesības no migrācijas: { tabula: Set('SELECT', 'INSERT', 'UPDATE', 'UPDATE(status)', …) }
+  const grants24 = () => {
+    const out = {};
+    for (const m of rd24('supabase/grants-1-tables.sql').matchAll(new RegExp('^grant ([a-z, ()]+?) +on public\\.([a-z_]+) +to authenticated;', 'gm'))) {
+      const set = out[m[2]] || (out[m[2]] = new Set());
+      for (const a of m[1].split(',')) set.add(a.trim().toUpperCase().split(' ').join(''));
+    }
+    return out;
+  };
+  // Lietotnes tiešie REST izsaukumi: rides.js (_rest), auth.js / traffic-gl.js (rest/v1/…), ride-pay ar lietotāja JWT (db)
+  const uses24 = () => {
+    const out = [];
+    const add = (t, act, where) => out.push({ t, act, where });
+    const scan = (file, call) => {
+      let upVar = null;   // const up = { headers: { Prefer: 'resolution=merge-duplicates…' } } → … { ...up, body } ir upsert
+      for (const line of rd24(file).split('\n')) {
+        if (line.includes('merge-duplicates')) upVar = (line.match(new RegExp('const ([a-zA-Z_]+) =')) || [])[1] || upVar;
+        for (const m of line.matchAll(new RegExp(call + '([a-z_]+)[?`\'"]', 'g'))) {
+          if (m[1] === 'rpc') continue;
+          const meth = (line.match(new RegExp("method: '([A-Z]+)'")) || [])[1] || (line.includes('body:') ? 'POST' : 'GET');
+          const act = { GET: 'SELECT', POST: 'INSERT', PATCH: 'UPDATE', DELETE: 'DELETE' }[meth];
+          add(m[1], act, file);
+          if (meth === 'POST' && (line.includes('merge-duplicates') || (upVar && line.includes('...' + upVar)))) add(m[1], 'UPDATE', file);
+          if (meth === 'PATCH') add(m[1], 'PATCH:' + line.slice(line.indexOf('body:')), file);
+          for (const e of line.matchAll(new RegExp('[a-z_]+:([a-z_]+)\\(', 'g'))) add(e[1], 'SELECT', file + ' (embed)');
+        }
+      }
+    };
+    scan('rides.js', '_rest\\(\\s*[`\'"]');
+    scan('auth.js', 'rest/v1/');
+    scan('traffic-gl.js', 'rest/v1/');
+    scan('supabase/functions/ride-pay/index.ts', '\\bdb\\(\\s*[`\'"]');
+    return out;
+  };
+  test('B24: katram lietotnes tiešajam tabulas izsaukumam ir tiesības (citādi — „permission denied” produkcijā)', () => {
+    const g = grants24(), u = uses24();
+    ok(u.length >= 25, 'atrasti izsaukumi: ' + u.length);
+    for (const x of u) {
+      if (x.act.startsWith('PATCH:')) {
+        const fields = [...x.act.matchAll(new RegExp('([a-z_]+):', 'g'))].map(m => m[1]).filter(f => f !== 'body' && f !== 'JSON');
+        const set = g[x.t] || new Set();
+        ok(set.has('UPDATE') || fields.every(f => set.has('UPDATE(' + f.toUpperCase() + ')') || set.has('UPDATE(' + f + ')')),
+          x.where + ': ' + x.t + ' PATCH laukiem ' + fields.join(',') + ' nav UPDATE tiesību');
+        continue;
+      }
+      if (x.act === 'UPDATE') {
+        const set = g[x.t] || new Set();
+        ok(set.has('UPDATE') || [...set].some(a => a.startsWith('UPDATE(')), x.where + ': ' + x.t + ' UPDATE');
+        continue;
+      }
+      ok((g[x.t] || new Set()).has(x.act), x.where + ': ' + x.t + ' ' + x.act + ' — nav grants-1-tables.sql');
+    }
+  });
+  test('B24: tiesības nav plašākas par lietoto (katrai piešķirtajai darbībai ir izmantotājs)', () => {
+    const g = grants24(), u = uses24();
+    // ride_payments SELECT un driver_accounts DELETE lieto ride-pay; ride_offers UPDATE(status) — rides.js PATCH
+    for (const [t, set] of Object.entries(g)) for (const a of set) {
+      const base = a.startsWith('UPDATE') ? 'UPDATE' : a;
+      ok(u.some(x => x.t === t && (x.act === base || (base === 'UPDATE' && x.act.startsWith('PATCH:')))), t + ' ' + a + ' — neviens neizmanto (noņem)');
+    }
+    eq(Object.keys(g).sort().join(','), 'contacts,driver_accounts,profiles,ride_messages,ride_offers,ride_payments,ride_ratings,ride_requests,user_consents,user_reports', 'tabulas');
+  });
+  test('B24: migrācija — viss nost, anon nekas, jaunām tabulām automātiski nekas; ORDER, testi, dokumentācija', () => {
+    const q = rd24('supabase/grants-1-tables.sql');
+    ok(q.includes('revoke all on all tables in schema public from anon, authenticated;'), 'viss nost');
+    ok(q.includes('alter default privileges in schema public revoke all on tables from anon, authenticated;'), 'jaunām tabulām');
+    ok(!q.split('\n').some(l => l.startsWith('grant ') && (l.includes(' anon') || l.includes('truncate') || l.includes('references') || l.includes('trigger'))), 'anon / TRUNCATE / REFERENCES / TRIGGER netiek doti');
+    ok(q.indexOf('cz_migration_begin(38') > 0 && q.indexOf('cz_migration_done(38') > q.indexOf('revoke all on all tables'), 'migrāciju uzskaite');
+    ok(rd24('supabase/ORDER.txt').split('\n').includes('38 grants-1-tables.sql'), 'ORDER.txt: 38');
+    ok(rd24('supabase/MIGRATIONS.md').includes('| 38 | grants-1-tables.sql |'), 'MIGRATIONS.md');
+    const sh = rd24('tests/run-sql.sh');
+    ok(sh.includes('s:grants-1-tables.sql s:grants-1-tables.sql') && sh.includes('t:grants-test.sql') && sh.includes('rides-trip-test.sql rides-checkout-test.sql grants-test.sql; do run_test'), 'SQL testi (arī gala datubāzē)');
+    const gen = rd24('tests/gen-status.sh');
+    ok(gen.includes("'TRUNCATE', 'REFERENCES', 'TRIGGER'") && gen.includes('exp_cacl') && gen.includes('jauna tabula ar lietotnes tiesībām'), 'status.sql pārbauda arī TRUNCATE, kolonnas un jaunas tabulas');
+    ok(rd24('supabase/status.sql').includes("('reports', 'authenticated', 'TRUNCATE', false)"), 'status.sql ģenerēts ar jaunajām pārbaudēm');
+  });
+}
 Promise.all(pending).then(() => {
   console.log(results.join('\n'));
   console.log(`\n${pass} izdevās, ${fail} neizdevās`);

@@ -42,7 +42,8 @@ select pg_temp.ok('B09: stranger sees only own profile (was: all profiles)',
 select pg_temp.ok('B09: stranger cannot read a profile by id',
   jsonb_array_length(pg_temp.q('b09f0000-0000-0000-0000-00000000000f', $s$select * from profiles where id = 'b09a0000-0000-0000-0000-00000000000a'$s$)) = 0);
 select pg_temp.ok('B09: anon sees no profiles',
-  coalesce(jsonb_array_length(pg_temp.q(null, 'select * from profiles')), 0) = 0);
+  (select case when jsonb_typeof(r) = 'object' then r->>'error' ~ 'permission denied'   -- B24: anon tabulām tieši netiek klāt
+               else jsonb_array_length(r) = 0 end from (select pg_temp.q(null, 'select * from profiles') r) x));
 create temp table e1 as select pg_temp.ex('b09f0000-0000-0000-0000-00000000000f', $s$insert into profiles (id, name, car) values ('b09f0000-0000-0000-0000-00000000000f', 'Svešais 2', 'Opel')
       on conflict (id) do update set name = excluded.name, car = excluded.car$s$) as err;
 select pg_temp.ok('B09: own profile can still be saved (upsert, as the app does)',
