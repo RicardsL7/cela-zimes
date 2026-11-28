@@ -266,6 +266,16 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
     const report = await smallTargets(pg);
     res.targets.noGps = { help, main, report };
     await ctx5.close(); }
+  // B23: agrāk piekritis vecākai versijai → logs „ir mainīti” + saraksts „kas mainījies” (tikai jaunākās izmaiņas)
+  { const ctx6 = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } });
+    await ctx6.addInitScript(() => { try { localStorage.setItem('cz.consent', JSON.stringify({ terms: '2026-11-08', privacy: '2026-11-10', at: 'x' })); localStorage.setItem('cz.lang', 'lv'); } catch (e) {} });
+    await ctx6.route('**/*', routeAll);
+    const pg = await ctx6.newPage();
+    await pg.goto('https://app.test/index.html');
+    await pg.waitForSelector('#consentGate:not([hidden])', { timeout: 15000 }).catch(() => {});
+    res.policyUpd = await pg.evaluate(() => ({ gate: !document.getElementById('consentGate').hidden, upd: !document.getElementById('consentUpdated').hidden,
+      list: document.getElementById('consentChanges').hidden ? null : [...document.querySelectorAll('#consentChanges li')].map(li => li.textContent) }));
+    await ctx6.close(); }
   // B20: valodas — jauns lietotājs ar angļu pārlūku: izvēles logs (virs piekrišanas, iepriekš atzīmēta „English”);
   // „Русский” → lapa pārlādējas krieviski; piekrišana, iestatījumi, „Kopā”, „Garāža” — bez latviešu teksta; ?lang=en.
   { const ctx4 = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 420, height: 860 }, locale: 'en-US',
@@ -378,6 +388,9 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
   const NG = TG.noGps || {};
   if (!NG.help || !NG.help.shown || NG.help.h < 24 || NG.help.w < 24) bad.push('„Kā ieslēgt?”: ' + JSON.stringify(NG.help));
   for (const k of ['main', 'report']) if (!NG[k] || NG[k].length) bad.push('mazi pieskāriena laukumi (bez GPS, ' + k + '): ' + JSON.stringify(NG[k]));
+  // B23
+  { const P = res.policyUpd || {};
+    if (!P.gate || !P.upd || !P.list || P.list.length !== 3 || !P.list.every(t => t.length > 10)) bad.push('piekrišanas logs pēc politikas izmaiņām (kas mainījies): ' + JSON.stringify(P)); }
   // B20
   const I = res.i18n || {};
   if (!I.first || !I.first.gate || I.first.pressed !== 'en' || I.first.lang !== 'en' || I.first.focus !== 'en' || !I.first.above || I.first.consentTitle !== 'Welcome to Ceļa Zīmes')

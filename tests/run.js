@@ -3366,7 +3366,7 @@ test('A08: datubāzes testos ir VISI supabase/*.sql faili un visi SQL scenāriji
   test('A15: politika un noteikumi — kas paliek, kad nevar dzēst; jauna versija', () => {
     const pr = fs.readFileSync(path.join(ROOT, 'privacy.html'), 'utf8'), te = fs.readFileSync(path.join(ROOT, 'terms.html'), 'utf8');
     const au = fs.readFileSync(path.join(ROOT, 'auth.js'), 'utf8');
-    ok(/CZ_PRIVACY_VERSION = '2026-11-(08b?|[1-3]\d[a-z]?)'/.test(au) && /CZ_TERMS_VERSION = '2026-11-(08b?|[1-3]\d)'/.test(au), 'jaunas versijas → piekrišanas logs');
+    ok((au.match(/CZ_PRIVACY_VERSION = '([\w-]+)'/) || [])[1] >= '2026-11-08' && (au.match(/CZ_TERMS_VERSION = '([\w-]+)'/) || [])[1] >= '2026-11-08', 'jaunas versijas → piekrišanas logs (B23: ≥, ne konkrēta)');
     ok(/Kas paliek otram brauciena dalībniekam/.test(pr) && /~1 km/.test(pr) && /kontu dzēst nevar/.test(pr), 'privacy.html');
     ok(/izņemot, kamēr ir aktīvs brauciens/.test(te), 'terms.html');
     const ui = fs.readFileSync(path.join(ROOT, 'rides-ui.js'), 'utf8');
@@ -3468,7 +3468,7 @@ test('A08: datubāzes testos ir VISI supabase/*.sql faili un visi SQL scenāriji
     ok(!/citi braucēji kartē redz/.test(tr) && !/presenceStop/.test(tr), 'ātruma dalīšana vairs nerāda tevi citiem');
     const pr = fs.readFileSync(path.join(ROOT, 'privacy.html'), 'utf8');
     ok(/~150 m/.test(pr) && /Citu braucēju redzēšana/.test(pr) && /līdz 15 km/.test(pr) && /noklusēti izslēgta/.test(pr), 'privacy.html §6');
-    ok(/CZ_PRIVACY_VERSION = '2026-11-(08b|[1-3]\d[a-z]?)'/.test(fs.readFileSync(path.join(ROOT, 'auth.js'), 'utf8')) && /Versija 2026-11-(08b|[1-3]\d)/.test(pr), 'jauna politikas versija');
+    ok((fs.readFileSync(path.join(ROOT, 'auth.js'), 'utf8').match(/CZ_PRIVACY_VERSION = '([\w-]+)'/) || [])[1] >= '2026-11-08b' && (pr.match(/<p class="ver">Versija ([^ ·<]+)/) || [])[1] >= '2026-11-08b', 'jauna politikas versija (B23: ≥)');
   });
 }
 
@@ -3663,8 +3663,8 @@ test('A08: datubāzes testos ir VISI supabase/*.sql faili un visi SQL scenāriji
     const pr = rd('privacy.html');
     for (const w of ['routing.openstreetmap.de', 'overpass-api.de', 'jsDelivr', 'OpenStreetMap API', 'Open-Meteo (Šveice)', 'Mapillary (Meta Platforms)', 'Google Fonts', 'Lietotne neizmanto serverus Krievijā'])
       ok(pr.includes(w), 'politikā: ' + w);
-    ok(/Versija 2026-11-10/.test(pr) && /<p>2026-11-10: /.test(pr), 'versija + izmaiņu ieraksts');
-    ok(/CZ_PRIVACY_VERSION = '2026-11-10[a-z]?'/.test(rd('auth.js')), 'auth.js → piekrišanas logs');
+    ok((pr.match(/<p class="ver">Versija ([^ ·<]+)/) || [])[1] >= '2026-11-10' && pr.includes('<p>2026-11-10: '), 'versija + izmaiņu ieraksts (B23: ≥)');
+    ok((rd('auth.js').match(/CZ_PRIVACY_VERSION = '([\w-]+)'/) || [])[1] >= '2026-11-10', 'auth.js → piekrišanas logs');
     // katrs CSP connect-src ārējais serveris ir minēts politikā (pēc nosaukuma vai adreses)
     const NAMES = { 'pkqusuoicxmwcgwsrdqy.supabase.co': 'Supabase', 'tiles.openfreemap.org': 'OpenFreeMap', 'tile.openstreetmap.org': 'OpenStreetMap',
       'overpass-api.de': 'overpass-api.de', 'graph.mapillary.com': 'Mapillary', 'tiles.mapillary.com': 'Mapillary', 'api.openstreetmap.org': 'OpenStreetMap API',
@@ -3799,7 +3799,7 @@ test('A08: datubāzes testos ir VISI supabase/*.sql faili un visi SQL scenāriji
     }
     const pr = rd('privacy.html');
     ok(/Cloudflare Turnstile/.test(pr) && /<b>Cloudflare<\/b> \(ASV\)/.test(pr) && /<b>180 dienas<\/b>/.test(pr), 'politika: Cloudflare un 180 dienas');
-    ok(/Versija 2026-11-10[b-z]/.test(pr) && /CZ_PRIVACY_VERSION = '2026-11-10[b-z]'/.test(rd('auth.js')), 'jauna versija');
+    ok((pr.match(/<p class="ver">Versija ([^ ·<]+)/) || [])[1] >= '2026-11-10b' && (rd('auth.js').match(/CZ_PRIVACY_VERSION = '([\w-]+)'/) || [])[1] >= '2026-11-10b', 'jauna versija (B23: ≥)');
   });
   test('B07: SQL 32 — dzēšana pēc 180 d., ne mazāk par 90, katru nakti; delete_my_account tā pati dzēšana', () => {
     const q = rd('supabase/account-2-anon-cleanup.sql');
@@ -3857,7 +3857,7 @@ test('A08: datubāzes testos ir VISI supabase/*.sql faili un visi SQL scenāriji
   });
   test('B08: privātuma politika 2026-11-10c — 30 dienas; versijas v165', () => {
     const pr = rd('privacy.html');
-    ok(/Versija 2026-11-10c/.test(pr) && /<p>2026-11-10c: /.test(pr) && /CZ_PRIVACY_VERSION = '2026-11-10c'/.test(rd('auth.js')), 'jauna versija → piekrišanas logs');
+    ok((pr.match(/<p class="ver">Versija ([^ ·<]+)/) || [])[1] >= '2026-11-10c' && pr.includes('<p>2026-11-10c: ') && (rd('auth.js').match(/CZ_PRIVACY_VERSION = '([\w-]+)'/) || [])[1] >= '2026-11-10c', 'jauna versija → piekrišanas logs (B23: ≥)');
     ok(/serveris <b>30 dienas<\/b> glabā, kurš konts par kuru radaru ziņoja/.test(pr) && /par radaru vai atzīmēja to kā nederīgu, — 30 dienas/.test(pr), '2. un 8. punkts');
   });
 }
@@ -4875,6 +4875,75 @@ exit 0
       const f = path22.join(dir, d, 'index.ts'); if (!fs22.existsSync(f)) continue;
       const t = fs22.readFileSync(f, 'utf8');
       ok(!t.includes("'Access-Control-Allow-Origin': '*'"), d + ': nav Allow-Origin *');
+    }
+  });
+}
+
+// ---------- B23 (audits 2): politikas izmaiņas laidienos — piekrišanas logs reti un ar „kas mainījies” ----------
+{
+  const fs23 = require('fs'), path23 = require('path');
+  const R23 = path23.join(__dirname, '..'), rd23 = f => fs23.readFileSync(path23.join(R23, f), 'utf8');
+  const A23 = require(path23.join(R23, 'auth.js'));
+  // Izmaiņu ieraksti no lapas sadaļas id="izmainas": <p>VERSIJA[ (piezīme)]: teksts</p>
+  const changes23 = html => {
+    const sec = html.slice(html.indexOf('id="izmainas"'), html.indexOf('</main>'));
+    const out = [];
+    for (const part of sec.split('<p>').slice(1)) {
+      const head = part.slice(0, part.indexOf(':'));
+      if (!head.startsWith('20')) continue;                      // ievada teksts
+      const v = head.split(' ')[0], note = head.slice(v.length).trim();
+      out.push({ v, date: v.slice(0, 10), clar: note.length > 0, note });
+    }
+    return out;
+  };
+  const DOCS23 = { privacy: 'privacy.html', terms: 'terms.html' };
+  const CONST23 = { privacy: A23.CZ_PRIVACY_VERSION, terms: A23.CZ_TERMS_VERSION };
+  test('B23: izmaiņu saraksti — piekrišanu prasošās = CZ_POLICY_CHANGES, jaunākā = versija; precizējumi versiju nemaina', () => {
+    const fromPages = [];
+    for (const [doc, f] of Object.entries(DOCS23)) {
+      const html = rd23(f), list = changes23(html);
+      ok(list.length >= 2, f + ': izmaiņu saraksts (id="izmainas")');
+      for (const c of list) {
+        ok(/^\d{4}-\d{2}-\d{2}[a-z]?$/.test(c.v), f + ': versija ' + c.v);
+        if (c.clar) ok(c.note.includes('precizējums') && c.note.includes('bez jaunas piekrišanas'), f + ': piezīme tikai precizējumam — ' + c.note);
+      }
+      const consent = list.filter(c => !c.clar).map(c => c.v);
+      const latest = consent.slice().sort().pop();
+      eq(latest, CONST23[doc], f + ': jaunākā piekrišanu prasošā izmaiņa = auth.js versija');
+      eq((html.match(/<p class="ver">Versija ([^ ·<]+)/) || [])[1], CONST23[doc], f + ': lapas versija = auth.js');
+      for (const v of consent) fromPages.push(doc + ' ' + v);
+    }
+    eq(A23.CZ_POLICY_CHANGES.map(c => c.doc + ' ' + c.v).sort().join(' | '), fromPages.sort().join(' | '), 'auth.js CZ_POLICY_CHANGES = lapu piekrišanu prasošās izmaiņas');
+    ok(A23.CZ_POLICY_CHANGES.every(c => c.text && c.text.length <= 140), 'īsi teksti piekrišanas logam');
+    const vs = A23.CZ_POLICY_CHANGES.map(c => c.v);
+    eq(vs.join(), vs.slice().sort().reverse().join(), 'jaunākā augšā');
+  });
+  test('B23: laidieni — piekrišanu prasošas izmaiņas (pēc 28.11.2026) ne biežāk kā reizi 14 dienās, abi dokumenti kopā', () => {
+    const dates = [...new Set(Object.values(DOCS23).flatMap(f => changes23(rd23(f)).filter(c => !c.clar).map(c => c.date)))].sort();
+    const day = d => Date.parse(d + 'T00:00:00Z') / 86400000;
+    const recent = dates.filter(d => d > '2026-11-28');
+    for (let i = 0; i < recent.length; i++) {
+      const prev = dates[dates.indexOf(recent[i]) - 1];
+      ok(!prev || day(recent[i]) - day(prev) >= 14, 'piekrišanas logs ' + prev + ' un ' + recent[i] + ' — mazāk par 14 dienām: apvieno izmaiņas vienā laidienā vai, ja tas ir precizējums, nemaini versiju');
+    }
+    // Paša noteikuma pārbaude: 3 izmaiņas vienā nedēļā (kā 2026-11-08 … 2026-11-10) tagad būtu kļūda
+    const would = ['2026-12-01', '2026-12-03'].map(day);
+    ok(would[1] - would[0] < 14, 'noteikums atrod biežas izmaiņas');
+  });
+  test('B23: „Kas mainījies” — tikai izmaiņas kopš agrāk apstiprinātās versijas', () => {
+    const since = A23.czPolicyChangesSince;
+    eq(since(null).length, 0, 'jauns lietotājs — saraksta nav');
+    eq(since({ terms: A23.CZ_TERMS_VERSION, privacy: A23.CZ_PRIVACY_VERSION }).length, 0, 'jau piekritis jaunākajai');
+    eq(since({ terms: '2026-11-08', privacy: '2026-11-10' }).map(c => c.doc + ' ' + c.v).join(), 'privacy 2026-11-10c,privacy 2026-11-10b,terms 2026-11-08b', 'kopš 08 / 10');
+    eq(since({ terms: '2026-11-08b', privacy: '2026-11-10b' }).map(c => c.v).join(), '2026-11-10c', 'tikai viena jaunāka');
+    eq(since({}).length, A23.CZ_POLICY_CHANGES.length, 'bez versijām — visas');
+    const h = rd23('index.html');
+    ok(h.includes('<ul id="consentChanges" class="consent-changes"') && h.indexOf('id="consentUpdated"') < h.indexOf('id="consentChanges"'), 'index.html — saraksts zem paziņojuma');
+  });
+  test('B23: tulkotajās lapās — tie paši izmaiņu ieraksti (versijas)', () => {
+    for (const base of ['privacy', 'terms']) {
+      const lv = changes23(rd23(base + '.html')).map(c => c.v).join();
+      for (const l of ['en', 'ru']) eq(changes23(rd23(base + '-' + l + '.html')).map(c => c.v).join(), lv, base + '-' + l + ': izmaiņu ieraksti');
     }
   });
 }

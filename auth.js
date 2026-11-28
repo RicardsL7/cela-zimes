@@ -12,6 +12,24 @@
 
 const CZ_TERMS_VERSION = '2026-11-08b';       // B03: kopbrauciens = izdevumu dalīšana, ≤ 12 c/km (iepr. 2026-11-08 — A15)
 const CZ_PRIVACY_VERSION = '2026-11-10c';      // B08: radaru balsis ar kontu, 30 d. (iepr. 2026-11-10b — B07 Turnstile, 180 d.)
+// B23: piekrišanu prasošās izmaiņas — tās pašas, kas privacy.html / terms.html „Izmaiņas” (tests pārbauda; jaunākā augšā).
+// Piekrišanas logs (ja agrāk piekrita vecākai versijai) parāda, kas mainījies kopš tās — lai nav „Piekrītu” bez lasīšanas.
+// KĀRTĪBA: nebūtisks precizējums → lapā ieraksts „(precizējums, bez jaunas piekrišanas)”, versiju NEMAINA, šeit nepievieno.
+// Būtiskas izmaiņas krāj un izlaiž kopā (abus dokumentus vienā dienā): starp laidieniem ≥ 14 dienas (tests). README — B23.
+const CZ_POLICY_CHANGES = [
+  { doc: 'privacy', v: '2026-11-10c', text: 'Ziņot par radariem var tikai ar (anonīmu) kontu; ieraksts, kurš konts ziņoja, glabājas 30 dienas.' },
+  { doc: 'privacy', v: '2026-11-10b', text: 'Pārbaude, ka neesi robots (Cloudflare Turnstile); anonīmi konti, kas 180 dienas nav lietoti, tiek dzēsti.' },
+  { doc: 'privacy', v: '2026-11-10', text: 'Pilns ārējo karšu pakalpojumu saraksts un to valstis.' },
+  { doc: 'privacy', v: '2026-11-08b', text: 'Tava vieta citu kartē — atsevišķa izvēle, noklusēti izslēgta.' },
+  { doc: 'terms', v: '2026-11-08b', text: 'Kopbrauciens — ceļa izdevumu dalīšana; cena ne vairāk kā ~12 c/km.' },
+  { doc: 'privacy', v: '2026-11-08', text: 'Kas pēc konta dzēšanas paliek otram brauciena dalībniekam.' },
+  { doc: 'terms', v: '2026-11-08', text: 'Konta dzēšana — kas paliek otram dalībniekam un kad kontu uz laiku nevar dzēst.' },
+];
+// Kas mainījies kopš agrāk apstiprinātās versijas (versijas salīdzina kā tekstu: 2026-11-08 < 2026-11-08b < 2026-11-10)
+function czPolicyChangesSince(prev) {
+  if (!prev) return [];
+  return CZ_POLICY_CHANGES.filter(c => c.v > String((c.doc === 'terms' ? prev.terms : prev.privacy) || ''));
+}
 const CZ_AUTH_KEY = 'cz.auth.session';
 const CZ_CONSENT_KEY = 'cz.consent';
 const CZ_TRANSFER_KEY = 'cz.auth.transfer';
@@ -295,6 +313,13 @@ function czConsentGate() {
   const prev = czConsentGet(localStorage);
   const upd = document.getElementById('consentUpdated');
   if (upd) upd.hidden = !prev;                      // agrāk piekrita vecākai versijai
+  // B23: ko tieši mainīja (ne vairāk par 6; pārējais — saitēs uz dokumentiem)
+  const list = document.getElementById('consentChanges');
+  if (list) {
+    const ch = czPolicyChangesSince(prev).slice(0, 6);
+    list.replaceChildren(...ch.map(c => { const li = document.createElement('li'); li.textContent = c.text; return li; }));
+    list.hidden = !ch.length;
+  }
   gate.hidden = false;
   document.documentElement.classList.add('consent-open');
   const show = which => { for (const el of gate.querySelectorAll('[data-step]')) el.hidden = el.dataset.step !== which; };
@@ -327,5 +352,5 @@ function czAuthGet() {
 function czReturnUrl() { return location.origin + location.pathname; }
 
 if (typeof module !== 'undefined') {
-  module.exports = { CzAuth, czParseAuthReturn, czAuthErrorText, czConsentOk, czConsentSave, czJwt, czEmailOk, CZ_TERMS_VERSION, CZ_PRIVACY_VERSION };
+  module.exports = { CzAuth, czParseAuthReturn, czAuthErrorText, czConsentOk, czConsentSave, czJwt, czEmailOk, CZ_TERMS_VERSION, CZ_PRIVACY_VERSION, CZ_POLICY_CHANGES, czPolicyChangesSince };
 }

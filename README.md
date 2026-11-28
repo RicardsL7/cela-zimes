@@ -151,6 +151,17 @@ GitHub tos palaiž automātiski katrai izmaiņai (cilne **Actions** → „Testi
 - **E2E — kopbrauciens caur lietotni** (Playwright + Chromium + lokāls PostgreSQL + Supabase Auth un PostgREST programmas):
   `PGHOST=localhost PGUSER=postgres PGPASSWORD=… CZ_E2E_BIN=<mape ar auth, postgrest> node tests/e2e/rides-flow.js` — sk. „Uzvedības testi (B17)”.
 
+## Privātuma politikas un noteikumu izmaiņas (B23)
+- **Būtiska izmaiņa** (jauni dati, jauns saņēmējs, ilgāka glabāšana, jauns pienākums lietotājam) → jauna versija:
+  `privacy.html` / `terms.html` „Versija” un izmaiņu ieraksts sadaļā „Izmaiņas”, tā pati versija `auth.js`
+  (`CZ_PRIVACY_VERSION` / `CZ_TERMS_VERSION`), īss teksts `CZ_POLICY_CHANGES` (to rāda piekrišanas logā „kas mainījies”)
+  un tulkojumi (`*-en.html`, `*-ru.html`, vārdnīcas). Lietotājiem parādās piekrišanas logs.
+- **Būtiskas izmaiņas krāj vienā laidienā:** abus dokumentus maina vienā dienā, starp laidieniem ≥ 14 dienas (tests).
+- **Nebūtisks precizējums** (skaidrāks formulējums, mazāka datu apstrāde, tulkojums) → tikai ieraksts
+  „GGGG-MM-DD (precizējums, bez jaunas piekrišanas): …”, versiju **nemaina** — logs neparādās (kā `TR_SHARE_VERSION`, A16).
+- `tests/run.js` (B23) pārbauda: lapas versija = `auth.js` = jaunākā piekrišanu prasošā izmaiņa; `CZ_POLICY_CHANGES` = lapu
+  ieraksti; 14 dienu noteikums; tulkojumos tie paši ieraksti. Kartes dūmu tests — logs ar „kas mainījies” vecas versijas lietotājam.
+
 ## Maksājumu funkcijas CORS (B22)
 - `ride-pay` pieņem pārlūka pieprasījumus tikai no lietotnes adresēm: `https://growlab.cc`, `https://www.growlab.cc`,
   `https://ricardsl7.github.io`, Capacitor (`https://localhost`, `capacitor://localhost`) un `http://localhost` /

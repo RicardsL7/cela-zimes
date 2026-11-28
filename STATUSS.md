@@ -708,3 +708,16 @@
   kā līdz šim). Pārbaudīts dzīvajā vietnē: no https://growlab.cc priekšpārbaude iziet (vārti noraida tikai nederīgu JWT —
   401), no https://supabase.com pārlūks pieprasījumu bloķē.
 
+## B23 (audits 2) — piekrišanas logs retāk un ar „kas mainījies” (28.11.2026)
+
+- **Kas bija:** politikas versijas 2026-11-08, 08b, 10, 10b, 10c — piekrišanas logs vairākas reizes dažās dienās, bez ziņas,
+  kas mainījies → pieradums spiest „Piekrītu” nelasot.
+- **Kārtība (README — B23):** būtiskas izmaiņas krāj vienā laidienā (abi dokumenti kopā, ≥ 14 dienas starp laidieniem —
+  tests); nebūtisks precizējums — ieraksts „(precizējums, bez jaunas piekrišanas)”, versija nemainās.
+- **Piekrišanas logs:** ja agrāk piekrita vecākai versijai — zem „ir mainīti” saraksts „kas mainījies” (tikai izmaiņas kopš
+  viņa versijas, līdz 6; `auth.js` `CZ_POLICY_CHANGES`, `czPolicyChangesSince`), arī angliski un krieviski.
+- **Noteikumiem** pievienota sadaļa „9. Izmaiņas” (vēsture 2026-11-08, 2026-11-08b); abos dokumentos — kārtības teksts un
+  ieraksts „2026-11-28 (precizējums, bez jaunas piekrišanas)”. **Versijas nemainītas** — lietotājiem logs neparādās.
+- **Testi:** `run.js` +4 (276/276); vecie testi vairs nav piesieti konkrētai versijai (salīdzina ≥), tāpēc nākamā
+  politikas izmaiņa tos nelauž; kartes dūmu tests — lietotājs ar veco piekrišanu redz logu ar 3 izmaiņām; E2E 26/26.
+
