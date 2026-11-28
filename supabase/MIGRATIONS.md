@@ -58,7 +58,7 @@ atkārtoti pilnā datubāzē un salīdzinot visas funkcijas, politikas, trigerus
 | 38 | grants-1-tables.sql | B24: tabulu tiesības — lietotnei tikai vajadzīgais (anon tabulām tieši — nekas, nekur TRUNCATE); jaunām tabulām automātisku tiesību nav | **nē — aizsargāts** (pēc 39) |
 | 39 | fares-1-tariff.sql | Tarifs licencētiem pārvadātājiem (iekāpšana + km + min); licences iesniegšana / apstiprināšana; bez licences — izdevumu griesti kā līdz šim | jā (kamēr nav jaunāku) |
 
-**Produkcijā:** palaisti visi 1–38 (39 — gaida īpašnieka atļauju; 22–31 — 08.11.2026, 32–35 — 10.11.2026, 36 — 11.11.2026, 37 — 27.11.2026, 38 — 28.11.2026, ar īpašnieka atļauju; pēc tam `status.sql` — VISS KĀRTĪBĀ). Jaunus failus — tikai pēc kārtas no `ORDER.txt`.
+**Produkcijā:** palaisti visi 1–39 (22–31 — 08.11.2026, 32–35 — 10.11.2026, 36 — 11.11.2026, 37 — 27.11.2026, 38 — 28.11.2026, 39 — 29.11.2026, ar īpašnieka atļauju; pēc tam `status.sql` — VISS KĀRTĪBĀ). Jaunus failus — tikai pēc kārtas no `ORDER.txt`.
 Faili ar `cz_migration_begin` (27–…) atkārtoti palaižami tikai, kamēr nav palaists jaunāks (tad tie paši atsakās).
 
 ## Tarifs licencētiem pārvadātājiem (29.11.2026)

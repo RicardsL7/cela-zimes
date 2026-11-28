@@ -751,5 +751,7 @@
   nosaukums „Brauciens” pārvadātājam); noteikumi un privātuma politika 2026-11-29 (lv/en/ru) — lietotājiem logs „ir mainīti”.
 - **Testi:** SQL 1146/1146 (jauns `tests/fares-test.sql` — 32), `run.js` 282/282 (JS formula = SQL), E2E 31/31 (licences
   iesniegšana → apstiprināšana → tarifa cena → pasažieris redz sadalījumu), kartes un bezsaistes dūmu testi.
+- **Produkcijā 29.11.2026** (ar īpašnieka atļauju): SQL Nr. 39 (SHA-256 `98587935d9383db7…`) → `status.sql` VISS KĀRTĪBĀ;
+  `ride-pay` izvietots (kods = repozitorijs, `9f8fbb6f1ec05d29…`, „Verify JWT” ieslēgts).
 - **Juridiski (pirms PAY_LIVE):** platformas pienākumi (ATD, VID dati par braucieniem), čeki, nodokļi — jurists (B03).
 
