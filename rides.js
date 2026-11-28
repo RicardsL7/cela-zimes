@@ -495,7 +495,16 @@ class SupabaseRideStore {
     await this._rest('contacts', { ...up, body: JSON.stringify({ id: this.id, phone: (p.phone || '').trim() }) });
   }
   async createRequest(r) {
-    const [req] = await this._rest('ride_requests', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ ...r, user_id: this.id }) });
+    const post = x => this._rest('ride_requests', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ ...x, user_id: this.id }) });
+    let req;
+    try { [req] = await post(r); }
+    catch (e) {
+      // Kamēr SQL Nr. 39 (fares-1-tariff.sql) nav palaists, kolonnu route_m / route_s nav — tad bez tām
+      const b = String(e.body || '');
+      if (!('route_m' in r) || !(b.includes('PGRST204') || b.includes('route_m') || b.includes('route_s'))) throw e;
+      const rest = { ...r }; delete rest.route_m; delete rest.route_s;
+      [req] = await post(rest);
+    }
     return req;
   }
   async myRequests() { return this._rest(`ride_requests?user_id=eq.${this.id}&status=in.(open,matched)&order=depart_at`); }
