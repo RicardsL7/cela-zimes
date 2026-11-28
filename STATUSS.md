@@ -736,4 +736,7 @@
   tiešajam tabulas izsaukumam ir tiesības un katrai tiesībai ir izmantotājs; E2E 26/26.
 - **Produkcijā palaists 28.11.2026** (ar īpašnieka atļauju; fails sakrīt ar repozitoriju — SHA-256 `8fb3e8db51b35d48…`),
   pēc tam `status.sql` (jaunā, ar tiesību pārbaudēm) → VISS KĀRTĪBĀ.
+- **Pārbaudīts dzīvajā vietnē 29.11.2026 (īpašnieks, dators + iPhone):** brauciens → piedāvājums → pieņemšana → precīza vieta
+  šoferim → čats abos virzienos → iekāpa → pabeigts → vērtējumi — bez kļūdām. Tajā pašā reizē atrasta un labota iPhone
+  kļūda: valodas izvēles logs nereaģēja (piekrišanas logs to padarīja „inert”; sheets.js / i18n.js, kartes dūmu tests).
 
