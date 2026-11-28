@@ -5029,6 +5029,16 @@ exit 0
     ok(rd24('supabase/status.sql').includes("('reports', 'authenticated', 'TRUNCATE', false)"), 'status.sql ģenerēts ar jaunajām pārbaudēm');
   });
 }
+// ---------- Valodas logs iPhone (29.11.2026): pārklājuma fons to nedrīkst padarīt „inert” ----------
+{
+  const fsL = require('fs'), pathL = require('path'), rdL = f => fsL.readFileSync(pathL.join(__dirname, '..', f), 'utf8');
+  test('B20 labojums: valodas logs vienmēr virs pārklājumiem un nekad „inert” (sheets.js izlaiž data-cz-top)', () => {
+    const sh = rdL('sheets.js'), i = rdL('i18n.js');
+    ok(sh.includes("if (sib.hasAttribute('data-cz-top')) continue;") && sh.indexOf("data-cz-top") < sh.indexOf("sib.inert = true"), 'sheets.js izlaiž slāni virs pārklājumiem');
+    ok(i.includes("box.setAttribute('data-cz-top', '')") && i.includes("attributeFilter: ['inert', 'aria-hidden']"), 'i18n.js: logs atzīmēts un atjauno sevi');
+    ok(rdL('tests/map-smoke.js').includes('L.reopen'), 'kartes dūmu tests atkārto iPhone secību');
+  });
+}
 Promise.all(pending).then(() => {
   console.log(results.join('\n'));
   console.log(`\n${pass} izdevās, ${fail} neizdevās`);

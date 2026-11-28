@@ -134,7 +134,7 @@
   function czLangDialog(cur, onPick) {
     const box = d.createElement('div');
     box.id = 'langGate'; box.className = 'lang-gate'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
-    box.setAttribute('aria-labelledby', 'langGateTitle'); box.setAttribute('data-noi18n', '');
+    box.setAttribute('aria-labelledby', 'langGateTitle'); box.setAttribute('data-noi18n', ''); box.setAttribute('data-cz-top', '');
     const opts = ['lv', 'en', 'ru'].map(l => `<button type="button" class="lang-opt" data-lang="${l}" aria-pressed="${l === cur}"${l === cur ? ' autofocus' : ''}><span lang="${l}">${NAMES[l]}</span></button>`).join('');
     box.innerHTML = `<div class="lang-card"><div class="lang-globe" aria-hidden="true">🌐</div>
       <h2 id="langGateTitle"><span lang="lv">Izvēlies valodu</span> · <span lang="en">Choose language</span> · <span lang="ru">Выберите язык</span></h2>
@@ -200,6 +200,9 @@
         if (d.getElementById('langGate')) return;
         const box = czLangDialog(p.lang, (l, el) => { el.remove(); if (l === p.lang) set(KEY, l); else czLangSet(l); });
         d.body.appendChild(box);
+        // Drošībai: ja kāds cits kods (pārklājuma fons) padara logu „inert” / paslēptu — uzreiz atpakaļ (citādi pogas nestrādā)
+        const live = () => { if (box.inert) box.inert = false; if (box.hasAttribute('aria-hidden')) box.removeAttribute('aria-hidden'); };
+        new w.MutationObserver(live).observe(box, { attributes: true, attributeFilter: ['inert', 'aria-hidden'] });
         // Fokuss paliek logā (arī ja piekrišanas logs zem tā mēģina to paņemt); Tab riņķo pa pogām
         const first = () => box.querySelector('[aria-pressed="true"]') || box.querySelector('button');
         const trap = ev => {

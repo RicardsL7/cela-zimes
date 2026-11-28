@@ -81,6 +81,9 @@ function czShApplyBackground() {
   for (let node = el; node && node !== document.body && node.parentElement; node = node.parentElement) {
     for (const sib of node.parentElement.children) {
       if (sib === node || sib.tagName === 'SCRIPT' || sib.tagName === 'STYLE') continue;
+      // Slānis virs visiem pārklājumiem (valodas izvēle — i18n.js): to nekad nepaslēpj un nepadara „inert”,
+      // citādi iPhone, kur piekrišanas logs atveras pēc valodas loga, pogas vairs nereaģē
+      if (sib.hasAttribute('data-cz-top')) continue;
       if (sib.getAttribute('aria-hidden') === 'true' && !(type === 'overlay' && !sib.inert)) continue;
       czSh.hidden.push([sib, sib.getAttribute('aria-hidden'), type === 'overlay' && !sib.inert]);
       sib.setAttribute('aria-hidden', 'true');

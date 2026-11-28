@@ -289,7 +289,18 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
     L.first = await pg.evaluate(() => { const g = document.getElementById('langGate'), p = g && g.querySelector('[aria-pressed="true"]');
       return { gate: !!g, pressed: p && p.dataset.lang, lang: document.documentElement.lang, focus: document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.lang : null,
         consentTitle: document.getElementById('consentTitle').textContent, above: g ? +getComputedStyle(g).zIndex > +getComputedStyle(document.getElementById('consentGate')).zIndex : false }; });
-    await Promise.all([pg.waitForEvent('load', { timeout: 15000 }).catch(() => {}), pg.click('#langGate [data-lang="ru"]')]);
+    // iPhone kļūda (29.11.2026): piekrišanas logs atvērās PĒC valodas loga → sheets.js padarīja valodas logu „inert”,
+    // pogas nereaģēja. Atkārto šo secību (piekrišana aizveras un atveras, kamēr valodas logs ir atvērts) un pārbauda,
+    // ka valodas logs joprojām saņem pieskārienus.
+    L.reopen = await pg.evaluate(async () => {
+      const c = document.getElementById('consentGate'), g = document.getElementById('langGate');
+      c.hidden = true; await new Promise(r => setTimeout(r, 60)); c.hidden = false; await new Promise(r => setTimeout(r, 60));
+      if (g) g.inert = true; await new Promise(r => setTimeout(r, 30));   // arī ja kāds cits kods to izdarītu
+      const b = g && g.querySelector('[data-lang="ru"]'), r = b && b.getBoundingClientRect();
+      const top = r && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return { inert: g ? g.inert : null, hidden: g ? g.getAttribute('aria-hidden') : null, hit: !!(top && b.contains(top)) };
+    });
+    await Promise.all([pg.waitForEvent('load', { timeout: 15000 }).catch(() => {}), pg.click('#langGate [data-lang="ru"]', { timeout: 5000 }).catch(() => {})]);
     await pg.waitForFunction(() => document.documentElement.lang === 'ru' && document.documentElement.style.visibility !== 'hidden' && !document.getElementById('consentGate').hidden, null, { timeout: 15000 }).catch(() => {});
     L.ru = await pg.evaluate(() => ({ gate: !!document.getElementById('langGate'), lang: document.documentElement.lang, saved: localStorage.getItem('cz.lang'),
       consentTitle: document.getElementById('consentTitle').textContent, privacy: document.querySelector('#consentGate a[href*="privacy"]').getAttribute('href'),
@@ -395,6 +406,7 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
   const I = res.i18n || {};
   if (!I.first || !I.first.gate || I.first.pressed !== 'en' || I.first.lang !== 'en' || I.first.focus !== 'en' || !I.first.above || I.first.consentTitle !== 'Welcome to Ceļa Zīmes')
     bad.push('valodas izvēle (pirmā atvēršana): ' + JSON.stringify(I.first));
+  if (!I.reopen || I.reopen.inert !== false || I.reopen.hidden !== null || !I.reopen.hit) bad.push('valodas logs pēc piekrišanas atvēršanas nereaģē (inert): ' + JSON.stringify(I.reopen));
   if (!I.ru || I.ru.gate || I.ru.lang !== 'ru' || I.ru.saved !== 'ru' || I.ru.sel !== 'ru' || I.ru.consentTitle !== 'Добро пожаловать в Ceļa Zīmes' || I.ru.privacy !== 'privacy-ru.html')
     bad.push('„Русский”: ' + JSON.stringify(I.ru));
   for (const [k, v] of Object.entries(I.left || {})) if (v.length) bad.push('krieviski, bet latviešu teksts (' + k + '): ' + v.slice(0, 6).join(' | '));
