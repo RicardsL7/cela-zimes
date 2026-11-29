@@ -94,6 +94,7 @@ STEPS=(
   # Īpašnieka K4 pārskats (palaižamas atkārtoti): 1) radaru apgabals pāri antimeridiānam, 2) tuvākie centram, 3) skaitītājs,
   # 4) kļūdu kodi; pēc tām — radaru / tiesību scenāriji vēlreiz
   s:global-2-radar-area-wrap.sql s:global-2-radar-area-wrap.sql
+  s:global-3-radar-area-nearest.sql s:global-3-radar-area-nearest.sql
   t:global-anywhere-test.sql t:radar-votes-test.sql t:grants-test.sql
 )
 

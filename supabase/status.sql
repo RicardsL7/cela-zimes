@@ -55,7 +55,8 @@ exp_mig(seq, name) as (values
   (41, 'skins-3-mythic-2.sql'),
   (42, 'skins-4-replace-2.sql'),
   (43, 'global-1-anywhere.sql'),
-  (44, 'global-2-radar-area-wrap.sql')
+  (44, 'global-2-radar-area-wrap.sql'),
+  (45, 'global-3-radar-area-nearest.sql')
 ),
 exp_fn(sig, h, secdef) as (values
   ('account_alias_ok(old_id uuid, new_id uuid)', '5d3cd15fa3ad944c76d4cb86de68bbfc', true),
@@ -109,7 +110,7 @@ exp_fn(sig, h, secdef) as (values
   ('profile_visible(other uuid)', '8e59b77ae0a522fa99bc3968733e1513', true),
   ('radar_bad(ids text[])', 'c79a944b7affd7ac6ca9576f3b747cc9', true),
   ('radar_list()', 'a925d2138bf05b2bb2f64c6b102429a1', true),
-  ('radar_list_area(min_lat double precision, min_lng double precision, max_lat double precision, max_lng double precision)', '2c7d2c1ccdcb8d1fc4829b507c701b05', true),
+  ('radar_list_area(min_lat double precision, min_lng double precision, max_lat double precision, max_lng double precision)', '1deda54d8f79add97cf601651ef6dd19', true),
   ('radar_report(items jsonb)', 'b1907687639c9f0684248a1d6a8cbd7c', true),
   ('rating_summary(ids uuid[])', '0a79b6c44bcc55a04f8459a07c5ec47a', true),
   ('reopen_on_cancel()', '377d787836f4c194ee48afedb94ec073', true),
