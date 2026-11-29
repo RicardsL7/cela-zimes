@@ -1,6 +1,6 @@
 -- Ceļa Zīmes — ziņojumi, radari un citu braucēju punkti visā pasaulē (globālais audits K4, 29.11.2026).
 --
--- KĀ PALAIST: VISPIRMS rezerves kopija (supabase/MIGRATIONS.md → „Nr. 43 — pirms palaišanas”). Tad Supabase → SQL Editor →
+-- KĀ PALAIST: VISPIRMS rezerves kopija (supabase/MIGRATIONS.md → „Visā pasaulē — Nr. 43”). Tad Supabase → SQL Editor →
 -- New query → ielīmē visu šo failu → Run. Var palaist atkārtoti (kamēr nav jaunāku). Palaist PĒC skins-4-replace-2.sql
 -- (secība — supabase/ORDER.txt, Nr. 43). Atcelšana — supabase/rollback/global-1-anywhere-rollback.sql.
 --
@@ -25,7 +25,7 @@
 --   6) presence_update / presence_nearby: derīgs punkts jebkur. Privātums nemainās: punkta režģis ~150 m arī uz ziemeļiem no
 --      Latvijas (garuma solis aug ar platumu); meklēšanas laukums 15 km arī augstos platumos un pāri antimeridiānam.
 --   7) RLS paliek ieslēgts visām skartajām tabulām (reports, report_votes, radar_signs, radar_votes, user_presence,
---      presence_viewers) — fails to pārbauda un apstājas, ja nav.
+--      presence_viewers) — fails to pārbauda PIRMS izmaiņām un apstājas, ja nav.
 
 do $$ begin
   if to_regprocedure('public.cz_migration_begin(integer, text)') is null
@@ -34,6 +34,17 @@ do $$ begin
   end if;
 end $$;
 select public.cz_migration_begin(43, 'global-1-anywhere.sql');
+
+-- ---------- 0) RLS — jābūt ieslēgtam visām skartajām tabulām (pārbauda pirms jebkādām izmaiņām) ----------
+do $$
+declare t text;
+begin
+  foreach t in array array['reports', 'report_votes', 'radar_signs', 'radar_votes', 'user_presence', 'presence_viewers'] loop
+    if not (select relrowsecurity from pg_class where oid = ('public.' || t)::regclass) then
+      raise exception 'Tabulai public.% nav ieslēgts RLS — pārtraukts, nekas nav mainīts.', t;
+    end if;
+  end loop;
+end $$;
 
 -- ---------- 1) Palīgfunkcijas ----------
 create or replace function public.cz_valid_point(lat float8, lng float8) returns boolean
@@ -298,17 +309,6 @@ end
 $$;
 revoke all on function public.presence_nearby(float8, float8, float8) from public, anon;
 grant execute on function public.presence_nearby(float8, float8, float8) to authenticated;
-
--- ---------- 7) RLS — jābūt ieslēgtam visām skartajām tabulām ----------
-do $$
-declare t text;
-begin
-  foreach t in array array['reports', 'report_votes', 'radar_signs', 'radar_votes', 'user_presence', 'presence_viewers'] loop
-    if not (select relrowsecurity from pg_class where oid = ('public.' || t)::regclass) then
-      raise exception 'Tabulai public.% nav ieslēgts RLS — pārtraukts, nekas nav mainīts.', t;
-    end if;
-  end loop;
-end $$;
 
 select public.cz_migration_done(43, 'global-1-anywhere.sql');
 
