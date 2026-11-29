@@ -81,6 +81,9 @@ STEPS=(
   # Tarifs licencētiem pārvadātājiem (29.11.2026; palaižama atkārtoti); pēc tā — cenu un tiesību scenāriji vēlreiz
   s:fares-1-tariff.sql s:fares-1-tariff.sql
   t:fares-test.sql t:cost-share-test.sql t:grants-test.sql t:account-delete-test.sql
+  # Lapsai 2 Mythic tērpi (29.11.2026; palaižama atkārtoti)
+  s:skins-2-fox-mythic.sql s:skins-2-fox-mythic.sql
+  t:skins-test.sql
 )
 
 fail=0; pass=0

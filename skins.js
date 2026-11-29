@@ -31,6 +31,11 @@ ${o.face||`${[-1,1].map(s=>`<ellipse cx="${128+s*31}" cy="108" rx="15" ry="18" f
 <ellipse cx="80" cy="134" rx="11" ry="7" fill="#ff7c7c" opacity=".45"/><ellipse cx="176" cy="134" rx="11" ry="7" fill="#ff7c7c" opacity=".45"/>
 ${o.acc||''}</svg>`}
 
+// Mythic glow behind the fox (same look as the other characters' mythic aura, tools/skins/chars.js).
+function foxAura(c) {
+  return `<defs><radialGradient id="fa" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".6" stop-color="${c}" stop-opacity=".25"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs><circle cx="128" cy="128" r="128" fill="url(#fa)"/>`;
+}
+
 // Costume art per skin id (ids match public.skins in supabase/coins-1.sql).
 const SKIN_ART = {
 pilot: {body:`<path d="M80 168 Q128 186 176 168 L178 182 Q128 204 78 182Z" fill="#fff"/><path d="M150 180 Q170 200 190 196 L186 210 Q164 210 146 186Z" fill="#fff" stroke="#dfe4ea" stroke-width="2"/>`,
@@ -58,6 +63,19 @@ pilot: {body:`<path d="M80 168 Q128 186 176 168 L178 182 Q128 204 78 182Z" fill=
  acc:`<path d="M46 110 C40 30 216 30 210 110 L196 110 C190 80 66 80 60 110Z" fill="#fff" stroke="#c6ced8" stroke-width="3"/><path d="M70 60 Q128 30 186 60" stroke="#1d4ed8" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M90 48 Q128 34 166 48" stroke="#e5383b" stroke-width="5" fill="none"/>
  <path d="M64 86 Q128 68 192 86 L188 100 Q128 84 68 100Z" fill="#1d2a3d" opacity=".85"/><path d="M78 88 l20 -4" stroke="#fff" stroke-width="3" opacity=".6" stroke-linecap="round"/>
  <rect x="22" y="40" width="34" height="26" rx="4" fill="#fff" stroke="#1d2a3d" stroke-width="2.5"/><path d="M25 43 h7 v7 h-7z M39 43 h7 v7 h-7z M32 50 h7 v7 h-7z M46 50 h7 v7 h-7z M25 57 h7 v7 h-7z M39 57 h7 v7 h-7z" fill="#1d2a3d"/>`},
+  // Mythic (1000+): mirdzums ap tēlu kā citiem dzīvniekiem (tools/skins/chars.js aura) + īpašs efekts.
+  kitsune: {fur:['#fffdf7','#ffe0b8'],line:'#c2541a',belly:'#ffffff',ear:'#e5383b',hub:'#ffd23f',iris:'#d62828',
+ back:`${foxAura('#ffb347')}<defs><linearGradient id="ktl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff8a2a"/><stop offset=".62" stop-color="#ffc06a"/><stop offset=".8" stop-color="#fffdf7"/></linearGradient></defs>
+ ${[-72,-54,-36,-18,0,18,36,54,72].map(a=>`<path transform="translate(128 178) rotate(${a}) scale(${1-Math.abs(a)/72*.2})" d="M-14 0 Q-36 -62 -16 -122 Q0 -150 16 -122 Q36 -62 14 0Z" fill="url(#ktl)" stroke="#c2541a" stroke-width="3" stroke-linejoin="round"/>`).join('')}`,
+ face:`${[-1,1].map(s=>`<path d="M${128+s*46} 110 Q${128+s*31} 94 ${128+s*16} 108 Q${128+s*31} 120 ${128+s*46} 110Z" fill="#1d1513"/><circle cx="${128+s*31}" cy="108" r="6" fill="#d62828"/><circle cx="${128+s*31+2}" cy="106" r="2" fill="#fff"/><path d="M${128+s*48} 98 Q${128+s*58} 104 ${128+s*56} 116" stroke="#e5383b" stroke-width="4" fill="none" stroke-linecap="round"/>`).join('')}`,
+ acc:`<path d="M128 62 Q118 74 128 86 Q138 74 128 62Z" fill="#e5383b"/><circle cx="128" cy="76" r="3" fill="#ffd23f"/>
+ ${[[34,70,1],[222,64,1.2],[30,168,.9],[226,176,1]].map(([x,y,k])=>`<g transform="translate(${x} ${y}) scale(${k})"><path d="M0 14 C-12 10 -12 -4 0 -18 C2 -8 12 -6 10 4 C8 12 4 14 0 14Z" fill="#5ec8ff" opacity=".85"/><path d="M0 10 C-5 8 -5 0 0 -8 C2 -2 6 0 4 5Z" fill="#e8f8ff"/></g>`).join('')}`},
+  aurora: {fur:['#2b5f8f','#14213d'],line:'#7ef9c5',belly:'#d9fff1',ear:'#0b1530',hub:'#7ef9c5',iris:'#2ee6c5',
+ back:`${foxAura('#4fe3b0')}<defs><linearGradient id="aur" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2ee6c5" stop-opacity="0"/><stop offset=".3" stop-color="#2ee6c5" stop-opacity=".85"/><stop offset=".65" stop-color="#9b7cff" stop-opacity=".85"/><stop offset="1" stop-color="#ff5fa2" stop-opacity="0"/></linearGradient></defs>
+ <path d="M6 70 Q60 20 128 50 Q196 80 250 30 L250 62 Q196 112 128 82 Q60 52 6 102Z" fill="url(#aur)"/><path d="M10 130 Q64 92 128 116 Q192 140 246 104 L246 124 Q192 160 128 136 Q64 112 10 150Z" fill="url(#aur)" opacity=".7"/>`,
+ acc:`<path d="M84 60 L96 30 L112 52 L128 20 L144 52 L160 30 L172 60Z" fill="#d9fff1" stroke="#7ef9c5" stroke-width="3" stroke-linejoin="round"/><circle cx="128" cy="40" r="5" fill="#9b7cff"/><circle cx="98" cy="46" r="3.5" fill="#2ee6c5"/><circle cx="158" cy="46" r="3.5" fill="#ff5fa2"/>
+ ${[[36,40,8],[222,46,9],[32,190,6],[228,196,7],[210,150,5]].map(([x,y,r])=>`<path d="M${x} ${y-r} L${x+r*.3} ${y-r*.3} L${x+r} ${y} L${x+r*.3} ${y+r*.3} L${x} ${y+r} L${x-r*.3} ${y+r*.3} L${x-r} ${y} L${x-r*.3} ${y-r*.3}Z" fill="#fff"/>`).join('')}
+ ${[[104,176],[150,196],[118,206],[140,180]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2" fill="#fff" opacity=".9"/>`).join('')}`},
   rainbow: {fur:['#ff5fa2','#6c5ce7'],line:'#4b2fb0',belly:'#fff4fb',ear:'#3a1e8a',hub:'#2ee6c5',iris:'#7c3aed',acc:`<path d="M30 50 l5 -12 l5 12 l12 5 l-12 5 l-5 12 l-5 -12 l-12 -5Z" fill="#ffd23f"/><path d="M212 160 l4 -9 l4 9 l9 4 l-9 4 l-4 9 l-4 -9 l-9 -4Z" fill="#2ee6c5"/><circle cx="216" cy="40" r="5" fill="#ff5fa2"/>`}
 };
 
@@ -109,6 +127,8 @@ const SKINS_DEFAULT = [
   { id: 'wizard', name: 'Burvis', price: 500, character: 'fox' },
   { id: 'rally', name: 'Rallijs', price: 600, character: 'fox' },
   { id: 'rainbow', name: 'Varavīksne', price: 800, character: 'fox' },
+  { id: 'kitsune', name: 'Deviņastu lapsa', price: 1200, character: 'fox' },
+  { id: 'aurora', name: 'Ziemeļblāzma', price: 1500, character: 'fox' },
   { id: 'bear-zvejnieks', name: 'Zvejnieks', price: 200, character: 'bear' },
   { id: 'bear-mezsargs', name: 'Mežsargs', price: 250, character: 'bear' },
   { id: 'bear-miegainis', name: 'Miegainis', price: 300, character: 'bear' },

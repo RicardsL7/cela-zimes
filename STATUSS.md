@@ -806,3 +806,14 @@
 - **Labojums (29.11.2026, īpašnieks: „radars strādā uz VISĀM pusēm” — Vienības × K. Ulmaņa gatve):** apvienotais radars vairs
   nestāv pie viena luksofora, bet krustojuma vidū (visu luksoforu ≤ 60 m vidū), un tas attiecas uz visiem virzieniem — arī braucot
   pa šķērsielu (`match` → `allWays`, maršruta meklēšana plāksnēm līdz 200 m no ceļa). Tests `run.js` 1j (4 virzieni, 294/294).
+
+## Garāža: lapsai Mythic tērpi (29.11.2026)
+
+- **Īpašnieka vēlme:** „Lapsas skiniem nav Mythic uztaisīti”. Citiem 7 tēliem bija 2 Mythic (1200 / 1500), lapsai — nevienas.
+- **Jauni:** „Deviņastu lapsa” (`kitsune`, 1200 — balta gara lapsa ar 9 astēm, sarkanām zīmēm un ziliem gara uguntiņiem) un
+  „Ziemeļblāzma” (`aurora`, 1500 — tumši zila lapsa ar ziemeļblāzmas lentēm, ledus kroni un zvaigznēm). Abām — Mythic
+  mirdzums ap tēlu kā citiem tēliem (`foxAura`). Faili: `skins.js` (`SKIN_ART`), `tools/skins/build.js`, `skins/kitsune*.svg`,
+  `skins/aurora*.svg`, tulkojumi EN / RU.
+- **Datubāze:** `supabase/skins-2-fox-mythic.sql` (Nr. 40) — 2 rindas `public.skins`. **Produkcijā vēl jāpalaiž** (ar atļauju) —
+  līdz tam Garāža rāda servera sarakstu bez šīm divām.
+- **Testi:** `run.js` (10 lapsas, 80 tērpi), `skins-test.sql` (80, 16 Mythic, katram tēlam 2), `status.sql` atjaunots.

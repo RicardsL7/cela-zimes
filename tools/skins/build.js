@@ -14,7 +14,8 @@ const sk = require(path.join(ROOT, 'skins.js'));
 const PRICE = { common: [200, 250, 300], rare: [400, 450, 500], epic: [650, 750], mythic: [1200, 1500] };
 const ORDER = ['common', 'rare', 'epic', 'mythic'];
 const FOXES = [['chef', 'Pavārs', 200], ['cowboy', 'Kovbojs', 300], ['pilot', 'Pilots', 350], ['viking', 'Vikings', 400],
-  ['ninja', 'Ninja', 450], ['wizard', 'Burvis', 500], ['rally', 'Rallijs', 600], ['rainbow', 'Varavīksne', 800]];
+  ['ninja', 'Ninja', 450], ['wizard', 'Burvis', 500], ['rally', 'Rallijs', 600], ['rainbow', 'Varavīksne', 800],
+  ['kitsune', 'Deviņastu lapsa', 1200], ['aurora', 'Ziemeļblāzma', 1500]];
 const LV = { 'ā': 'a', 'č': 'c', 'ē': 'e', 'ģ': 'g', 'ī': 'i', 'ķ': 'k', 'ļ': 'l', 'ņ': 'n', 'š': 's', 'ū': 'u', 'ž': 'z' };
 const slug = s => s.toLowerCase().replace(/[āčēģīķļņšūž]/g, c => LV[c]).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 

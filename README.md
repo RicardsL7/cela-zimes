@@ -151,6 +151,12 @@ GitHub tos palaiž automātiski katrai izmaiņai (cilne **Actions** → „Testi
 - **E2E — kopbrauciens caur lietotni** (Playwright + Chromium + lokāls PostgreSQL + Supabase Auth un PostgREST programmas):
   `PGHOST=localhost PGUSER=postgres PGPASSWORD=… CZ_E2E_BIN=<mape ar auth, postgrest> node tests/e2e/rides-flow.js` — sk. „Uzvedības testi (B17)”.
 
+## Garāža: lapsai Mythic tērpi (29.11.2026)
+
+- Visiem 8 tēliem tagad ir 10 tērpi: 3 parasti, 3 reti, 2 episki, 2 Mythic. Lapsas Mythic — „Deviņastu lapsa” (1200) un
+  „Ziemeļblāzma” (1500); zīmē `skins.js` (`SKIN_ART.kitsune`, `SKIN_ART.aurora`, mirdzums `foxAura`), failus ģenerē
+  `node tools/skins/build.js`. Datubāzē — `supabase/skins-2-fox-mythic.sql` (Nr. 40).
+
 ## Gājēju pārejas un brīdinājums tuvojoties (29.11.2026)
 
 - **Ikona:** dzeltens rombs ar gājēju un zebras svītrām (īpašnieka izvēle — dizains „C”), dienas un nakts krāsās

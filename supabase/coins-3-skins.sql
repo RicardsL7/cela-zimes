@@ -20,6 +20,8 @@ insert into public.skins (id, name, price, animal, shop_image, map_image, sort) 
   ('wizard', 'Burvis', 500, 'fox', 'skins/wizard.svg', 'skins/wizard-map.svg', 6),
   ('rally', 'Rallijs', 600, 'fox', 'skins/rally.svg', 'skins/rally-map.svg', 7),
   ('rainbow', 'Varavīksne', 800, 'fox', 'skins/rainbow.svg', 'skins/rainbow-map.svg', 8),
+  ('kitsune', 'Deviņastu lapsa', 1200, 'fox', 'skins/kitsune.svg', 'skins/kitsune-map.svg', 9),
+  ('aurora', 'Ziemeļblāzma', 1500, 'fox', 'skins/aurora.svg', 'skins/aurora-map.svg', 10),
   ('bear-zvejnieks', 'Zvejnieks', 200, 'bear', 'skins-art.js#bear-zvejnieks', 'skins-art.js#bear-zvejnieks', 101),
   ('bear-mezsargs', 'Mežsargs', 250, 'bear', 'skins-art.js#bear-mezsargs', 'skins-art.js#bear-mezsargs', 102),
   ('bear-miegainis', 'Miegainis', 300, 'bear', 'skins-art.js#bear-miegainis', 'skins-art.js#bear-miegainis', 103),
