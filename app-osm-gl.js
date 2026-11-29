@@ -295,13 +295,17 @@ function resolveSpeedLimit() {
     }
   }
   if (state.nav.active && explicitOsm) return { limit: explicitOsm.limit, source: 'osm', approx: false };
+  // A3: apdzīvota vieta vajadzīga TIKAI pārbaudītas valsts noklusējumam (zīmju kodi, OSM zona, kartes vietas ar rādiusiem);
+  // nezināmā valstī to nemeklē vispār (rādiusi „pēc ciemiem” ārpus pārbaudītām valstīm netiek lietoti)
+  const defaults = slDefaultsAt(state.me.lat, state.me.lng);   // K2: valsts noklusējumi (nezināmai valstij — nav)
   let urban = null;
-  const set = signs.settlement;
-  if (set && set.s && distM(set.s.lat, set.s.lng, state.me.lat, state.me.lng) < 20000) urban = set.urban;
-  else if (osm && (osm.zone || osm.zoneNear)) urban = (osm.zone || osm.zoneNear) === 'urban';
-  else urban = placeUrban(state.me.lat, state.me.lng);
-  return decideSpeedLimit({ sign, signApprox, osm: osm && osm.limit ? osm : null, urban, cls: pos ? pos.cls : null,
-    defaults: slDefaultsAt(state.me.lat, state.me.lng) });   // K2: valsts noklusējumi (nezināmai valstij — nav)
+  if (defaults) {
+    const set = signs.settlement;
+    if (set && set.s && distM(set.s.lat, set.s.lng, state.me.lat, state.me.lng) < 20000) urban = set.urban;
+    else if (osm && (osm.zone || osm.zoneNear)) urban = (osm.zone || osm.zoneNear) === 'urban';
+    else urban = placeUrban(state.me.lat, state.me.lng);
+  }
+  return decideSpeedLimit({ sign, signApprox, osm: osm && osm.limit ? osm : null, urban, cls: pos ? pos.cls : null, defaults });
 }
 // K1: zīmes, kas ielādētas, pirms bija zināmas valstu robežas (vienība nezināma) — pārrēķina km/h, kad robežas ielādētas.
 function czRecomputeSignUnits() {

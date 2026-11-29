@@ -920,6 +920,17 @@ test('A2: attālumi vietējās vienībās (mph valstīs — ft / mi), iestatīju
   const src = ['park-dest-gl.js', 'park-gl.js', 'app-osm-gl.js', 'units.js'].map(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n');
   ok(src.includes("if (czDistUnit() === 'mph') return czDist(m, 'mph');") && src.includes("const dTxt = czDistUnit() === 'mph'") && src.includes("addEventListener('cz-units'"), 'stāvēšana, kājām, spidometrs pēc izvēles');
 });
+test('A3: apdzīvota vieta — tikai kodi (ne tulkots nosaukums), un to meklē tikai pārbaudītas valsts noklusējumam', () => {
+  const sl = fs.readFileSync(path.join(__dirname, '..', 'speedlimit.js'), 'utf8');
+  ok(!sl.includes('Apdzīvotas vietas'), 'speedlimit.js nelieto latvisku nosaukumu');
+  const K = G('speedSignKind');
+  eq(K({ cat: 'other', value: 'information--built-up-area--g1' }).kind, 'urban', 'Mapillary kods'); eq(K({ cat: 'other', value: 'information--end-of-built-up-area--g1' }).kind, 'rural');
+  eq(K({ cat: 'other', kind: 'city', title: 'Built-up area begins' }).kind, 'urban', 'OSM city_limit pēc koda (kind), ne pēc teksta');
+  const D = G('decideSpeedLimit');
+  eq(D({ urban: true, defaults: null }), null, 'nezināmā valstī apdzīvota vieta neko nenosaka');
+  const app = czAppSrc();
+  ok(/if \(defaults\) \{[\s\S]{0,400}placeUrban\(state\.me\.lat, state\.me\.lng\)/.exec(app), 'placeUrban (ciemu rādiusi) — tikai ar valsts noklusējumiem');
+});
 test('Globālais audits: katrai migrācijai no Nr. 43 — atcelšanas skripts ar aizsardzību; radaru kļūdu kodi lietotnē', () => {
   const SUP = path.join(__dirname, '..', 'supabase');
   const order = fs.readFileSync(path.join(SUP, 'ORDER.txt'), 'utf8').split('\n').map(l => l.trim().split(/\s+/)).filter(x => /^\d+$/.exec(x[0] || '')).map(([n, f]) => ({ n: +n, f }));

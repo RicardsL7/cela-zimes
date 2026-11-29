@@ -112,6 +112,7 @@ Nopietnība: **K** — kritiska (nepareiza drošības/likuma informācija vai fu
 - K5 — DE (StVO § 23 1c), FR (R413-15 V, L130-11), CH (SVG 98a, ASTRA): radari un policija izslēgti; avoti `data/countries.js`.
 - K6 — maksas braucieni tikai `verified` valstīs ar `legal.ridePayments` (lietotnē); serverī (`ride-pay` + `pay-regions.ts`) — sagatavots, gaida atļauju izvietot.
 - A2 — attālumi ft / mi mph valstīs (`czDistUnit`), iestatījums „Mērvienības”.
+- A3 — apdzīvota vieta tikai pēc kodiem; ciemu rādiusi — tikai pārbaudītā valstī.
 - Īpašnieka K4 pārskats: Nr. 44–47 (radaru apgabals pāri antimeridiānam, tuvākie centram, skaitītājs, kļūdu kodi) — sagatavoti.
   Citām valstīm, kur ir aizliegumi (piem. dažas ES / NVS valstis tikai radaru detektoriem), — tikai pēc oficiāla teksta pārbaudes.
 

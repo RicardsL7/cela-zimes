@@ -917,7 +917,9 @@ Uzdevums: „VISS DARBOJAS VISUR” — katra funkcija jebkurā valstī, laika j
 - **A2 — attālumi vietējās vienībās:** maršruta kartīte, norādes, „nākamā zīme”, vietas, stāvēšana, kājām līdz galamērķim,
   kopbraucieni — mph valstīs (ASV, Lielbritānija …) ft / mi; iestatījumos „Mērvienības” (Automātiski / km/h, km / mph, mi),
   spidometrs mainās uzreiz. Latvijā — kā līdz šim.
-- **Testi:** `run.js` 308/308, `run-sql.sh` 1368 (t.sk. `global-anywhere-test.sql` 30 un atcelšana), kartes un bezsaistes dūmu
+- **A3 — apdzīvota vieta:** tikai pēc kodiem (Mapillary vērtība, OSM `city_limit`, OSM zona), nekad pēc tulkota nosaukuma; kartes
+  vietu rādiusi („ciemi mazi”) tiek lietoti tikai pārbaudītā valstī (vajadzīgi tikai valsts noklusējuma ātrumam).
+- **Testi:** `run.js` 309/309, `run-sql.sh` 1368 (t.sk. `global-anywhere-test.sql` 30 un atcelšana), kartes un bezsaistes dūmu
   testi, E2E 31/31, koda pārbaude 0 kļūdu.
 - **Nākamie:** K5 (radaru brīdinājumu likumība pa valstīm, ar oficiāliem avotiem), K6 (maksas braucieni tikai `verified` valstīs),
   A2/A3/A6, V1–V8, Z1–Z6, 5. posms (testi visām vietām un robežām), 6. posms (atskaite).
