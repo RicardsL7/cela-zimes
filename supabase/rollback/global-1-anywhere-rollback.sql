@@ -1,6 +1,6 @@
 -- Ceļa Zīmes — ATCELŠANA: global-1-anywhere.sql (Nr. 43, globālais audits K4). Palaid TIKAI, ja pēc Nr. 43 kaut kas nestrādā.
 --
--- KĀ PALAIST: Supabase → SQL Editor → New query → ielīmē visu šo failu → Run. Var palaist atkārtoti.
+-- KĀ PALAIST: Supabase → SQL Editor → New query → ielīmē visu šo failu → Run. Otrreiz palaists — atsakās (nav ko atcelt).
 -- Ko dara: atjauno iepriekšējās funkcijas VĀRDU PA VĀRDAM (report_create, report_dist_m, radar_report, radar_list,
 -- presence_update, presence_nearby — teksts ņemts no coins-1.sql, reports.sql, radars-2-votes.sql, radars.sql,
 -- presence-2-privacy.sql), izdzēš radar_list_area, cz_lng_delta, jaunos indeksus un Nr. 43 ierakstu no cz_migrations.

@@ -54,7 +54,8 @@ exp_mig(seq, name) as (values
   (40, 'skins-2-fox-mythic.sql'),
   (41, 'skins-3-mythic-2.sql'),
   (42, 'skins-4-replace-2.sql'),
-  (43, 'global-1-anywhere.sql')
+  (43, 'global-1-anywhere.sql'),
+  (44, 'global-2-radar-area-wrap.sql')
 ),
 exp_fn(sig, h, secdef) as (values
   ('account_alias_ok(old_id uuid, new_id uuid)', '5d3cd15fa3ad944c76d4cb86de68bbfc', true),
@@ -80,6 +81,7 @@ exp_fn(sig, h, secdef) as (values
   ('cz_client_errors_cleanup()', '6053beaa05fdd75da5a3b9e5301ff79e', true),
   ('cz_health()', '262c67a2d88644c3f110b8876bc56f79', true),
   ('cz_lng_delta(a double precision, b double precision)', '34ba527500f6bc8d79dd7d5194ccbb1a', false),
+  ('cz_lng_norm(x double precision)', '59214bd63e7430421db1e3faa4a8fc0b', false),
   ('cz_migration_begin(p_seq integer, p_name text)', '4239150cb52783ecddb3376722c8eba0', false),
   ('cz_migration_done(p_seq integer, p_name text)', 'e2f03f0cae1ad9d9353783425d6b8ba8', false),
   ('cz_radar_votes_cleanup()', '3a0746e282cd456da6655fb618d0bc2d', true),
@@ -107,7 +109,7 @@ exp_fn(sig, h, secdef) as (values
   ('profile_visible(other uuid)', '8e59b77ae0a522fa99bc3968733e1513', true),
   ('radar_bad(ids text[])', 'c79a944b7affd7ac6ca9576f3b747cc9', true),
   ('radar_list()', 'a925d2138bf05b2bb2f64c6b102429a1', true),
-  ('radar_list_area(min_lat double precision, min_lng double precision, max_lat double precision, max_lng double precision)', '5918459b2cb19b066796735f5f7037cc', true),
+  ('radar_list_area(min_lat double precision, min_lng double precision, max_lat double precision, max_lng double precision)', '2c7d2c1ccdcb8d1fc4829b507c701b05', true),
   ('radar_report(items jsonb)', 'b1907687639c9f0684248a1d6a8cbd7c', true),
   ('rating_summary(ids uuid[])', '0a79b6c44bcc55a04f8459a07c5ec47a', true),
   ('reopen_on_cancel()', '377d787836f4c194ee48afedb94ec073', true),
@@ -634,6 +636,8 @@ exp_fpriv(sig, r, ok) as (values
   ('cz_health()', 'authenticated', true),
   ('cz_lng_delta(a double precision, b double precision)', 'anon', true),
   ('cz_lng_delta(a double precision, b double precision)', 'authenticated', true),
+  ('cz_lng_norm(x double precision)', 'anon', true),
+  ('cz_lng_norm(x double precision)', 'authenticated', true),
   ('cz_migration_begin(p_seq integer, p_name text)', 'anon', false),
   ('cz_migration_begin(p_seq integer, p_name text)', 'authenticated', false),
   ('cz_migration_done(p_seq integer, p_name text)', 'anon', false),

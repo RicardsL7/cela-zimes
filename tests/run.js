@@ -882,6 +882,18 @@ test('K5: radaru un policijas brīdinājumi pēc valsts likuma — DE, FR, CH iz
   ok(app.includes("window.addEventListener('cz-country', czEnforcementCountryChanged)") && app.includes('to nosaka vietējais likums'), 'robežu šķērsojot — paziņojums');
   ok(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').includes('id="reportLegalNote"'), 'logā paskaidrojums');
 });
+test('Globālais audits: katrai migrācijai no Nr. 43 — atcelšanas skripts ar aizsardzību', () => {
+  const SUP = path.join(__dirname, '..', 'supabase');
+  const order = fs.readFileSync(path.join(SUP, 'ORDER.txt'), 'utf8').split('\n').map(l => l.trim().split(/\s+/)).filter(x => /^\d+$/.exec(x[0] || '')).map(([n, f]) => ({ n: +n, f }));
+  for (const { n, f } of order.filter(x => x.n >= 43)) {
+    const rb = path.join(SUP, 'rollback', f.replace(/\.sql$/, '-rollback.sql'));
+    ok(fs.existsSync(rb), 'atcelšana: ' + f);
+    if (!fs.existsSync(rb)) continue;
+    const t = fs.readFileSync(rb, 'utf8');
+    ok(t.includes(`where seq = ${n})`) && t.includes(`where seq >= ${n + 1})`) && t.includes(`delete from public.cz_migrations where seq = ${n};`), f + ': aizsardzība un sava numura izņemšana');
+    ok(fs.readFileSync(path.join(SUP, f), 'utf8').includes('rollback/' + path.basename(rb)), f + ': norāde uz atcelšanu');
+  }
+});
 test('K6: maksas braucieni tikai pārbaudītās valstīs (dati), citur — bezmaksas kopbrauciens ar paskaidrojumu', () => {
   const P = G('ridePaymentsAt');
   const lv = P(56.9496, 24.1052);

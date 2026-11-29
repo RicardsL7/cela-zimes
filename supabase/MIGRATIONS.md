@@ -61,8 +61,9 @@ atkārtoti pilnā datubāzē un salīdzinot visas funkcijas, politikas, trigerus
 | 41 | skins-3-mythic-2.sql | Garāža: otrā Mythic kārta — katram no 8 tēliem vēl 2 tērpi (2000 / 2500): lava, mežs, neons, sakura, zibens, kristāls, okeāns, konfektes, spoki, Jāņi (Jāņu tēmas — nomainītas ar Nr. 42) | jā |
 | 42 | skins-4-replace-2.sql | Garāža: „Jāņu lapsa” → „Saules lapsa”, „Jāņu pūce” → „Mehāniskā pūce” (bez latviskām tēmām); vecie paslēpti (`active = false`, nedzēš), īpašumi un uzvilktie pārcelti | jā |
 | 43 | global-1-anywhere.sql | **Globālais audits K4:** ziņojumi, radari un citu braucēju punkti visā pasaulē (bija tikai Latvijas taisnstūris); `cz_valid_point`, `cz_lng_delta`, `report_dist_m` pāri antimeridiānam; `radar_list_area` (apgabals ≤ 3° × 8°); limiti: ≤ 40 ziņojumi diennaktī no konta, servera aizsardzība (> 600/min → `busy`), radari ≤ 300 000 kopā, ≤ 3000 jauni stundā; RLS pārbaude. Atcelšana — `rollback/global-1-anywhere-rollback.sql` | jā |
+| 44 | global-2-radar-area-wrap.sql | `radar_list_area` pāri antimeridiānam (rietumu mala > austrumu, garums > 180 — normalizē, `cz_lng_norm`); Fidži vairs nav tukšs. Atcelšana — `rollback/global-2-radar-area-wrap-rollback.sql` | jā |
 
-**Produkcijā:** palaisti visi 1–42 — **Nr. 43 vēl NAV palaists (to palaiž īpašnieks pats, sk. „Visā pasaulē — Nr. 43”)** (22–31 — 08.11.2026, 32–35 — 10.11.2026, 36 — 11.11.2026, 37 — 27.11.2026, 38 — 28.11.2026, 39–42 — 29.11.2026, ar īpašnieka atļauju; pēc tam `status.sql` — VISS KĀRTĪBĀ). Jaunus failus — tikai pēc kārtas no `ORDER.txt`.
+**Produkcijā:** palaisti visi 1–42 — **Nr. 43–44 vēl NAV palaisti (tos palaiž īpašnieks pats, sk. „Visā pasaulē — Nr. 43”)** (22–31 — 08.11.2026, 32–35 — 10.11.2026, 36 — 11.11.2026, 37 — 27.11.2026, 38 — 28.11.2026, 39–42 — 29.11.2026, ar īpašnieka atļauju; pēc tam `status.sql` — VISS KĀRTĪBĀ). Jaunus failus — tikai pēc kārtas no `ORDER.txt`.
 Faili ar `cz_migration_begin` (27–…) atkārtoti palaižami tikai, kamēr nav palaists jaunāks (tad tie paši atsakās).
 
 ## Visā pasaulē — Nr. 43 (globālais audits K4, sagatavots 29.11.2026)
@@ -94,7 +95,7 @@ ziņot nevar („Šajā vietā ziņot pagaidām nevar.”), radari — vecais `r
 **Palaišana:** `status.sql` → jābūt tikai Nr. 43 rindām (migrācija 43, `radar_list_area`, `cz_valid_point`, `cz_lng_delta` trūkst; 6 funkcijas „cita versija”) → SQL Editor: viss `global-1-anywhere.sql` → Run →
 faila beigu „PĀRBAUDE PĒC PALAIŠANAS” → `status.sql` → **VISS KĀRTĪBĀ**.
 
-**Ja kaut kas nestrādā — atcelšana:** viss `rollback/global-1-anywhere-rollback.sql` → Run. Atjauno iepriekšējās funkcijas vārdu
+**Ja kaut kas nestrādā — atcelšana:** (ja palaisti arī Nr. 44–47 — vispirms tos, no jaunākā) viss `rollback/global-1-anywhere-rollback.sql` → Run. Atjauno iepriekšējās funkcijas vārdu
 pa vārdam (atkal tikai Latvija), izdzēš `radar_list_area`, `cz_lng_delta`, jaunos indeksus un Nr. 43 ierakstu. **Datus nedzēš**
 (ārpus Latvijas ienākušie ziņojumi paši beidzas; radarus vecais `radar_list()` nerāda). Tabulu pārbaudes paliek `cz_valid_point`
 (Latvijas pārbaudes atpakaļ neliek — ar ārpus Latvijas rindām tad balsis uz tām beigtos ar kļūdu). Pēc atcelšanas pārbaudei —
