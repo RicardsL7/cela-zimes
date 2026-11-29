@@ -76,13 +76,14 @@ pilot: {body:`<path d="M80 168 Q128 186 176 168 L178 182 Q128 204 78 182Z" fill=
  acc:`<path d="M84 60 L96 30 L112 52 L128 20 L144 52 L160 30 L172 60Z" fill="#d9fff1" stroke="#7ef9c5" stroke-width="3" stroke-linejoin="round"/><circle cx="128" cy="40" r="5" fill="#9b7cff"/><circle cx="98" cy="46" r="3.5" fill="#2ee6c5"/><circle cx="158" cy="46" r="3.5" fill="#ff5fa2"/>
  ${[[36,40,8],[222,46,9],[32,190,6],[228,196,7],[210,150,5]].map(([x,y,r])=>`<path d="M${x} ${y-r} L${x+r*.3} ${y-r*.3} L${x+r} ${y} L${x+r*.3} ${y+r*.3} L${x} ${y+r} L${x-r*.3} ${y+r*.3} L${x-r} ${y} L${x-r*.3} ${y-r*.3}Z" fill="#fff"/>`).join('')}
  ${[[104,176],[150,196],[118,206],[140,180]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2" fill="#fff" opacity=".9"/>`).join('')}`},
-  // 2. Mythic kārta (2000 / 2500) — tās pašas tēmas kā citiem tēliem (tools/skins/sets.js X.stormCloud, X.oakWreath …)
+  // 2. Mythic kārta (2000 / 2500) — tās pašas tēmas kā citiem tēliem (tools/skins/sets.js X.stormCloud …)
   thunder: {fur:['#8b9bb4','#3f4b63'],line:'#1c2333',belly:'#dfe7f5',ear:'#1c2333',hub:'#ffe14d',iris:'#ffe14d',
  back:foxAura('#7fa7ff'),
  acc:`<path d="M74 34 Q70 10 96 12 Q104 -6 128 -2 Q152 -6 160 12 Q186 10 182 34 Q184 46 168 46 L88 46 Q72 46 74 34Z" fill="#59657d" stroke="#1c2333" stroke-width="3"/><path d="M92 22 Q100 14 112 18" stroke="#8b9bb4" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M120 44 L110 64 L124 62 L116 82" stroke="#ffe14d" stroke-width="5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>` + [[30, 60, 1], [214, 130, .8], [222, 40, .9], [34, 160, .8]].map(([x, y, k]) => `<path transform="translate(${x} ${y}) scale(${k})" d="M6 -22 L-8 2 L2 2 L-6 24 L12 -4 L2 -4 L10 -22Z" fill="#ffe14d" stroke="#b08a00" stroke-width="2" stroke-linejoin="round"/>`).join('')},
-  ligo: {fur:['#ffd98a','#e0a63a'],line:'#7a4a10',belly:'#fff6dc',ear:'#7a4a10',hub:'#ffd23f',iris:'#5a3a12',
- back:foxAura('#ffe066'),
- acc:`<path d="M54 86 Q128 56 202 86" stroke="#3f7a34" stroke-width="5" fill="none"/>` + [[58, 84, -50], [74, 74, -35], [92, 66, -22], [110, 62, -8], [146, 62, 8], [164, 66, 22], [182, 74, 35], [198, 84, 50]].map(([x, y, r], i) => `<path transform="translate(${x} ${y}) rotate(${r + (i % 2 ? 20 : -20)})" d="M0 0 C-4 -3 -10 -2 -8 -7 C-12 -9 -9 -14 -5 -13 C-6 -18 0 -20 0 -24 C0 -20 6 -18 5 -13 C9 -14 12 -9 8 -7 C10 -2 4 -3 0 0Z" fill="${i % 2 ? '#5aa84a' : '#3f8f3a'}" stroke="#24481e" stroke-width="1.6"/>`).join('') + [[100, 70], [156, 70]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="4.5" ry="6" fill="#c08a3a" stroke="#6e4019" stroke-width="1.5"/><path d="M${x - 5} ${y - 4} Q${x} ${y - 9} ${x + 5} ${y - 4}" fill="#6e4019"/>`).join('') + `<circle cx="128" cy="58" r="7" fill="#ffd23f" stroke="#b07800" stroke-width="2"/>` + `<g transform="translate(36 186)"><path d="M0 40 C2 20 -2 10 0 0" stroke="#3f8f3a" stroke-width="4" fill="none"/>${[-1, 1].map(s => [10, 20, 30].map(y => `<path d="M0 ${y} q${s * 14} -4 ${s * 18} -12" stroke="#3f8f3a" stroke-width="3" fill="none"/>`).join('')).join('')}<circle cx="0" cy="-4" r="16" fill="#ffe066" opacity=".35"/>${[0, 60, 120, 180, 240, 300].map(r => `<ellipse cx="0" cy="-12" rx="4" ry="8" fill="#ff5f5f" transform="translate(0 -4) rotate(${r})"/>`).join('')}<circle cx="0" cy="-4" r="4" fill="#ffe066"/></g>` + [[214, 40, 3], [226, 70, 2.5], [200, 20, 2], [40, 50, 2.5], [226, 150, 3]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#ffb300"/>`).join('')},
+  solar: {fur:['#ffd23f','#ff7a1a'],line:'#a8460a',belly:'#fff6d6',ear:'#a8460a',hub:'#fff6d6',iris:'#b3260b',
+ back:`${foxAura('#ffcc33')}<g transform="translate(128 96)">${Array.from({length:16},(_,i)=>`<path d="M-9 -74 L0 -100 L9 -74Z" fill="${i%2?'#ffb300':'#ffe066'}" stroke="#c9670a" stroke-width="2.5" stroke-linejoin="round" transform="rotate(${i*22.5})"/>`).join('')}<circle r="80" fill="#ffd23f" opacity=".35"/></g>`,
+ acc:`<path d="M92 80 Q128 66 164 80 L160 90 Q128 78 96 90Z" fill="#fff6d6" stroke="#c9670a" stroke-width="2.5"/><circle cx="128" cy="76" r="9" fill="#ff7a1a" stroke="#fff6d6" stroke-width="3"/>
+ ${[[36,180,7],[222,186,8],[210,226,5]].map(([x,y,r])=>`<path d="M${x} ${y-r} L${x+r*.3} ${y-r*.3} L${x+r} ${y} L${x+r*.3} ${y+r*.3} L${x} ${y+r} L${x-r*.3} ${y+r*.3} L${x-r} ${y} L${x-r*.3} ${y-r*.3}Z" fill="#fff6d6"/>`).join('')}`},
   rainbow: {fur:['#ff5fa2','#6c5ce7'],line:'#4b2fb0',belly:'#fff4fb',ear:'#3a1e8a',hub:'#2ee6c5',iris:'#7c3aed',acc:`<path d="M30 50 l5 -12 l5 12 l12 5 l-12 5 l-5 12 l-5 -12 l-12 -5Z" fill="#ffd23f"/><path d="M212 160 l4 -9 l4 9 l9 4 l-9 4 l-4 9 l-4 -9 l-9 -4Z" fill="#2ee6c5"/><circle cx="216" cy="40" r="5" fill="#ff5fa2"/>`}
 };
 
@@ -137,7 +138,7 @@ const SKINS_DEFAULT = [
   { id: 'kitsune', name: 'Deviņastu lapsa', price: 1200, character: 'fox' },
   { id: 'aurora', name: 'Ziemeļblāzma', price: 1500, character: 'fox' },
   { id: 'thunder', name: 'Zibens lapsa', price: 2000, character: 'fox' },
-  { id: 'ligo', name: 'Jāņu lapsa', price: 2500, character: 'fox' },
+  { id: 'solar', name: 'Saules lapsa', price: 2500, character: 'fox' },
   { id: 'bear-zvejnieks', name: 'Zvejnieks', price: 200, character: 'bear' },
   { id: 'bear-mezsargs', name: 'Mežsargs', price: 250, character: 'bear' },
   { id: 'bear-miegainis', name: 'Miegainis', price: 300, character: 'bear' },
@@ -197,7 +198,7 @@ const SKINS_DEFAULT = [
   { id: 'owl-fenikss', name: 'Fēnikss', price: 1200, character: 'owl' },
   { id: 'owl-enu-puce', name: 'Ēnu pūce', price: 1500, character: 'owl' },
   { id: 'owl-spoku-puce', name: 'Spoku pūce', price: 2000, character: 'owl' },
-  { id: 'owl-janu-puce', name: 'Jāņu pūce', price: 2500, character: 'owl' },
+  { id: 'owl-mehaniska-puce', name: 'Mehāniskā pūce', price: 2500, character: 'owl' },
   { id: 'bunny-darznieks', name: 'Dārznieks', price: 200, character: 'bunny' },
   { id: 'bunny-pavasaris', name: 'Pavasaris', price: 250, character: 'bunny' },
   { id: 'bunny-skrejejs', name: 'Skrējējs', price: 300, character: 'bunny' },

@@ -85,7 +85,9 @@ STEPS=(
   s:skins-2-fox-mythic.sql s:skins-2-fox-mythic.sql
   # Otrā Mythic kārta — katram tēlam vēl 2 (29.11.2026; palaižama atkārtoti)
   s:skins-3-mythic-2.sql s:skins-3-mythic-2.sql
-  t:skins-test.sql
+  # 2 tērpi nomainīti (bez latviskām tēmām), vecie paslēpti, īpašumi pārcelti (palaižama atkārtoti)
+  s:skins-4-replace-2.sql s:skins-4-replace-2.sql
+  t:skins-test.sql t:skins-replace-test.sql
 )
 
 fail=0; pass=0

@@ -16,7 +16,7 @@ const ORDER = ['common', 'rare', 'epic', 'mythic'];
 const FOXES = [['chef', 'Pavārs', 200], ['cowboy', 'Kovbojs', 300], ['pilot', 'Pilots', 350], ['viking', 'Vikings', 400],
   ['ninja', 'Ninja', 450], ['wizard', 'Burvis', 500], ['rally', 'Rallijs', 600], ['rainbow', 'Varavīksne', 800],
   ['kitsune', 'Deviņastu lapsa', 1200], ['aurora', 'Ziemeļblāzma', 1500],
-  ['thunder', 'Zibens lapsa', 2000], ['ligo', 'Jāņu lapsa', 2500]];
+  ['thunder', 'Zibens lapsa', 2000], ['solar', 'Saules lapsa', 2500]];
 const LV = { 'ā': 'a', 'č': 'c', 'ē': 'e', 'ģ': 'g', 'ī': 'i', 'ķ': 'k', 'ļ': 'l', 'ņ': 'n', 'š': 's', 'ū': 'u', 'ž': 'z' };
 const slug = s => s.toLowerCase().replace(/[āčēģīķļņšūž]/g, c => LV[c]).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 

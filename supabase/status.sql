@@ -52,7 +52,8 @@ exp_mig(seq, name) as (values
   (38, 'grants-1-tables.sql'),
   (39, 'fares-1-tariff.sql'),
   (40, 'skins-2-fox-mythic.sql'),
-  (41, 'skins-3-mythic-2.sql')
+  (41, 'skins-3-mythic-2.sql'),
+  (42, 'skins-4-replace-2.sql')
 ),
 exp_fn(sig, h, secdef) as (values
   ('account_alias_ok(old_id uuid, new_id uuid)', '5d3cd15fa3ad944c76d4cb86de68bbfc', true),

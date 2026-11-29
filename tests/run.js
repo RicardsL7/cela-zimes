@@ -2128,9 +2128,12 @@ test('v124: Garāža — 8 tēli kā serverī, retums pēc cenas, kartīšu stā
   const srv = [...sql.matchAll(/\('([a-z]+)',\s+'([^']+)',\s+(\d+),\s+'skins\/\1\.svg',\s+'skins\/\1-map\.svg'/g)].map(m => [m[1], m[2], +m[3]]);
   eq(srv.length, 8, 'serverī 8 tēli');
   // 29.11.2026: lapsas Mythic (kitsune, aurora) — skins-2-fox-mythic.sql (Nr. 40), nevis coins-1.sql
-  const m40 = ['skins-2-fox-mythic.sql', 'skins-3-mythic-2.sql'].map(f => fs.readFileSync(path.join(__dirname, '..', 'supabase', f), 'utf8')).join('\n');
+  const m40 = ['skins-2-fox-mythic.sql', 'skins-3-mythic-2.sql', 'skins-4-replace-2.sql'].map(f => fs.readFileSync(path.join(__dirname, '..', 'supabase', f), 'utf8')).join('\n');
   for (const m of m40.matchAll(/\('([a-z]+)',\s+'([^']+)',\s+(\d+),\s+'fox',\s+'skins\/\1\.svg',\s+'skins\/\1-map\.svg'/g)) srv.push([m[1], m[2], +m[3]]);
-  eq(srv.length, 12, 'serverī 12 lapsas (Nr. 40, 41 — 4 Mythic)');
+  // Nr. 42: „Jāņu lapsa” (ligo) paslēpta (active = false), tās vietā „Saules lapsa” (solar) — bez latviskām tēmām
+  ok(m40.includes("update public.skins set active = false where id in ('ligo', 'owl-janu-puce')"), 'Nr. 42 paslēpj vecos');
+  for (let i = srv.length - 1; i >= 0; i--) if (srv[i][0] === 'ligo') srv.splice(i, 1);
+  eq(srv.length, 12, 'serverī 12 aktīvas lapsas (Nr. 40–42 — 4 Mythic)');
   const def = g('SKINS_DEFAULT').filter(s => s.character === 'fox');
   eq(def.map(s => s.id + ':' + s.name + ':' + s.price).join(), srv.map(s => s.join(':')).join(), 'klienta saraksts = serveris');
   eq(def.map(s => s.price).join(), '200,300,350,400,450,500,600,800,1200,1500,2000,2500', 'lētākie pirmie');
