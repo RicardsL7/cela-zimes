@@ -814,6 +814,6 @@
   „Ziemeļblāzma” (`aurora`, 1500 — tumši zila lapsa ar ziemeļblāzmas lentēm, ledus kroni un zvaigznēm). Abām — Mythic
   mirdzums ap tēlu kā citiem tēliem (`foxAura`). Faili: `skins.js` (`SKIN_ART`), `tools/skins/build.js`, `skins/kitsune*.svg`,
   `skins/aurora*.svg`, tulkojumi EN / RU.
-- **Datubāze:** `supabase/skins-2-fox-mythic.sql` (Nr. 40) — 2 rindas `public.skins`. **Produkcijā vēl jāpalaiž** (ar atļauju) —
-  līdz tam Garāža rāda servera sarakstu bez šīm divām.
+- **Datubāze:** `supabase/skins-2-fox-mythic.sql` (Nr. 40) — 2 rindas `public.skins`. Produkcijā palaists 29.11.2026 ar
+  īpašnieka atļauju (fails pārbaudīts pēc SHA-256), pēc tam `status.sql` — VISS KĀRTĪBĀ.
 - **Testi:** `run.js` (10 lapsas, 80 tērpi), `skins-test.sql` (80, 16 Mythic, katram tēlam 2), `status.sql` atjaunots.
