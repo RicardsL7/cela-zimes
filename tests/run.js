@@ -882,6 +882,27 @@ test('K5: radaru un policijas brīdinājumi pēc valsts likuma — DE, FR, CH iz
   ok(app.includes("window.addEventListener('cz-country', czEnforcementCountryChanged)") && app.includes('to nosaka vietējais likums'), 'robežu šķērsojot — paziņojums');
   ok(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').includes('id="reportLegalNote"'), 'logā paskaidrojums');
 });
+test('K6 serverī: ride-pay — maksājums ar karti tikai atļautā valstī (paņemšanas vieta), valūta no datiem', async () => {
+  const strip = require('module').stripTypeScriptTypes;
+  const RP = path.join(__dirname, '..', 'supabase', 'functions', 'ride-pay');
+  const ts = fs.readFileSync(path.join(RP, 'index.ts'), 'utf8');
+  const { czPayRegionsTs } = await import(path.join(__dirname, '..', 'tools', 'build-pay-regions.mjs'));
+  eq(fs.readFileSync(path.join(RP, 'pay-regions.ts'), 'utf8'), czPayRegionsTs(), 'pay-regions.ts aktuāls (node tools/build-pay-regions.mjs)');
+  const blk = ts.slice(ts.indexOf('// <pay-region>'), ts.indexOf('// </pay-region>'));
+  const regs = new Function(strip(fs.readFileSync(path.join(RP, 'pay-regions.ts'), 'utf8'), { mode: 'transform' }).replace('export const', 'const') + '; return PAY_REGIONS;')();
+  const { payRegionAt, payDefaultCurrency } = new Function(strip(blk, { mode: 'transform' }) + '; return { payRegionAt, payDefaultCurrency };')();
+  eq(JSON.stringify(payRegionAt(regs, 56.9496, 24.1052)), JSON.stringify({ code: 'LV', currency: 'EUR' }), 'Rīga — LV, EUR');
+  eq(JSON.stringify(payRegionAt(regs, 57.39, 21.56)), JSON.stringify({ code: 'LV', currency: 'EUR' }), 'Ventspils — LV');
+  for (const [n, la, lo] of [['Londona', 51.5074, -0.1278], ['Berlīne', 52.52, 13.405], ['Viļņa', 54.6872, 25.2797], ['Tallina', 59.437, 24.7536], ['Ņujorka', 40.7128, -74.006], ['Fidži', -17.8, -179.99]])
+    eq(payRegionAt(regs, la, lo), null, n + ' — nav atļauts');
+  eq(payRegionAt(regs, NaN, 24), null); eq(payRegionAt(regs, '56.95', '24.1').code, 'LV', 'skaitļi kā teksts (PostgREST) — der');
+  eq(payDefaultCurrency(regs), 'eur', 'Stripe konta valūta no datiem');
+  ok(!ts.includes("'eur'"), 'valūta kodā vairs nav ierakstīta');
+  const ck = ts.slice(ts.indexOf("case 'checkout': {"), ts.indexOf("case 'status': {"));
+  ok(ck.includes('from_lat,from_lng') && ck.indexOf('payRegionAt(PAY_REGIONS, o.request.from_lat, o.request.from_lng)') < ck.indexOf('needAcct') &&
+     ck.includes("throw new Fail('Šajā valstī maksājumi lietotnē nav pieejami — šis brauciens ir bezmaksas kopbrauciens.', 409)") &&
+     ck.includes('currency: region.currency.toLowerCase()'), 'checkout: valsts pārbaude pirms Stripe, 409, valūta no reģiona');
+});
 test('Globālais audits: katrai migrācijai no Nr. 43 — atcelšanas skripts ar aizsardzību; radaru kļūdu kodi lietotnē', () => {
   const SUP = path.join(__dirname, '..', 'supabase');
   const order = fs.readFileSync(path.join(SUP, 'ORDER.txt'), 'utf8').split('\n').map(l => l.trim().split(/\s+/)).filter(x => /^\d+$/.exec(x[0] || '')).map(([n, f]) => ({ n: +n, f }));
@@ -5233,7 +5254,9 @@ exit 0
   function loadRidePay(st) {
     const strip = require('module').stripTypeScriptTypes;
     if (typeof strip !== 'function') throw new Error('vajag Node 22.13+ (module.stripTypeScriptTypes)');
-    const src = strip(fs22.readFileSync(RP22, 'utf8'), { mode: 'transform' });   // Fail(…, public status) — vajag „transform”
+    const pay = strip(fs22.readFileSync(path22.join(path22.dirname(RP22), 'pay-regions.ts'), 'utf8'), { mode: 'transform' }).replace('export const', 'const');
+    const src = strip(fs22.readFileSync(RP22, 'utf8'), { mode: 'transform' })   // Fail(…, public status) — vajag „transform”
+      .replace(/^import \{ PAY_REGIONS \} from '\.\/pay-regions\.ts';$/m, pay);   // K6: tas pats fails, kas tiek izvietots
     const env = { STRIPE_SECRET_KEY: 'sk_test_x', SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_ROLE_KEY: 'sb_secret_x' };
     let handler = null;
     const Deno = { env: { get: k => env[k] }, serve: h => { handler = h; } };

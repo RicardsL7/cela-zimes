@@ -1230,6 +1230,7 @@
   "Šajā pārlūkā karte nevar parādīties (vajag WebGL2). Atjauno pārlūku vai ieslēdz aparatūras paātrinājumu.": "В этом браузере карта не может отображаться (нужен WebGL2). Обновите браузер или включите аппаратное ускорение.",
   "Šajā valstī ({*})": "В этой стране ({*})",
   "Šajā valstī ({*}) policijas un radaru ziņojumi lietotnē izslēgti — to nosaka vietējais likums.": "В этой стране ({*}) сообщения о полиции и радарах в приложении отключены — этого требует местный закон.",
+  "Šajā valstī maksājumi lietotnē nav pieejami — šis brauciens ir bezmaksas kopbrauciens.": "В этой стране оплата в приложении недоступна — эта поездка бесплатная совместная.",
   "Šajā vietā": "Здесь",
   "Šajā vietā ziņot pagaidām nevar.": "Сообщать здесь пока нельзя.",
   "Šāda tēla nav.": "Такого образа нет.",

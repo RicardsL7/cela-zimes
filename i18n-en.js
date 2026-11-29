@@ -1230,6 +1230,7 @@
   "Šajā pārlūkā karte nevar parādīties (vajag WebGL2). Atjauno pārlūku vai ieslēdz aparatūras paātrinājumu.": "The map can't be shown in this browser (WebGL2 needed). Update the browser or turn on hardware acceleration.",
   "Šajā valstī ({*})": "In this country ({*})",
   "Šajā valstī ({*}) policijas un radaru ziņojumi lietotnē izslēgti — to nosaka vietējais likums.": "In this country ({*}) police and speed camera reports are turned off in the app — required by local law.",
+  "Šajā valstī maksājumi lietotnē nav pieejami — šis brauciens ir bezmaksas kopbrauciens.": "In-app payments aren't available in this country — this ride is free carpooling.",
   "Šajā vietā": "Here",
   "Šajā vietā ziņot pagaidām nevar.": "Reporting isn't available here yet.",
   "Šāda tēla nav.": "No such avatar.",

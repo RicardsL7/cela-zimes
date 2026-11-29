@@ -110,7 +110,8 @@ Nopietnība: **K** — kritiska (nepareiza drošības/likuma informācija vai fu
 - K4 — `supabase/global-1-anywhere.sql` (Nr. 43) + atcelšana + rezerves kopijas instrukcija; **produkcijā palaiž īpašnieks**
   (lēmums 29.11.2026). Lietotne gatava abām servera versijām.
 - K5 — DE (StVO § 23 1c), FR (R413-15 V, L130-11), CH (SVG 98a, ASTRA): radari un policija izslēgti; avoti `data/countries.js`.
-- K6 — maksas braucieni tikai `verified` valstīs ar `legal.ridePayments` (lietotnē); serverī (`ride-pay`) — gaida atļauju izvietot.
+- K6 — maksas braucieni tikai `verified` valstīs ar `legal.ridePayments` (lietotnē); serverī (`ride-pay` + `pay-regions.ts`) — sagatavots, gaida atļauju izvietot.
+- Īpašnieka K4 pārskats: Nr. 44–47 (radaru apgabals pāri antimeridiānam, tuvākie centram, skaitītājs, kļūdu kodi) — sagatavoti.
   Citām valstīm, kur ir aizliegumi (piem. dažas ES / NVS valstis tikai radaru detektoriem), — tikai pēc oficiāla teksta pārbaudes.
 
 ### Kas vajadzīgs no īpašnieka
