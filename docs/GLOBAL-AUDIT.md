@@ -135,3 +135,26 @@ Nopietnība: **K** — kritiska (nepareiza drošības/likuma informācija vai fu
 ### Riski
 - Valstu noteikumi (ātrumi, stāvēšana, radaru likumība) mainās — katram datu ierakstam jābūt avotam un datumam; neko neizdomāt.
 - Robežu dati (~600 KB neapstrādāti) — jāsaspiež / jāielādē vēlāk, lai neietekmē palaišanu.
+
+## 6. posms — gala atskaite (30.11.2026, zars `global-audit`)
+
+**Pārbaudīts automātiski** (`tests/run.js` 322, `tests/run-sql.sh` 1368, E2E 31, kartes un bezsaistes dūmu testi, koda pārbaude 0 kļūdu,
+tulkojumi 0 trūkst): Rīga, Londona, Ņujorka, Berlīne, Tokija, Sidneja, Dubaija, Sanpaulu, Mumbaja, Tromsø, Fidži (pāri antimeridiānam),
+Sahāra (maz datu); robežas LV → LT un FR → CH (valsts maiņa pēc 2 mērījumiem, noteikumi līdzi); valodas lv / en / ru.
+
+| Kas | Statuss |
+|---|---|
+| K1–K3 ātrums, vienības, braukšanas puse | izdarīts |
+| K4 serveris visur (Nr. 43) + Nr. 44–47 (antimeridiāns, tuvākie, skaitītājs, kļūdu kodi) | sagatavots, **palaiž īpašnieks** |
+| K5 radaru / policijas likums (DE, FR, CH) | izdarīts, avoti datos |
+| K6 maksas braucieni tikai `verified` (lietotnē) | izdarīts; `ride-pay` serverī — **gaida atļauju izvietot** |
+| A2, A3, A6 | izdarīts |
+| V1–V5, V7, V8 | izdarīts |
+| V6 Overpass rezerves serveri citos kontinentos | **īpašnieka lēmums** (maksa / savs serveris) |
+| Z1–Z3, Z5 | izdarīts |
+| Z4 `coin_today` (Europe/Riga) | atstāts — maiņa ietekmētu Latvijas lietotājus; īpašnieka lēmums |
+| Z6 plāksnīšu laiki tikai LV | atstāts — dati, ne loģika |
+
+**Zināmie ierobežojumi:** valstu noteikumi (ātrumi, stāvēšana, svētki, maksājumi) pārbaudīti tikai Latvijai; citur lietotne
+apzināti piesardzīga (aptuveni, brīdina). Jaunu valsti pievieno ar datu ierakstu un oficiālu avotu. Sastrēgumu kavējums maršrutam,
+kas pats šķērso antimeridiānu, netiek rēķināts.

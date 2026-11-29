@@ -1056,6 +1056,50 @@ test('Z5: saullēkts / saulriets — vietas dienā, ne ierīces (Tokija, Ņujork
   const tr = T.sunTimes(new Date('2026-12-21T12:00:00+01:00'), 69.65, 18.96);
   ok(!tr.rise && !tr.set, 'Tromsø decembrī — polārā nakts (nav lēkta / rieta)');
 });
+test('5. posms: visas testa vietas — valsts, braukšanas puse, vienības, laika josla, maksājumi, radaru likums', () => {
+  ctx.tzlookup = require('../vendor/tz-lookup-11.8.0.js');
+  const C = G('czCountryState'); C.cur = null;
+  const at = G('czCountryAt'), tz = G('czTzAt'), pay = G('ridePaymentsAt'), enf = G('czEnforcementAllowed'), du = G('czDistUnit'), tu = G('czTempUnit');
+  const P = [
+    // vieta,           lat,      lng,      valsts, puse,   vienība, josla,                 maksa, radari, °
+    ['Rīga',           56.9496,  24.1052,  'LV', 'right', 'km/h', 'Europe/Riga',          true,  true,  'C'],
+    ['Londona',        51.5074,  -0.1278,  'GB', 'left',  'mph',  'Europe/London',        false, true,  'C'],
+    ['Ņujorka',        40.7128,  -74.006,  'US', 'right', 'mph',  'America/New_York',     false, true,  'F'],
+    ['Berlīne',        52.52,    13.405,   'DE', 'right', 'km/h', 'Europe/Berlin',        false, false, 'C'],
+    ['Tokija',         35.6762,  139.6503, 'JP', 'left',  'km/h', 'Asia/Tokyo',           false, true,  'C'],
+    ['Sidneja',        -33.8688, 151.2093, 'AU', 'left',  'km/h', 'Australia/Sydney',     false, true,  'C'],
+    ['Dubaija',        25.2048,  55.2708,  'AE', 'right', 'km/h', 'Asia/Dubai',           false, true,  'C'],
+    ['Sanpaulu',       -23.5505, -46.6333, 'BR', 'right', 'km/h', 'America/Sao_Paulo',    false, true,  'C'],
+    ['Mumbaja',        19.076,   72.8777,  'IN', 'left',  'km/h', 'Asia/Kolkata',         false, true,  'C'],
+    ['Tromsø',         69.6492,  18.9553,  'NO', 'right', 'km/h', 'Europe/Oslo',          false, true,  'C'],
+    ['Fidži (Lau)',    -17.2,    -178.83,  'FJ', 'left',  'km/h', 'Pacific/Fiji',         false, true,  'C'],
+    ['Sahāra (maz datu)', 23.0,  13.0,     null, null,    null,   null,                   false, true,  'C'],
+  ];
+  for (const [n, la, lo, code, side, unit, zone, money, cams, temp] of P) {
+    const c = at(la, lo);
+    if (code) { ok(c && c.code === code && c.driveSide === side && c.speedUnit === unit, n + ': ' + (c && [c.code, c.driveSide, c.speedUnit].join('/'))); eq(tz(la, lo), zone, n + ' josla'); }
+    else ok(c && c.status === 'unknown', n + ': valsts nezināma datos (' + (c && c.code) + ') — droša uzvedība');
+    eq(pay(la, lo).ok, money, n + ' maksas braucieni'); eq(enf('camera', la, lo), cams, n + ' radaru brīdinājumi');
+    if (code) { eq(du(la, lo), unit, n + ' attālumu vienība'); eq(tu(c), temp, n + ' temperatūra'); }
+  }
+  delete ctx.tzlookup;
+});
+test('5. posms: robežu šķērsošana LV → LT un FR → CH — valsts nomainās pēc 2 mērījumiem, noteikumi līdzi', () => {
+  const C = G('czCountryState'), on = G('czCountryOnFix');
+  C.cur = null; C.cand = null;
+  on(56.42, 24.15); eq(C.cur.code, 'LV', 'Latvijā (Bauskas puse)');
+  ok(G('ridePaymentsAt')(56.42, 24.15).ok, 'LV — maksas braucieni');
+  on(56.24, 24.17); eq(C.cur.code, 'LV', 'pirmais punkts Lietuvā — vēl LV (GPS lēciens)');
+  on(56.23, 24.17); eq(C.cur.code, 'LT', 'otrais — LT');
+  ok(!G('ridePaymentsAt')(56.23, 24.17).ok && G('czEnforcementAllowed')('camera', 56.23, 24.17), 'LT — bez maksas, radari kā līdz šim');
+  on(56.42, 24.15); on(56.42, 24.151); eq(C.cur.code, 'LV', 'atpakaļ Latvijā');
+  C.cur = null; C.cand = null;
+  on(46.2560, 6.1080); eq(C.cur.code, 'FX', 'Fernē-Voltēra — Francija (kontinentālā, FX)'); eq(C.cur.rules.code, 'FR', 'noteikumi — FR');
+  ok(!G('czEnforcementAllowed')('camera', 46.256, 6.108), 'FR — radari izslēgti');
+  on(46.2044, 6.1432); on(46.2045, 6.1433); eq(C.cur.code, 'CH', 'Ženēva — Šveice');
+  ok(!G('czEnforcementAllowed')('police', 46.2044, 6.1432), 'CH — arī policija izslēgta');
+  C.cur = null; C.cand = null;
+});
 test('Globālais audits: katrai migrācijai no Nr. 43 — atcelšanas skripts ar aizsardzību; radaru kļūdu kodi lietotnē', () => {
   const SUP = path.join(__dirname, '..', 'supabase');
   const order = fs.readFileSync(path.join(SUP, 'ORDER.txt'), 'utf8').split('\n').map(l => l.trim().split(/\s+/)).filter(x => /^\d+$/.exec(x[0] || '')).map(([n, f]) => ({ n: +n, f }));
