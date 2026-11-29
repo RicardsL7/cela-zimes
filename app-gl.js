@@ -1602,9 +1602,11 @@ function renderWeather() {
 }
 
 // ---------- Saskarne ----------
-// 29.11.2026 (īpašnieks: pāreja rādījās uz tilta virs ūdens, bet foto — krastā pie kokiem un luksofora): Mapillary zīmes
-// vieta ir aprēķināta no foto un var būt stipri nobīdīta. Brīdinājumu režīmā gājēju pāreju vietas ņem tikai no OSM.
-function mlyCrossing(s) { return s.cat === 'crossing' && !!s.value; }
+// 29.11.2026 (īpašnieks: pāreja rādījās uz tilta virs ūdens, bet foto — krastā pie kokiem un luksofora; uz Vienības gatves
+// 5 „radari” 100 m garumā, Waze radaru rāda citur): Mapillary zīmes vieta ir aprēķināta no foto un var būt stipri nobīdīta,
+// un „kamera” zīme nav pats radars (bieži — videonovērošanas zīme, tā pati zīme atpazīta vairākās bildēs). Brīdinājumu režīmā
+// gājēju pāreju un radaru vietas ņem tikai no OSM (highway=crossing / speed_camera) un lietotāju ziņojumiem.
+function mlyCrossing(s) { return (s.cat === 'crossing' || s.cat === 'camera') && !!s.value; }
 function applySignVisibility() {
   const alertsMode = state.mapMode === 'alerts';
   signs.setEnabled(state.signsOn);

@@ -795,3 +795,7 @@
   (ikona, kartīte, gredzeni) tagad ņem TIKAI no OSM `highway=crossing` mezgliem — tie ir precīzi uz ceļa. OSM pāreju vairs neizmet
   kā Mapillary zīmes dublikātu (`dupOfSign` — zīmju režīmā rāda zīmi). Luksoforu vietas glabā pirms dublikātu atmešanas
   (`addAnchor('signals')`), lai pāreja pie luksofora vienmēr tiek atpazīta. Tests `run.js` 1h (292/292).
+- **Labojums — „55 radari” uz Vienības gatves (29.11.2026, īpašnieks):** dzīvajā lapā pārbaudīts — 5 „radari” 100 m garumā bija
+  Mapillary zīmes `information--camera--g2` (kameras simbols; bieži videonovērošanas zīme, viena zīme atpazīta vairākās bildēs,
+  vieta aprēķināta no foto). Neviena OSM radara tur nav. Brīdinājumu režīmā radari tagad tikai no OSM `highway=speed_camera`
+  un lietotāju ziņojumiem; Mapillary „kamera” zīmes paliek tikai zīmju režīmā. Tests `run.js` 1h.

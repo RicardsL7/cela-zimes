@@ -119,6 +119,10 @@ test('1h. Brīdinājumu režīmā gājēju pārejas tikai no OSM (Mapillary viet
   ok(src.includes("signs.setFilter(s => !!alertTypeForSign(s) && !mlyCrossing(s)"), 'kartē Mapillary pārejas izslēgtas');
   ok(src.includes("(x => !!alertTypeForSign(x) && !mlyCrossing(x)"), 'brīdinājumā Mapillary pārejas izslēgtas');
   ok(src.includes("const osmCrossDup = !mlyValue && sign.cat === 'crossing'"), 'OSM pāreja netiek izmesta blakus Mapillary zīmei');
+  const mlyCrossing = new Function('s', src.match(/function mlyCrossing\(s\) \{([^\n]*)\}/)[1]);
+  ok(mlyCrossing({ cat: 'camera', value: 'information--camera--g2' }), 'Mapillary „kamera” zīme nav radars (vieta no foto)');
+  ok(!mlyCrossing({ cat: 'camera' }), 'OSM radars paliek'); ok(!mlyCrossing({ cat: 'crossing' }), 'OSM pāreja paliek');
+  ok(!mlyCrossing({ cat: 'speed', value: 'regulatory--maximum-speed-limit-50--g1' }), 'citas Mapillary zīmes paliek');
   roadIndex.setSegments(road(-300, 0, 300, 0, 'W'), COVER);
   const st = store();
   const x = Object.assign(LL(0, 0.3), { cat: 'crossing', icon: 'own:crossing:', title: 'Gājēju pāreja', uid: 't' + (++uid) });
