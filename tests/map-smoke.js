@@ -105,7 +105,8 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
     // 29.11.2026: maršruta kartīti var saraut — redzami maršruti; meklējot spidometrs paslēpts
     await tryit('tz', () => [typeof tzlookup, czTzAt(59.33, 18.07), czTzAt(40.71, -74)].join('/'));
     await tryit('cardCollapse', async () => {
-      const fr = fitRoute; fitRoute = () => {};   // karti nekustina (citi soļi pārbauda konkrētu vietu)
+      // fitRoute kustina karti; būvētajā (saspiestajā) vietnē to nevar aizstāt no ārpuses — pēc soļa atjauno skatu
+      const cam = { center: map.getCenter(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() };
       const card = $('routeCard'); card.hidden = false; installRouteCardGrip(); setRouteCardCollapsed(false);
       $('routeAlts').hidden = false; $('routeAlts').innerHTML = '<button class="route-alt">a</button><button class="route-alt">b</button><button class="route-alt">c</button>';
       await T(100); const h1 = card.offsetHeight;
@@ -114,7 +115,8 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
       card.hidden = true;
       $('limitBadge').hidden = false; $('results').hidden = false; $('results').innerHTML = '<li>x</li>';
       const speedoHidden = getComputedStyle($('limitBadge')).display === 'none' && getComputedStyle(document.querySelector('.fab-stack')).display === 'none';
-      $('results').hidden = true; $('results').innerHTML = ''; fitRoute = fr;
+      $('results').hidden = true; $('results').innerHTML = '';
+      await T(150); map.stop(); map.jumpTo(cam);
       return [h2 < h1 - 60, altsHidden, h3 === h1, speedoHidden].join('/');
     });
     await tryit('parkCollapse', async () => {
