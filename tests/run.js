@@ -2128,13 +2128,13 @@ test('v124: Garāža — 8 tēli kā serverī, retums pēc cenas, kartīšu stā
   const srv = [...sql.matchAll(/\('([a-z]+)',\s+'([^']+)',\s+(\d+),\s+'skins\/\1\.svg',\s+'skins\/\1-map\.svg'/g)].map(m => [m[1], m[2], +m[3]]);
   eq(srv.length, 8, 'serverī 8 tēli');
   // 29.11.2026: lapsas Mythic (kitsune, aurora) — skins-2-fox-mythic.sql (Nr. 40), nevis coins-1.sql
-  const m40 = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'skins-2-fox-mythic.sql'), 'utf8');
+  const m40 = ['skins-2-fox-mythic.sql', 'skins-3-mythic-2.sql'].map(f => fs.readFileSync(path.join(__dirname, '..', 'supabase', f), 'utf8')).join('\n');
   for (const m of m40.matchAll(/\('([a-z]+)',\s+'([^']+)',\s+(\d+),\s+'fox',\s+'skins\/\1\.svg',\s+'skins\/\1-map\.svg'/g)) srv.push([m[1], m[2], +m[3]]);
-  eq(srv.length, 10, 'serverī 10 lapsas (Nr. 40 — 2 Mythic)');
+  eq(srv.length, 12, 'serverī 12 lapsas (Nr. 40, 41 — 4 Mythic)');
   const def = g('SKINS_DEFAULT').filter(s => s.character === 'fox');
   eq(def.map(s => s.id + ':' + s.name + ':' + s.price).join(), srv.map(s => s.join(':')).join(), 'klienta saraksts = serveris');
-  eq(def.map(s => s.price).join(), '200,300,350,400,450,500,600,800,1200,1500', 'lētākie pirmie');
-  eq(def.map(s => s.rarity).join(), 'common,common,common,rare,rare,rare,epic,epic,mythic,mythic', 'retums');
+  eq(def.map(s => s.price).join(), '200,300,350,400,450,500,600,800,1200,1500,2000,2500', 'lētākie pirmie');
+  eq(def.map(s => s.rarity).join(), 'common,common,common,rare,rare,rare,epic,epic,mythic,mythic,mythic,mythic', 'retums');
   for (const [id] of srv) {
     ok(g('skinShopSvg')(id).startsWith('<svg'), id + ' attēls');
     eq(fs.readFileSync(path.join(__dirname, '..', 'skins', id + '.svg'), 'utf8'), g('skinShopSvg')(id), id + '.svg sakrīt ar skins.js');
@@ -2191,13 +2191,13 @@ test('v125: Garāža — 8 tēli × 10 dizaini (lapsām 8), „Mythic”, filtrs
   for (const f of ['skins.js', 'garage.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/if \(typeof module[\s\S]*$/m, ''), c2);
   const g = n => vm.runInContext(n, c2);
   const all = g('SKINS_DEFAULT'), CH = g('SKIN_CHARS'), rar = g('skinRarity');
-  eq(all.length, 80, '8 tēli × 10 (lapsai arī 2 Mythic)');
-  eq(new Set(all.map(s => s.id)).size, 80, 'unikāli id');
+  eq(all.length, 96, '8 tēli × 12 (katram 4 Mythic)');
+  eq(new Set(all.map(s => s.id)).size, 96, 'unikāli id');
   for (const ch of ['bear', 'cat', 'panda', 'penguin', 'owl', 'bunny', 'raccoon']) {
     const set = all.filter(s => s.character === ch);
     ok(CH[ch], ch + ' nosaukums');
-    eq(set.map(s => s.rarity).join(), 'common,common,common,rare,rare,rare,epic,epic,mythic,mythic', ch + ': 3 / 3 / 2 / 2');
-    eq(set.map(s => s.price).join(), '200,250,300,400,450,500,650,750,1200,1500', ch + ' cenas');
+    eq(set.map(s => s.rarity).join(), 'common,common,common,rare,rare,rare,epic,epic,mythic,mythic,mythic,mythic', ch + ': 3 / 3 / 2 / 4');
+    eq(set.map(s => s.price).join(), '200,250,300,400,450,500,650,750,1200,1500,2000,2500', ch + ' cenas');
   }
   eq(rar(999), 'epic'); eq(rar(1000), 'mythic'); eq(g('SKIN_RARITY_LABEL').mythic, 'Mythic');
   const sql = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'coins-3-skins.sql'), 'utf8');
@@ -2217,7 +2217,7 @@ test('v125: Garāža — 8 tēli × 10 dizaini (lapsām 8), „Mythic”, filtrs
   ok(!/flag|#9e1b32|Latvij/.test(costumes), 'nav valstu karogu (lietotne visai pasaulei)');
   ok(!/Astronauts/.test(costumes) && /Dziļjūras nirējs/.test(costumes), 'pandas astronauts nomainīts');
   const vis = g('garageVisible');
-  eq(vis(all, 'panda', null).length, 10); eq(vis(all, 'fox', null).length, 10); eq(vis(all, 'all', null).length, 80);
+  eq(vis(all, 'panda', null).length, 12); eq(vis(all, 'fox', null).length, 12); eq(vis(all, 'all', null).length, 96);
   eq(vis(all, 'mine', { owned: ['chef', 'owl-fenikss'] }).map(s => s.id).join(), 'chef,owl-fenikss', '„Mani”');
   const css = fs.readFileSync(path.join(__dirname, '..', 'style-gl.css'), 'utf8');
   ok(/\.gr-card\.rar-mythic/.test(css) && /\.gr-chip\.on/.test(css), 'CSS');

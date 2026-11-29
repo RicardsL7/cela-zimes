@@ -76,6 +76,13 @@ pilot: {body:`<path d="M80 168 Q128 186 176 168 L178 182 Q128 204 78 182Z" fill=
  acc:`<path d="M84 60 L96 30 L112 52 L128 20 L144 52 L160 30 L172 60Z" fill="#d9fff1" stroke="#7ef9c5" stroke-width="3" stroke-linejoin="round"/><circle cx="128" cy="40" r="5" fill="#9b7cff"/><circle cx="98" cy="46" r="3.5" fill="#2ee6c5"/><circle cx="158" cy="46" r="3.5" fill="#ff5fa2"/>
  ${[[36,40,8],[222,46,9],[32,190,6],[228,196,7],[210,150,5]].map(([x,y,r])=>`<path d="M${x} ${y-r} L${x+r*.3} ${y-r*.3} L${x+r} ${y} L${x+r*.3} ${y+r*.3} L${x} ${y+r} L${x-r*.3} ${y+r*.3} L${x-r} ${y} L${x-r*.3} ${y-r*.3}Z" fill="#fff"/>`).join('')}
  ${[[104,176],[150,196],[118,206],[140,180]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2" fill="#fff" opacity=".9"/>`).join('')}`},
+  // 2. Mythic kārta (2000 / 2500) — tās pašas tēmas kā citiem tēliem (tools/skins/sets.js X.stormCloud, X.oakWreath …)
+  thunder: {fur:['#8b9bb4','#3f4b63'],line:'#1c2333',belly:'#dfe7f5',ear:'#1c2333',hub:'#ffe14d',iris:'#ffe14d',
+ back:foxAura('#7fa7ff'),
+ acc:`<path d="M74 34 Q70 10 96 12 Q104 -6 128 -2 Q152 -6 160 12 Q186 10 182 34 Q184 46 168 46 L88 46 Q72 46 74 34Z" fill="#59657d" stroke="#1c2333" stroke-width="3"/><path d="M92 22 Q100 14 112 18" stroke="#8b9bb4" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M120 44 L110 64 L124 62 L116 82" stroke="#ffe14d" stroke-width="5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>` + [[30, 60, 1], [214, 130, .8], [222, 40, .9], [34, 160, .8]].map(([x, y, k]) => `<path transform="translate(${x} ${y}) scale(${k})" d="M6 -22 L-8 2 L2 2 L-6 24 L12 -4 L2 -4 L10 -22Z" fill="#ffe14d" stroke="#b08a00" stroke-width="2" stroke-linejoin="round"/>`).join('')},
+  ligo: {fur:['#ffd98a','#e0a63a'],line:'#7a4a10',belly:'#fff6dc',ear:'#7a4a10',hub:'#ffd23f',iris:'#5a3a12',
+ back:foxAura('#ffe066'),
+ acc:`<path d="M54 86 Q128 56 202 86" stroke="#3f7a34" stroke-width="5" fill="none"/>` + [[58, 84, -50], [74, 74, -35], [92, 66, -22], [110, 62, -8], [146, 62, 8], [164, 66, 22], [182, 74, 35], [198, 84, 50]].map(([x, y, r], i) => `<path transform="translate(${x} ${y}) rotate(${r + (i % 2 ? 20 : -20)})" d="M0 0 C-4 -3 -10 -2 -8 -7 C-12 -9 -9 -14 -5 -13 C-6 -18 0 -20 0 -24 C0 -20 6 -18 5 -13 C9 -14 12 -9 8 -7 C10 -2 4 -3 0 0Z" fill="${i % 2 ? '#5aa84a' : '#3f8f3a'}" stroke="#24481e" stroke-width="1.6"/>`).join('') + [[100, 70], [156, 70]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="4.5" ry="6" fill="#c08a3a" stroke="#6e4019" stroke-width="1.5"/><path d="M${x - 5} ${y - 4} Q${x} ${y - 9} ${x + 5} ${y - 4}" fill="#6e4019"/>`).join('') + `<circle cx="128" cy="58" r="7" fill="#ffd23f" stroke="#b07800" stroke-width="2"/>` + `<g transform="translate(36 186)"><path d="M0 40 C2 20 -2 10 0 0" stroke="#3f8f3a" stroke-width="4" fill="none"/>${[-1, 1].map(s => [10, 20, 30].map(y => `<path d="M0 ${y} q${s * 14} -4 ${s * 18} -12" stroke="#3f8f3a" stroke-width="3" fill="none"/>`).join('')).join('')}<circle cx="0" cy="-4" r="16" fill="#ffe066" opacity=".35"/>${[0, 60, 120, 180, 240, 300].map(r => `<ellipse cx="0" cy="-12" rx="4" ry="8" fill="#ff5f5f" transform="translate(0 -4) rotate(${r})"/>`).join('')}<circle cx="0" cy="-4" r="4" fill="#ffe066"/></g>` + [[214, 40, 3], [226, 70, 2.5], [200, 20, 2], [40, 50, 2.5], [226, 150, 3]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#ffb300"/>`).join('')},
   rainbow: {fur:['#ff5fa2','#6c5ce7'],line:'#4b2fb0',belly:'#fff4fb',ear:'#3a1e8a',hub:'#2ee6c5',iris:'#7c3aed',acc:`<path d="M30 50 l5 -12 l5 12 l12 5 l-12 5 l-5 12 l-5 -12 l-12 -5Z" fill="#ffd23f"/><path d="M212 160 l4 -9 l4 9 l9 4 l-9 4 l-4 9 l-4 -9 l-9 -4Z" fill="#2ee6c5"/><circle cx="216" cy="40" r="5" fill="#ff5fa2"/>`}
 };
 
@@ -129,6 +136,8 @@ const SKINS_DEFAULT = [
   { id: 'rainbow', name: 'Varavīksne', price: 800, character: 'fox' },
   { id: 'kitsune', name: 'Deviņastu lapsa', price: 1200, character: 'fox' },
   { id: 'aurora', name: 'Ziemeļblāzma', price: 1500, character: 'fox' },
+  { id: 'thunder', name: 'Zibens lapsa', price: 2000, character: 'fox' },
+  { id: 'ligo', name: 'Jāņu lapsa', price: 2500, character: 'fox' },
   { id: 'bear-zvejnieks', name: 'Zvejnieks', price: 200, character: 'bear' },
   { id: 'bear-mezsargs', name: 'Mežsargs', price: 250, character: 'bear' },
   { id: 'bear-miegainis', name: 'Miegainis', price: 300, character: 'bear' },
@@ -139,6 +148,8 @@ const SKINS_DEFAULT = [
   { id: 'bear-bruninieks', name: 'Bruņinieks', price: 750, character: 'bear' },
   { id: 'bear-zelta-lacis', name: 'Zelta lācis', price: 1200, character: 'bear' },
   { id: 'bear-ledus-lacis', name: 'Ledus lācis', price: 1500, character: 'bear' },
+  { id: 'bear-lavas-lacis', name: 'Lavas lācis', price: 2000, character: 'bear' },
+  { id: 'bear-meza-gars', name: 'Meža gars', price: 2500, character: 'bear' },
   { id: 'cat-makslinieks', name: 'Mākslinieks', price: 200, character: 'cat' },
   { id: 'cat-rudens', name: 'Rudens', price: 250, character: 'cat' },
   { id: 'cat-pastnieks', name: 'Pastnieks', price: 300, character: 'cat' },
@@ -149,6 +160,8 @@ const SKINS_DEFAULT = [
   { id: 'cat-supervaronis', name: 'Supervaronis', price: 750, character: 'cat' },
   { id: 'cat-enu-kakis', name: 'Ēnu kaķis', price: 1200, character: 'cat' },
   { id: 'cat-kosmiskais-kakis', name: 'Kosmiskais kaķis', price: 1500, character: 'cat' },
+  { id: 'cat-neona-kakis', name: 'Neona kaķis', price: 2000, character: 'cat' },
+  { id: 'cat-sakuras-kakis', name: 'Sakuras kaķis', price: 2500, character: 'cat' },
   { id: 'panda-sportists', name: 'Sportists', price: 200, character: 'panda' },
   { id: 'panda-tejas-meistars', name: 'Tējas meistars', price: 250, character: 'panda' },
   { id: 'panda-skolnieks', name: 'Skolnieks', price: 300, character: 'panda' },
@@ -159,6 +172,8 @@ const SKINS_DEFAULT = [
   { id: 'panda-robots', name: 'Robots', price: 750, character: 'panda' },
   { id: 'panda-puka-panda', name: 'Pūķa panda', price: 1200, character: 'panda' },
   { id: 'panda-dieviska-panda', name: 'Dievišķā panda', price: 1500, character: 'panda' },
+  { id: 'panda-zibens-panda', name: 'Zibens panda', price: 2000, character: 'panda' },
+  { id: 'panda-kristala-panda', name: 'Kristāla panda', price: 2500, character: 'panda' },
   { id: 'penguin-jurnieks', name: 'Jūrnieks', price: 200, character: 'penguin' },
   { id: 'penguin-ziemas', name: 'Ziemas', price: 250, character: 'penguin' },
   { id: 'penguin-ballite', name: 'Ballīte', price: 300, character: 'penguin' },
@@ -169,6 +184,8 @@ const SKINS_DEFAULT = [
   { id: 'penguin-samurajs', name: 'Samurajs', price: 750, character: 'penguin' },
   { id: 'penguin-ledus-karalis', name: 'Ledus karalis', price: 1200, character: 'penguin' },
   { id: 'penguin-zvaigznu-pingvins', name: 'Zvaigžņu pingvīns', price: 1500, character: 'penguin' },
+  { id: 'penguin-okeana-valdnieks', name: 'Okeāna valdnieks', price: 2000, character: 'penguin' },
+  { id: 'penguin-konfeksu-pingvins', name: 'Konfekšu pingvīns', price: 2500, character: 'penguin' },
   { id: 'owl-absolvents', name: 'Absolvents', price: 200, character: 'owl' },
   { id: 'owl-nakts-gajejs', name: 'Nakts gājējs', price: 250, character: 'owl' },
   { id: 'owl-pasta-puce', name: 'Pasta pūce', price: 300, character: 'owl' },
@@ -179,6 +196,8 @@ const SKINS_DEFAULT = [
   { id: 'owl-ziemassvetku-vecitis', name: 'Ziemassvētku vecītis', price: 750, character: 'owl' },
   { id: 'owl-fenikss', name: 'Fēnikss', price: 1200, character: 'owl' },
   { id: 'owl-enu-puce', name: 'Ēnu pūce', price: 1500, character: 'owl' },
+  { id: 'owl-spoku-puce', name: 'Spoku pūce', price: 2000, character: 'owl' },
+  { id: 'owl-janu-puce', name: 'Jāņu pūce', price: 2500, character: 'owl' },
   { id: 'bunny-darznieks', name: 'Dārznieks', price: 200, character: 'bunny' },
   { id: 'bunny-pavasaris', name: 'Pavasaris', price: 250, character: 'bunny' },
   { id: 'bunny-skrejejs', name: 'Skrējējs', price: 300, character: 'bunny' },
@@ -189,6 +208,8 @@ const SKINS_DEFAULT = [
   { id: 'bunny-karaliene', name: 'Karaliene', price: 750, character: 'bunny' },
   { id: 'bunny-dieviskais-zakis', name: 'Dievišķais zaķis', price: 1200, character: 'bunny' },
   { id: 'bunny-zelta-zakis', name: 'Zelta zaķis', price: 1500, character: 'bunny' },
+  { id: 'bunny-ziedu-zakis', name: 'Ziedu zaķis', price: 2000, character: 'bunny' },
+  { id: 'bunny-dargakmens-zakis', name: 'Dārgakmens zaķis', price: 2500, character: 'bunny' },
   { id: 'raccoon-skeiteris', name: 'Skeiteris', price: 200, character: 'raccoon' },
   { id: 'raccoon-mehanikis', name: 'Mehāniķis', price: 250, character: 'raccoon' },
   { id: 'raccoon-picas-kurjers', name: 'Picas kurjers', price: 300, character: 'raccoon' },
@@ -199,6 +220,8 @@ const SKINS_DEFAULT = [
   { id: 'raccoon-banditu-boss', name: 'Bandītu boss', price: 750, character: 'raccoon' },
   { id: 'raccoon-puka-jenots', name: 'Pūķa jenots', price: 1200, character: 'raccoon' },
   { id: 'raccoon-kosmiskais-jenots', name: 'Kosmiskais jenots', price: 1500, character: 'raccoon' },
+  { id: 'raccoon-neona-jenots', name: 'Neona jenots', price: 2000, character: 'raccoon' },
+  { id: 'raccoon-vulkana-jenots', name: 'Vulkāna jenots', price: 2500, character: 'raccoon' },
 ].map(s => ({ ...s, rarity: skinRarity(s.price) }));
 // END SKINS CATALOG
 if (typeof module !== 'undefined') {

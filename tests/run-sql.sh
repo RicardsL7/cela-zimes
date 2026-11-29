@@ -83,6 +83,8 @@ STEPS=(
   t:fares-test.sql t:cost-share-test.sql t:grants-test.sql t:account-delete-test.sql
   # Lapsai 2 Mythic tērpi (29.11.2026; palaižama atkārtoti)
   s:skins-2-fox-mythic.sql s:skins-2-fox-mythic.sql
+  # Otrā Mythic kārta — katram tēlam vēl 2 (29.11.2026; palaižama atkārtoti)
+  s:skins-3-mythic-2.sql s:skins-3-mythic-2.sql
   t:skins-test.sql
 )
 

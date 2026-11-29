@@ -152,6 +152,60 @@ const M = {
   dragon: { pal: { fur: ['#4fd1a5', '#167a6a'], line: '#0d4a40', belly: '#d8fff0', dark: '#0d4a40', inner: '#ffd23f', iris: '#ffb300', irisOut: '#7a3a00', hub: '#ffd23f', beak: '#ffd23f', nose: '#0d4a40', tyre: '#0a2e28' }, aura: '#2ee6c5',
     back: L.batWings('#1fa386', '#0d4a40'), behindHead: L.dragonHorns('#ffd23f', '#b07800'), fx: `<path d="M150 152 q30 -4 46 -20 q-8 16 4 22 q-18 6 -50 4Z" fill="#ff8a00" opacity=".85"/>` },
 };
+
+// ---------- 29.11.2026: otrā Mythic kārta (2000 / 2500) — jaunas tēmas ----------
+const X = {
+  lavaCracks: `<path d="M66 72 l14 12 l-4 14 l12 10 M190 70 l-12 14 l6 12 l-14 10 M98 172 l12 8 l-2 12 M160 170 l-10 10 l6 12 M128 50 l-6 12 l8 8" stroke="#ff8a00" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M66 72 l14 12 l-4 14 M190 70 l-12 14 l6 12" stroke="#ffe066" stroke-width="1.4" fill="none" stroke-linecap="round"/>`,
+  lavaCrown: `<path d="M86 80 L92 50 L104 64 L114 34 L128 58 L142 34 L152 64 L164 50 L170 80Z" fill="#2a1410" stroke="#ff6a00" stroke-width="3" stroke-linejoin="round"/><path d="M114 34 L120 52 M142 34 L136 52 M92 50 L98 66 M164 50 L158 66" stroke="#ffb300" stroke-width="2.5"/><circle cx="128" cy="70" r="6" fill="#ff6a00"/><circle cx="128" cy="70" r="2.5" fill="#ffe066"/>`,
+  embers: [[34, 60, 4], [222, 52, 5], [26, 150, 3.5], [230, 166, 4], [46, 196, 3], [214, 120, 3]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#ffb300"/><circle cx="${x}" cy="${y}" r="${r * 2.2}" fill="#ff6a00" opacity=".25"/>`).join(''),
+  antlers: `<g stroke="#6e4019" stroke-width="7" stroke-linecap="round" fill="none"><path d="M84 62 C70 40 66 22 72 4 M74 30 L56 18 M70 44 L50 40 M178 62 C186 40 190 22 184 4 M182 30 L200 18 M186 44 L206 40"/></g><g fill="#7ed957" stroke="#2e6b26" stroke-width="2"><ellipse cx="72" cy="6" rx="7" ry="4" transform="rotate(-30 72 6)"/><ellipse cx="184" cy="6" rx="7" ry="4" transform="rotate(30 184 6)"/><ellipse cx="54" cy="18" rx="6" ry="3.5"/><ellipse cx="202" cy="18" rx="6" ry="3.5"/></g>`,
+  leafCrown: `<path d="M60 84 Q128 60 196 84" stroke="#3f7a34" stroke-width="5" fill="none"/>` + [[66, 80, -40], [84, 72, -25], [104, 66, -10], [128, 64, 0], [152, 66, 10], [172, 72, 25], [190, 80, 40]].map(([x, y, r], i) => `<path transform="translate(${x} ${y}) rotate(${r})" d="M0 0 C-9 -6 -9 -18 0 -24 C9 -18 9 -6 0 0Z" fill="${i % 2 ? '#7ed957' : '#4caf50'}" stroke="#24481e" stroke-width="2"/>`).join('') + `<circle cx="128" cy="62" r="5" fill="#ff6b9a"/>`,
+  fireflies: [[32, 70], [226, 84], [40, 176], [222, 186], [210, 30], [48, 30]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="#eaff8a" opacity=".35"/><circle cx="${x}" cy="${y}" r="3" fill="#f6ffbf"/>`).join(''),
+  neonVisor: `<path d="M50 98 Q128 82 206 98 L202 120 Q128 106 54 120Z" fill="#2ee6ff" fill-opacity=".28" stroke="#2ee6ff" stroke-width="3.5" stroke-linejoin="round"/><path d="M64 100 L96 96" stroke="#fff" stroke-width="3" opacity=".7" stroke-linecap="round"/><path d="M206 104 L222 98 L222 82" stroke="#ff2bd6" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="222" cy="78" r="5" fill="#ff2bd6"/>`,
+  circuit: `<path d="M92 180 H110 L118 172 H138 M164 184 H146 L140 196 H120 M128 204 V196" stroke="#2ee6ff" stroke-width="2.5" fill="none"/><circle cx="92" cy="180" r="3" fill="#ff2bd6"/><circle cx="164" cy="184" r="3" fill="#ff2bd6"/><circle cx="128" cy="204" r="3" fill="#2ee6ff"/>`,
+  neonFx: `<path d="M22 230 H234" stroke="#ff2bd6" stroke-width="2" opacity=".6"/><path d="M40 70 h12 M46 64 v12 M206 150 h12 M212 144 v12" stroke="#2ee6ff" stroke-width="3" stroke-linecap="round"/>`,
+  sakuraCrown: `<path d="M56 82 Q90 58 128 62 Q166 58 200 82" stroke="#6b3a2a" stroke-width="5" fill="none" stroke-linecap="round"/>` + [[66, 76], [92, 64], [128, 58], [164, 64], [190, 76], [110, 60], [146, 60]].map(([x, y], i) => `<g transform="translate(${x} ${y}) scale(${i > 4 ? .7 : 1})">${[0, 72, 144, 216, 288].map(r => `<ellipse cx="0" cy="-7" rx="5" ry="7" fill="#ffc2da" stroke="#e0709c" stroke-width="1.2" transform="rotate(${r})"/>`).join('')}<circle r="3" fill="#ff5f96"/></g>`).join(''),
+  petals: [[30, 60, 20], [224, 70, -30], [40, 150, 50], [218, 170, 10], [200, 26, 70], [60, 206, -20]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="5" ry="8" fill="#ffb6d2" stroke="#e0709c" stroke-width="1" transform="rotate(${r} ${x} ${y})"/>`).join(''),
+  stormCloud: `<path d="M74 34 Q70 10 96 12 Q104 -6 128 -2 Q152 -6 160 12 Q186 10 182 34 Q184 46 168 46 L88 46 Q72 46 74 34Z" fill="#59657d" stroke="#1c2333" stroke-width="3"/><path d="M92 22 Q100 14 112 18" stroke="#8b9bb4" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M120 44 L110 64 L124 62 L116 82" stroke="#ffe14d" stroke-width="5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`,
+  bolts: [[30, 60, 1], [214, 130, .8], [222, 40, .9], [34, 160, .8]].map(([x, y, k]) => `<path transform="translate(${x} ${y}) scale(${k})" d="M6 -22 L-8 2 L2 2 L-6 24 L12 -4 L2 -4 L10 -22Z" fill="#ffe14d" stroke="#b08a00" stroke-width="2" stroke-linejoin="round"/>`).join(''),
+  crystalCrown: `<g stroke="#6a2fb0" stroke-width="2.5" stroke-linejoin="round"><path d="M92 80 L84 46 L100 30 L108 72Z" fill="#e3b8ff"/><path d="M110 78 L112 24 L128 4 L144 24 L146 78Z" fill="#f3d9ff"/><path d="M148 72 L156 30 L172 46 L164 80Z" fill="#e3b8ff"/></g><path d="M128 4 L128 78 M112 24 L144 24" stroke="#fff" stroke-width="2" opacity=".7"/><path d="M118 30 L122 60" stroke="#fff" stroke-width="3" opacity=".8" stroke-linecap="round"/>`,
+  shards: [[34, 70, 10, '#e3b8ff'], [222, 60, 12, '#ffd1f5'], [30, 170, 8, '#d39bff'], [228, 176, 9, '#e3b8ff']].map(([x, y, s, c]) => `<path d="M${x} ${y - s * 1.6} L${x + s} ${y} L${x} ${y + s * 1.6} L${x - s} ${y}Z" fill="${c}" stroke="#6a2fb0" stroke-width="2"/><path d="M${x} ${y - s * 1.6} L${x} ${y + s * 1.6}" stroke="#fff" stroke-width="1.5" opacity=".7"/>`).join(''),
+  coralCrown: `<g fill="#ff7f6b" stroke="#b8402e" stroke-width="2.5" stroke-linejoin="round"><path d="M86 82 L84 52 L74 40 M84 56 L96 42 L94 30" fill="none" stroke-width="7" stroke-linecap="round"/><path d="M170 82 L172 52 L182 40 M172 56 L160 42 L162 30" fill="none" stroke-width="7" stroke-linecap="round"/></g><path d="M92 82 L100 56 L114 72 L128 44 L142 72 L156 56 L164 82Z" fill="#ffd23f" stroke="#b07800" stroke-width="3" stroke-linejoin="round"/><circle cx="128" cy="68" r="5" fill="#45d4ff"/>`,
+  trident: `<path d="M218 220 L218 86" stroke="#c9a227" stroke-width="6" stroke-linecap="round"/><path d="M204 100 L204 76 M218 96 L218 66 M232 100 L232 76 M204 100 Q218 112 232 100" stroke="#c9a227" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+  bubbles: [[30, 70, 7], [42, 44, 4], [26, 160, 6], [226, 50, 5], [196, 20, 4], [44, 196, 5]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#bff3ff" fill-opacity=".35" stroke="#e6fbff" stroke-width="2"/><circle cx="${x - r / 3}" cy="${y - r / 3}" r="${r / 4}" fill="#fff"/>`).join(''),
+  candyCrown: `<path d="M80 82 L86 48 L104 64 L128 36 L152 64 L170 48 L176 82Z" fill="#ff9ecb" stroke="#d14d8a" stroke-width="3" stroke-linejoin="round"/><path d="M84 74 H172" stroke="#fff" stroke-width="5" stroke-dasharray="7 7"/><circle cx="128" cy="30" r="13" fill="#fff" stroke="#d14d8a" stroke-width="3"/><path d="M128 30 m-8 0 a8 8 0 1 1 8 8 a5 5 0 1 1 -5 -5" stroke="#ff4d8d" stroke-width="3" fill="none"/><circle cx="86" cy="46" r="5" fill="#9ef0ff"/><circle cx="170" cy="46" r="5" fill="#ffd23f"/>`,
+  lollipop: `<path d="M216 226 L216 150" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M216 226 L216 150" stroke="#ff4d8d" stroke-width="6" stroke-dasharray="6 6" stroke-linecap="butt"/><circle cx="216" cy="132" r="22" fill="#9ef0ff" stroke="#3aa7d8" stroke-width="3"/><path d="M216 132 m-14 0 a14 14 0 1 1 14 14 a9 9 0 1 1 -9 -9 a4 4 0 1 1 4 4" stroke="#fff" stroke-width="4" fill="none"/>`,
+  sprinkles: [[34, 60, '#ff4d8d', 30], [226, 70, '#9ef0ff', -20], [30, 150, '#ffd23f', 60], [40, 196, '#7ed957', 10], [200, 26, '#9b7cff', -50], [60, 30, '#ff9e3d', 40]].map(([x, y, c, r]) => `<rect x="${x - 7}" y="${y - 2.5}" width="14" height="5" rx="2.5" fill="${c}" transform="rotate(${r} ${x} ${y})"/>`).join(''),
+  wisps: [[30, 80, 1], [226, 70, 1.1], [34, 176, .8], [222, 186, .9]].map(([x, y, k]) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M0 16 C-14 12 -12 -6 2 -20 C0 -8 12 -6 10 4 C9 12 5 16 0 16Z" fill="#b9ccff" opacity=".85"/><circle cx="-3" cy="4" r="2" fill="#2a3a7a"/><circle cx="4" cy="4" r="2" fill="#2a3a7a"/></g>`).join(''),
+  ghostTrail: `<path d="M70 200 Q60 222 40 226 Q62 232 82 214Z M186 200 Q196 222 216 226 Q194 232 174 214Z" fill="#dfe8ff" opacity=".7"/>`,
+  spectralCrown: `<path d="M84 80 L90 44 L108 62 L128 30 L148 62 L166 44 L172 80Z" fill="#e3eaff" fill-opacity=".55" stroke="#8fb0ff" stroke-width="3" stroke-linejoin="round"/><circle cx="128" cy="62" r="6" fill="#8fb0ff"/><circle cx="128" cy="62" r="12" fill="#8fb0ff" opacity=".3"/>`,
+  oakWreath: `<path d="M54 86 Q128 56 202 86" stroke="#3f7a34" stroke-width="5" fill="none"/>` + [[58, 84, -50], [74, 74, -35], [92, 66, -22], [110, 62, -8], [146, 62, 8], [164, 66, 22], [182, 74, 35], [198, 84, 50]].map(([x, y, r], i) => `<path transform="translate(${x} ${y}) rotate(${r + (i % 2 ? 20 : -20)})" d="M0 0 C-4 -3 -10 -2 -8 -7 C-12 -9 -9 -14 -5 -13 C-6 -18 0 -20 0 -24 C0 -20 6 -18 5 -13 C9 -14 12 -9 8 -7 C10 -2 4 -3 0 0Z" fill="${i % 2 ? '#5aa84a' : '#3f8f3a'}" stroke="#24481e" stroke-width="1.6"/>`).join('') + [[100, 70], [156, 70]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="4.5" ry="6" fill="#c08a3a" stroke="#6e4019" stroke-width="1.5"/><path d="M${x - 5} ${y - 4} Q${x} ${y - 9} ${x + 5} ${y - 4}" fill="#6e4019"/>`).join('') + `<circle cx="128" cy="58" r="7" fill="#ffd23f" stroke="#b07800" stroke-width="2"/>`,
+  fernFlower: `<g transform="translate(36 186)"><path d="M0 40 C2 20 -2 10 0 0" stroke="#3f8f3a" stroke-width="4" fill="none"/>${[-1, 1].map(s => [10, 20, 30].map(y => `<path d="M0 ${y} q${s * 14} -4 ${s * 18} -12" stroke="#3f8f3a" stroke-width="3" fill="none"/>`).join('')).join('')}<circle cx="0" cy="-4" r="16" fill="#ffe066" opacity=".35"/>${[0, 60, 120, 180, 240, 300].map(r => `<ellipse cx="0" cy="-12" rx="4" ry="8" fill="#ff5f5f" transform="translate(0 -4) rotate(${r})"/>`).join('')}<circle cx="0" cy="-4" r="4" fill="#ffe066"/></g>`,
+  sparks: [[214, 40, 3], [226, 70, 2.5], [200, 20, 2], [40, 50, 2.5], [226, 150, 3]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#ffb300"/>`).join(''),
+};
+const M2 = {
+  lava: { pal: { fur: ['#4a2a22', '#1e1210'], line: '#ff6a00', belly: '#3a1d14', dark: '#120806', inner: '#ff8a00', iris: '#ffd23f', irisOut: '#b3260b', hub: '#ff6a00', beak: '#ff8a00', nose: '#ff6a00', tyre: '#120806', cheek: '#ff6a00' }, aura: '#ff5a00', glowEyes: '#ff9100',
+    acc: X.lavaCrown, face: X.lavaCracks, fx: X.embers },
+  forest: { pal: { fur: ['#7fbf5a', '#3f7a34'], line: '#24481e', belly: '#eaf7d6', dark: '#2e5a26', inner: '#b8e08a', iris: '#5a3a12', hub: '#ffd23f', beak: '#c08a3a', nose: '#3b2a14', tyre: '#1e3a18' }, aura: '#8fe36b',
+    behindHead: X.antlers, acc: X.leafCrown, fx: X.fireflies },
+  neon: { pal: { fur: ['#1b1b2e', '#0b0b16'], line: '#ff2bd6', belly: '#20203a', dark: '#05050c', inner: '#2ee6ff', iris: '#2ee6ff', irisOut: '#0a3a5a', hub: '#2ee6ff', beak: '#ff2bd6', nose: '#ff2bd6', tyre: '#05050c', cheek: '#ff2bd6' }, aura: '#ff2bd6', glowEyes: '#2ee6ff',
+    body: X.circuit, acc: X.neonVisor, fx: X.neonFx },
+  sakura: { pal: { fur: ['#ffe3ef', '#ffb6d2'], line: '#c2557f', belly: '#fff7fb', dark: '#e889ad', inner: '#ff8fb8', iris: '#7a2a52', hub: '#ff8fb8', beak: '#ffb347', nose: '#c2557f', tyre: '#5a2a3a' }, aura: '#ffb6d2',
+    acc: X.sakuraCrown, fx: X.petals },
+  storm: { pal: { fur: ['#8b9bb4', '#3f4b63'], line: '#1c2333', belly: '#dfe7f5', dark: '#2a3346', inner: '#ffe14d', iris: '#ffe14d', irisOut: '#8a6a00', hub: '#ffe14d', beak: '#ffe14d', nose: '#1c2333', tyre: '#1c2333' }, aura: '#7fa7ff', glowEyes: '#fff27a',
+    acc: X.stormCloud, fx: X.bolts },
+  crystal: { pal: { fur: ['#f3d9ff', '#b57cf0'], line: '#6a2fb0', belly: '#fbf3ff', dark: '#8a4fd0', inner: '#ffd1f5', iris: '#6a2fb0', hub: '#ffd1f5', beak: '#ffd1f5', nose: '#6a2fb0', tyre: '#3a1a6a' }, aura: '#d39bff',
+    acc: X.crystalCrown, fx: X.shards },
+  ocean: { pal: { fur: ['#3fb7c9', '#15607a'], line: '#0b3a4a', belly: '#e6fbff', dark: '#0b3a4a', inner: '#ff9e80', iris: '#0b3a4a', hub: '#ff9e80', beak: '#ffb347', nose: '#0b3a4a', tyre: '#0b2a36' }, aura: '#45d4ff',
+    acc: X.coralCrown, back: X.trident, fx: X.bubbles },
+  candy: { pal: { fur: ['#ffd1e8', '#ff9ecb'], line: '#d14d8a', belly: '#ffffff', dark: '#ff6fae', inner: '#9ef0ff', iris: '#5a2a4a', hub: '#9ef0ff', beak: '#ffd23f', nose: '#d14d8a', tyre: '#5a2a4a' }, aura: '#ffb3d9',
+    acc: X.candyCrown, back: X.lollipop, fx: X.sprinkles },
+  ghost: { pal: { fur: ['#f4f8ff', '#c9d6f2'], line: '#7f93c9', belly: '#ffffff', dark: '#9fb0dc', inner: '#e3eaff', iris: '#4a5fa8', irisOut: '#1a2550', hub: '#c9d6f2', beak: '#c9d6f2', nose: '#7f93c9', tyre: '#7f93c9', cheek: '#8fb0ff' }, aura: '#b9ccff', glowEyes: '#8fb0ff',
+    back: X.ghostTrail, acc: X.spectralCrown, fx: X.wisps },
+  ligo: { pal: { fur: ['#ffd98a', '#e0a63a'], line: '#7a4a10', belly: '#fff6dc', dark: '#a8701e', inner: '#ffb347', iris: '#5a3a12', hub: '#ffd23f', beak: '#ff9e3d', nose: '#5a3a12', tyre: '#3b2a14' }, aura: '#ffe066',
+    acc: X.oakWreath, fx: X.fernFlower + X.sparks },
+};
+Object.assign(M, M2);
 const myth = (k, name, extra = {}) => Object.assign({ name, rar: 'mythic' }, M[k], extra);
 
 const SETS = {
@@ -165,6 +219,7 @@ const SETS = {
     Object.assign({ name: 'Karalis', rar: 'epic', acc: L.crown() }, L.royalCape()),
     { name: 'Bruņinieks', rar: 'epic', acc: L.knight(), body: L.armor, fx: L.shield },
     myth('gold', 'Zelta lācis'), myth('ice', 'Ledus lācis'),
+    myth('lava', 'Lavas lācis'), myth('forest', 'Meža gars'),
   ],
   cat: [
     { name: 'Mākslinieks', rar: 'common', acc: L.beret('#c62828'), body: L.stripes('#ffffff', '#1d2a3d'), fx: L.palette },
@@ -176,6 +231,7 @@ const SETS = {
     { name: 'Faraons', rar: 'epic', acc: L.nemes(), body: L.pharaohCollar, fx: L.ankh },
     Object.assign({ name: 'Supervaronis', rar: 'epic', face: L.domino('#e5383b') }, L.heroCape('#e5383b', { suit: '#1d4ed8', c: '#ffd23f' })),
     myth('shadow', 'Ēnu kaķis'), myth('cosmic', 'Kosmiskais kaķis'),
+    myth('neon', 'Neona kaķis'), myth('sakura', 'Sakuras kaķis'),
   ],
   panda: [
     { name: 'Sportists', rar: 'common', acc: L.headband('#e5383b'), body: L.jersey('#1d4ed8', 8), fx: L.ball, noBaseBody: true },
@@ -187,6 +243,7 @@ const SETS = {
     { name: 'Dziļjūras nirējs', rar: 'epic', acc: L.diverHelmet(), body: L.diveSuit, fx: L.bubbles, noBaseBody: true },
     { name: 'Robots', rar: 'epic', acc: L.robotHelm(), body: L.robotBody, noBaseBody: true },
     myth('dragon', 'Pūķa panda'), myth('angel', 'Dievišķā panda'),
+    myth('storm', 'Zibens panda'), myth('crystal', 'Kristāla panda'),
   ],
   penguin: [
     { name: 'Jūrnieks', rar: 'common', acc: L.sailor(), body: L.sailorCollar },
@@ -198,6 +255,7 @@ const SETS = {
     Object.assign({ name: 'Imperators', rar: 'epic', acc: L.crown() }, L.royalCape('#1d4ed8')),
     { name: 'Samurajs', rar: 'epic', acc: L.kabuto(), body: L.samuraiArmor },
     myth('ice', 'Ledus karalis'), myth('cosmic', 'Zvaigžņu pingvīns'),
+    myth('ocean', 'Okeāna valdnieks'), myth('candy', 'Konfekšu pingvīns'),
   ],
   owl: [
     { name: 'Absolvents', rar: 'common', acc: L.mortarboard(), body: L.gown, fx: L.diploma },
@@ -209,6 +267,7 @@ const SETS = {
     { name: 'Laika ceļotājs', rar: 'epic', acc: L.steampunk(), face: L.monocle, body: L.vest, fx: L.pocketWatch },
     { name: 'Ziemassvētku vecītis', rar: 'epic', acc: ex.santa, face: L.mustache('#fff'), body: ex.santaCoat, fx: ex.sack },
     myth('phoenix', 'Fēnikss'), myth('shadow', 'Ēnu pūce'),
+    myth('ghost', 'Spoku pūce'), myth('ligo', 'Jāņu pūce'),
   ],
   bunny: [
     { name: 'Dārznieks', rar: 'common', acc: L.gardenHat(), body: L.overalls('#3fa34d'), fx: L.wateringCan },
@@ -220,6 +279,7 @@ const SETS = {
     Object.assign({ name: 'Burvju mākslinieks', rar: 'epic', acc: L.topHat('#23262e', '#c62828'), body: L.bowtie('#c62828'), fx: L.wand }, { back: L.magicianCape.back }),
     Object.assign({ name: 'Karaliene', rar: 'epic', acc: L.crown('#ffcc33', '#b07800') }, L.royalCape('#ff5fa2')),
     myth('angel', 'Dievišķais zaķis'), myth('gold', 'Zelta zaķis'),
+    myth('sakura', 'Ziedu zaķis'), myth('crystal', 'Dārgakmens zaķis'),
   ],
   raccoon: [
     { name: 'Skeiteris', rar: 'common', acc: L.backCap('#e5383b'), body: L.hoodie('#1d2a3d'), fx: L.skateboard },
@@ -231,6 +291,7 @@ const SETS = {
     Object.assign({ name: 'Vampīrs', rar: 'epic', acc: L.vampireHair(), face: L.fangs, body: L.bowtie('#b3122a') }, L.vampireCape),
     { name: 'Bandītu boss', rar: 'epic', acc: L.topHat('#2b2f36', '#ffcc33'), body: L.tux, face: L.mustache('#2b2f36'), fx: L.chain + L.cane },
     myth('dragon', 'Pūķa jenots'), myth('cosmic', 'Kosmiskais jenots'),
+    myth('neon', 'Neona jenots'), myth('lava', 'Vulkāna jenots'),
   ],
 };
 
@@ -318,7 +379,7 @@ ${P.cheeks === false || c.noCheeks ? '' : `<ellipse cx="80" cy="134" rx="11" ry=
 ${c.face || ''}${c.acc || ''}${c.fx || ''}</svg>`;
 }
 
-const IDS = {"bear-zvejnieks":["bear",0],"bear-mezsargs":["bear",1],"bear-miegainis":["bear",2],"bear-ugunsdzesejs":["bear",3],"bear-mezcirtejs":["bear",4],"bear-arsts":["bear",5],"bear-karalis":["bear",6],"bear-bruninieks":["bear",7],"bear-zelta-lacis":["bear",8],"bear-ledus-lacis":["bear",9],"cat-makslinieks":["cat",0],"cat-rudens":["cat",1],"cat-pastnieks":["cat",2],"cat-detektivs":["cat",3],"cat-rokzvaigzne":["cat",4],"cat-pirats":["cat",5],"cat-faraons":["cat",6],"cat-supervaronis":["cat",7],"cat-enu-kakis":["cat",8],"cat-kosmiskais-kakis":["cat",9],"panda-sportists":["panda",0],"panda-tejas-meistars":["panda",1],"panda-skolnieks":["panda",2],"panda-dj":["panda",3],"panda-celtnieks":["panda",4],"panda-peldetajs":["panda",5],"panda-dziljuras-nirejs":["panda",6],"panda-robots":["panda",7],"panda-puka-panda":["panda",8],"panda-dieviska-panda":["panda",9],"penguin-jurnieks":["penguin",0],"penguin-ziemas":["penguin",1],"penguin-ballite":["penguin",2],"penguin-kapteinis":["penguin",3],"penguin-hokejists":["penguin",4],"penguin-dzentlmenis":["penguin",5],"penguin-imperators":["penguin",6],"penguin-samurajs":["penguin",7],"penguin-ledus-karalis":["penguin",8],"penguin-zvaigznu-pingvins":["penguin",9],"owl-absolvents":["owl",0],"owl-nakts-gajejs":["owl",1],"owl-pasta-puce":["owl",2],"owl-muzikis":["owl",3],"owl-gaisa-kapteinis":["owl",4],"owl-arste":["owl",5],"owl-laika-celotajs":["owl",6],"owl-ziemassvetku-vecitis":["owl",7],"owl-fenikss":["owl",8],"owl-enu-puce":["owl",9],"bunny-darznieks":["bunny",0],"bunny-pavasaris":["bunny",1],"bunny-skrejejs":["bunny",2],"bunny-rokzvaigzne":["bunny",3],"bunny-detektive":["bunny",4],"bunny-ugunsdzeseja":["bunny",5],"bunny-burvju-makslinieks":["bunny",6],"bunny-karaliene":["bunny",7],"bunny-dieviskais-zakis":["bunny",8],"bunny-zelta-zakis":["bunny",9],"raccoon-skeiteris":["raccoon",0],"raccoon-mehanikis":["raccoon",1],"raccoon-picas-kurjers":["raccoon",2],"raccoon-slepenais-agents":["raccoon",3],"raccoon-grafiti-makslinieks":["raccoon",4],"raccoon-piratu-kapteinis":["raccoon",5],"raccoon-vampirs":["raccoon",6],"raccoon-banditu-boss":["raccoon",7],"raccoon-puka-jenots":["raccoon",8],"raccoon-kosmiskais-jenots":["raccoon",9]};
+const IDS = {"bear-zvejnieks":["bear",0],"bear-mezsargs":["bear",1],"bear-miegainis":["bear",2],"bear-ugunsdzesejs":["bear",3],"bear-mezcirtejs":["bear",4],"bear-arsts":["bear",5],"bear-karalis":["bear",6],"bear-bruninieks":["bear",7],"bear-zelta-lacis":["bear",8],"bear-ledus-lacis":["bear",9],"bear-lavas-lacis":["bear",10],"bear-meza-gars":["bear",11],"cat-makslinieks":["cat",0],"cat-rudens":["cat",1],"cat-pastnieks":["cat",2],"cat-detektivs":["cat",3],"cat-rokzvaigzne":["cat",4],"cat-pirats":["cat",5],"cat-faraons":["cat",6],"cat-supervaronis":["cat",7],"cat-enu-kakis":["cat",8],"cat-kosmiskais-kakis":["cat",9],"cat-neona-kakis":["cat",10],"cat-sakuras-kakis":["cat",11],"panda-sportists":["panda",0],"panda-tejas-meistars":["panda",1],"panda-skolnieks":["panda",2],"panda-dj":["panda",3],"panda-celtnieks":["panda",4],"panda-peldetajs":["panda",5],"panda-dziljuras-nirejs":["panda",6],"panda-robots":["panda",7],"panda-puka-panda":["panda",8],"panda-dieviska-panda":["panda",9],"panda-zibens-panda":["panda",10],"panda-kristala-panda":["panda",11],"penguin-jurnieks":["penguin",0],"penguin-ziemas":["penguin",1],"penguin-ballite":["penguin",2],"penguin-kapteinis":["penguin",3],"penguin-hokejists":["penguin",4],"penguin-dzentlmenis":["penguin",5],"penguin-imperators":["penguin",6],"penguin-samurajs":["penguin",7],"penguin-ledus-karalis":["penguin",8],"penguin-zvaigznu-pingvins":["penguin",9],"penguin-okeana-valdnieks":["penguin",10],"penguin-konfeksu-pingvins":["penguin",11],"owl-absolvents":["owl",0],"owl-nakts-gajejs":["owl",1],"owl-pasta-puce":["owl",2],"owl-muzikis":["owl",3],"owl-gaisa-kapteinis":["owl",4],"owl-arste":["owl",5],"owl-laika-celotajs":["owl",6],"owl-ziemassvetku-vecitis":["owl",7],"owl-fenikss":["owl",8],"owl-enu-puce":["owl",9],"owl-spoku-puce":["owl",10],"owl-janu-puce":["owl",11],"bunny-darznieks":["bunny",0],"bunny-pavasaris":["bunny",1],"bunny-skrejejs":["bunny",2],"bunny-rokzvaigzne":["bunny",3],"bunny-detektive":["bunny",4],"bunny-ugunsdzeseja":["bunny",5],"bunny-burvju-makslinieks":["bunny",6],"bunny-karaliene":["bunny",7],"bunny-dieviskais-zakis":["bunny",8],"bunny-zelta-zakis":["bunny",9],"bunny-ziedu-zakis":["bunny",10],"bunny-dargakmens-zakis":["bunny",11],"raccoon-skeiteris":["raccoon",0],"raccoon-mehanikis":["raccoon",1],"raccoon-picas-kurjers":["raccoon",2],"raccoon-slepenais-agents":["raccoon",3],"raccoon-grafiti-makslinieks":["raccoon",4],"raccoon-piratu-kapteinis":["raccoon",5],"raccoon-vampirs":["raccoon",6],"raccoon-banditu-boss":["raccoon",7],"raccoon-puka-jenots":["raccoon",8],"raccoon-kosmiskais-jenots":["raccoon",9],"raccoon-neona-jenots":["raccoon",10],"raccoon-vulkana-jenots":["raccoon",11]};
 // SVG of a skin by id ('' if unknown). Same output as the build (used for the shop and the map).
 function skinArtSvg(id) {
   const e = IDS[id];

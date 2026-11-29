@@ -153,7 +153,8 @@ GitHub tos palaiž automātiski katrai izmaiņai (cilne **Actions** → „Testi
 
 ## Garāža: lapsai Mythic tērpi (29.11.2026)
 
-- Visiem 8 tēliem tagad ir 10 tērpi: 3 parasti, 3 reti, 2 episki, 2 Mythic. Lapsas Mythic — „Deviņastu lapsa” (1200) un
+- Visiem 8 tēliem tagad ir 12 tērpi: 3 parasti, 3 reti, 2 episki, 4 Mythic (1200 / 1500 / 2000 / 2500; otrā kārta —
+  `sets.js` `M2`, lapsai `thunder` un `ligo`, SQL Nr. 41). Lapsas Mythic — „Deviņastu lapsa” (1200) un
   „Ziemeļblāzma” (1500); zīmē `skins.js` (`SKIN_ART.kitsune`, `SKIN_ART.aurora`, mirdzums `foxAura`), failus ģenerē
   `node tools/skins/build.js`. Datubāzē — `supabase/skins-2-fox-mythic.sql` (Nr. 40).
 

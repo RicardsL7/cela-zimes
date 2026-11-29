@@ -11,20 +11,22 @@ const { draw, CHARS } = require('./chars.js');
 const { SETS } = require('./sets.js');
 const sk = require(path.join(ROOT, 'skins.js'));
 
-const PRICE = { common: [200, 250, 300], rare: [400, 450, 500], epic: [650, 750], mythic: [1200, 1500] };
+const PRICE = { common: [200, 250, 300], rare: [400, 450, 500], epic: [650, 750], mythic: [1200, 1500, 2000, 2500] };
 const ORDER = ['common', 'rare', 'epic', 'mythic'];
 const FOXES = [['chef', 'Pavārs', 200], ['cowboy', 'Kovbojs', 300], ['pilot', 'Pilots', 350], ['viking', 'Vikings', 400],
   ['ninja', 'Ninja', 450], ['wizard', 'Burvis', 500], ['rally', 'Rallijs', 600], ['rainbow', 'Varavīksne', 800],
-  ['kitsune', 'Deviņastu lapsa', 1200], ['aurora', 'Ziemeļblāzma', 1500]];
+  ['kitsune', 'Deviņastu lapsa', 1200], ['aurora', 'Ziemeļblāzma', 1500],
+  ['thunder', 'Zibens lapsa', 2000], ['ligo', 'Jāņu lapsa', 2500]];
 const LV = { 'ā': 'a', 'č': 'c', 'ē': 'e', 'ģ': 'g', 'ī': 'i', 'ķ': 'k', 'ļ': 'l', 'ņ': 'n', 'š': 's', 'ū': 'u', 'ž': 'z' };
 const slug = s => s.toLowerCase().replace(/[āčēģīķļņšūž]/g, c => LV[c]).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 const all = FOXES.map(([id, name, price], i) => ({ id, name, price, character: 'fox', sort: i + 1, svg: sk.skinShopSvg(id) }));
-let sort = 100;
+let sort = 100, sort2 = 500;   // 2. Mythic kārta (2000 / 2500) — 501…, lai esošo tērpu sort nemainās
 for (const [ch, set] of Object.entries(SETS)) {
   const seen = { common: 0, rare: 0, epic: 0, mythic: 0 };
   for (const r of ORDER) for (const c of set.filter(x => x.rar === r)) {
-    all.push({ id: `${ch}-${slug(c.name)}`, name: c.name, price: PRICE[r][seen[r]++], character: ch, sort: ++sort, svg: draw(ch, c), idx: set.indexOf(c) });
+    const k = seen[r]++;
+    all.push({ id: `${ch}-${slug(c.name)}`, name: c.name, price: PRICE[r][k], character: ch, sort: r === 'mythic' && k >= 2 ? ++sort2 : ++sort, svg: draw(ch, c), idx: set.indexOf(c) });
   }
 }
 if (new Set(all.map(s => s.id)).size !== all.length) throw new Error('duplicate skin id');
