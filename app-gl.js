@@ -661,6 +661,7 @@ function followCamera(dur = 900) {
 // Viens jauns atrašanās vietas mērījums (no GPS, testa klikšķa vai simulācijas).
 function onFix(lat, lng, speedKmh, gpsHeading, dur = 900, accuracy = null) {
   if (typeof timesSetZone === 'function') timesSetZone(czTzAt(lat, lng));   // zīmju un darba laiki — vietējā laikā (visā pasaulē)
+  if (typeof czCountryOnFix === 'function') czCountryOnFix(lat, lng);      // valsts (noteikumi, vienības, braukšanas puse); robežas šķērsošana → 'cz-country'
   const first0 = !state.me;
   // Saullēkta / saulrieta vieta tumšajam režīmam (theme.js noapaļo ~10 km) — ne biežāk kā reizi 10 min
   if (typeof czTheme !== 'undefined' && !(Date.now() - (state.sunLocAt || 0) < 600000)) { state.sunLocAt = Date.now(); czTheme.setLocation(lat, lng); }

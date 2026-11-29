@@ -814,28 +814,86 @@ test('29.11.2026: stāvēšana visā pasaulē — vietas laika josla, Latvijas n
   const base = { roadKnown: true, dirKnown: true, mly: true, osmOk: true, acc: 6 };
   const at = new Date('2026-10-19T09:00:00Z');
   // Pāreja ~2 m no mašīnas priekšas: Latvijā — nedrīkst (CSN 121.5); Zviedrijā — tikai brīdinājums
-  let v = P.parkVerdict(Object.assign({ near: { crossingAt: 4 }, zone: 'Europe/Riga' }, base), at);
+  let v = P.parkVerdict(Object.assign({ near: { crossingAt: 4 }, country: 'LV', zone: 'Europe/Riga' }, base), at);
   eq(v.state, 'no', 'Latvijā 5 m noteikums — stingri'); ok(v.reasons.some(r => /CSN 121\.5/.test(r.text)), 'ar atsauci uz CSN');
-  v = P.parkVerdict(Object.assign({ near: { crossingAt: 4 }, zone: 'Europe/Stockholm' }, base), at);
+  v = P.parkVerdict(Object.assign({ near: { crossingAt: 4 }, country: 'SE', zone: 'Europe/Stockholm' }, base), at);
   eq(v.state, 'warn', 'nepārbaudīta valsts — brīdinājums, ne aizliegums'); ok(!v.reasons.some(r => /CSN/.test(r.text)), 'bez Latvijas atsaucēm');
   // Nekas nav atrasts: Latvijā — zaļš; ārzemēs — „pārbaudi zīmes”, zema / vidēja pārliecība
-  eq(P.parkVerdict(Object.assign({ zone: 'Europe/Riga' }, base), at).state, 'ok');
-  v = P.parkVerdict(Object.assign({ zone: 'America/New_York' }, base), at);
+  eq(P.parkVerdict(Object.assign({ country: 'LV', zone: 'Europe/Riga' }, base), at).state, 'ok');
+  v = P.parkVerdict(Object.assign({ country: 'US', zone: 'America/New_York' }, base), at);
   eq(v.state, 'warn', 'ASV — nekad droši zaļš'); ok(/nav pārbaudīti/.test(v.sub), 'paskaidro, kāpēc');
   ok(/valsts noteikumi nav pārbaudīti/.test(v.confidenceText), 'pārliecības tekstā');
   // Zīme ārzemēs joprojām ir zīme: „Stāvēt aizliegts” → sarkans
-  eq(P.parkVerdict(Object.assign({ zone: 'Europe/Berlin', signs: [{ kind: 'no-parking', at: -20, sure: true }] }, base), at).state, 'no', 'zīme — visur');
+  eq(P.parkVerdict(Object.assign({ country: 'DE', zone: 'Europe/Berlin', signs: [{ kind: 'no-parking', at: -20, sure: true }] }, base), at).state, 'no', 'zīme — visur');
   // Zīmes laiks — vietējā laikā: „Mo-Fr 07:00-19:00” 09:00 UTC = 05:00 Ņujorkā (nav spēkā), 12:00 Rīgā (spēkā)
   const c = T.parseCondition('Mo-Fr 07:00-19:00'), sg = [{ kind: 'no-parking', at: -20, cond: c, sure: true }];
-  eq(P.parkVerdict(Object.assign({ zone: 'Europe/Riga', signs: sg }, base), at).state, 'no', 'Rīgā 12:00 — aizliegums spēkā');
-  ok(P.parkVerdict(Object.assign({ zone: 'America/New_York', signs: sg }, base), at).state !== 'no', 'Ņujorkā 05:00 — vēl nav spēkā');
+  eq(P.parkVerdict(Object.assign({ country: 'LV', zone: 'Europe/Riga', signs: sg }, base), at).state, 'no', 'Rīgā 12:00 — aizliegums spēkā');
+  ok(P.parkVerdict(Object.assign({ country: 'US', zone: 'America/New_York', signs: sg }, base), at).state !== 'no', 'Ņujorkā 05:00 — vēl nav spēkā');
   eq(P.pkWhen(new Date('2026-10-19T23:00:00Z'), at), '19:00', 'laiks rādīts vietējā laikā (Ņujorka)');
+  eq(P.parkVerdict(Object.assign({ near: { crossingAt: 4 }, zone: 'Europe/Riga' }, base), at).state, 'warn', 'valsts nav zināma (robežas nav ielādētas / jūra) — tikai brīdinājums, arī Rīgas laika joslā');
   T.timesSetZone('Europe/Riga');
   delete global.tzlookup;
 });
+test('Globāli (3. posms): valsts pēc koordinātām — kods, braukšanas puse, vienības, robežas šķērsošana, valstu dati', () => {
+  const C = require('../country.js'), D = require('../data/countries.js').CZ_COUNTRY_DATA;
+  global.CZ_COUNTRY_DATA = D;
+  ok(C.czCountryIndex(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'borders.json'), 'utf8'))), 'robežas ielādētas');
+  const at = (la, lo) => { const c = C.czCountryAt(la, lo); return c ? [c.code, c.driveSide, c.speedUnit, c.status].join(' ') : 'null'; };
+  // Testa vietas no darba norādēm
+  eq(at(56.9496, 24.1052), 'LV right km/h verified', 'Rīga');
+  eq(at(51.5074, -0.1278), 'GB left mph unknown', 'Londona — kreisā puse, mph');
+  eq(at(40.7128, -74.006), 'US right mph unknown', 'Ņujorka — mph');
+  eq(at(52.52, 13.405), 'DE right km/h unknown', 'Berlīne');
+  eq(at(35.6762, 139.6503), 'JP left km/h unknown', 'Tokija — kreisā puse');
+  eq(at(-33.8688, 151.2093), 'AU left km/h unknown', 'Sidneja — dienvidu puslode, kreisā puse');
+  eq(at(25.2048, 55.2708), 'AE right km/h unknown', 'Dubaija');
+  eq(at(-23.5505, -46.6333), 'BR right km/h unknown', 'Sanpaulu');
+  eq(at(19.076, 72.8777), 'IN left km/h unknown', 'Mumbaja — kreisā puse');
+  eq(at(69.6492, 18.9553), 'NO right km/h unknown', 'Tromsø');
+  eq(at(-18.1416, 178.4419), 'FJ left km/h unknown', 'Fidži (Suva, austrumu garums)');
+  eq(at(-17.7, -178.83), 'FJ left km/h unknown', 'Fidži (Lau salas, rietumu garums — otrpus antimeridiāna)');
+  eq(at(-17.7, 181.17), 'FJ left km/h unknown', 'garums > 180 (MapLibre) — normalizēts');
+  eq(at(40, -40), 'null', 'okeāns — nav valsts (droša noklusējuma uzvedība)');
+  eq(C.czCountryAt(NaN, 1), null, 'nederīgas koordinātas');
+  // Robežas šķērsošana braucot: Bauska (LV) → Pasvalys (LT); jaunu valsti pieņem pēc 2 mērījumiem pēc kārtas
+  const ev = [];
+  global.dispatchEvent = e => ev.push(e.detail && e.detail.code); global.CustomEvent = function (t, o) { this.type = t; this.detail = o.detail; };
+  eq(C.czCountryOnFix(56.408, 24.19).code, 'LV', 'sākums Latvijā');
+  eq(C.czCountryOnFix(56.06, 24.40).code, 'LV', '1. mērījums Lietuvā — vēl LV (GPS lēciens pie robežas nemirgo)');
+  eq(C.czCountryOnFix(56.061, 24.401).code, 'LT', '2. mērījums — LT');
+  eq(ev.join(','), 'LV,LT', 'notikums cz-country: LV, tad LT');
+  delete global.dispatchEvent; delete global.CustomEvent;
+  // Valstu dati: LV pārbaudīta ar avotu; nezināmai — droša noklusējuma uzvedība
+  const lv = C.czCountryRules('LV'), xx = C.czCountryRules('XX');
+  eq(lv.status, 'verified'); ok(lv.sources.length && /likumi\.lv/.test(lv.sources[0].url), 'LV avots — likumi.lv');
+  eq(JSON.stringify(lv.speed.defaults), JSON.stringify({ urban: 50, rural: 90, living: 20 }), 'LV ātrumi (CSN 101) — nemainīti');
+  eq(lv.parking.crossing, 5); eq(lv.parking.stopBefore, 25); eq(lv.legal.ridePayments, true); eq(lv.money.currency, 'EUR');
+  eq(xx.status, 'unknown'); eq(xx.speed.defaults, null, 'nezināmai valstij ātrumu nav'); eq(xx.legal.ridePayments, false, 'maksas braucienu nav');
+  for (const [k, v] of Object.entries(D)) if (k !== '_default' && v.status !== 'unknown') ok(Array.isArray(v.sources) && v.sources.length && v.checked, k + ': avoti un pārbaudes datums');
+});
+test('Globāli (3. posms): vienības (km/h ↔ mph, km ↔ mi), formāti pēc valodas, ģeometrija pāri antimeridiānam', () => {
+  const U = require('../units.js'), G = require('../geo.js');
+  const gb = { speedUnit: 'mph' }, lv = { speedUnit: 'km/h' };
+  eq(U.czSpeedUnit(gb, 'auto'), 'mph', 'Londona — mph'); eq(U.czSpeedUnit(lv, 'auto'), 'km/h'); eq(U.czSpeedUnit(null, 'auto'), 'km/h', 'nezināms — km/h');
+  eq(U.czSpeedUnit(gb, 'metric'), 'km/h', 'lietotāja izvēle'); eq(U.czSpeedUnit(lv, 'imperial'), 'mph');
+  eq(Math.round(U.czKmhTo(48.28, 'mph')), 30); eq(Math.round(U.czToKmh(30, 'mph') * 10) / 10, 48.3); eq(U.czKmhTo(50, 'km/h'), 50);
+  const saved = global.czLocale;
+  global.czLocale = () => 'en-US';
+  eq(U.czDist(30, 'mph'), '100 ft'); eq(U.czDist(16093, 'mph'), '10 mi'); eq(U.czDist(1500, 'km/h'), '1.5 km', 'angliski punkts');
+  global.czLocale = () => 'lv-LV';
+  eq(U.czDist(1500, 'km/h'), '1,5 km', 'latviski komats — kā līdz šim'); eq(U.czDist(240, 'km/h'), '250 m');
+  global.czLocale = saved;
+  eq(JSON.stringify(G.czBboxSplit([56, 24, 57, 25])), '[[56,24,57,25]]', 'Rīga — nemainīts');
+  eq(JSON.stringify(G.czBboxSplit([-19, 177, -16, 181])), '[[-19,177,-16,180],[-19,-180,-16,-179]]', 'Fidži — divi apgabali');
+  eq(JSON.stringify(G.czBboxSplit([-19, 179, -16, -179])), '[[-19,179,-16,180],[-19,-180,-16,-179]]', 'w > e');
+  eq(JSON.stringify(G.czBboxSplit([0, -200, 1, 200])), '[[0,-180,1,180]]', 'visa pasaule');
+  eq(G.czNormLng(181), -179); eq(G.czNormLng(-190), 170);
+  ok(Math.abs(G.czHaversine(-17, 179.9, -17, -179.9) - 21270) < 50, 'attālums pāri antimeridiānam ~21 km (nevis 38 000 km)');
+  ok(Math.abs(G.czHaversine(69.6, 18.9, 69.6, 19.9) - 38700) < 400, 'Tromsø: 1° garuma ≈ 38,7 km');
+});
 test('S. Vai drīkstu stāvēt: zīmes, laiki, noteikumi, OSM, atgādinājums', () => {
   const P = require('../parking.js'), T = require('../times.js');
-  const base = { roadKnown: true, dirKnown: true, mly: true, osmOk: true, acc: 6 };
+  const base = { roadKnown: true, dirKnown: true, mly: true, osmOk: true, acc: 6, country: 'LV', zone: 'Europe/Riga' };   // Latvija (verified)
   const mon = h => new Date(`2026-10-19T${h}:00+03:00`);            // pirmdiena
   const c = T.parseCondition('Mo-Fr 07:00-19:00');
   // Zīmju veidi (Mapillary kodi, kas Rīgā tiešām sastopami)
@@ -911,6 +969,10 @@ test('T. Stāvēšana kartē: ielas puse, virziens, krustojums', () => {
     vm.runInContext(src, ctx, { filename: f });
   }
   vm.runInContext('var distM = (a, b, c, d) => Math.hypot((c - a) * 111320, (d - b) * 111320 * Math.cos(a * Math.PI / 180)); var state = {}; var signs = null;', ctx);
+  // Valsts noteikumi (globālais audits): robežas un valstu dati tajā pašā kontekstā
+  for (const f of ['data/countries.js', 'country.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/^if \(typeof module[^\n]*\n(else[^\n]*\n)?/m, ''), ctx, { filename: f });
+  vm.runInContext('globalThis.CZ_COUNTRY_DATA = CZ_COUNTRY_DATA;', ctx);
+  ctx.czCountryIndex(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'borders.json'), 'utf8')));
   // Divvirzienu iela austrumi–rietumi (y=0), šķērsielas pie x=0 un x=200
   roadIndex.setSegments([...road(-300, 0, 300, 0, 'A'), ...road(0, -100, 0, 100, 'B'), ...road(200, -100, 200, 100, 'C')], COVER);
   const st = store();
@@ -4463,6 +4525,7 @@ test('A08: datubāzes testos ir VISI supabase/*.sql faili un visi SQL scenāriji
     const b = await B();
     const dir = fs15.mkdtempSync(path15.join(os15.tmpdir(), 'czb-'));
     for (const f of fs15.readdirSync(ROOT15)) if (/\.(html|js|mjs|css)$/.test(f)) fs15.copyFileSync(path15.join(ROOT15, f), path15.join(dir, f));
+    fs15.mkdirSync(path15.join(dir, 'data')); fs15.copyFileSync(path15.join(ROOT15, 'data', 'countries.js'), path15.join(dir, 'data', 'countries.js'));   // valstu dati (globālais audits)
     const before = rd('index.html');
     const r = await b.czBuild(dir, { log: () => {} });
     const h = fs15.readFileSync(path15.join(dir, 'index.html'), 'utf8');

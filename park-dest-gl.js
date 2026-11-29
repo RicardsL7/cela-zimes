@@ -64,6 +64,7 @@ async function pdOpen() {
   const seq = ++pdSeq;
   const eta = new Date(Date.now() + (route ? route.duration * 1000 : 0));
   openParkSheet();
+  if (typeof czCountryReady === 'function') await czCountryReady();
   clearInterval(parkTick);
   $('parkTitle').textContent = 'Kur stāvēt pie galamērķa?';
   $('parkBody').innerHTML = `<div class="pk-loading"><div class="pk-spin" aria-hidden="true"></div><p class="pk-lt"></p>

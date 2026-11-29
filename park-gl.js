@@ -197,7 +197,9 @@ async function parkLoadOsm(lat, lng) {
 // ---------- Konteksts lēmumam ----------
 function parkContext(lat, lng, dirIn, osm, acc, mly) {
   const ctx = { signs: [], near: {}, acc, roadKnown: false, dirKnown: false, mly, osmOk: !!osm, lines: null, osmDate: osm && osm.osm || '' };
-  ctx.zone = typeof czTzAt === 'function' ? czTzAt(lat, lng) : 'Europe/Riga';   // valsts noteikumi un laiks — pēc vietas
+  ctx.zone = typeof czTzAt === 'function' ? czTzAt(lat, lng) : null;                  // laiks — vietējā laika joslā
+  const cc = typeof czCountryAt === 'function' ? czCountryAt(lat, lng) : null;          // valsts noteikumi — pēc valsts
+  ctx.country = cc ? cc.code : null; ctx.driveSide = cc ? cc.driveSide : null;
   const els = osm ? osm.elements : [];
   const area = els.find(el => el.tags && el.tags.amenity === 'parking' && !el.geometry);
   if (area) {
@@ -368,6 +370,7 @@ async function parkCheck(lat, lng, opts = {}) {
   const acc = own && state.me && state.me.accuracy ? state.me.accuracy : (own ? 10 : 6);
   openParkSheet();
   parkRenderLoading(own ? 'Pārbaudu vietu, kur tu esi…' : 'Pārbaudu izvēlēto vietu…');
+  if (typeof czCountryReady === 'function') await czCountryReady();   // valsts noteikumi — robežas jābūt ielādētām
   parkShowPin(lat, lng, 'unknown');
   const step = (k, st) => { if (seq === parkSeq) { const li = document.querySelector(`#parkBody [data-step="${k}"]`); if (li) li.className = 'pk-step ' + st; } };
   step('road', 'run');
