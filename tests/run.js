@@ -120,7 +120,7 @@ test('1h. Brīdinājumu režīmā gājēju pārejas tikai no OSM (Mapillary viet
   ok(src.includes("(x => !!alertTypeForSign(x) && !mlyCrossing(x)"), 'brīdinājumā Mapillary pārejas izslēgtas');
   ok(src.includes("const osmCrossDup = !mlyValue && sign.cat === 'crossing'"), 'OSM pāreja netiek izmesta blakus Mapillary zīmei');
   const mlyCrossing = new Function('s', src.match(/function mlyCrossing\(s\) \{([^\n]*)\}/)[1]);
-  ok(mlyCrossing({ cat: 'camera', value: 'information--camera--g2' }), 'Mapillary „kamera” zīme nav radars (vieta no foto)');
+  ok(!mlyCrossing({ cat: 'camera', value: 'information--camera--g2' }), 'Mapillary „kamera” plāksnes apvieno (camPlace), neizmet');
   ok(!mlyCrossing({ cat: 'camera' }), 'OSM radars paliek'); ok(!mlyCrossing({ cat: 'crossing' }), 'OSM pāreja paliek');
   ok(!mlyCrossing({ cat: 'speed', value: 'regulatory--maximum-speed-limit-50--g1' }), 'citas Mapillary zīmes paliek');
   roadIndex.setSegments(road(-300, 0, 300, 0, 'W'), COVER);
@@ -129,6 +129,20 @@ test('1h. Brīdinājumu režīmā gājēju pārejas tikai no OSM (Mapillary viet
   st.add(x); ok(!st.isNoise(x), 'pāreja bez luksofora');
   st.addAnchor('signals', LL(15, 0).lat, LL(15, 0).lng);
   ok(st.isNoise(x), 'luksofors (arī ja kartē aizstāts ar Mapillary zīmi) 15 m — pāreja ar luksoforu');
+});
+test('1i. Radars: 5 Mapillary „kamera” plāksnes 100 m garumā → viens radars pie luksofora; OSM radars noteicošais', () => {
+  roadIndex.setSegments(road(-300, 0, 300, 0, 'V'), COVER);
+  const st = store();
+  const plates = [0, 25, 50, 75, 100].map(x => sign(x, x % 50 ? 8 : -8, 'information--camera--g2', null, 'camera'));
+  plates.forEach(p => st.add(p));
+  st.addAnchor('signals', LL(-60, 0).lat, LL(-60, 0).lng);
+  const shown = plates.map(p => st.camPlace(p)).filter(Boolean);
+  eq(shown.length, 1, 'viens radars');
+  ok(Math.abs(shown[0].lat - LL(-60, 0).lat) < 1e-9 && Math.abs(shown[0].lng - LL(-60, 0).lng) < 1e-9, 'pie luksofora');
+  const far = sign(2000, 8, 'information--camera--g2', null, 'camera'); st.add(far);
+  const p2 = st.camPlace(far); ok(p2 && Math.abs(p2.lat - far.lat) < 1e-9, 'tāla plāksne bez luksofora — sava vieta');
+  const osm = Object.assign(LL(30, 0), { cat: 'camera', icon: 'own:camera:', title: 'Ātruma kamera', uid: 't' + (++uid) }); st.add(osm);
+  ok(plates.every(p => !st.camPlace(p)), 'blakus OSM radaram plāksnes nerāda');
 });
 test('1g. „Dzelzceļa pārbrauktuve” bez OSM pārbrauktuves tuvumā (autoskolas „M” izkārtne) — troksnis', () => {
   roadIndex.setSegments(road(-300, 0, 300, 0, 'Z'), COVER);

@@ -1455,7 +1455,7 @@ function isNoticeSign(x) {
 function updateNextSign() {
   const card = $('nextSign');
   const alertsMode = state.mapMode === 'alerts';
-  const test = alertsMode ? (x => !!alertTypeForSign(x) && !mlyCrossing(x) && !signs.isNoise(x)) : (x => isNoticeSign(x) && !signs.isNoise(x));
+  const test = alertsMode ? (x => !!alertTypeForSign(x) && !mlyCrossing(x) && !signs.isNoise(x) && !(x.cat === 'camera' && x.value && !signs.camPlace(x))) : (x => isNoticeSign(x) && !signs.isNoise(x));
   let next = null, d = 0;
   // Gājēju pāreja — tikai tuvu (≤ CROSSING_WARN_M), lai pilsētā tā neaizsedz tālākus svarīgākus brīdinājumus
   const near = (it, dist) => !(alertsMode && alertTypeForSign(it.s) === 'crossing' && dist > CROSSING_WARN_M);
@@ -1604,9 +1604,9 @@ function renderWeather() {
 // ---------- Saskarne ----------
 // 29.11.2026 (īpašnieks: pāreja rādījās uz tilta virs ūdens, bet foto — krastā pie kokiem un luksofora; uz Vienības gatves
 // 5 „radari” 100 m garumā, Waze radaru rāda citur): Mapillary zīmes vieta ir aprēķināta no foto un var būt stipri nobīdīta,
-// un „kamera” zīme nav pats radars (bieži — videonovērošanas zīme, tā pati zīme atpazīta vairākās bildēs). Brīdinājumu režīmā
-// gājēju pāreju un radaru vietas ņem tikai no OSM (highway=crossing / speed_camera) un lietotāju ziņojumiem.
-function mlyCrossing(s) { return (s.cat === 'crossing' || s.cat === 'camera') && !!s.value; }
+// un „kamera” zīmes ir plāksnes ap radaru, ne pats radars. Brīdinājumu režīmā gājēju pāreju vietas ņem tikai no OSM;
+// Mapillary „kamera” plāksnes apvieno vienā radarā pie luksofora / plākšņu vidū (signs.camPlace), OSM radars — noteicošais.
+function mlyCrossing(s) { return s.cat === 'crossing' && !!s.value; }
 function applySignVisibility() {
   const alertsMode = state.mapMode === 'alerts';
   signs.setEnabled(state.signsOn);
@@ -1620,6 +1620,7 @@ function applySignVisibility() {
     signs.dotFor = s => { const t = alertTypeForSign(s) || 'hazard'; return t === 'crossing' && map && map.getZoom() < SIGNS_MIN_ZOOM ? null : alertCode(t); };
     // v145 (owner): traffic restrictions are NOT drawn on the map — only the "next ahead" card (distance) shows them
     signs.hideOnMap = s => alertTypeForSign(s) === 'restriction';
+    signs.cameraMerge = true;
     signs.mergeNear = s => s.cat === 'crossing';   // vienai pārejai — viena ikona (nevis 2–5 zīmes un OSM mezgls)
     signs.onPinsShown = onSignPinsShown;
   } else {
@@ -1629,6 +1630,7 @@ function applySignVisibility() {
     signs.dotFor = null;
     signs.hideOnMap = null;
     signs.mergeNear = null;
+    signs.cameraMerge = false;
     signs.onPinsShown = null;
   }
   signs.refresh();

@@ -799,3 +799,7 @@
   Mapillary zīmes `information--camera--g2` (kameras simbols; bieži videonovērošanas zīme, viena zīme atpazīta vairākās bildēs,
   vieta aprēķināta no foto). Neviena OSM radara tur nav. Brīdinājumu režīmā radari tagad tikai no OSM `highway=speed_camera`
   un lietotāju ziņojumiem; Mapillary „kamera” zīmes paliek tikai zīmju režīmā. Tests `run.js` 1h.
+- **Precizējums (29.11.2026, īpašnieks: Waze rāda vienu radaru pie luksofora Vienības gatve × K. Ulmaņa gatve):** Mapillary
+  „kamera” zīmes ir plāksnes ap radaru, tāpēc tās vairs neizmet, bet apvieno: ja ≤ 300 m ir OSM radars — rāda tikai to; citādi
+  visas plāksnes ≤ 200 m → viens radars pie tuvākā luksofora (≤ 150 m no plākšņu vidus), citādi plākšņu vidū
+  (`SignStore.camPlace`, arī attālinātā kartē). Tests `run.js` 1i (293/293).

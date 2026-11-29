@@ -107,6 +107,7 @@ class SignStore {
     this._turnN = 0;
     this._gen = 0;           // datu / ceļu paaudze — isNoise() kešs
     this.anchors = new Map(); // kind → [{lat,lng}] OSM objekti pirms dublikātu atmešanas (piem. dzelzceļa pārbrauktuves)
+    this.cameraMerge = false; // brīdinājumu režīmā: Mapillary „kamera” plāksnes → viens radars (camPlace)
     this.mergeNear = null;   // s → true: tuvas šī veida zīmes kartē apvieno vienā (brīdinājumu režīmā — gājēju pārejas)
   }
 
@@ -128,21 +129,51 @@ class SignStore {
     if (l) { if (l.some(a => a.lat === lat && a.lng === lng)) return; l.push({ lat, lng }); } else this.anchors.set(key, [{ lat, lng }]);
     this._genDirty = true;
   }
-  anchorNear(kind, lat, lng, maxM) {
+  anchorNear(kind, lat, lng, maxM) { return !!this.anchorNearest(kind, lat, lng, maxM); }
+  anchorNearest(kind, lat, lng, maxM) {
     const k = 111320, cos = Math.cos(lat * Math.PI / 180);
     const rl = Math.ceil(maxM / k / SIGN_GRID), rg = Math.ceil(maxM / (k * cos) / SIGN_GRID);
     const la = Math.floor(lat / SIGN_GRID), lo = Math.floor(lng / SIGN_GRID);
+    let best = null, bd = maxM;
     for (let i = -rl; i <= rl; i++) for (let j = -rg; j <= rg; j++)
-      for (const a of this.anchors.get(kind + ':' + (la + i) + ':' + (lo + j)) || [])
-        if (Math.hypot((a.lat - lat) * k, (a.lng - lng) * k * cos) <= maxM) return true;
-    return false;
+      for (const a of this.anchors.get(kind + ':' + (la + i) + ':' + (lo + j)) || []) {
+        const d = Math.hypot((a.lat - lat) * k, (a.lng - lng) * k * cos);
+        if (d <= bd) { bd = d; best = a; }
+      }
+    return best;
+  }
+  _genNow() { if (this._genDirty) { this._gen++; this._genDirty = false; } return this._gen; }
+
+  // 29.11.2026 (īpašnieks: Vienības gatvē 5 „radari” 100 m garumā; Waze rāda vienu — pie luksofora krustojumā):
+  // Mapillary „kamera” zīmes ir brīdinājuma plāksnes ap radaru (abos virzienos, viena zīme vairākās bildēs), to vieta
+  // aprēķināta no foto. Ja tuvumā ir OSM radars — rāda tikai to; citādi visas plāksnes ≤ CAM_GROUP_M — VIENS radars:
+  // pie tuvākā luksofora (krustojuma kamera), ja tāds ir ≤ CAM_SIGNAL_M, citādi plākšņu vidū. null — nerādīt.
+  camPlace(s) {
+    const gen = this._genNow();
+    if (s._cp && s._cp[0] === gen) return s._cp[1];
+    let res = null;
+    if (!this.findNear(s.lat, s.lng, CAM_OSM_M, x => x.cat === 'camera' && !x.value)) {
+      const k = 111320, cos = Math.cos(s.lat * Math.PI / 180), dl = CAM_GROUP_M / k, dg = dl / cos;
+      const grp = [];
+      this.eachInBox(s.lat - dl, s.lng - dg, s.lat + dl, s.lng + dg, x => {
+        if (x.cat === 'camera' && x.value && Math.hypot((x.lat - s.lat) * k, (x.lng - s.lng) * k * cos) <= CAM_GROUP_M) grp.push(x);
+      });
+      const rep = grp.reduce((a, b) => (String(b.uid) < String(a.uid) ? b : a), s);
+      if (rep === s) {
+        const c = { lat: grp.reduce((t, x) => t + x.lat, 0) / grp.length, lng: grp.reduce((t, x) => t + x.lng, 0) / grp.length };
+        const sig = this.anchorNearest('signals', c.lat, c.lng, CAM_SIGNAL_M);
+        res = sig ? { lat: sig.lat, lng: sig.lng } : c;
+      }
+    }
+    s._cp = [gen, res];
+    return res;
   }
 
   // 29.11.2026 (īpašnieks: „vai tiešām tik daudz gājēju pāreju?”, „M uz mašīnas jumta nav skolas zīme”):
   // objekti, kas autovadītājam nav īsta zīme / brīdinājums. Kešots līdz nākamajiem datiem vai ceļiem.
   isNoise(s) {
     if (s.cat !== 'crossing' && !isWarningSignValue(s.value)) return false;
-    if (this._genDirty) { this._gen++; this._genDirty = false; }
+    this._genNow();
     if (s._nz && s._nz[0] === this._gen) return s._nz[1];
     const v = this._noise(s);
     s._nz = [this._gen, v];
@@ -718,6 +749,7 @@ class SignStore {
   // Zīmes vieta kartē: piesieta ceļam; null — paslēpt (ūdenī / ceļi vēl nav zināmi).
   // onRoute: zīme jau ir uz maršruta (tātad uz ceļa) — ja ceļi vēl nav zināmi, rāda uzreiz.
   _place(s, onRoute) {
+    if (this.cameraMerge && s.cat === 'camera' && s.value) return this.camPlace(s);
     if (!this.roads) return s;
     const m = this.match(s);
     if (m === undefined) return onRoute ? s : null;
@@ -736,7 +768,9 @@ class SignStore {
         this.eachInBox(b.getSouth(), b.getWest(), b.getNorth(), b.getEast(), s => {
           if (feats.length >= 4000 || !this.filter(s)) return;
           const code = this.dotFor(s);
-          if (code != null) feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [s.lng, s.lat] }, properties: { code } });
+          if (code == null) return;
+          const p = this.cameraMerge && s.cat === 'camera' && s.value ? this.camPlace(s) : s;   // plāksnes → viens radars
+          if (p) feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lng, p.lat] }, properties: { code } });
         });
         if (!this._emptyShown) { src.setData({ type: 'FeatureCollection', features: [] }); this._emptyShown = true; }
         this._dots(feats); this._pinsShown = false;
@@ -820,6 +854,9 @@ const CROSSING_ROAD_M = 4;      // OSM pārejas mezgls tālāk par šo no braukt
 const CROSSING_MERGE_M = 30;    // tuvākas pārejas kartē — viena ikona
 const SCHOOL_ON_ROAD_K = 0.6;   // brīdinājuma zīme tuvāk ass nekā 60 % no brauktuves malas — uz auto jumta
 function isWarningSignValue(v) { return !!v && v.startsWith('warning--'); }
+const CAM_OSM_M = 300;     // OSM radars tik tuvu — Mapillary plāksnes nerāda
+const CAM_GROUP_M = 200;   // plāksnes tik tuvu — viens radars
+const CAM_SIGNAL_M = 150;  // radars pie luksofora (krustojuma kamera), ja luksofors tik tuvu plākšņu vidum
 const RAIL_SIGN_NEAR_M = 320;   // dzelzceļa brīdinājuma zīme stāv 50–300 m pirms pārbrauktuves
 // Brīdinājumi bez spraudas (luksofors, pārbrauktuve, gājēju pāreja) — enkurs centrā; alerts.js ielādējas vēlāk, tāpēc funkcija
 function SIGN_STANDALONE_ICONS() { return typeof ALERT_STANDALONE_ICONS !== 'undefined' ? ALERT_STANDALONE_ICONS : ['alert:traffic-light', 'alert:rail', 'alert:crossing']; }
