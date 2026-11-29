@@ -154,6 +154,7 @@ GitHub tos palaiž automātiski katrai izmaiņai (cilne **Actions** → „Testi
 ## Maršruta kartīte un tulkojumi (29.11.2026)
 
 - Maršruta kartīti var saraut (rokturis augšā — velc / pieskaries), lai kartē redzētu visus piedāvātos maršrutus.
+- Tāpat stāvēšanas paneli („Kur stāvēt pie galamērķa?”) — saraujot karte parāda visas iekrāsotās ielas.
 - Meklējot spidometrs un sānu pogas paslēpti; priekšskatījumā spidometra nav.
 - Tulkotājs (`i18n.js`) tulko arī saliktus tekstus: „a · b” pa daļām, mainīgo gabalus pēc paraugiem, emocijzīmes / „N × ” priekšā,
   mazo sākuma burtu. Jaunam tekstam joprojām vajag ierakstu `i18n-en.js` / `i18n-ru.js` (to pārbauda `tests/run.js`).

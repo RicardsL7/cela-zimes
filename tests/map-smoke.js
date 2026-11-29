@@ -116,6 +116,12 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
       $('results').hidden = true; $('results').innerHTML = ''; fitRoute = fr;
       return [h2 < h1 - 60, altsHidden, h3 === h1, speedoHidden].join('/');
     });
+    await tryit('parkCollapse', async () => {
+      openParkSheet(); $('parkBody').innerHTML = '<div style="height:300px">x</div>'; await T(100);
+      const sh = $('parkSheet'), h1 = sh.offsetHeight; setParkSheetCollapsed(true); await T(100); const h2 = sh.offsetHeight;
+      setParkSheetCollapsed(false); await T(100); const h3 = sh.offsetHeight; closeParkSheet();
+      return [h2 < h1 - 200, h3 === h1].join('/');
+    });
     // 29.11.2026: balta pagrieziena bulta (kā Waze) — 200 m pirms kreisā pagrieziena
     await tryit('turnArrow', async () => {
       const r = state.nav.route, at = r.cum[r.steps[1]._start];
@@ -412,6 +418,7 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
   for (const k of ['popup', 'routeAfterStyle', 'crossImg']) if (res.app && res.app[k] !== 'true') bad.push(k + ': ' + (res.app && res.app[k]));
   if (res.app && res.app.crossPulse !== '1/true/0') bad.push('gājēju pārejas gredzeni: ' + (res.app && res.app.crossPulse));
   if (res.app && res.app.cardCollapse !== 'true/true/true/true') bad.push('maršruta kartītes saraušana / spidometrs meklējot: ' + (res.app && res.app.cardCollapse));
+  if (res.app && res.app.parkCollapse !== 'true/true') bad.push('stāvēšanas paneļa saraušana: ' + (res.app && res.app.parkCollapse));
   if (res.app && res.app.turnArrow !== 'true/true/true') bad.push('pagrieziena bulta: ' + (res.app && res.app.turnArrow));
   if (res.app && !/alert:police/.test(res.app.alertImg || '')) bad.push('brīdinājuma ikona netika uzzīmēta');
   if (!Array.isArray(res.layers) || res.layers.length < 10) bad.push('par maz slāņu: ' + JSON.stringify(res.layers).slice(0, 80));

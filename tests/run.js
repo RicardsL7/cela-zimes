@@ -2932,6 +2932,14 @@ test('29.11.2026: meklējot spidometrs un sānu pogas paslēpti; maršruta kart�
   const app = fs.readFileSync(path.join(__dirname, '..', 'app-gl.js'), 'utf8');
   ok(app.includes('setRouteCardCollapsed(false);                  // jauns galamērķis'), 'jauns galamērķis — kartīte pilna');
 });
+test('29.11.2026: „Kur stāvēt pie galamērķa?” — paneli var saraut (rokturis), karte parāda iekrāsotās ielas', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), css = fs.readFileSync(path.join(__dirname, '..', 'style-gl.css'), 'utf8');
+  const pk = fs.readFileSync(path.join(__dirname, '..', 'park-gl.js'), 'utf8');
+  ok(/id="parkSheet"[\s\S]{0,300}id="parkGrip"/.test(html), 'rokturis paneļa augšā');
+  ok(css.includes('.park-sheet.collapsed #parkBody { display: none; }'), 'saraukts — tikai virsraksts');
+  ok(pk.includes("$('parkSheet').classList.remove('collapsed');   // katru reizi atveras pilns"), 'atverot (arī pieskaroties ielai) — pilns');
+  ok(/function parkFrameMap\(collapsed\)[\s\S]*fitBounds/.test(pk), 'saraukts — karte parāda visu pārbaudīto apkārtni');
+});
 test('A08: LF rindu beigas, GitHub Actions (Linux + Windows, datubāze, karte)', () => {
   const ga = fs.readFileSync(path.join(__dirname, '..', '.gitattributes'), 'utf8');
   ok(/^\* text=auto eol=lf$/m.test(ga) && /^\*\.png binary$/m.test(ga), '.gitattributes: LF, attēli bināri');

@@ -860,3 +860,7 @@
    latviešu tekstus bez garumzīmēm („tuvu krustojumam”) — atrasti un iztulkoti 12. Valstu nosaukumi meklēšanā — lietotnes valodā
    (`Intl.DisplayNames`, `photonCountry`). Tests ar īstajām vārdnīcām: angliski / krieviski nepaliek latviešu vārdu.
 - **Testi:** `run.js` 297/297, kartes dūmu tests (kartīte saraujas / atveras, spidometrs meklējot paslēpts), bezsaistes, E2E.
+- **Papildinājums (29.11.2026, īpašnieks):** tas pats rokturis stāvēšanas panelim („Kur stāvēt pie galamērķa?” un „Vai drīkstu
+  šeit stāvēt?”): velc uz leju / pieskaries — paliek tikai virsraksts, karte parāda visu pārbaudīto apkārtni (~260 m) ar
+  iekrāsotajām ielām; velc uz augšu — atkal saraksts ar „Braukt”. Pieskaroties ielai, panelis atveras ar tās skaidrojumu.
+  `park-gl.js` (`setParkSheetCollapsed`, `parkFrameMap`, `installParkGrip`), `#parkGrip`.

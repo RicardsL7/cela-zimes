@@ -1278,3 +1278,8 @@ html:has(#results:not([hidden])) #limitBadge, html:has(#results:not([hidden])) .
 .route-card.collapsed .route-dest { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .route-card.collapsed .route-time { font-size: 24px; }
 .route-card.dragging { transition: none; }
+/* Stāvēšanas panelis (arī „Kur stāvēt pie galamērķa?”) — tas pats rokturis: saraukts paliek tikai virsraksts */
+.sheet-grip { margin: -8px 0 2px; }
+.park-sheet.collapsed #parkBody { display: none; }
+.park-sheet.collapsed .sheet-head { margin-bottom: 0; }
+.park-sheet.dragging { animation: none; }

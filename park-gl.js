@@ -420,10 +420,59 @@ function openParkSheet() {
   if (!$('placesSheet').hidden) closePlaces();
   if (typeof toggleSettings === 'function') toggleSettings(false);
   $('parkTitle').textContent = 'Vai drīkstu šeit stāvēt?';
+  installParkGrip();
+  $('parkSheet').classList.remove('collapsed');   // katru reizi atveras pilns
   $('parkSheet').hidden = false;
   document.documentElement.classList.add('parking');
   clearInterval(parkTick);
   parkTick = setInterval(parkRefreshLive, 30000);
+}
+// 29.11.2026 (īpašnieks): panelis aizsedz iekrāsotās ielas — to var saraut (velkot rokturi uz leju / pieskaroties), tad karte
+// parāda visu pārbaudīto apkārtni; velkot uz augšu — atkal saraksts ar „Braukt”. Tā pati uzvedība kā maršruta kartītei.
+function setParkSheetCollapsed(on) {
+  const sh = $('parkSheet'), grip = $('parkGrip');
+  if (!sh) return;
+  sh.classList.toggle('collapsed', !!on);
+  if (grip) { grip.setAttribute('aria-expanded', String(!on)); grip.title = on ? 'Parādīt sarakstu' : 'Parādīt karti'; }
+  requestAnimationFrame(() => parkFrameMap(on));
+}
+// Karte: saraukts — visa pārbaudītā apkārtne virs paneļa; atvērts — vieta virs paneļa (kā līdz šim)
+function parkFrameMap(collapsed) {
+  const P = typeof pdState !== 'undefined' && pdState ? pdState.dest : parkCur;
+  if (!P || P.lat == null) return;
+  const H = map.getContainer().clientHeight, sh = $('parkSheet').offsetHeight || 0;
+  if (collapsed && typeof pdState !== 'undefined' && pdState) {
+    const R = (typeof PD_RADIUS === 'number' ? PD_RADIUS : 260) / 111320, k = Math.cos(P.lat * Math.PI / 180);
+    map.fitBounds([[P.lng - R / k, P.lat - R], [P.lng + R / k, P.lat + R]],
+      { padding: { top: 90, bottom: Math.min(sh + 24, H - 200), left: 30, right: 80 }, pitch: 0, bearing: 0, duration: 600, maxZoom: 17.5 });
+  } else {
+    const shh = Math.min(sh || H * 0.5, H * 0.62);
+    map.easeTo({ center: [P.lng, P.lat], duration: 500, offset: [0, Math.max(90, (H - shh) / 2 + 20) - H / 2] });
+  }
+}
+function installParkGrip() {
+  const sh = $('parkSheet'), grip = $('parkGrip');
+  if (!sh || !grip || grip._cz) return;
+  grip._cz = true;
+  let y0 = null, moved = 0;
+  grip.addEventListener('pointerdown', e => { y0 = e.clientY; moved = 0; sh.classList.add('dragging'); try { grip.setPointerCapture(e.pointerId); } catch { /* */ } });
+  grip.addEventListener('pointermove', e => {
+    if (y0 == null) return;
+    moved = e.clientY - y0;
+    sh.style.transform = moved > 0 && !sh.classList.contains('collapsed') ? `translateY(${Math.min(moved, 220)}px)` : '';
+  });
+  const end = () => {
+    if (y0 == null) return;
+    y0 = null; sh.classList.remove('dragging'); sh.style.transform = '';
+    const col = sh.classList.contains('collapsed');
+    if (Math.abs(moved) < 8) setParkSheetCollapsed(!col);
+    else if (moved > 40 && !col) setParkSheetCollapsed(true);
+    else if (moved < -40 && col) setParkSheetCollapsed(false);
+  };
+  grip.addEventListener('pointerup', end);
+  grip.addEventListener('pointercancel', end);
+  grip.addEventListener('keydown', e => { if (e.key === 'ArrowDown') setParkSheetCollapsed(true); else if (e.key === 'ArrowUp') setParkSheetCollapsed(false); });
+  grip.addEventListener('click', e => { if (e.detail === 0) setParkSheetCollapsed(!sh.classList.contains('collapsed')); });
 }
 function closeParkSheet() {
   parkSeq++;
