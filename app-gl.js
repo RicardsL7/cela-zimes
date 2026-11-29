@@ -150,7 +150,10 @@ let signSeq = 0;
 // sign: { cat, kind?, value?, title }; mlyValue: zīmes kods; mlyId: Mapillary objekta ID
 // opts: { source, uid, verifiedDir, verifiedAt, restriction }
 function addSign(lat, lng, sign, mlyValue, mlyId, opts = {}) {
-  const limit = sign.cat === 'speed' ? (Number(sign.value || (String(mlyValue).match(/limit-(\d+)/) || [])[1]) || null) : null;
+  // K1: skaitlis uz zīmes ir valsts vienībā (ASV, Lielbritānijā — mph) → iekšēji km/h (slSignKmh, speedlimit.js)
+  const num = sign.cat === 'speed' ? (Number(sign.value || (String(mlyValue).match(/limit-(\d+)/) || [])[1]) || null) : null;
+  const kmh = num ? slSignKmh(num, lat, lng) : null;
+  const limit = kmh ? kmh.kmh : null;
   if (!mlyValue && (sign.cat === 'rail' || sign.cat === 'signals')) signs.addAnchor(sign.cat, lat, lng);   // īstās pārbrauktuves / luksofori (pirms dublikātu atmešanas)
   const chk = dedupe.check(lat, lng, sign.cat, mlyValue, limit);
   // 29.11.2026: OSM gājēju pāreja paliek arī blakus Mapillary pārejas zīmei — brīdinājumu režīmā pārejas vietu ņem TIKAI
@@ -162,6 +165,7 @@ function addSign(lat, lng, sign, mlyValue, mlyId, opts = {}) {
     ? { icon: 'mly:' + mlyValue, src: MLY_ICON_URL + encodeURIComponent(mlyValue) + '.svg', value: mlyValue }
     : { icon: 'own:' + own.kind + ':' + (own.value || ''), src: svgDataUrl(own) };
   Object.assign(s, { lat, lng, cat: sign.cat, title: sign.title, face: null, limit });
+  if (num) { s.signNum = num; s.unitKnown = kmh.unitKnown; }   // vienību pārrēķina, kad ielādētas robežas (czRecomputeSignUnits)
   s.source = opts.source || (mlyValue ? 'mapillary' : 'osm');
   s.uid = opts.uid || (mlyId ? 'mly:' + mlyId : 'gen:' + (++signSeq));
   if (opts.verifiedDir != null) { s.verifiedDir = opts.verifiedDir; s.face = (opts.verifiedDir + 180) % 360; }
@@ -1265,45 +1269,6 @@ async function selectDestination(place) {
   await previewRoute();
 }
 
-// 29.11.2026 (īpašnieks): maršruta kartīte aizsedz piedāvātos maršrutus — to var saraut (velkot rokturi uz leju vai
-// pieskaroties), tad kartē redzami visi maršruti; izvēlas, pieskaroties līnijai / laikam, un velk atpakaļ uz augšu.
-function setRouteCardCollapsed(on) {
-  const card = $('routeCard'), grip = $('routeGrip');
-  if (!card) return;
-  card.classList.toggle('collapsed', !!on);
-  if (grip) {
-    grip.setAttribute('aria-expanded', String(!on));
-    grip.title = on ? 'Parādīt maršruta informāciju' : 'Parādīt maršrutus kartē';
-  }
-  state.nav.cardCollapsed = !!on;
-  requestAnimationFrame(() => fitRoute());
-}
-function installRouteCardGrip() {
-  const card = $('routeCard'), grip = $('routeGrip');
-  if (!card || !grip || grip._cz) return;
-  grip._cz = true;
-  let y0 = null, moved = 0;
-  grip.addEventListener('pointerdown', e => { y0 = e.clientY; moved = 0; card.classList.add('dragging'); try { grip.setPointerCapture(e.pointerId); } catch { /* */ } });
-  grip.addEventListener('pointermove', e => {
-    if (y0 == null) return;
-    moved = e.clientY - y0;
-    card.style.transform = moved > 0 && !card.classList.contains('collapsed') ? `translateY(${Math.min(moved, 160)}px)` : '';
-  });
-  const end = () => {
-    if (y0 == null) return;
-    y0 = null; card.classList.remove('dragging'); card.style.transform = '';
-    const col = card.classList.contains('collapsed');
-    if (Math.abs(moved) < 8) setRouteCardCollapsed(!col);          // pieskāriens — pārslēdz
-    else if (moved > 40 && !col) setRouteCardCollapsed(true);        // uz leju — saraut
-    else if (moved < -40 && col) setRouteCardCollapsed(false);       // uz augšu — atvērt
-  };
-  grip.addEventListener('pointerup', end);
-  grip.addEventListener('pointercancel', end);
-  grip.addEventListener('keydown', e => { if (e.key === 'ArrowDown') setRouteCardCollapsed(true); else if (e.key === 'ArrowUp') setRouteCardCollapsed(false); });
-  // Pele / pirksts — pointerup; tastatūra (Enter / atstarpe) — click bez pointer notikuma (detail === 0)
-  grip.addEventListener('click', e => { if (e.detail === 0) setRouteCardCollapsed(!card.classList.contains('collapsed')); });
-}
-
 // Parāda visu maršrutu un manu bultu tā, lai tos neaizsedz augšējā josla un maršruta kartīte.
 function fitRoute() {
   const route = state.nav.route;
@@ -1588,7 +1553,8 @@ function updateRouteSummary() {
   const n = c => list.filter(x => x.cat === c).length;
   const limits = [...new Set(list.filter(x => x.cat === 'speed' && x.limit >= 20).map(x => x.limit))].sort((a, b) => a - b);
   const parts = [];
-  if (limits.length) parts.push('Ātrums ' + (limits.length > 1 ? `${limits[0]}–${limits[limits.length - 1]}` : limits[0]) + ' km/h');
+  const su = czSpeedUnit(czCountryCurrent()), sv = v => Math.round(czKmhTo(v, su));   // K1: vietējā vienībā
+  if (limits.length) parts.push('Ātrums ' + (limits.length > 1 ? `${sv(limits[0])}–${sv(limits[limits.length - 1])}` : sv(limits[0])) + ' ' + su);
   if (n('camera')) parts.push(`${n('camera')} ātruma kam.`);
   if (n('rail')) parts.push(`${n('rail')} dzelzceļa pārbr.`);
   if (n('calming')) parts.push(`${n('calming')} ātrumvaļņi`);

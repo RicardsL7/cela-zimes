@@ -105,12 +105,13 @@ function processOsmElements(elements) {
       const sign = classifyNode(el.tags);
       if (sign && addSign(el.lat, el.lon, sign)) added++;
     } else if (el.type === 'way' && el.geometry && !state.ways.has(el.id)) {
-      // F7: arī ceļi bez maxspeed, bet ar Latvijas noklusējumu (maxspeed:type / source:maxspeed = LV:urban/rural)
-      // vai dzīvojamā zona — tiem ātrums ir aptuvens (implicit), un zīmi kartē neliek.
+      // F7: arī ceļi bez maxspeed, bet ar valsts noklusējumu (maxspeed:type / source:maxspeed = LV:urban/rural — tikai
+      // pārbaudītām valstīm, data/countries.js) vai dzīvojamā zona — tiem ātrums ir aptuvens (implicit), un zīmi kartē neliek.
       const explicit = parseMaxspeed(el.tags.maxspeed);
       const typ = String(el.tags['maxspeed:type'] || el.tags['source:maxspeed'] || '').toLowerCase();
       const zone = /urban/.test(typ) ? 'urban' : /rural/.test(typ) ? 'rural' : null;
-      const limit = explicit || (el.tags.highway === 'living_street' ? 20 : parseMaxspeed(typ));
+      const g0 = el.geometry[0], dflt = el.tags.highway === 'living_street' && g0 ? slDefaultsAt(g0.lat, g0.lon) : null;   // K2: valsts dati
+      const limit = explicit || (dflt && dflt.living) || parseMaxspeed(typ);
       if (!limit) continue;
       const pts = el.geometry.map(p => [p.lat, p.lon]);
       state.ways.set(el.id, { limit, pts });
@@ -175,7 +176,10 @@ function addWaySpeedSign(pts, limit) {
   const at = pointAlong(pts, 25);
   if (placedSpeed.some(p => p.limit === limit && distM(p.lat, p.lng, at[0], at[1]) < 250)) return 0;
   placedSpeed.push({ lat: at[0], lng: at[1], limit });
-  const s = addSign(at[0], at[1], { cat: 'speed', kind: 'speed', value: limit, title: `Ātruma ierobežojums ${limit} km/h` });
+  // K1: zīmes attēlā — skaitlis vietējā vienībā (ASV: 30, nevis 48); iekšēji km/h (addSign pārrēķina atpakaļ)
+  const c = typeof czCountryAt === 'function' ? czCountryAt(at[0], at[1]) : null, unit = c && c.speedUnit === 'mph' ? 'mph' : 'km/h';
+  const shown = unit === 'mph' ? Math.round(limit / 1.609344) : limit;
+  const s = addSign(at[0], at[1], { cat: 'speed', kind: 'speed', value: shown, title: `Ātruma ierobežojums ${shown} ${unit}` });
   if (s) s.wayStart = true;           // F7: OSM maxspeed attēlojums, nevis fiziska zīme — zīmju atmiņā neņem
   return s ? 1 : 0;
 }
@@ -248,7 +252,8 @@ function nearestLimit(lat, lng, heading = null, matched = null) {
 
 // F7: apdzīvota vieta pēc kartes (vektorkartes "place" punkti jau ielādētajās flīzēs — bez jauniem pieprasījumiem).
 // true — tuvumā pilsēta / ciems / pilsētas daļa; false — vietu dati ir, bet tuvumā nav; null — nav zināms.
-// Rādiusi pēc Latvijas apdzīvoto vietu lieluma (ciemi mazi — 1 km no centra parasti jau ir ārpus ciema)
+// Rādiusi — aptuveni (ciemi mazi — 1 km no centra parasti jau ir ārpus ciema). Rezultātu izmanto TIKAI valsts noklusējuma
+// ātrumam, kas ir tikai pārbaudītām valstīm un vienmēr aptuvens (par pārsniegšanu nebrīdina) — A3.
 const PLACE_RADIUS_M = { city: 8000, town: 2000, village: 600, suburb: 1500, quarter: 1000, neighbourhood: 800 };
 let placeCache = null;
 function placeUrban(lat, lng) {
@@ -266,7 +271,7 @@ function placeUrban(lat, lng) {
 // F7: spēkā esošais ierobežojums ar navigāciju vai bez tās → { limit, source: 'sign'|'osm'|'default', approx } vai null.
 //   a) garām pabraukta ātruma zīme uz mana ceļa manā virzienā (bez maršruta — SignStore atmiņa);
 //   b) OSM maxspeed ceļam, uz kura esmu;
-//   c) Latvijas noklusējums (aptuveni): apdzīvotā vietā 50, ārpus 90, dzīvojamā zonā 20.
+//   c) valsts noklusējums (aptuveni; tikai pārbaudītām valstīm — data/countries.js; LV: 50 / 90 / 20).
 // Navigācijā kā līdz šim: vispirms OSM, tad pēdējā maršruta zīme (lastRouteSignBefore), tad noklusējums.
 const speedMemoOsm = { s: null, limit: null };   // v128: OSM limit at the moment the remembered sign was passed
 function resolveSpeedLimit() {
@@ -274,11 +279,11 @@ function resolveSpeedLimit() {
   const pos = signs.pos && !signs.pos.uncertain ? signs.pos : null;
   const osm = nearestLimit(state.me.lat, state.me.lng, state.heading, pos);
   const explicitOsm = osm && osm.limit && !osm.implicit ? osm : null;
-  let sign = null;
+  let sign = null, signApprox = false;
   if (state.nav.active) {
     if (!explicitOsm && state.nav.along != null) {
       const last = signs.lastRouteSignBefore(state.nav.along + 10, 2000, x => x.cat === 'speed' && x.limit);
-      if (last) sign = last.s.limit;
+      if (last) { sign = last.s.limit; signApprox = last.s.unitKnown === false; }
     }
   } else {
     const mem = signs.speedMemory && signs.speedMemory();
@@ -286,7 +291,7 @@ function resolveSpeedLimit() {
       // v128: remember what OSM said where the sign was passed. If OSM later shows a DIFFERENT explicit limit
       // on my road (e.g. 50 → 70 where the 70 sign is missing from the sign data), the zone has changed — OSM wins.
       if (speedMemoOsm.s !== mem.s) { speedMemoOsm.s = mem.s; speedMemoOsm.limit = explicitOsm ? explicitOsm.limit : null; }
-      if (!(explicitOsm && explicitOsm.limit !== speedMemoOsm.limit)) sign = mem.limit;
+      if (!(explicitOsm && explicitOsm.limit !== speedMemoOsm.limit)) { sign = mem.limit; signApprox = !!mem.approx; }
     }
   }
   if (state.nav.active && explicitOsm) return { limit: explicitOsm.limit, source: 'osm', approx: false };
@@ -295,9 +300,24 @@ function resolveSpeedLimit() {
   if (set && set.s && distM(set.s.lat, set.s.lng, state.me.lat, state.me.lng) < 20000) urban = set.urban;
   else if (osm && (osm.zone || osm.zoneNear)) urban = (osm.zone || osm.zoneNear) === 'urban';
   else urban = placeUrban(state.me.lat, state.me.lng);
-  return decideSpeedLimit({ sign, osm: osm && osm.limit ? osm : null, urban, cls: pos ? pos.cls : null });
+  return decideSpeedLimit({ sign, signApprox, osm: osm && osm.limit ? osm : null, urban, cls: pos ? pos.cls : null,
+    defaults: slDefaultsAt(state.me.lat, state.me.lng) });   // K2: valsts noklusējumi (nezināmai valstij — nav)
 }
+// K1: zīmes, kas ielādētas, pirms bija zināmas valstu robežas (vienība nezināma) — pārrēķina km/h, kad robežas ielādētas.
+function czRecomputeSignUnits() {
+  let n = 0;
+  for (const list of signs.grid.values()) for (const s of list) {
+    if (!s.signNum || s.unitKnown) continue;
+    const k = slSignKmh(s.signNum, s.lat, s.lng);
+    if (k.unitKnown) { s.limit = k.kmh; s.unitKnown = true; n++; }
+  }
+  if (n) { signs.refresh(); if (typeof updateLimit === 'function') updateLimit(); }
+  return n;
+}
+if (typeof czCountryReady === 'function') czCountryReady().then(ok => { if (ok && typeof signs !== 'undefined') czRecomputeSignUnits(); });
 const speedHold = new SpeedLimitHold();
+// Robežas šķērsošana (country.js 'cz-country'): vienības (mph / km/h) un noklusējumi mainās uzreiz
+if (typeof window !== 'undefined') window.addEventListener('cz-country', () => { if (state.me) updateLimit(); });
 let limitKey = '', overNow = false;
 function updateLimit() {
   // v122: apaļais rādītājs rāda MANU ātrumu; atļauto izmanto tikai brīdinājumam (sarkans + pulsē)
@@ -306,10 +326,11 @@ function updateLimit() {
   const res = speedHold.update(resolveSpeedLimit(), Date.now(), state.me.lat, state.me.lng);
   badge.hidden = false;
   document.documentElement.classList.toggle('has-limit', true);   // F7: „nākamā zīme” blakus aplim, ne virsū
-  const sp = state.me.speedKmh == null ? null : Math.round(state.me.speedKmh);
+  const U = czSpeedUnit(czCountryCurrent()), show = v => Math.round(czKmhTo(v, U));   // K1: vietējā vienībā (mph / km/h)
+  const sp = state.me.speedKmh == null ? null : show(state.me.speedKmh);
   const over = isOverspeed(state.me.speedKmh, res, state.warn);
-  const label = (sp == null ? 'Ātrums nav zināms' : `Tavs ātrums ${sp} km/h`) +
-    (res ? ` · atļauts ${res.approx ? 'aptuveni ' : ''}${res.limit} km/h` : '') + (over ? ' — pārsniegts!' : '');
+  const label = (sp == null ? 'Ātrums nav zināms' : `Tavs ātrums ${sp} ${U}`) +
+    (res ? ` · atļauts ${res.approx ? 'aptuveni ' : ''}${show(res.limit)} ${U}` : '') + (over ? ' — pārsniegts!' : '');
   badge.title = label;
   badge.setAttribute('aria-label', label);
   badge.classList.toggle('over', over);
@@ -332,7 +353,9 @@ function updateLimit() {
 const SPEEDO_PARK_MS = 3000;
 function renderSpeedo(kmh, res, over) {
   const badge = $('limitBadge'), known = kmh != null && !isNaN(kmh), stopped = known && kmh < 3;
-  $('speedValue').textContent = !known ? '–' : stopped ? '0' : String(Math.round(kmh));
+  const U = czSpeedUnit(czCountryCurrent()), show = v => Math.round(czKmhTo(v, U));          // K1: mph / km/h pēc valsts
+  $('speedValue').textContent = !known ? '–' : stopped ? '0' : String(show(kmh));
+  const unitEl = badge.querySelector ? badge.querySelector('.speedo-unit') : null; if (unitEl && unitEl.textContent !== U) unitEl.textContent = U;
   badge.classList.toggle('stopped', !known || stopped);
   // v130: stāvot ~3 s — zīme un iedaļas maigi pazūd (tīrs aplis ar 0); sākot braukt — parādās atpakaļ
   if (stopped) {
@@ -351,9 +374,9 @@ function renderSpeedo(kmh, res, over) {
   const sign = $('limitSign');
   sign.hidden = !lim;
   if (lim) {
-    $('limitSignValue').textContent = String(lim);
+    $('limitSignValue').textContent = String(show(lim));
     sign.classList.toggle('approx', !!res.approx);
-    sign.title = res.approx ? `Aptuveni ${lim} km/h (zīme nav zināma)` : `Atļauts ${lim} km/h`;
+    sign.title = res.approx ? `Aptuveni ${show(lim)} ${U} (zīme nav zināma)` : `Atļauts ${show(lim)} ${U}`;
   }
 }
 

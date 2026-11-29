@@ -14,7 +14,12 @@ const czAppSrc = () => CZ_APP_PARTS.map(f => fs.readFileSync(path.join(__dirname
 
 const ctx = vm.createContext({ console, Intl, Date, Math, Map, Set, JSON, Number, String, Array, Object, isNaN, setTimeout, clearTimeout,
   signSvg: () => '<svg/>', encodeURIComponent, decodeURIComponent, escape, URLSearchParams, Buffer, Error, Promise });
-for (const f of ['times.js', 'model.js', 'roads-gl.js', 'signs-gl.js', 'services.js', 'nav.js', 'speedlimit.js', 'alerts.js', 'places.js', 'cache.js', 'auth.js', 'rides.js', 'reports.js']) {
+// Globālais audits: valstu dati, robežas, vienības, ģeometrija — tajā pašā kontekstā (kā lapā; testu zīmes ir Rīgā → LV)
+for (const f of ['data/countries.js', 'country.js', 'units.js', 'geo.js'])
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/\n(\/\/ Node testiem|if \(typeof module)[\s\S]*$/, '\n'), ctx, { filename: f });
+vm.runInContext('globalThis.CZ_COUNTRY_DATA = CZ_COUNTRY_DATA;', ctx);
+vm.runInContext('czCountryIndex', ctx)(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'borders.json'), 'utf8')));
+for (const f of ['signs.js', 'times.js', 'model.js', 'roads-gl.js', 'signs-gl.js', 'services.js', 'nav.js', 'speedlimit.js', 'alerts.js', 'places.js', 'cache.js', 'auth.js', 'rides.js', 'reports.js']) {
   // Klases un const deklarācijas padara pieejamas testam.
   const src = fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/if \(typeof module[\s\S]*?\n}\n?$/m, '');
   vm.runInContext(src + '\n;globalThis.__exp = (globalThis.__exp || {});', ctx, { filename: f });
@@ -969,10 +974,7 @@ test('T. Stāvēšana kartē: ielas puse, virziens, krustojums', () => {
     vm.runInContext(src, ctx, { filename: f });
   }
   vm.runInContext('var distM = (a, b, c, d) => Math.hypot((c - a) * 111320, (d - b) * 111320 * Math.cos(a * Math.PI / 180)); var state = {}; var signs = null;', ctx);
-  // Valsts noteikumi (globālais audits): robežas un valstu dati tajā pašā kontekstā
-  for (const f of ['data/countries.js', 'country.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/^if \(typeof module[^\n]*\n(else[^\n]*\n)?/m, ''), ctx, { filename: f });
-  vm.runInContext('globalThis.CZ_COUNTRY_DATA = CZ_COUNTRY_DATA;', ctx);
-  ctx.czCountryIndex(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'borders.json'), 'utf8')));
+  // Valsts noteikumi: robežas un valstu dati jau ielādēti kontekstā (faila sākumā)
   // Divvirzienu iela austrumi–rietumi (y=0), šķērsielas pie x=0 un x=200
   roadIndex.setSegments([...road(-300, 0, 300, 0, 'A'), ...road(0, -100, 0, 100, 'B'), ...road(200, -100, 200, 100, 'C')], COVER);
   const st = store();
@@ -1546,18 +1548,46 @@ test('W. Kopbraucienu cena: griesti — ceļa izdevumu daļa (B03), ievade, komi
     eq(speedSignKind({ cat: 'other', kind: 'city', title: 'Apdzīvotas vietas sākums' }).kind, 'urban');
     eq(speedSignKind({ value: 'information--built-up-area--g2', cat: 'other' }).kind, 'urban', 'Mapillary g2');
     eq(speedSignKind({ value: 'regulatory--end-of-speed-limit-zone--g1', cat: 'other' }).kind, 'end');
-    eq(speedSignKind({ value: 'information--living-street--g1', cat: 'other' }).limit, 20, 'dzīvojamā zona');
+    eq(speedSignKind(Object.assign({ value: 'information--living-street--g1', cat: 'other' }, LL(0, 0))).limit, 20, 'dzīvojamā zona (Rīga — LV noklusējums)');
+    eq(speedSignKind({ value: 'information--living-street--g1', cat: 'other', lat: 52.52, lng: 13.405 }), null, 'Berlīnē (nepārbaudīta valsts) — skaitli neminē');
     eq(speedSignKind({ value: 'information--end-of-living-street--g1', cat: 'other' }).kind, 'end');
     eq(speedSignKind({ value: 'regulatory--no-entry--g1', cat: 'other' }), null);
   });
-  test('F7: nav zīmes un OSM maxspeed → 50 ~ (pilsēta) / 90 ~ (ārpus)', () => {
-    const u = decideSpeedLimit({ urban: true, cls: 'primary' }); eq(u.limit, 50); eq(u.approx, true); eq(u.source, 'default');
-    const r = decideSpeedLimit({ urban: false, cls: 'primary' }); eq(r.limit, 90); eq(r.approx, true);
-    eq(decideSpeedLimit({ cls: 'minor' }).limit, 50, 'nezināms, maza iela → 50');
-    eq(decideSpeedLimit({ cls: 'primary' }), null, 'nezināms, liels ceļš → nerāda');
-    const o = decideSpeedLimit({ osm: { limit: 70 }, urban: true }); eq(o.limit, 70); eq(o.source, 'osm'); eq(o.approx, false);
+  test('F7: nav zīmes un OSM maxspeed → 50 ~ (pilsēta) / 90 ~ (ārpus) — Latvijā; nepārbaudītā valstī — neminē (K2)', () => {
+    const LVD = G('slDefaultsAt')(56.95, 24.1);
+    eq(JSON.stringify(LVD), JSON.stringify({ urban: 50, rural: 90, living: 20 }), 'LV noklusējumi no valstu datiem');
+    const u = decideSpeedLimit({ urban: true, cls: 'primary', defaults: LVD }); eq(u.limit, 50); eq(u.approx, true); eq(u.source, 'default');
+    const r = decideSpeedLimit({ urban: false, cls: 'primary', defaults: LVD }); eq(r.limit, 90); eq(r.approx, true);
+    eq(decideSpeedLimit({ cls: 'minor', defaults: LVD }).limit, 50, 'nezināms, maza iela → 50');
+    eq(decideSpeedLimit({ cls: 'primary', defaults: LVD }), null, 'nezināms, liels ceļš → nerāda');
+    const o = decideSpeedLimit({ osm: { limit: 70 }, urban: true, defaults: LVD }); eq(o.limit, 70); eq(o.source, 'osm'); eq(o.approx, false);
     const i = decideSpeedLimit({ osm: { limit: 50, implicit: true } }); eq(i.limit, 50); eq(i.approx, true, 'LV:urban — aptuveni');
-    eq(decideSpeedLimit({ living: true }).limit, 20);
+    eq(decideSpeedLimit({ living: true, defaults: LVD }).limit, 20);
+    // K2: nepārbaudīta valsts (Berlīne, Ņujorka, okeāns) — noklusējuma nav
+    eq(G('slDefaultsAt')(52.52, 13.405), null, 'Berlīne — nav pārbaudīta'); eq(G('slDefaultsAt')(40, -40), null, 'okeāns');
+    eq(decideSpeedLimit({ urban: true, cls: 'minor', defaults: null }), null, 'nezināma valsts — 50 neminē');
+    eq(decideSpeedLimit({ osm: { limit: 100 }, defaults: null }).limit, 100, 'OSM tiešā vērtība — visur');
+    // K2: OSM valstu tipi tikai no pārbaudītas valsts datiem
+    const pm = G('parseMaxspeed');
+    eq(pm('LV:urban'), 50); eq(pm('LV:rural'), 90); eq(pm('LV:living_street'), 20);
+    eq(pm('DE:rural'), null, 'DE:rural — nav pārbaudīts, neminē (agrāk 90 — nepareizi, DE ir 100)'); eq(pm('urban'), null); eq(pm('motorway'), null);
+    eq(pm('30 mph'), 48, 'mph → km/h'); eq(pm('none'), null, 'bez ierobežojuma (autobāns) — nav skaitļa'); eq(pm('50'), 50);
+  });
+  test('K1: ātruma zīmes skaitlis valsts vienībā — Ņujorka / Londona mph, Rīga km/h; nezināma vienība — tikai aptuveni', () => {
+    const k = G('slSignKmh');
+    eq(JSON.stringify(k(30, 40.7128, -74.006)), JSON.stringify({ kmh: 48, unitKnown: true }), 'Ņujorka: 30 mph = 48 km/h');
+    eq(JSON.stringify(k(30, 51.5074, -0.1278)), JSON.stringify({ kmh: 48, unitKnown: true }), 'Londona: 30 mph');
+    eq(JSON.stringify(k(50, 56.95, 24.1)), JSON.stringify({ kmh: 50, unitKnown: true }), 'Rīga: 50 km/h — nemainīts');
+    eq(JSON.stringify(k(80, 52.52, 13.405)), JSON.stringify({ kmh: 80, unitKnown: true }), 'Berlīne km/h');
+    eq(k(30, 40, -40).unitKnown, false, 'okeāns / robežas nav — vienība nezināma');
+    // Zīme ar nezināmu vienību → ierobežojums aptuvens → par pārsniegšanu nebrīdina
+    const sk = speedSignKind({ cat: 'speed', value: 'regulatory--maximum-speed-limit-30--g1', limit: 30, unitKnown: false, lat: 40, lng: -40 });
+    eq(sk.approx, true); eq(isOverspeed(40, decideSpeedLimit({ sign: sk.limit, signApprox: sk.approx })), false, 'nebrīdina');
+    // Ņujorka: zīme 30 (mph) = 48 km/h; braucot 40 km/h (25 mph) — NEbrīdina (agrāk — brīdināja)
+    const ny = speedSignKind({ cat: 'speed', value: 'regulatory--maximum-speed-limit-30--g1', lat: 40.7128, lng: -74.006 });
+    eq(ny.limit, 48); eq(isOverspeed(40, decideSpeedLimit({ sign: ny.limit, signApprox: ny.approx })), false, '40 km/h pie 30 mph — atļauts');
+    eq(isOverspeed(60, decideSpeedLimit({ sign: ny.limit, signApprox: ny.approx })), true, '60 km/h (37 mph) pie 30 mph — pārsniegts');
+    eq(G('czSpeedUnit')(G('czCountryAt')(40.7128, -74.006), 'auto'), 'mph', 'spidometrs Ņujorkā — mph');
   });
   test('F7: pārsniegšana — 75 pie 50 → brīdina; ātrums nav zināms → nē', () => {
     eq(isOverspeed(75, { limit: 50 }), true); eq(isOverspeed(75, { limit: 50, approx: true }), false, 'v128: aptuvens (noklusējums) — nebrīdina');
@@ -2399,7 +2429,7 @@ test('v128: 50 → 70 bez 70 zīmes datos — OSM maxspeed uzvar atmiņu; aptuve
   const app = czAppSrc();
   const fn = app.slice(app.indexOf('function resolveSpeedLimit('), app.indexOf('const speedHold'));
   ok(/speedMemoOsm\.limit = explicitOsm \? explicitOsm\.limit : null/.test(fn), 'atceras OSM vērtību zīmes vietā');
-  ok(/if \(!\(explicitOsm && explicitOsm\.limit !== speedMemoOsm\.limit\)\) sign = mem\.limit;/.test(fn), 'OSM mainījies → zīmes atmiņu neizmanto');
+  ok(fn.includes('if (!(explicitOsm && explicitOsm.limit !== speedMemoOsm.limit)) { sign = mem.limit;'), 'OSM mainījies → zīmes atmiņu neizmanto');
   // simulate: memory 50 from a sign; OSM on that stretch 50; later OSM says 70
   const memo = { s: null, limit: null };
   const pick = (mem, osm) => { if (memo.s !== mem.s) { memo.s = mem.s; memo.limit = osm; } return osm != null && osm !== memo.limit ? osm : mem.limit; };
@@ -2419,7 +2449,7 @@ test('v129: spidometrs — aplis līdz atļautajam, sarkanā svītra pārsniedzo
   const els = {}; const mk = id => els[id] || (els[id] = { id, textContent: '', hidden: false, title: '', attrs: {}, cls: new Set(),
     setAttribute(k, v) { this.attrs[k] = v; }, classList: { toggle: (c, on) => { const e = els[id]; on ? e.cls.add(c) : e.cls.delete(c); },
       add: c => els[id].cls.add(c), remove: c => els[id].cls.delete(c), contains: c => els[id].cls.has(c) } });
-  const render = new Function('$', 'const SPEEDO_PARK_MS = 3000;\n' + src + '\nreturn renderSpeedo;')(mk);
+  const render = new Function('$', 'czSpeedUnit', 'czCountryCurrent', 'czKmhTo', 'const SPEEDO_PARK_MS = 3000;\n' + src + '\nreturn renderSpeedo;')(mk, () => 'km/h', () => null, v => v);
   render(38, { limit: 50 }, false);
   eq(els.speedValue.textContent, '38'); eq(els.speedoArc.attrs['stroke-dasharray'], '76.0 100', '38/50 = 76 %');
   eq(els.speedoOver.attrs['stroke-dasharray'], '0.0 100'); eq(els.limitSign.hidden, false); eq(els.limitSignValue.textContent, '50');

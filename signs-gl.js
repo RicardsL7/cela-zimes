@@ -298,7 +298,7 @@ class SignStore {
       return Math.hypot((q[0] - pos.P[0]) * k * cos, (q[1] - pos.P[1]) * k) <= SPEED_PASSED_MAX_M;   // ne nogriezies pirms tās
     }).sort((a, b) => a.along - b.along);
     for (const p of passed) {
-      if (p.kind === 'speed') this.speedMem = { limit: p.limit, roadId: pos.roadId, dir: pos.dir, s: p.s };
+      if (p.kind === 'speed') this.speedMem = { limit: p.limit, approx: !!p.approx, roadId: pos.roadId, dir: pos.dir, s: p.s };
       else this.speedMem = null;                          // beigas / apdzīvotas vietas zīme — iepriekšējais nav spēkā
       if (p.kind === 'urban' || p.kind === 'rural') this.settlement = { urban: p.kind === 'urban', s: p.s };
       this._turnN = 0;
