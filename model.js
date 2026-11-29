@@ -20,15 +20,21 @@
 //   quality:     'verified' | 'ok' | 'uncertain' | 'conflict' | 'unmatched'
 // }
 
-const MODEL_TZ = 'Europe/Riga';
+const MODEL_TZ = 'Europe/Riga';   // rezerve, ja vietas joslu nevar noteikt (times.js nav ielādēts / vecs pārlūks)
+// V8: ieraksta laika josla — zīmes vietas josla (times.js czTzAt), ne cieti Rīga
+function modelTz(lat, lng) {
+  if (Number.isFinite(lat) && Number.isFinite(lng) && typeof czTzAt === 'function') { try { const z = czTzAt(lat, lng); if (z) return z; } catch { /* */ } }
+  return MODEL_TZ;
+}
 const DUP_SAME_M = 5;        // tāda pati zīme tuvāk par šo — dublikāts
 const CONFLICT_M = 8;        // dažādi ātrumi tuvāk par šo vienā virzienā — pretruna
 
 // Strukturēts ierobežojums no parseCondition() rezultāta.
-function makeRestriction(cond, source, confidence) {
+function makeRestriction(cond, source, confidence, lat, lng) {
+  const tz = modelTz(lat, lng);
   if (!cond || !cond.known) {
     return { known: false, days: null, times: [], months: null, ph: false, text: 'darbības laiks nav zināms',
-      raw: cond ? cond.raw : '', extra: cond ? cond.extra : '', timezone: MODEL_TZ, source, confidence: 'low' };
+      raw: cond ? cond.raw : '', extra: cond ? cond.extra : '', timezone: tz, source, confidence: 'low' };
   }
   const on = cond.rules.filter(r => !r.off);
   return {
@@ -38,7 +44,7 @@ function makeRestriction(cond, source, confidence) {
     months: on.some(r => r.months) ? [...new Set(on.flatMap(r => r.months || []))] : null,
     ph: on.some(r => r.ph),
     exceptions: cond.rules.filter(r => r.off),
-    text: cond.ui, raw: cond.raw, extra: cond.extra || '', timezone: MODEL_TZ, source, confidence,
+    text: cond.ui, raw: cond.raw, extra: cond.extra || '', timezone: tz, source, confidence,
   };
 }
 
@@ -104,7 +110,7 @@ function parseVerifiedGeoJSON(json, parse) {
       lat: coords[1], lng: coords[0],
       direction: p.direction != null ? Number(p.direction) : null, directionSource: p.direction != null ? 'verified' : null,
       side: p.side != null ? Number(p.side) : null,
-      restriction: p.opening_hours ? makeRestriction(cond, p.source || 'verified', 'high') : null,
+      restriction: p.opening_hours ? makeRestriction(cond, p.source || 'verified', 'high', coords[1], coords[0]) : null,
       plateText: p.plate_text || null,
       source: 'verified', verifiedAt: p.verified_at || null, quality: 'verified',
     };
@@ -137,7 +143,7 @@ function parsePlateTimes(json, parse) {
     if (err.length) { out.errors.push({ index: i, id: e && e.id, errors: err }); return; }
     out.records.push({
       id: e.id || null, type: e.type, lat: e.lat, lng: e.lng, cond,
-      restriction: makeRestriction(cond, e.source || 'mapillary-foto', e.confidence || 'medium'),
+      restriction: makeRestriction(cond, e.source || 'mapillary-foto', e.confidence || 'medium', e.lat, e.lng),
       plateText: e.plate_text || null, readAt: e.read_at || null, image: e.image || null,
     });
   });

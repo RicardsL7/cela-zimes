@@ -489,7 +489,7 @@ function attachTimes() {
     const s = signs.findNear(p.lat, p.lng, 4, x => x.value && /^(regulatory|warning)--/.test(x.value));
     if (s) {
       s.timePlate = true; p.done = true; changed = true;
-      if (!s.restriction) s.restriction = makeRestriction(null, 'mapillary-plate', 'low');  // laiks nav zināms
+      if (!s.restriction) s.restriction = makeRestriction(null, 'mapillary-plate', 'low', s.lat, s.lng);  // laiks nav zināms
     }
   }
   for (const r of timeRules) {
@@ -506,7 +506,7 @@ function attachTimes() {
       });
       // Tikai 2 tuvākās krustojumam (citas parasti ir citām joslām / dublikāti).
       cand.sort((a, b) => a[0] - b[0]).slice(0, 2).forEach(([, s]) => {
-        s.timeRule = r; s.restriction = s.restriction || makeRestriction(r.cond, 'osm', 'medium'); found++;
+        s.timeRule = r; s.restriction = s.restriction || makeRestriction(r.cond, 'osm', 'medium', s.lat, s.lng); found++;
       });
       if (!found && mlyReadyAt(la, lo)) {
         // Mapillary šo zīmi nav atradis — uzliek to ceļa labajā pusē pirms krustojuma.
@@ -516,7 +516,7 @@ function attachTimes() {
         const s = addSign(lat, lng, classifyMapillary(r.value), r.value);
         if (s) {
           s.face = (r.heading + 180) % 360; signs.faceChanged(s);
-          s.timeRule = r; s.restriction = makeRestriction(r.cond, 'osm', 'medium'); s.source = 'osm-turn'; found++;
+          s.timeRule = r; s.restriction = makeRestriction(r.cond, 'osm', 'medium', s.lat, s.lng); s.source = 'osm-turn'; found++;
         }
         r.done = true;
       }
@@ -529,7 +529,7 @@ function attachTimes() {
           const a = r.pts[0], z = r.pts.at(-1);
           if (Math.min(distM(s.lat, s.lng, a[0], a[1]), distM(s.lat, s.lng, z[0], z[1])) > 40) return;
         }
-        s.timeRule = r; s.restriction = s.restriction || makeRestriction(r.cond, 'osm', 'medium'); found++;
+        s.timeRule = r; s.restriction = s.restriction || makeRestriction(r.cond, 'osm', 'medium', s.lat, s.lng); found++;
       });
       const c = r.pts[Math.floor(r.pts.length / 2)];
       if (mlyReadyAt(c[0], c[1])) r.done = true;

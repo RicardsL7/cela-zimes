@@ -993,6 +993,16 @@ test('V7: laikapstākļi — °F / mph / mi ASV, Lielbritānijā °C un mph; Lat
   ok(gb.includes('-1 °C') && gb.includes('mph'), 'Londona — °C, bet mph: ' + gb);
   C.cur = null;
 });
+test('V8: zīmes laika nosacījuma josla — zīmes vietā (Tokija, Ņujorka), Rīgā — kā līdz šim', () => {
+  const R = G('makeRestriction');
+  ctx.tzlookup = require('../vendor/tz-lookup-11.8.0.js');
+  eq(R(null, 'osm', 'low', 56.95, 24.1).timezone, 'Europe/Riga');
+  eq(R(null, 'osm', 'low', 35.6762, 139.6503).timezone, 'Asia/Tokyo');
+  eq(R(null, 'osm', 'low', 40.7128, -74.006).timezone, 'America/New_York');
+  eq(R(null, 'osm', 'low').timezone, 'Europe/Riga', 'bez koordinātām — rezerve');
+  ok(G('parsePlateTimes')({ entries: [{ type: 'p', lat: 51.5, lng: -0.12, opening_hours: 'Mo-Fr 08:00-18:00' }] }, G('parseCondition')).records[0].restriction.timezone === 'Europe/London', 'plāksnīšu laiki — vietas josla');
+  delete ctx.tzlookup;
+});
 test('Globālais audits: katrai migrācijai no Nr. 43 — atcelšanas skripts ar aizsardzību; radaru kļūdu kodi lietotnē', () => {
   const SUP = path.join(__dirname, '..', 'supabase');
   const order = fs.readFileSync(path.join(SUP, 'ORDER.txt'), 'utf8').split('\n').map(l => l.trim().split(/\s+/)).filter(x => /^\d+$/.exec(x[0] || '')).map(([n, f]) => ({ n: +n, f }));

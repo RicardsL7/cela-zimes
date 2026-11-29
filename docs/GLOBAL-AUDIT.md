@@ -117,6 +117,7 @@ Nopietnība: **K** — kritiska (nepareiza drošības/likuma informācija vai fu
 - V1+V2 — nosaukumi un meklēšana lietotāja valodā.
 - V4 — ierašanās laiks un lokāle pēc valodas un ierīces reģiona.
 - V7 — °F / mph / mi laikapstākļos.
+- V8 — zīmes nosacījuma josla pēc vietas.
 - Īpašnieka K4 pārskats: Nr. 44–47 (radaru apgabals pāri antimeridiānam, tuvākie centram, skaitītājs, kļūdu kodi) — sagatavoti.
   Citām valstīm, kur ir aizliegumi (piem. dažas ES / NVS valstis tikai radaru detektoriem), — tikai pēc oficiāla teksta pārbaudes.
 
