@@ -123,13 +123,18 @@ class SignStore {
 
   // Īsta objekta vieta no OSM (saglabā arī tad, ja kartē to aizstāj tuva Mapillary zīme)
   addAnchor(kind, lat, lng) {
-    if (!this.anchors.has(kind)) this.anchors.set(kind, []);
-    this.anchors.get(kind).push({ lat, lng });
+    const key = kind + ':' + Math.floor(lat / SIGN_GRID) + ':' + Math.floor(lng / SIGN_GRID);
+    const l = this.anchors.get(key);
+    if (l) { if (l.some(a => a.lat === lat && a.lng === lng)) return; l.push({ lat, lng }); } else this.anchors.set(key, [{ lat, lng }]);
     this._genDirty = true;
   }
   anchorNear(kind, lat, lng, maxM) {
     const k = 111320, cos = Math.cos(lat * Math.PI / 180);
-    for (const a of this.anchors.get(kind) || []) if (Math.hypot((a.lat - lat) * k, (a.lng - lng) * k * cos) <= maxM) return true;
+    const rl = Math.ceil(maxM / k / SIGN_GRID), rg = Math.ceil(maxM / (k * cos) / SIGN_GRID);
+    const la = Math.floor(lat / SIGN_GRID), lo = Math.floor(lng / SIGN_GRID);
+    for (let i = -rl; i <= rl; i++) for (let j = -rg; j <= rg; j++)
+      for (const a of this.anchors.get(kind + ':' + (la + i) + ':' + (lo + j)) || [])
+        if (Math.hypot((a.lat - lat) * k, (a.lng - lng) * k * cos) <= maxM) return true;
     return false;
   }
 
@@ -146,7 +151,7 @@ class SignStore {
   _noise(s) {
     if (s.cat === 'crossing') {
       // Pāreja ar luksoforu (pie krustojuma) — brīdina pats luksofors
-      if (this.findNear(s.lat, s.lng, CROSSING_SIGNAL_M, x => x.cat === 'signals' && !x.value)) return true;
+      if (this.anchorNear('signals', s.lat, s.lng, CROSSING_SIGNAL_M) || this.findNear(s.lat, s.lng, CROSSING_SIGNAL_M, x => x.cat === 'signals' && !x.value)) return true;
       // OSM pārejas mezgls, kas nav uz brauktuves (ietve × veloceliņš, parks, krastmalas celiņi)
       if (!s.value && this.roads && this.roads.ready && this.roads.covers(s.lat, s.lng)) {
         const m = this.roads.snapSign(s.lat, s.lng, null, '');

@@ -151,9 +151,12 @@ let signSeq = 0;
 // opts: { source, uid, verifiedDir, verifiedAt, restriction }
 function addSign(lat, lng, sign, mlyValue, mlyId, opts = {}) {
   const limit = sign.cat === 'speed' ? (Number(sign.value || (String(mlyValue).match(/limit-(\d+)/) || [])[1]) || null) : null;
-  if (!mlyValue && sign.cat === 'rail') signs.addAnchor('rail', lat, lng);   // īstās pārbrauktuves (pirms dublikātu atmešanas)
+  if (!mlyValue && (sign.cat === 'rail' || sign.cat === 'signals')) signs.addAnchor(sign.cat, lat, lng);   // īstās pārbrauktuves / luksofori (pirms dublikātu atmešanas)
   const chk = dedupe.check(lat, lng, sign.cat, mlyValue, limit);
-  if (chk.status !== 'ok' && chk.status !== 'conflict') return null;
+  // 29.11.2026: OSM gājēju pāreja paliek arī blakus Mapillary pārejas zīmei — brīdinājumu režīmā pārejas vietu ņem TIKAI
+  // no OSM (precīzi uz ceļa); Mapillary zīmes vietu aprēķina no foto un tā var būt 50+ m nobīdīta (piem. uz tilta).
+  const osmCrossDup = !mlyValue && sign.cat === 'crossing' && chk.status === 'duplicate' && !!(chk.other && chk.other.value);
+  if (chk.status !== 'ok' && chk.status !== 'conflict' && !osmCrossDup) return null;
   const own = sign.kind ? sign : { kind: 'other' };
   const s = mlyValue
     ? { icon: 'mly:' + mlyValue, src: MLY_ICON_URL + encodeURIComponent(mlyValue) + '.svg', value: mlyValue }
@@ -167,6 +170,7 @@ function addSign(lat, lng, sign, mlyValue, mlyId, opts = {}) {
   if (mlyValue && s.face == null) { const f = faceCache.get(faceKey(mlyValue, lat, lng)); if (f != null) s.face = f; }
   if (mlyValue && /time-restrictions/.test(mlyValue)) timePlates.push({ lat, lng, done: false });
   if (mlyId) s.mid = mlyId;
+  if (osmCrossDup) s.dupOfSign = true;   // zīmju režīmā rāda Mapillary zīmi, ne šo
   if (chk.status === 'conflict') {
     s.conflict = true;
     if (chk.other.ref) chk.other.ref.conflict = true;
@@ -1451,7 +1455,7 @@ function isNoticeSign(x) {
 function updateNextSign() {
   const card = $('nextSign');
   const alertsMode = state.mapMode === 'alerts';
-  const test = alertsMode ? (x => !!alertTypeForSign(x) && !signs.isNoise(x)) : (x => isNoticeSign(x) && !signs.isNoise(x));
+  const test = alertsMode ? (x => !!alertTypeForSign(x) && !mlyCrossing(x) && !signs.isNoise(x)) : (x => isNoticeSign(x) && !signs.isNoise(x));
   let next = null, d = 0;
   // Gājēju pāreja — tikai tuvu (≤ CROSSING_WARN_M), lai pilsētā tā neaizsedz tālākus svarīgākus brīdinājumus
   const near = (it, dist) => !(alertsMode && alertTypeForSign(it.s) === 'crossing' && dist > CROSSING_WARN_M);
@@ -1598,13 +1602,16 @@ function renderWeather() {
 }
 
 // ---------- Saskarne ----------
+// 29.11.2026 (īpašnieks: pāreja rādījās uz tilta virs ūdens, bet foto — krastā pie kokiem un luksofora): Mapillary zīmes
+// vieta ir aprēķināta no foto un var būt stipri nobīdīta. Brīdinājumu režīmā gājēju pāreju vietas ņem tikai no OSM.
+function mlyCrossing(s) { return s.cat === 'crossing' && !!s.value; }
 function applySignVisibility() {
   const alertsMode = state.mapMode === 'alerts';
   signs.setEnabled(state.signsOn);
   if (alertsMode) {
     // Brīdinājumu režīms: no zīmēm rāda TIKAI brīdinājumus (kameras, pārbrauktuves, luksofori,
     // skolas zonas, šobrīd spēkā esoši ierobežojumi) ar vienotām ikonām.
-    signs.setFilter(s => !!alertTypeForSign(s) && !signs.isNoise(s) && signFitsProfile(s, state.profile));
+    signs.setFilter(s => !!alertTypeForSign(s) && !mlyCrossing(s) && !signs.isNoise(s) && signFitsProfile(s, state.profile));
     signs.iconFor = s => 'alert:' + (alertTypeForSign(s) || 'hazard');
     signs.titleFor = s => { const t = alertTypeForSign(s); return t ? ALERT_TYPES[t].label : s.title; };
     // Gājēju pāreju pilsētā ir simtiem — attālinātā kartē (< 12) tās kā punktus nerāda, tikai pietuvinot
@@ -1614,7 +1621,7 @@ function applySignVisibility() {
     signs.mergeNear = s => s.cat === 'crossing';   // vienai pārejai — viena ikona (nevis 2–5 zīmes un OSM mezgls)
     signs.onPinsShown = onSignPinsShown;
   } else {
-    signs.setFilter(s => state.cats[s.cat] && !signs.isNoise(s) && signFitsProfile(s, state.profile));
+    signs.setFilter(s => state.cats[s.cat] && !s.dupOfSign && !signs.isNoise(s) && signFitsProfile(s, state.profile));
     signs.iconFor = null;
     signs.titleFor = null;
     signs.dotFor = null;

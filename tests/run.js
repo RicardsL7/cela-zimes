@@ -114,6 +114,18 @@ test('1e. „Bērni” trijstūris pašā brauktuvē (mācību auto „M” uz j
   ok(st.isNoise(roof), 'zīme uz ceļa ass rādās'); ok(!st.isNoise(real), 'īstā zīme paslēpta');
   ok(!st.isNoise(sign(10, 0.5, 'regulatory--no-parking--g1')), 'citas zīmes šis noteikums neskar');
 });
+test('1h. Brīdinājumu režīmā gājēju pārejas tikai no OSM (Mapillary vieta no foto var būt uz tilta); luksofors pēc OSM vietas', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'app-gl.js'), 'utf8');
+  ok(src.includes("signs.setFilter(s => !!alertTypeForSign(s) && !mlyCrossing(s)"), 'kartē Mapillary pārejas izslēgtas');
+  ok(src.includes("(x => !!alertTypeForSign(x) && !mlyCrossing(x)"), 'brīdinājumā Mapillary pārejas izslēgtas');
+  ok(src.includes("const osmCrossDup = !mlyValue && sign.cat === 'crossing'"), 'OSM pāreja netiek izmesta blakus Mapillary zīmei');
+  roadIndex.setSegments(road(-300, 0, 300, 0, 'W'), COVER);
+  const st = store();
+  const x = Object.assign(LL(0, 0.3), { cat: 'crossing', icon: 'own:crossing:', title: 'Gājēju pāreja', uid: 't' + (++uid) });
+  st.add(x); ok(!st.isNoise(x), 'pāreja bez luksofora');
+  st.addAnchor('signals', LL(15, 0).lat, LL(15, 0).lng);
+  ok(st.isNoise(x), 'luksofors (arī ja kartē aizstāts ar Mapillary zīmi) 15 m — pāreja ar luksoforu');
+});
 test('1g. „Dzelzceļa pārbrauktuve” bez OSM pārbrauktuves tuvumā (autoskolas „M” izkārtne) — troksnis', () => {
   roadIndex.setSegments(road(-300, 0, 300, 0, 'Z'), COVER);
   const st = store();

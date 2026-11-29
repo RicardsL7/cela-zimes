@@ -790,3 +790,8 @@
   tikai, ja ≤ 320 m ir īsta OSM pārbrauktuve (`railway=level_crossing`; vietas glabā `SignStore.addAnchor` pirms dublikātu
   atmešanas). Noteikums „trijstūris pašā brauktuvē = uz mašīnas” tagad attiecas uz visām brīdinājuma zīmēm (`warning--*`),
   ne tikai „Bērni”. Tests `run.js` 1g (291/291).
+- **Labojums — pāreja uz Akmens tilta virs ūdens (29.11.2026, īpašnieks):** Mapillary zīmes vietu aprēķina no foto, un tā var
+  būt nobīdīta par desmitiem metru (zīme stāv krastā pie luksofora, bet kartē bija uz tilta). Brīdinājumu režīmā gājēju pārejas
+  (ikona, kartīte, gredzeni) tagad ņem TIKAI no OSM `highway=crossing` mezgliem — tie ir precīzi uz ceļa. OSM pāreju vairs neizmet
+  kā Mapillary zīmes dublikātu (`dupOfSign` — zīmju režīmā rāda zīmi). Luksoforu vietas glabā pirms dublikātu atmešanas
+  (`addAnchor('signals')`), lai pāreja pie luksofora vienmēr tiek atpazīta. Tests `run.js` 1h (292/292).
