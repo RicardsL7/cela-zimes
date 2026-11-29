@@ -1701,7 +1701,7 @@ function ridesAdminView() {
   if (rides.adminErr) { wrap.append(rEl('p', { class: 'r-msg bad', role: 'alert', text: rides.adminErr }), refresh); return wrap; }
   const a = rides.admin;
   if (!a) { wrap.append(rEl('p', { class: 'fine', text: 'Ielādē…' })); return wrap; }
-  const num = v => (Number(v) || 0).toLocaleString('lv-LV');
+  const num = v => (Number(v) || 0).toLocaleString((typeof czLocale === 'function' ? czLocale() : 'lv-LV'));   // Z1
   const eur = v => rideMoney(Number(v) || 0);
   const tbl = rEl('table', { class: 'r-stat-table' });
   tbl.append(rEl('thead', {}, rEl('tr', {}, rEl('th', { text: '' }), rEl('th', { text: 'Šodien' }), rEl('th', { text: 'Šomēnes' }), rEl('th', { text: 'Kopā' }))));

@@ -4,7 +4,7 @@
 
 function navDist(m) {
   if (typeof czDistUnit === 'function' && czDistUnit() === 'mph') return czDist(m, 'mph');   // A2: ASV, Lielbritānija — ft / mi
-  if (m >= 975) return (m / 1000).toLocaleString('lv-LV', { maximumFractionDigits: m >= 10000 ? 0 : 1 }) + ' km';
+  if (m >= 975) return (m / 1000).toLocaleString((typeof czLocale === 'function' ? czLocale() : 'lv-LV'), { maximumFractionDigits: m >= 10000 ? 0 : 1 }) + ' km';
   if (m >= 100) return Math.round(m / 50) * 50 + ' m';
   return Math.max(10, Math.round(m / 10) * 10) + ' m';
 }

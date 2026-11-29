@@ -934,7 +934,9 @@ Uzdevums: „VISS DARBOJAS VISUR” — katra funkcija jebkurā valstī, laika j
   lietotne brīdina, ka svētki nav zināmi (nevis klusi pieņem „nav svētki”). Latvijā — kā līdz šim.
 - **V5 — valodu arhitektūra:** lapai `dir` pēc valodas (arābu / ivrits u.c. — `rtl`, kad tās pievienos), `czPlural` (daudzskaitlis
   pēc `Intl.PluralRules` — latviešu „nulles”, krievu „few / many” formas). Jaunas valodas — vārdnīca + `LANGS`.
-- **Testi:** `run.js` 316/316, `run-sql.sh` 1368 (t.sk. `global-anywhere-test.sql` 30 un atcelšana), kartes un bezsaistes dūmu
+- **Z1 — skaitļi un datumi:** norādes, monētas, kopbraucienu statistika, OSM datu datums — lietotāja lokālē (`czLocale`), ne
+  cieti `lv-LV` (iekšējais HH:MM salīdzināšanai paliek). Latviski — kā līdz šim.
+- **Testi:** `run.js` 317/317, `run-sql.sh` 1368 (t.sk. `global-anywhere-test.sql` 30 un atcelšana), kartes un bezsaistes dūmu
   testi, E2E 31/31, koda pārbaude 0 kļūdu.
 - **Nākamie:** K5 (radaru brīdinājumu likumība pa valstīm, ar oficiāliem avotiem), K6 (maksas braucieni tikai `verified` valstīs),
   A2/A3/A6, V1–V8, Z1–Z6, 5. posms (testi visām vietām un robežām), 6. posms (atskaite).

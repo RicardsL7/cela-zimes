@@ -600,7 +600,7 @@ function parkRender() {
   body.appendChild(tip);
   const fine = document.createElement('p');
   fine.className = 'pk-fine';
-  fine.textContent = 'Atbilde balstīta uz ielu foto (Mapillary), OpenStreetMap' + (p.ctx.osmDate ? ' (dati no ' + new Date(p.ctx.osmDate).toLocaleDateString('lv-LV') + ')' : '') + ' un Ceļu satiksmes noteikumiem. Dati var būt novecojuši — noteicošās ir zīmes un apzīmējumi uz vietas.';
+  fine.textContent = 'Atbilde balstīta uz ielu foto (Mapillary), OpenStreetMap' + (p.ctx.osmDate ? ' (dati no ' + new Date(p.ctx.osmDate).toLocaleDateString((typeof czLocale === 'function' ? czLocale() : 'lv-LV')) + ')' : '') + ' un Ceļu satiksmes noteikumiem. Dati var būt novecojuši — noteicošās ir zīmes un apzīmējumi uz vietas.';
   body.appendChild(fine);
   parkShowPin(p.lat, p.lng, v.state);
 }

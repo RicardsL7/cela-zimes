@@ -1019,6 +1019,13 @@ test('V3: svētku dienas — zināmas tikai Latvijai; citur noteikums „svētku
   eq(lv2.state, 'no', 'Rīga 18. novembrī (svētki) — aizliegums spēkā, kā līdz šim');
   T.timesSetZone('Europe/Riga');
 });
+test('Z1: skaitļi / datumi lietotāja lokālē (nav cieti lv-LV), latviski — kā līdz šim', () => {
+  const nd = G('navDist');
+  eq(nd(1234), '1,2 km', 'bez czLocale — latviski (kā līdz šim)');
+  ctx.czLocale = () => 'en-GB'; eq(nd(1234), '1.2 km', 'angliski — punkts'); delete ctx.czLocale;
+  const files = ['nav.js', 'garage.js', 'rides-ui.js', 'park-gl.js'].map(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'));
+  ok(files.every(t => !/toLocale\w*String\('lv-LV'/.exec(t)), 'nav cietu lv-LV');
+});
 test('Globālais audits: katrai migrācijai no Nr. 43 — atcelšanas skripts ar aizsardzību; radaru kļūdu kodi lietotnē', () => {
   const SUP = path.join(__dirname, '..', 'supabase');
   const order = fs.readFileSync(path.join(SUP, 'ORDER.txt'), 'utf8').split('\n').map(l => l.trim().split(/\s+/)).filter(x => /^\d+$/.exec(x[0] || '')).map(([n, f]) => ({ n: +n, f }));

@@ -100,6 +100,7 @@ function placeZoneCheck() {
 }
 function placeRigaHm(d) {
   const zone = placeZoneCheck();
+  // Z1: iekšējais HH:MM (24 h) formāts salīdzināšanai — apzināti 'lv-LV', netiek rādīts kā lokāle
   if (!placeHmFmt) placeHmFmt = new Intl.DateTimeFormat('lv-LV', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   return placeHmFmt.format(d);
 }
