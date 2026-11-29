@@ -28,6 +28,9 @@ function czDist(m, unit) {
   if (m >= 100) return czNum(Math.round(m / 50) * 50) + ' m';
   return czNum(Math.max(10, Math.round(m / 10) * 10)) + ' m';
 }
+// V1: vietu / ielu nosaukumu atslēga lietotāja valodā ('name:lv' | 'name:en' | 'name:ru'); rezerve — 'name' (vietējais)
+function czNameKey() { return 'name:' + ((typeof czLang === 'function' && czLang()) || 'lv'); }
+function czPlaceName(props) { return props ? (props[czNameKey()] || props.name || '') : ''; }
 // A2: vienība attālumiem šeit — braucēja valsts (GPS), bez GPS — punkta valsts; lietotāja izvēle ('cz.units') noteicošā
 function czDistUnit(lat, lng) {
   const c = (typeof czCountryCurrent === 'function' && czCountryCurrent()) ||
@@ -49,4 +52,4 @@ function czClock(date, zone) {
   if (zone) o.timeZone = zone;
   try { return new Date(date).toLocaleTimeString(czLoc(), o); } catch { return new Date(date).toLocaleTimeString(czLoc(), { hour: '2-digit', minute: '2-digit' }); }
 }
-if (typeof module !== 'undefined') module.exports = { czSpeedUnit, czKmhTo, czToKmh, czDist, czNum, czClock, czUnitsPref, czDistUnit, czUnitsSet };
+if (typeof module !== 'undefined') module.exports = { czSpeedUnit, czKmhTo, czToKmh, czDist, czNum, czClock, czUnitsPref, czDistUnit, czUnitsSet, czNameKey, czPlaceName };

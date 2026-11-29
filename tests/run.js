@@ -952,6 +952,25 @@ test('A6: antimeridiāns — Mapillary flīzes, zīmju apgabals, OSM šūnas, sa
   ok(fs.readFileSync(path.join(__dirname, '..', 'traffic-gl.js'), 'utf8').includes('const parts = typeof czBboxSplit === \'function\' ? czBboxSplit(fbox) : [fbox];'), 'sastrēgumi — divi pieprasījumi');
   delete globalThis.czBboxSplit;
 });
+test('V1 / V2: nosaukumi kartē un vietām lietotāja valodā; meklēšana lietotāja valodā; latviski — kā līdz šim', () => {
+  const B = require('../basemap-gl.js'), P = require('../places.js');
+  eq(JSON.stringify(B.LABEL_LV), JSON.stringify(['coalesce', ['get', 'name:lv'], ['get', 'name'], ['get', 'name:latin'], ['get', 'name_en']]), 'latviski — nemainīts');
+  eq(B.czLabelExpr('en')[1][1], 'name:en'); eq(B.czLabelExpr('ru')[1][1], 'name:ru');
+  globalThis.czLang = () => 'en';
+  try {
+    eq(P.photonLang(), 'en', 'Photon angliski');
+    eq(require('../units.js').czPlaceName({ name: 'Rīga', 'name:en': 'Riga' }), 'Riga');
+    eq(require('../units.js').czPlaceName({ name: 'Tōkyō' }), 'Tōkyō', 'nav tulkojuma — vietējais');
+    globalThis.czNameKey = require('../units.js').czNameKey;
+    eq(P.placeDisplayName({ name: 'Brīvības piemineklis', 'name:en': 'Freedom Monument' }, 'attraction'), 'Freedom Monument');
+    globalThis.czLang = () => 'ru';
+    eq(P.photonLang(), 'default', 'krieviski Photon neatbalsta — vietējais');
+  } finally { delete globalThis.czLang; delete globalThis.czNameKey; }
+  eq(P.photonLang(), 'default', 'latviski — kā līdz šim');
+  const app = czAppSrc();
+  ok(app.includes("accept-language=' + encodeURIComponent((typeof czLang === 'function' && czLang()) || 'lv')"), 'Nominatim lietotāja valodā');
+  ok(!app.includes("['name:lv']") && !fs.readFileSync(path.join(__dirname, '..', 'park-dest-gl.js'), 'utf8').includes("'name:lv'"), 'ielu nosaukumi — czPlaceName');
+});
 test('Globālais audits: katrai migrācijai no Nr. 43 — atcelšanas skripts ar aizsardzību; radaru kļūdu kodi lietotnē', () => {
   const SUP = path.join(__dirname, '..', 'supabase');
   const order = fs.readFileSync(path.join(SUP, 'ORDER.txt'), 'utf8').split('\n').map(l => l.trim().split(/\s+/)).filter(x => /^\d+$/.exec(x[0] || '')).map(([n, f]) => ({ n: +n, f }));
@@ -1998,7 +2017,7 @@ test('F3: Photon ar lang=default; Latvijā valsti nerāda, ārzemēs — latvisk
   const P = require('../places.js');
   const app = czAppSrc();
   eq(P.PHOTON_LANG, 'default', 'lang=lv serveris neatbalsta (400)');
-  ok(/&lang=\$\{PHOTON_LANG\}/.test(app) && /cachedJson\('photon-lv'/.test(app), 'meklēšanas pieprasījums ar lang + jauna kešatmiņa');
+  ok(app.includes('&lang=${photonLang()}') && app.includes("cachedJson(photonLang() === 'en' ? 'photon-en' : 'photon-lv'"), 'meklēšanas pieprasījums ar lang + kešatmiņa pa valodām (V2)');
   ok(P.buildPhotonPlacesUrl('fuel', 56.95, 24.1, 5).includes('&lang=default'), 'vietas tuvumā arī latviski');
   const F = (props, c = [24.1, 56.95]) => P.photonSearchItem({ properties: props, geometry: { coordinates: c } });
   const tur = F({ name: 'Turība', street: 'Elijas iela', city: 'Rīga', country: 'Latvija', countrycode: 'LV' });

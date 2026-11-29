@@ -889,15 +889,15 @@ const PIN_ICON = '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2
 
 async function searchPhoton(q) {
   const c = state.me || { lat: map.getCenter().lat, lng: map.getCenter().lng };
-  // F3: lang=default — vietējie (Latvijā latviskie) nosaukumi neatkarīgi no pārlūka valodas
-  const url = `${CZ_SERVICES.photon}/api/?q=${encodeURIComponent(q)}&limit=7&lat=${c.lat.toFixed(2)}&lon=${c.lng.toFixed(2)}&lang=${PHOTON_LANG}`;
+  // F3 / V2: lang=default — vietējie nosaukumi; angļu lietotājam — lang=en (places.js photonLang)
+  const url = `${CZ_SERVICES.photon}/api/?q=${encodeURIComponent(q)}&limit=7&lat=${c.lat.toFixed(2)}&lon=${c.lng.toFixed(2)}&lang=${photonLang()}`;
   // Tas pats teksts ~1 km apkārtnē — no kešatmiņas (1 diena); 'photon-lv' — vecie angliskie rezultāti netiek ņemti
-  const json = await cachedJson('photon-lv', q.toLowerCase() + '@' + c.lat.toFixed(2) + ',' + c.lng.toFixed(2), 24 * 3600 * 1000,
+  const json = await cachedJson(photonLang() === 'en' ? 'photon-en' : 'photon-lv', q.toLowerCase() + '@' + c.lat.toFixed(2) + ',' + c.lng.toFixed(2), 24 * 3600 * 1000,
     () => fetchJson(url, {}, 7000));
   return (json.features || []).map(photonSearchItem);
 }
 async function searchNominatim(q) {
-  const url = CZ_SERVICES.nominatim + '/search?format=jsonv2&limit=6&accept-language=lv&q=' + encodeURIComponent(q);
+  const url = CZ_SERVICES.nominatim + '/search?format=jsonv2&limit=6&accept-language=' + encodeURIComponent((typeof czLang === 'function' && czLang()) || 'lv') + '&q=' + encodeURIComponent(q);   // V2
   const json = await cachedJson('nominatim', q.toLowerCase(), 24 * 3600 * 1000, () => fetchJson(url, {}, 8000));
   return json.map(it => {
     const [name, ...rest] = it.display_name.split(', ');
@@ -1446,8 +1446,8 @@ function roadNameAt() {
     if (!map || !state.me || !state.vector) return '';
     const p = map.project([state.me.lng, state.me.lat]);
     const fs = map.queryRenderedFeatures([[p.x - 16, p.y - 16], [p.x + 16, p.y + 16]])
-      .filter(f => f.sourceLayer === 'transportation_name' && f.properties && (f.properties['name:lv'] || f.properties.name));
-    return fs.length ? (fs[0].properties['name:lv'] || fs[0].properties.name) : '';
+      .filter(f => f.sourceLayer === 'transportation_name' && f.properties && czPlaceName(f.properties));
+    return fs.length ? czPlaceName(fs[0].properties) : '';   // V1
   } catch { return ''; }
 }
 // v122: karte pabīdīta navigācijā → apakšā „Centrēt” + atlikušais laiks un attālums (kā Waze)

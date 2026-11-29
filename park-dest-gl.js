@@ -43,7 +43,7 @@ function pdNames(lat, lng) {
   try { f = map.querySourceFeatures('openmaptiles', { sourceLayer: 'transportation_name' }); } catch {}
   const out = [];
   for (const x of f) {
-    const name = x.properties && (x.properties['name:lv'] || x.properties.name);
+    const name = czPlaceName(x.properties);                                  // V1: lietotāja valodā
     if (!name) continue;
     const g = x.geometry;
     for (const line of g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : []) {

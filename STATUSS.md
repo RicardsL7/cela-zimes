@@ -922,7 +922,10 @@ Uzdevums: „VISS DARBOJAS VISUR” — katra funkcija jebkurā valstī, laika j
 - **A6 — antimeridiāns:** Mapillary flīzes (garums normalizēts, 180° — pēdējā flīze), zīmju apgabals, OSM šūnas (Overpass
   apgabals nekad nav visa Zeme — puses pa kārtai), sastrēgumi, ziņojumi un radari — pāri antimeridiānam divās daļās.
   Sastrēgumu kavējums maršrutam, kas pats šķērso antimeridiānu, netiek rēķināts (datu tur nav).
-- **Testi:** `run.js` 310/310, `run-sql.sh` 1368 (t.sk. `global-anywhere-test.sql` 30 un atcelšana), kartes un bezsaistes dūmu
+- **V1+V2 — valoda nosaukumos un meklēšanā:** kartes un vietu / ielu nosaukumi `name:<lietotāja valoda>` → vietējais `name`
+  (latviski — kā līdz šim); Nominatim `accept-language` lietotāja valodā; Photon angliski `lang=en` (krieviski Photon neatbalsta —
+  vietējais), kešatmiņa pa valodām.
+- **Testi:** `run.js` 311/311, `run-sql.sh` 1368 (t.sk. `global-anywhere-test.sql` 30 un atcelšana), kartes un bezsaistes dūmu
   testi, E2E 31/31, koda pārbaude 0 kļūdu.
 - **Nākamie:** K5 (radaru brīdinājumu likumība pa valstīm, ar oficiāliem avotiem), K6 (maksas braucieni tikai `verified` valstīs),
   A2/A3/A6, V1–V8, Z1–Z6, 5. posms (testi visām vietām un robežām), 6. posms (atskaite).
