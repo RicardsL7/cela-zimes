@@ -131,7 +131,8 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
       return [!!map.getLayer('turn-arrow-line'), map.hasImage('turn-arrow-head'), !!(state.nav.turnArrow && state.nav.turnArrow.line.length >= 2)].join('/');
     });
     await tryit('alert', () => { alerts.add({ id: 'rep:t1', rid: 't1', type: 'police', lat: 56.951, lng: 24.101, source: 'server', createdAt: Date.now(), expiresAt: Date.now() + 3600e3, still: 0 }); refreshAlerts(); return 'added'; });
-    await T(1500);
+    // CI mašīna lēnāka — gaida, līdz ikona uzzīmēta (līdz 8 s), nevis fiksētu laiku
+    for (let i = 0; i < 40 && !map.listImages().some(x => x === 'alert:police'); i++) { map.triggerRepaint(); await T(200); }
     await tryit('alertImg', () => String(map.listImages().filter(x => /^alert:/.test(x)).join(',')));
     await tryit('alertSrc', () => String(map.querySourceFeatures('alerts').length));
     await tryit('popup', () => { showAlertPopup('rep:t1', [24.101, 56.951]); return String(!!document.querySelector('.maplibregl-popup')); });
