@@ -1450,7 +1450,7 @@ function isNoticeSign(x) {
 function updateNextSign() {
   const card = $('nextSign');
   const alertsMode = state.mapMode === 'alerts';
-  const test = alertsMode ? (x => !!alertTypeForSign(x)) : isNoticeSign;
+  const test = alertsMode ? (x => !!alertTypeForSign(x) && !signs.isNoise(x)) : (x => isNoticeSign(x) && !signs.isNoise(x));
   let next = null, d = 0;
   // Gājēju pāreja — tikai tuvu (≤ CROSSING_WARN_M), lai pilsētā tā neaizsedz tālākus svarīgākus brīdinājumus
   const near = (it, dist) => !(alertsMode && alertTypeForSign(it.s) === 'crossing' && dist > CROSSING_WARN_M);
@@ -1462,7 +1462,7 @@ function updateNextSign() {
     next = signs.signsAheadOnRoad(state.me.lat, state.me.lng, state.heading, state.me.accuracy || 10, 400, test).find(it => near(it, it.along));
     if (next) d = next.along;
   }
-  // Signāls: ap gājēju pāreju, kurai tuvojos, kartē pulsē dzelteni gredzeni (app-alerts-gl.js refreshPulse)
+  // Signāls: ap gājēju pāreju, kurai tuvojos, kartē pulsē zili gredzeni (kā radariem) (app-alerts-gl.js refreshPulse)
   setCrossingAhead(alertsMode && next && alertTypeForSign(next.s) === 'crossing' ? next.s : null);
   // Brīdinājumu režīmā: arī ziņojumi / OSM notikumi priekšā uz mana ceļa.
   if (alertsMode && state.signsOn) {
@@ -1603,20 +1603,22 @@ function applySignVisibility() {
   if (alertsMode) {
     // Brīdinājumu režīms: no zīmēm rāda TIKAI brīdinājumus (kameras, pārbrauktuves, luksofori,
     // skolas zonas, šobrīd spēkā esoši ierobežojumi) ar vienotām ikonām.
-    signs.setFilter(s => !!alertTypeForSign(s) && signFitsProfile(s, state.profile));
+    signs.setFilter(s => !!alertTypeForSign(s) && !signs.isNoise(s) && signFitsProfile(s, state.profile));
     signs.iconFor = s => 'alert:' + (alertTypeForSign(s) || 'hazard');
     signs.titleFor = s => { const t = alertTypeForSign(s); return t ? ALERT_TYPES[t].label : s.title; };
     // Gājēju pāreju pilsētā ir simtiem — attālinātā kartē (< 12) tās kā punktus nerāda, tikai pietuvinot
     signs.dotFor = s => { const t = alertTypeForSign(s) || 'hazard'; return t === 'crossing' && map && map.getZoom() < SIGNS_MIN_ZOOM ? null : alertCode(t); };
     // v145 (owner): traffic restrictions are NOT drawn on the map — only the "next ahead" card (distance) shows them
     signs.hideOnMap = s => alertTypeForSign(s) === 'restriction';
+    signs.mergeNear = s => s.cat === 'crossing';   // vienai pārejai — viena ikona (nevis 2–5 zīmes un OSM mezgls)
     signs.onPinsShown = onSignPinsShown;
   } else {
-    signs.setFilter(s => state.cats[s.cat] && signFitsProfile(s, state.profile));
+    signs.setFilter(s => state.cats[s.cat] && !signs.isNoise(s) && signFitsProfile(s, state.profile));
     signs.iconFor = null;
     signs.titleFor = null;
     signs.dotFor = null;
     signs.hideOnMap = null;
+    signs.mergeNear = null;
     signs.onPinsShown = null;
   }
   signs.refresh();

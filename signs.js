@@ -61,6 +61,8 @@ function classifyNode(tags) {
   }
   if (hw === 'crossing') {
     if (tags.crossing === 'unmarked' || tags.crossing === 'no') return null;
+    // 29.11.2026: pāreja ar luksoforu — brīdina luksofors (citādi pilsētā pie katra krustojuma 4 pārejas)
+    if (tags.crossing === 'traffic_signals' || tags['crossing:signals'] === 'yes' || ['pelican', 'toucan', 'puffin', 'pegasus'].includes(tags.crossing_ref)) return null;
     return { cat: 'crossing', kind: 'crossing', title: 'Gājēju pāreja' };
   }
   if (ts) {

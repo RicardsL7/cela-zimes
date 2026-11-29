@@ -190,7 +190,7 @@ const roadIndex = {
     return {
       lat: pos.lat, lng: pos.lng, segId: best.seg.id, roadId: best.seg.roadId, cls: best.seg.cls, roadPoint: best.P,
       roadBearing: ab, oneway: best.seg.oneway, travelDir, dirSource,
-      side: rightOfTravel ? 1 : -1, dist: Math.round(best.d * 10) / 10, quality, reason,
+      side: rightOfTravel ? 1 : -1, dist: Math.round(best.d * 10) / 10, quality, reason, edge: best.seg.edge,
     };
   },
 

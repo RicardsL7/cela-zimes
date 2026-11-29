@@ -778,3 +778,11 @@
 - **Faili:** `alerts.js`, `signs-gl.js`, `app-gl.js`, `app-alerts-gl.js`.
 - **Testi:** `run.js` 287/287, kartes dūmu tests (ikona + pulss parādās / pazūd), bezsaistes tests, E2E 31/31, tipu pārbaude 0 kļūdu.
 - **Labojums (29.11.2026, īpašnieka vēlme):** gredzeni ap pāreju zili un kustas tāpat kā ap radariem (iepriekš dzelteni).
+- **Labojums — par daudz pāreju (29.11.2026, īpašnieks):** kartē bija katra zīme atsevišķi (pie vienas pārejas 2–4 Mapillary
+  zīmes + OSM mezgls), pārejas ar luksoforu un ietvju / veloceliņu pārejas, kas nav uz brauktuves. Tagad: pārejas ar luksoforu
+  (OSM `crossing=traffic_signals` vai ≤ 25 m no luksofora) nerāda — brīdina luksofors; OSM pāreja tālāk par 4 m no auto ceļa
+  ass — nerāda; tuvas pārejas (≤ 30 m) kartē apvieno vienā ikonā (priekšroka manam ceļam un OSM mezglam).
+- **Labojums — „M” nav skolas zīme:** Mapillary „bērni” trijstūris pašā brauktuvē (tuvāk ass nekā 60 % no ceļa malas) ir
+  mācību auto zīme uz jumta — to nerāda un par to nebrīdina. Ceļa malā stāvošās īstās zīmes paliek.
+- **Faili:** `signs.js` (`classifyNode`), `signs-gl.js` (`isNoise`, `_mergeClose`), `roads-gl.js` (`edge`), `app-gl.js`.
+  Testi `run.js` 1d–1f (290/290), kartes un bezsaistes dūmu testi.

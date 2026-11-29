@@ -105,6 +105,8 @@ class SignStore {
     this.settlement = null;  // { urban: true|false, s } — pēdējā garām pabrauktā apdzīvotas vietas sākuma / beigu zīme
     this._speedAhead = [];
     this._turnN = 0;
+    this._gen = 0;           // datu / ceļu paaudze — isNoise() kešs
+    this.mergeNear = null;   // s → true: tuvas šī veida zīmes kartē apvieno vienā (brīdinājumu režīmā — gājēju pārejas)
   }
 
   // ---------- Dati ----------
@@ -115,6 +117,61 @@ class SignStore {
     this.count++;
     if (!this.iconUrl.has(s.icon)) this.iconUrl.set(s.icon, s.src);
     if (this.route) this._routeDirty = true;
+    this._genDirty = true;   // paaudzi maina vienreiz pēc partijas (isNoise), ne pie katras zīmes
+  }
+
+  // 29.11.2026 (īpašnieks: „vai tiešām tik daudz gājēju pāreju?”, „M uz mašīnas jumta nav skolas zīme”):
+  // objekti, kas autovadītājam nav īsta zīme / brīdinājums. Kešots līdz nākamajiem datiem vai ceļiem.
+  isNoise(s) {
+    if (s.cat !== 'crossing' && !isSchoolSignValue(s.value)) return false;
+    if (this._genDirty) { this._gen++; this._genDirty = false; }
+    if (s._nz && s._nz[0] === this._gen) return s._nz[1];
+    const v = this._noise(s);
+    s._nz = [this._gen, v];
+    return v;
+  }
+  _noise(s) {
+    if (s.cat === 'crossing') {
+      // Pāreja ar luksoforu (pie krustojuma) — brīdina pats luksofors
+      if (this.findNear(s.lat, s.lng, CROSSING_SIGNAL_M, x => x.cat === 'signals' && !x.value)) return true;
+      // OSM pārejas mezgls, kas nav uz brauktuves (ietve × veloceliņš, parks, krastmalas celiņi)
+      if (!s.value && this.roads && this.roads.ready && this.roads.covers(s.lat, s.lng)) {
+        const m = this.roads.snapSign(s.lat, s.lng, null, '');
+        if (!m || m.dist > CROSSING_ROAD_M) return true;
+      }
+      return false;
+    }
+    // „Bērni” trijstūris pašā brauktuvē — tā ir mācību auto „M” zīme uz jumta, ne ceļa zīme (tās stāv ceļa malā)
+    const m = this.match(s);
+    return !!(m && m.edge && m.dist < m.edge * SCHOOL_ON_ROAD_K);
+  }
+
+  // Tuvas pārejas (abas ceļa puses, abas brauktuves, Mapillary zīmes + OSM mezgls) kartē — viena ikona.
+  // Priekšroka: uz mana ceļa → OSM mezgls (precīzā vieta) → pārējās.
+  _mergeClose(list) {
+    const idx = [];
+    for (let i = 0; i < list.length; i++) if (this.mergeNear(list[i].s)) idx.push(i);
+    if (idx.length < 2) return;
+    const rr = { mine: 0, unknown: 1, other: 2 };
+    idx.sort((a, b) => (rr[list[a].rel] ?? 3) - (rr[list[b].rel] ?? 3) || (list[a].s.value ? 1 : 0) - (list[b].s.value ? 1 : 0) ||
+      list[a].pos.lat - list[b].pos.lat || list[a].pos.lng - list[b].pos.lng);
+    const k = 111320, cos = Math.cos(list[idx[0]].pos.lat * Math.PI / 180), cl = CROSSING_MERGE_M / k, cg = cl / cos;
+    const kept = new Map(), drop = new Set();
+    for (const i of idx) {
+      const p = list[i].pos, y = Math.floor(p.lat / cl), x = Math.floor(p.lng / cg);
+      let dup = false;
+      for (let a = -1; a <= 1 && !dup; a++) for (let b = -1; b <= 1 && !dup; b++)
+        for (const q of kept.get((y + a) + ':' + (x + b)) || [])
+          if (Math.hypot((q.lat - p.lat) * k, (q.lng - p.lng) * k * cos) < CROSSING_MERGE_M) { dup = true; break; }
+      if (dup) { drop.add(i); continue; }
+      const key = y + ':' + x;
+      if (!kept.has(key)) kept.set(key, []);
+      kept.get(key).push(p);
+    }
+    if (!drop.size) return;
+    let w = 0;
+    for (let i = 0; i < list.length; i++) if (!drop.has(i)) list[w++] = list[i];
+    list.length = w;
   }
 
   eachInBox(s, w, n, e, fn) {
@@ -191,14 +248,14 @@ class SignStore {
   faceChanged(s) { s._m = undefined; }
   facesChanged() { if (this.route) this._routeDirty = true; this._freeDirty = true; this.refresh(); }
   setRoads(idx) {
-    this.roads = idx;
+    this.roads = idx; this._gen++;
     this.tracker = typeof RoadTracker !== 'undefined' ? new RoadTracker(idx) : null;
     this.pos = null;
     for (const list of this.grid.values()) for (const s of list) s._m = undefined;
     this.refresh();
   }
   // Kartē ielādēti jauni ceļi: maršruta zīmes jāpārvērtē (provizoriskās var kļūt precīzas).
-  roadsChanged() { if (this.route) this._routeDirty = true; this._freeDirty = true; this.refresh(); }
+  roadsChanged() { this._gen++; if (this.route) this._routeDirty = true; this._freeDirty = true; this.refresh(); }
 
   // Zīmes piesaiste ceļam (kešota). undefined — ceļi šai vietai vēl nav zināmi;
   // null — tuvumā nav braucama ceļa (ūdenī, parkā u.c.).
@@ -705,6 +762,7 @@ class SignStore {
     }
     // v145: some signs are not drawn on the map at all, but stay in the data (e.g. the "next ahead" card still sees them).
     if (this.hideOnMap) for (let i = list.length - 1; i >= 0; i--) if (this.hideOnMap(list[i].s)) list.splice(i, 1);
+    if (this.mergeNear) this._mergeClose(list);
     // Ja zīmju ir ļoti daudz, ņem tās, kas tuvāk centram.
     if (list.length > 5000) {
       list.sort((a, d) => Math.hypot(a.pos.lat - c.lat, a.pos.lng - c.lng) - Math.hypot(d.pos.lat - c.lat, d.pos.lng - c.lng));
@@ -735,6 +793,12 @@ class SignStore {
 }
 
 const SIGNS_MIN_ZOOM = 12;
+// 29.11.2026: gājēju pāreju un „bērnu” zīmju troksnis (SignStore.isNoise / _mergeClose)
+const CROSSING_SIGNAL_M = 25;   // pāreja tik tuvu luksoforam — ar luksoforu
+const CROSSING_ROAD_M = 4;      // OSM pārejas mezgls tālāk par šo no brauktuves ass — nav uz auto ceļa
+const CROSSING_MERGE_M = 30;    // tuvākas pārejas kartē — viena ikona
+const SCHOOL_ON_ROAD_K = 0.6;   // „bērni” zīme tuvāk ass nekā 60 % no brauktuves malas — uz auto jumta
+function isSchoolSignValue(v) { return !!v && (v.startsWith('warning--children') || v.startsWith('warning--school')); }
 // Brīdinājumi bez spraudas (luksofors, pārbrauktuve, gājēju pāreja) — enkurs centrā; alerts.js ielādējas vēlāk, tāpēc funkcija
 function SIGN_STANDALONE_ICONS() { return typeof ALERT_STANDALONE_ICONS !== 'undefined' ? ALERT_STANDALONE_ICONS : ['alert:traffic-light', 'alert:rail', 'alert:crossing']; }
 const SIGN_DOTS_MIN_ZOOM = 9;   // no šī tuvinājuma brīdinājumi redzami kā punkti

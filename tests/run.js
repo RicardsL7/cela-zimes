@@ -93,6 +93,39 @@ test('1c. Paralēlas ielas: zīme pa vidu bez virziena → NESKAIDRA (netiek pie
   ok(!routeIds(st).includes(x.uid), 'neskaidra zīme iekļauta maršrutā');
 });
 
+// 29.11.2026: gājēju pāreju troksnis un apvienošana, „M” (mācību auto) nav skolas zīme
+test('1d. Pārejas: OSM mezgls ārpus brauktuves, pie luksofora — troksnis; uz ceļa — rāda', () => {
+  roadIndex.setSegments(road(-300, 0, 300, 0, 'X'), COVER);
+  const osm = (x, y) => Object.assign(LL(x, y), { cat: 'crossing', icon: 'own:crossing:', title: 'Gājēju pāreja', uid: 't' + (++uid) });
+  const st = store();
+  const onRoad = osm(0, 0.5), path = osm(80, 12), atLight = osm(-150, 0.3);
+  const light = Object.assign(LL(-165, 0), { cat: 'signals', icon: 'own:signals:', title: 'Luksofors', uid: 't' + (++uid) });
+  [onRoad, path, atLight, light].forEach(x => st.add(x));
+  ok(!st.isNoise(onRoad), 'pāreja uz ceļa paslēpta'); ok(st.isNoise(path), 'celiņa pāreja (12 m no ass) rādās');
+  ok(st.isNoise(atLight), 'pāreja pie luksofora rādās'); ok(!st.isNoise(light), 'luksofors nav troksnis');
+  eq(require('../signs.js').classifyNode({ highway: 'crossing', crossing: 'traffic_signals' }), null, 'pāreja ar luksoforu (OSM tags)');
+  ok(require('../signs.js').classifyNode({ highway: 'crossing', crossing: 'uncontrolled' }), 'zebra bez luksofora');
+});
+test('1e. „Bērni” trijstūris pašā brauktuvē (mācību auto „M” uz jumta) — troksnis; ceļa malā — īsta zīme', () => {
+  roadIndex.setSegments(road(-300, 0, 300, 0, 'Y'), COVER);
+  const st = store();
+  const roof = sign(10, 0.5, 'warning--children--g2', null, 'other'), real = sign(60, -9, 'warning--children--g2', 270, 'other');
+  st.add(roof); st.add(real);
+  ok(st.isNoise(roof), 'zīme uz ceļa ass rādās'); ok(!st.isNoise(real), 'īstā zīme paslēpta');
+  ok(!st.isNoise(sign(10, 0.5, 'regulatory--no-parking--g1')), 'citas zīmes šis noteikums neskar');
+});
+test('1f. Pārejas kartē: tuvas (≤ 30 m) — viena ikona, priekšroka OSM mezglam un manam ceļam', () => {
+  const st = store(); st.mergeNear = s => s.cat === 'crossing';
+  const it = (x, y, value, rel = 'unknown') => { const s = Object.assign(LL(x, y), { cat: 'crossing', value }); return { s, pos: LL(x, y), rel }; };
+  const list = [it(0, 8, 'information--pedestrians-crossing--g1'), it(2, -8, 'information--pedestrians-crossing--g1'), it(1, 0, undefined),
+    it(200, 0, 'information--pedestrians-crossing--g1'), it(215, 5, 'information--pedestrians-crossing--g1', 'mine'),
+    { s: { cat: 'speed' }, pos: LL(1, 1), rel: 'unknown' }];
+  st._mergeClose(list);
+  eq(list.length, 3, 'paliek 2 pārejas + ātruma zīme');
+  ok(list.some(x => x.s.cat === 'crossing' && !x.s.value), 'paliek OSM mezgls');
+  ok(list.some(x => x.rel === 'mine'), 'paliek manējā');
+});
+
 // 2. Vienvirziena iela
 test('2. Vienvirziena iela: zīme kreisajā pusē attiecas uz atļauto virzienu', () => {
   roadIndex.setSegments(road(-200, 0, 300, 0, 'C', { oneway: true }), COVER);  // atļauts uz austrumiem
