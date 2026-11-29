@@ -151,6 +151,13 @@ GitHub tos palaiž automātiski katrai izmaiņai (cilne **Actions** → „Testi
 - **E2E — kopbrauciens caur lietotni** (Playwright + Chromium + lokāls PostgreSQL + Supabase Auth un PostgREST programmas):
   `PGHOST=localhost PGUSER=postgres PGPASSWORD=… CZ_E2E_BIN=<mape ar auth, postgrest> node tests/e2e/rides-flow.js` — sk. „Uzvedības testi (B17)”.
 
+## Maršruta kartīte un tulkojumi (29.11.2026)
+
+- Maršruta kartīti var saraut (rokturis augšā — velc / pieskaries), lai kartē redzētu visus piedāvātos maršrutus.
+- Meklējot spidometrs un sānu pogas paslēpti; priekšskatījumā spidometra nav.
+- Tulkotājs (`i18n.js`) tulko arī saliktus tekstus: „a · b” pa daļām, mainīgo gabalus pēc paraugiem, emocijzīmes / „N × ” priekšā,
+  mazo sākuma burtu. Jaunam tekstam joprojām vajag ierakstu `i18n-en.js` / `i18n-ru.js` (to pārbauda `tests/run.js`).
+
 ## Navigācija: balta pagrieziena bulta (29.11.2026)
 
 - Kā Waze: ≤ 600 m pirms pagrieziena uz maršruta līnijas balta bulta (30 m pirms → 25 m pēc pagrieziena, ar bultas galu).

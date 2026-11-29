@@ -60,18 +60,39 @@
 
   function czI18nMake(dict) {
     const c = compile(dict);
-    // Iekšējie (mainīgo) gabali: tikai precīzi tulkojumi (tēla vārds, „braucieni”), lai nav bezgalīgas rekursijas
-    const inner = s => { const t = s.trim(); const v = c.exact.get(t); return v == null ? s : s.replace(t, v); };
-    function tr(s) {
+    const LETTER = /[A-Za-zĀ-žА-я]/;
+    // 29.11.2026 (īpašnieks: angliski redzēja „Parking allowed 70 m no galamērķa”, „iela bez nosaukuma · bez laika
+    // ierobežojuma”, „🚗 Šobrīd neviens nepalīdz…”): kods saliek tekstus no gabaliem, tāpēc pēc precīzā un {*} meklēšanas
+    // vēl mēģina (ierobežots dziļums, lai nav bezgalīgas rekursijas):
+    //  • mainīgo gabalus tulko tāpat (arī ar {*}), ne tikai precīzi;  • „a · b · c” — katru daļu atsevišķi;
+    //  • emocijzīme / simbols priekšā — tulko pārējo;  • mazais sākuma burts („skolas zona / bērni”) — kā ar lielo.
+    function one(key, depth) {
+      let v = c.exact.get(key);
+      if (v != null) return v;
+      for (const p of c.pats) {
+        const m = p.re.exec(key);
+        if (m) return fill(p.v, m.slice(1), a => depth < 4 ? tr(a, depth + 1) : a);
+      }
+      if (depth >= 5) return null;
+      if (key.includes(' · ')) {
+        const parts = key.split(' · '), out = parts.map(x => tr(x, depth + 1));
+        return out.some((x, i) => x !== parts[i]) ? out.join(' · ') : null;
+      }
+      const pre = /^((?:\d+\s*[×x]\s*)|[^A-Za-zĀ-žА-я0-9]+)(\S[\s\S]*)$/.exec(key);   // „🚗 …”, „13 × …”
+      if (pre && LETTER.test(pre[2])) { const t = tr(pre[2], depth + 1); return t !== pre[2] ? pre[1] + t : null; }
+      const f = key[0];
+      if (f && f !== f.toUpperCase() && f.toUpperCase() !== f.toLowerCase()) {
+        const up = f.toUpperCase() + key.slice(1), t = one(up, depth + 1);
+        if (t != null && t !== up) return t[0].toLowerCase() + t.slice(1);
+      }
+      return null;
+    }
+    function tr(s, depth = 0) {
       if (typeof s !== 'string' || !s) return s;
       const lead = /^\s*/.exec(s)[0], trail = /\s*$/.exec(s.slice(lead.length))[0];
       const core = s.slice(lead.length, s.length - trail.length);
-      if (!core || !/[A-Za-zĀ-žА-я]/.test(core)) return s;
-      const key = core.replace(/\s+/g, ' ');
-      let v = c.exact.get(key);
-      if (v == null) {
-        for (const p of c.pats) { const m = p.re.exec(key); if (m) { v = fill(p.v, m.slice(1), inner); break; } }
-      }
+      if (!core || !LETTER.test(core)) return s;
+      const v = one(core.replace(/\s+/g, ' '), depth);
       return v == null ? s : lead + v + trail;
     }
     return { tr, size: c.exact.size + c.pats.length };

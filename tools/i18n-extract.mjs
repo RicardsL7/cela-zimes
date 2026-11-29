@@ -104,7 +104,9 @@ export function czI18nLooksLv(s) {
   if (!/[A-Za-zĀ-ž]{2}/.test(t.replace(/\{\*\}/g, ''))) return false;
   if (/^(https?:|mailto:|tel:|data:|\.\/|#|\/)/.test(t)) return false;
   if (/[āčēģīķļņšūžĀČĒĢĪĶĻŅŠŪŽ„”]/.test(t)) return true;
-  if (/^[a-z0-9_.:#\-/[\]=*()>+~,"' ]+$/.test(t) && !/^[a-z]+ [a-z]+ [a-z]+/.test(t)) return false;   // CSS klases, selektori, atslēgas
+  // CSS klases, selektori, atslēgas. 29.11.2026: divu vārdu teksti mazajiem burtiem bez diakritikas („tuvu krustojumam”,
+  // „iela bez nosaukuma”) ir latviešu teksts, nevis klases — tos vairs neizlaiž (klases ar defisēm / punktiem — joprojām izlaiž).
+  if (/^[a-z0-9_.:#\-/[\]=*()>+~,"' ]+$/.test(t) && !/^[a-z]+ [a-z]+ [a-z]+/.test(t) && !(/^[a-z]{2,}( [a-z]{2,})+$/.test(t) && /[a-z]{4,}/.test(t))) return false;
   if (/^[A-Z0-9_]+$/.test(t) || /^[a-z][a-zA-Z0-9]*$/.test(t)) return false;                              // KONSTANTES, camelCase
   if (/[{};]|=>|\(\)/.test(t.replace(/\{\*\}/g, ''))) return false;
   return /^[A-ZĀ-Ž]/.test(t) || / /.test(t);

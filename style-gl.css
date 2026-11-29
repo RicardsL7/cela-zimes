@@ -1263,3 +1263,18 @@ a.set-row { color: var(--fg); }
 .set-seg:has(button:nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; }   /* 4 izvēles — 2 × 2, der jebkurā valodā un ekrānā */
 .set-seg:has(button:nth-child(4)) button { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .set-row.set-link { width: 100%; text-align: left; border-left: 0; border-right: 0; border-bottom: 0; background: none; color: var(--fg); font: inherit; text-decoration: none; }
+
+/* 29.11.2026 (īpašnieks): meklējot (rezultātu saraksts atvērts) spidometrs un sānu pogas neaizsedz sarakstu; maršruta
+   priekšskatījumā spidometru nerāda (kā Waze) — tas atgriežas, kad sāc braukt. */
+html:has(#results:not([hidden])) #limitBadge, html:has(#results:not([hidden])) .fab-stack, html.previewing #limitBadge { display: none !important; }
+
+/* 29.11.2026: maršruta kartīti var saraut (velkot uz leju / pieskaroties rokturim) — tad paliek tikai galamērķis, laiks un
+   pogas, un kartē redzami visi piedāvātie maršruti ar laikiem (tos var izvēlēties, pieskaroties līnijai vai laika burbulim). */
+.rc-grip { display: flex; justify-content: center; align-items: center; width: 100%; height: 22px; margin: -10px 0 -6px; padding: 0;
+  border: 0; background: transparent; cursor: grab; touch-action: none; }
+.rc-grip span { width: 44px; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--muted) 70%, transparent); }
+.route-card.collapsed { gap: 8px; }
+.route-card.collapsed :is(.route-sub, #destActs, #destParkBtn, #routeTraffic, #routeBarrier, #routeHelpers, #routeAlts, #routeSigns) { display: none !important; }
+.route-card.collapsed .route-dest { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.route-card.collapsed .route-time { font-size: 24px; }
+.route-card.dragging { transition: none; }

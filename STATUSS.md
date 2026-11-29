@@ -844,3 +844,19 @@
   Kartē (`app-gl.js`): avots `turn-arrow`, slāņi `turn-arrow-casing` (tumša mala), `turn-arrow-line` (balta),
   `turn-arrow-head` (trijstūris, pagriezts pa ceļu); no tuvinājuma 13; atjauno katrā navigācijas solī, pazūd pēc pagrieziena.
 - **Testi:** `run.js` (attālums, sākums / beigas, virziens, taisni / aplis / galamērķis), kartes dūmu tests (slānis, ikona, dati).
+
+## Meklēšana, maršruta izvēle un tulkojumi (29.11.2026, īpašnieka 3 piezīmes)
+
+1. **Spidometrs meklējot:** kamēr atvērts meklēšanas rezultātu saraksts, spidometrs un sānu pogas (Kopā / Ziņot / Garāža /
+   Stāvēt) paslēpti (`style-gl.css`, `html:has(#results:not([hidden]))`); maršruta priekšskatījumā spidometra nav (kā Waze).
+2. **Maršruta izvēle:** kartītei augšā rokturis (`#routeGrip`). Velc uz leju vai pieskaries — kartīte saraujas līdz galamērķim,
+   laikam un pogām, karte pielāgojas un redzami visi piedāvātie maršruti ar laikiem (izvēlas, pieskaroties līnijai / laikam);
+   velc uz augšu / pieskaries — atkal pilna. Jauns galamērķis — vienmēr pilna. `setRouteCardCollapsed`, `installRouteCardGrip`.
+3. **Jaukti teksti angliski** („Parking allowed 70 m no galamērķa”, „iela bez nosaukuma · bez laika ierobežojuma”,
+   „🚗 Šobrīd neviens nepalīdz…”, „13 × skolas zona / bērni”, „Järfälla, Zviedrija”). **Pamatcēlonis:** kods saliek tekstus no
+   gabaliem, bet tulkotājs (`i18n.js`) tulkoja tikai veselus tekstus vai {*} paraugus ar precīziem mainīgajiem. **Labojums:**
+   tulkotājs tagad (ierobežotā dziļumā) tulko mainīgo gabalus arī pēc paraugiem, „a · b” — pa daļām, emocijzīmi / „13 × ”
+   priekšā — pārējo, mazo sākuma burtu — kā ar lielo. Teksta izvilkšana (`tools/i18n-extract.mjs`) vairs neizlaiž divu vārdu
+   latviešu tekstus bez garumzīmēm („tuvu krustojumam”) — atrasti un iztulkoti 12. Valstu nosaukumi meklēšanā — lietotnes valodā
+   (`Intl.DisplayNames`, `photonCountry`). Tests ar īstajām vārdnīcām: angliski / krieviski nepaliek latviešu vārdu.
+- **Testi:** `run.js` 297/297, kartes dūmu tests (kartīte saraujas / atveras, spidometrs meklējot paslēpts), bezsaistes, E2E.

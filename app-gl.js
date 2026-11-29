@@ -1263,6 +1263,45 @@ async function selectDestination(place) {
   await previewRoute();
 }
 
+// 29.11.2026 (īpašnieks): maršruta kartīte aizsedz piedāvātos maršrutus — to var saraut (velkot rokturi uz leju vai
+// pieskaroties), tad kartē redzami visi maršruti; izvēlas, pieskaroties līnijai / laikam, un velk atpakaļ uz augšu.
+function setRouteCardCollapsed(on) {
+  const card = $('routeCard'), grip = $('routeGrip');
+  if (!card) return;
+  card.classList.toggle('collapsed', !!on);
+  if (grip) {
+    grip.setAttribute('aria-expanded', String(!on));
+    grip.title = on ? 'Parādīt maršruta informāciju' : 'Parādīt maršrutus kartē';
+  }
+  state.nav.cardCollapsed = !!on;
+  requestAnimationFrame(() => fitRoute());
+}
+function installRouteCardGrip() {
+  const card = $('routeCard'), grip = $('routeGrip');
+  if (!card || !grip || grip._cz) return;
+  grip._cz = true;
+  let y0 = null, moved = 0;
+  grip.addEventListener('pointerdown', e => { y0 = e.clientY; moved = 0; card.classList.add('dragging'); try { grip.setPointerCapture(e.pointerId); } catch { /* */ } });
+  grip.addEventListener('pointermove', e => {
+    if (y0 == null) return;
+    moved = e.clientY - y0;
+    card.style.transform = moved > 0 && !card.classList.contains('collapsed') ? `translateY(${Math.min(moved, 160)}px)` : '';
+  });
+  const end = () => {
+    if (y0 == null) return;
+    y0 = null; card.classList.remove('dragging'); card.style.transform = '';
+    const col = card.classList.contains('collapsed');
+    if (Math.abs(moved) < 8) setRouteCardCollapsed(!col);          // pieskāriens — pārslēdz
+    else if (moved > 40 && !col) setRouteCardCollapsed(true);        // uz leju — saraut
+    else if (moved < -40 && col) setRouteCardCollapsed(false);       // uz augšu — atvērt
+  };
+  grip.addEventListener('pointerup', end);
+  grip.addEventListener('pointercancel', end);
+  grip.addEventListener('keydown', e => { if (e.key === 'ArrowDown') setRouteCardCollapsed(true); else if (e.key === 'ArrowUp') setRouteCardCollapsed(false); });
+  // Pele / pirksts — pointerup; tastatūra (Enter / atstarpe) — click bez pointer notikuma (detail === 0)
+  grip.addEventListener('click', e => { if (e.detail === 0) setRouteCardCollapsed(!card.classList.contains('collapsed')); });
+}
+
 // Parāda visu maršrutu un manu bultu tā, lai tos neaizsedz augšējā josla un maršruta kartīte.
 function fitRoute() {
   const route = state.nav.route;
@@ -1303,6 +1342,8 @@ async function previewRoute() {
            unavailable: 'Neizdodas noteikt atrašanās vietu — maršruts no kartes centra.' })[getLocationState()]
         || 'Meklē tavu atrašanās vietu — pagaidām maršruts no kartes centra.';
     fillRouteCard(route);
+    installRouteCardGrip();
+    setRouteCardCollapsed(false);                  // jauns galamērķis — kartīte pilna
     $('routeCard').hidden = false;
     $('bottombar').hidden = true;
     document.documentElement.classList.add('previewing');

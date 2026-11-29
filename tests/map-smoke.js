@@ -102,6 +102,20 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
     });
     await T(500);
     await tryit('routeData', () => JSON.stringify(map.querySourceFeatures('route').length));
+    // 29.11.2026: maršruta kartīti var saraut — redzami maršruti; meklējot spidometrs paslēpts
+    await tryit('cardCollapse', async () => {
+      const fr = fitRoute; fitRoute = () => {};   // karti nekustina (citi soļi pārbauda konkrētu vietu)
+      const card = $('routeCard'); card.hidden = false; installRouteCardGrip(); setRouteCardCollapsed(false);
+      $('routeAlts').hidden = false; $('routeAlts').innerHTML = '<button class="route-alt">a</button><button class="route-alt">b</button><button class="route-alt">c</button>';
+      await T(100); const h1 = card.offsetHeight;
+      setRouteCardCollapsed(true); await T(100); const h2 = card.offsetHeight, altsHidden = getComputedStyle($('routeAlts')).display === 'none';
+      setRouteCardCollapsed(false); await T(100); const h3 = card.offsetHeight;
+      card.hidden = true;
+      $('limitBadge').hidden = false; $('results').hidden = false; $('results').innerHTML = '<li>x</li>';
+      const speedoHidden = getComputedStyle($('limitBadge')).display === 'none' && getComputedStyle(document.querySelector('.fab-stack')).display === 'none';
+      $('results').hidden = true; $('results').innerHTML = ''; fitRoute = fr;
+      return [h2 < h1 - 60, altsHidden, h3 === h1, speedoHidden].join('/');
+    });
     // 29.11.2026: balta pagrieziena bulta (kā Waze) — 200 m pirms kreisā pagrieziena
     await tryit('turnArrow', async () => {
       const r = state.nav.route, at = r.cum[r.steps[1]._start];
@@ -397,6 +411,7 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
   for (const [k, v] of Object.entries({ ...res.steps, ...(res.app || {}) })) if (typeof v === 'string' && v.startsWith('ERR')) bad.push(k + ': ' + v);
   for (const k of ['popup', 'routeAfterStyle', 'crossImg']) if (res.app && res.app[k] !== 'true') bad.push(k + ': ' + (res.app && res.app[k]));
   if (res.app && res.app.crossPulse !== '1/true/0') bad.push('gājēju pārejas gredzeni: ' + (res.app && res.app.crossPulse));
+  if (res.app && res.app.cardCollapse !== 'true/true/true/true') bad.push('maršruta kartītes saraušana / spidometrs meklējot: ' + (res.app && res.app.cardCollapse));
   if (res.app && res.app.turnArrow !== 'true/true/true') bad.push('pagrieziena bulta: ' + (res.app && res.app.turnArrow));
   if (res.app && !/alert:police/.test(res.app.alertImg || '')) bad.push('brīdinājuma ikona netika uzzīmēta');
   if (!Array.isArray(res.layers) || res.layers.length < 10) bad.push('par maz slāņu: ' + JSON.stringify(res.layers).slice(0, 80));

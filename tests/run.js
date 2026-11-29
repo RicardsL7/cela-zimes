@@ -1709,7 +1709,8 @@ test('F3: Photon ar lang=default; Latvijā valsti nerāda, ārzemēs — latvisk
   eq(rigaEn.sub, 'Rīga', 'drošības tabula: Riga → Rīga');
   const tal = F({ name: 'Tallinn', country: 'Eesti', countrycode: 'EE' });
   eq(tal.sub, 'Igaunija', 'ārzemēs valsts latviski');
-  eq(F({ name: 'X', country: 'Ísland', countrycode: 'IS' }).sub, 'Ísland', 'nezināma valsts — kā atnāk');
+  eq(F({ name: 'X', country: 'Ísland', countrycode: 'IS' }).sub, 'Islande', 'nezināma valsts — nosaukums lietotnes valodā (Intl), ne vietējā');
+  eq(F({ name: 'X', country: 'Ísland' }).sub, 'Ísland', 'bez valsts koda — kā atnāk');
   eq(F({ street: 'Elijas iela', housenumber: '17', city: 'Rīga', countrycode: 'LV' }).name, 'Elijas iela 17');
 });
 
@@ -2921,6 +2922,15 @@ test('29.11.2026: balta pagrieziena bulta uz maršruta (kā Waze) — tikai tuvu
   const app = fs.readFileSync(path.join(__dirname, '..', 'app-gl.js'), 'utf8');
   ok(app.includes("setTurnArrow(turnArrowGeom(route, p.next, p.toNext,"), 'navigācijā atjauno katrā solī');
   ok(app.includes("id: 'turn-arrow-line'") && app.includes("id: 'turn-arrow-head'"), 'balta līnija + bultas gals kartē');
+});
+test('29.11.2026: meklējot spidometrs un sānu pogas paslēpti; maršruta kartīti var saraut (rokturis)', () => {
+  const css = fs.readFileSync(path.join(__dirname, '..', 'style-gl.css'), 'utf8'), html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  ok(css.includes('html:has(#results:not([hidden])) #limitBadge') && css.includes('html:has(#results:not([hidden])) .fab-stack'), 'meklēšanas saraksts — bez spidometra / pogām');
+  ok(css.includes('html.previewing #limitBadge'), 'maršruta priekšskatījumā spidometra nav');
+  ok(/id="routeCard"[\s\S]{0,300}id="routeGrip"/.test(html), 'rokturis kartītes augšā');
+  ok(css.includes('.route-card.collapsed :is(') && css.includes('#routeAlts'), 'saruktā kartītē alternatīvu saraksts paslēpts (maršruti redzami kartē)');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app-gl.js'), 'utf8');
+  ok(app.includes('setRouteCardCollapsed(false);                  // jauns galamērķis'), 'jauns galamērķis — kartīte pilna');
 });
 test('A08: LF rindu beigas, GitHub Actions (Linux + Windows, datubāze, karte)', () => {
   const ga = fs.readFileSync(path.join(__dirname, '..', '.gitattributes'), 'utf8');
@@ -4875,6 +4885,24 @@ exit 0
     eq(JSON.stringify(czLangPick('?lang=ru', 'en', ['lv'])), JSON.stringify({ lang: 'ru', chosen: true, fromUrl: true }), '?lang= ir pirmais');
     eq(JSON.stringify(czLangPick('', 'en', ['lv'])), JSON.stringify({ lang: 'en', chosen: true }), 'saglabātā izvēle');
     eq(JSON.stringify(czLangPick('?lang=xx', 'de', ['ru'])), JSON.stringify({ lang: 'ru', chosen: false }), 'nederīgas vērtības ignorē; nav izvēlēts → logs');
+  });
+  test('29.11.2026: tulkotājs — salikti teksti (stāvvieta galamērķī, „·” saraksti, emocijzīmes, mazais burts) angliski bez latviešu', () => {
+    const { czI18nMake } = api20().CZ_I18N_API;
+    const en = czI18nMake(dict20('en')).tr, ru = czI18nMake(dict20('ru')).tr;
+    const LV = /[āčēģīķļņšūž]|\b(bez|tuvu|iela|līdz|galamērķa|pārbaudi|luksofors)\b/i;
+    const cases = ['Drīkst stāvēt 70 m no galamērķa', 'Iela bez nosaukuma · bez laika ierobežojuma', '70 m līdz galamērķim · bez laika ierobežojuma',
+      '60 m līdz galamērķim · iespējams aizliegts — pārbaudi zīmi', '70 m līdz galamērķim · tuvu krustojumam', '🚗 Šobrīd neviens nepalīdz — esi pirmais, kas palīdz!',
+      'Pa ceļam: 13 × skolas zona / bērni · 1 × luksofors'];
+    for (const c of cases) { const t = en(c); ok(t !== c && !LV.test(t), 'EN: „' + c + '” → „' + t + '”'); }
+    for (const c of cases) ok(ru(c) !== c && !/[āčēģīķļņšūž]/.test(ru(c)), 'RU: „' + c + '” → „' + ru(c) + '”');
+    eq(en('Origo'), 'Origo', 'nezināmais (nosaukums) paliek');
+    eq(en('Satekles iela · Origo'), 'Satekles iela · Origo', '„·” bez nevienas zināmas daļas — nemaina');
+    const P = require('../places.js');
+    const saved = global.czLang; global.czLang = () => 'en';
+    ok(/Sweden/.test(P.photonSearchItem({ properties: { name: 'Origo', city: 'Järfälla', countrycode: 'SE' }, geometry: { coordinates: [17, 59] } }).sub), 'valsts angliski (Sweden)');
+    global.czLang = () => 'lv';
+    ok(/Zviedrija/.test(P.photonSearchItem({ properties: { name: 'Origo', city: 'Järfälla', countrycode: 'SE' }, geometry: { coordinates: [17, 59] } }).sub), 'latviski — Zviedrija');
+    global.czLang = saved;
   });
   test('B20: tulkotājs — precīzi, ar mainīgajiem, atstarpes saglabātas, nezināmais paliek', () => {
     const { czI18nMake, legalHref } = api20().CZ_I18N_API;

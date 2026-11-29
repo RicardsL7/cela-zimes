@@ -373,6 +373,13 @@ const PHOTON_LANG = 'default';
 const PHOTON_LV_NAMES = { Riga: 'Rīga', Latvia: 'Latvija', Jelgava: 'Jelgava', Liepaja: 'Liepāja', Jurmala: 'Jūrmala', Daugavpils: 'Daugavpils' };
 const PHOTON_LV_COUNTRY = { LV: 'Latvija', EE: 'Igaunija', LT: 'Lietuva', RU: 'Krievija', BY: 'Baltkrievija', PL: 'Polija',
   FI: 'Somija', SE: 'Zviedrija', DE: 'Vācija', NO: 'Norvēģija', DK: 'Dānija', UA: 'Ukraina', GB: 'Lielbritānija', US: 'ASV' };
+// 29.11.2026: valsts nosaukums lietotnes valodā (angliski „Sweden”, krieviski „Швеция”), nevis vienmēr latviski
+function photonCountry(cc, fallback) {
+  const lang = typeof czLang === 'function' ? czLang() : 'lv';
+  if (lang === 'lv' && PHOTON_LV_COUNTRY[cc]) return PHOTON_LV_COUNTRY[cc];
+  try { const n = new Intl.DisplayNames([lang], { type: 'region' }).of(cc); if (n && n !== cc) return n; } catch { /* vecs pārlūks */ }
+  return PHOTON_LV_COUNTRY[cc] || fallback || '';
+}
 function photonLv(s) { return s && Object.prototype.hasOwnProperty.call(PHOTON_LV_NAMES, s) ? PHOTON_LV_NAMES[s] : s; }
 // Meklēšanas rezultāts: nosaukums + adreses rinda (Latvijā valsti nerāda; ārzemēs — valsts latviski, ja zināma)
 function photonSearchItem(f) {
@@ -381,7 +388,7 @@ function photonSearchItem(f) {
   const place = photonLv(p.city || p.town || p.village || p.district);
   const name = photonLv(p.name) || street || place || 'Vieta';
   const cc = String(p.countrycode || '').toUpperCase();
-  const country = cc === 'LV' ? '' : (PHOTON_LV_COUNTRY[cc] || p.country || '');
+  const country = cc === 'LV' || !cc ? (cc ? '' : p.country || '') : photonCountry(cc, p.country);
   const sub = [p.name && street ? street : '', place !== name ? place : '', country].filter(Boolean).join(', ');
   return { name, sub, lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0] };
 }
