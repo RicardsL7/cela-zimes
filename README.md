@@ -151,6 +151,18 @@ GitHub tos palaiž automātiski katrai izmaiņai (cilne **Actions** → „Testi
 - **E2E — kopbrauciens caur lietotni** (Playwright + Chromium + lokāls PostgreSQL + Supabase Auth un PostgREST programmas):
   `PGHOST=localhost PGUSER=postgres PGPASSWORD=… CZ_E2E_BIN=<mape ar auth, postgrest> node tests/e2e/rides-flow.js` — sk. „Uzvedības testi (B17)”.
 
+## ☰ Izvēlne, iestatījumi un tumšais režīms (29.11.2026)
+- **☰ izvēlne** (meklēšanas joslā pa kreisi, `menu.js`): Braukt kopā, Atrast tuvumā, Stāvēšana, Ziņot, Garāža (spiež tās pašas
+  pogas kā kartē), tumšā režīma ātrā maiņa, Iestatījumi, Par lietotni, Palīdzība (e-pasts). Aizveras ar ×, Esc, pieskārienu ārpus,
+  vilkšanu pa kreisi.
+- **Iestatījumi pa sadaļām:** Vispārīgi · Kartes attēlojums · Brīdinājumi un ātrums · Sastrēgumi un braucēji · Konts · Par lietotni.
+  Jauns iestatījums — vienā no `<div class="set-page">` `index.html`; elementu `id` nemainās (app-gl.js tos atrod kā agrāk).
+- **Tumšais režīms** (`theme.js`, ielādējas `<head>` pirms CSS): *Pēc saules* (noklusējums — saulriets / saullēkts tavā vietā,
+  ~10 km precizitāte, bez vietas — Rīga; pārslēdzas pats), *Gaišs*, *Tumšs*, *Kā telefonā*. Mainās visa lietotne
+  (`<html data-theme>`; CSS — `:root[data-theme="dark"]`) un kartes stils. Jaunas tumšās krāsas CSS: `:root[data-theme="dark"] .x { … }`,
+  nevis `@media (prefers-color-scheme: dark)` (tests to pārbauda).
+- **Kartes skats:** 3D / Auto (braucot 3D) / 2D, „Ziemeļi vienmēr augšā”, „Automātiska tālummaiņa” — `followCamera` (`czCamPrefs()`).
+
 ## Braucienu cena: tarifs licencētiem pārvadātājiem (29.11.2026)
 - **Divi režīmi.** Licencēts pārvadātājs (īpašnieks apstiprinājis) — cenu aprēķina datubāze pēc tarifa:
   **iekāpšana + km × likme + minūtes × likme**, ne mazāk par mazāko cenu (sākumā 1,00 € + 0,50 €/km + 0,15 €/min, min. 2,50 €).

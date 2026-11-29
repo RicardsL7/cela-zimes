@@ -142,7 +142,7 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
   }, sheet);
   const tabLoop = async (sheet, n) => { let out = 0; for (let i = 0; i < n; i++) { await page.keyboard.press(i % 7 === 6 ? 'Shift+Tab' : 'Tab');
     if (!(await page.evaluate(id => document.getElementById(id).contains(document.activeElement), sheet))) out++; } return out; };
-  for (const [sheet, btn, modal] of [['settings', 'settingsBtn', true], ['reportSheet', 'reportBtn', true], ['parkSheet', 'parkBtn', false]]) {
+  for (const [sheet, btn, modal] of [['menuDrawer', 'menuBtn', true], ['reportSheet', 'reportBtn', true], ['parkSheet', 'parkBtn', false]]) {
     const r = {};
     await page.focus('#' + btn); await page.keyboard.press('Enter'); await page.waitForTimeout(400);
     r.opened = await st(sheet);
@@ -153,9 +153,32 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
     r.closedExpanded = await page.getAttribute('#' + btn, 'aria-expanded');
     res.a11y[sheet] = r;
   }
+  // Iestatījumi caur ☰: atveras galvenā lapa ar fokusu panelī, apakšlapa un atpakaļ, Esc → fokuss uz ☰
+  await page.click('#menuBtn'); await page.waitForTimeout(400);
+  await page.click('#settingsBtn'); await page.waitForTimeout(500);
+  res.a11y.settings = { opened: await st('settings'), drawer: await page.evaluate(() => document.getElementById('menuDrawer').hidden) };
+  await page.click('[data-set-page="map"]'); await page.waitForTimeout(300);
+  res.a11y.settings.sub = await page.evaluate(() => ({ t: document.getElementById('settingsTitle').textContent, back: !document.getElementById('setBack').hidden,
+    theme: !!document.querySelector('#settings .set-page[data-page="map"]:not([hidden]) #themeSelect') }));
+  await page.click('#setBack'); await page.waitForTimeout(300);
+  res.a11y.settings.main = await page.evaluate(() => document.getElementById('settingsTitle').textContent);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+  res.a11y.settings.closed = await st('settings');
   // Ar peli atvērts → Esc → fokuss uz pogu, ar ko atvēra
-  await page.click('#settingsBtn'); await page.waitForTimeout(300); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+  await page.click('#menuBtn'); await page.waitForTimeout(400); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   res.a11y.mouse = await page.evaluate(() => document.activeElement && document.activeElement.id);
+  // Tumšais režīms: izvēle iestatījumos maina visu lietotni un kartes stilu uzreiz
+  res.theme = await page.evaluate(async () => {
+    const out = { start: document.documentElement.dataset.theme };
+    czTheme.set('dark'); await new Promise(r => setTimeout(r, 300));
+    out.dark = { attr: document.documentElement.dataset.theme, bg: getComputedStyle(document.body).backgroundColor, basemap: state.basemap,
+      meta: document.querySelector('meta[name="theme-color"]').content };
+    czTheme.set('light'); await new Promise(r => setTimeout(r, 300));
+    out.light = { attr: document.documentElement.dataset.theme, bg: getComputedStyle(document.body).backgroundColor, basemap: state.basemap };
+    czTheme.set('auto'); await new Promise(r => setTimeout(r, 100));
+    out.autoPref = czTheme.pref;
+    return out;
+  });
   // Garāžas pirkuma dialogs Garāžā: fons (arī paneļa pogas) inert, Esc aizver tikai dialogu, fokuss atpakaļ Garāžā
   await page.focus('#garageBtn'); await page.keyboard.press('Enter'); await page.waitForTimeout(400);
   await page.evaluate(() => { const b = document.createElement('button'); b.id = 'a12Buy'; b.textContent = 'Pirkt'; document.getElementById('garageSheet').appendChild(b); b.focus();
@@ -244,13 +267,19 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
   res.targets.attribLinks = await page.evaluate(() => [...document.querySelectorAll('.maplibregl-ctrl-attrib a')].map(a => Math.round(a.getBoundingClientRect().height)));
   res.targets.main = await smallTargets(page);
   await page.evaluate(() => { const d = document.querySelector('.maplibregl-ctrl-attrib'); if (d) d.open = false; });
+  await page.click('#menuBtn'); await page.waitForTimeout(400);
+  res.targets.menu = await smallTargets(page);
   await page.click('#settingsBtn'); await page.waitForTimeout(500);
   res.targets.settings = [];
-  for (let i = 0; i < 8; i++) {
-    res.targets.settings.push(...await smallTargets(page));
-    await page.evaluate(() => { const s = document.getElementById('settings'); s.scrollTop += 500; document.querySelectorAll('#settings details').forEach(d => { d.open = true; }); });
-    await page.waitForTimeout(150);
+  for (const pgName of ['main', 'general', 'map', 'alerts', 'traffic', 'about']) {        // katra iestatījumu lapa
+    await page.evaluate(n => czSetPage(n), pgName); await page.waitForTimeout(150);
+    for (let i = 0; i < 6; i++) {
+      res.targets.settings.push(...(await smallTargets(page)).map(t => pgName + ': ' + t));
+      await page.evaluate(() => { const s = document.getElementById('settings'); s.scrollTop += 500; document.querySelectorAll('#settings details').forEach(d => { d.open = true; }); });
+      await page.waitForTimeout(150);
+    }
   }
+  await page.evaluate(() => czSetPage('main'));
   res.targets.settings = [...new Set(res.targets.settings)];
   await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   { const ctx5 = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } });   // bez atrašanās vietas atļaujas
@@ -324,6 +353,7 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
     });
     L.left = {};
     L.left.start = await lvLeft();
+    await pg.click('#menuBtn').catch(() => {}); await pg.waitForTimeout(400); L.left.menu = await lvLeft();
     await pg.click('#settingsBtn').catch(() => {}); await pg.waitForTimeout(500); L.left.settings = await lvLeft();
     await pg.keyboard.press('Escape'); await pg.waitForTimeout(300);
     await pg.waitForFunction(() => typeof CZ_LAZY !== 'undefined' && CZ_LAZY.done.has('rides-ui.js') && CZ_LAZY.done.has('garage.js'), null, { timeout: 20000 }).catch(() => {});
@@ -362,7 +392,7 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
   if (res.framed !== 'none') bad.push('lapa svešā rāmī ir redzama (display: ' + res.framed + ')');
   // A12
   const A = res.a11y || {};
-  for (const [sheet, btn, modal] of [['settings', 'settingsBtn', true], ['reportSheet', 'reportBtn', true], ['parkSheet', 'parkBtn', false]]) {
+  for (const [sheet, btn, modal] of [['menuDrawer', 'menuBtn', true], ['reportSheet', 'reportBtn', true], ['parkSheet', 'parkBtn', false]]) {
     const r = A[sheet] || {};
     if (!r.opened || !r.opened.open || !r.opened.inside) bad.push(sheet + ': atverot fokuss nav panelī (' + JSON.stringify(r.opened) + ')');
     if (r.opened && r.opened.role !== 'dialog') bad.push(sheet + ': nav role="dialog"');
@@ -372,7 +402,15 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
     if (modal && r.tabOut) bad.push(sheet + ': Tab izgāja no paneļa ' + r.tabOut + ' reizes');
     if (!r.closed || r.closed.open || r.closed.active !== btn || r.closed.mapHidden) bad.push(sheet + ': Esc → ' + JSON.stringify(r.closed));
   }
-  if (A.mouse !== 'settingsBtn') bad.push('ar peli atvērts panelis: fokuss pēc Esc uz ' + A.mouse);
+  if (A.mouse !== 'menuBtn') bad.push('ar peli atvērts panelis: fokuss pēc Esc uz ' + A.mouse);
+  { const S = A.settings || {};
+    if (!S.opened || !S.opened.open || !S.opened.inside || S.drawer !== true) bad.push('iestatījumi caur ☰: ' + JSON.stringify(S));
+    if (!S.sub || S.sub.t !== 'Kartes attēlojums' || !S.sub.back || !S.sub.theme || S.main !== 'Iestatījumi') bad.push('iestatījumu apakšlapa: ' + JSON.stringify(S));
+    if (!S.closed || S.closed.open || S.closed.active !== 'menuBtn') bad.push('iestatījumi Esc → ' + JSON.stringify(S.closed)); }
+  { const T = res.theme || {};
+    if (!T.dark || T.dark.attr !== 'dark' || T.dark.basemap !== 'dark' || T.dark.bg !== 'rgb(15, 22, 33)' || T.dark.meta !== '#0f1621') bad.push('tumšais režīms: ' + JSON.stringify(T.dark));
+    if (!T.light || T.light.attr !== 'light' || T.light.basemap !== 'light' || T.light.bg !== 'rgb(238, 241, 245)') bad.push('gaišais režīms: ' + JSON.stringify(T.light));
+    if (T.autoPref !== 'auto') bad.push('tumšā režīma izvēle: ' + T.autoPref); }
   if (!A.garageDlg || !A.garageDlg.inside || !A.garageDlg.closeInert || !A.garageDlg.mapInert) bad.push('Garāžas dialogs: ' + JSON.stringify(A.garageDlg));
   if (!A.garageDlgClosed || !A.garageDlgClosed.dlg || A.garageDlgClosed.sheet || A.garageDlgClosed.active !== 'a12Buy' || A.garageDlgClosed.inert) bad.push('Garāžas dialogs aizverot: ' + JSON.stringify(A.garageDlgClosed));
   if (!A.garageClosed || !A.garageClosed.sheet || A.garageClosed.active !== 'garageBtn') bad.push('Garāža aizverot: ' + JSON.stringify(A.garageClosed));
@@ -396,7 +434,7 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
   // B21
   const TG = res.targets || {};
   if (!TG.attribLinks || !TG.attribLinks.length || TG.attribLinks.some(h => h < 24)) bad.push('kartes atsauču saites < 24 px: ' + JSON.stringify(TG.attribLinks));
-  for (const k of ['main', 'settings']) if (!TG[k] || TG[k].length) bad.push('mazi pieskāriena laukumi (' + k + '): ' + JSON.stringify(TG[k]));
+  for (const k of ['main', 'menu', 'settings']) if (!TG[k] || TG[k].length) bad.push('mazi pieskāriena laukumi (' + k + '): ' + JSON.stringify(TG[k]));
   const NG = TG.noGps || {};
   if (!NG.help || !NG.help.shown || NG.help.h < 24 || NG.help.w < 24) bad.push('„Kā ieslēgt?”: ' + JSON.stringify(NG.help));
   for (const k of ['main', 'report']) if (!NG[k] || NG[k].length) bad.push('mazi pieskāriena laukumi (bez GPS, ' + k + '): ' + JSON.stringify(NG[k]));

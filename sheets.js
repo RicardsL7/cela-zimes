@@ -11,6 +11,7 @@
 // un arī modālo paneļu laikā karti var pavilkt — tāpēc fonam „inert” uzliek tikai pilnekrāna pārklājumiem.
 const CZ_SHEETS = {
   // id: [veids, aizvēršanas poga, poga rīkjoslā (fokusam atpakaļ un aria-expanded)]
+  menuDrawer:  ['modal',   'menuClose',     'menuBtn'],        // ☰ izvēlne (menu.js)
   settings:    ['modal',   'closeSettings', 'settingsBtn'],
   reportSheet: ['modal',   'closeReport',   'reportBtn'],
   gpsSheet:    ['modal',   'closeGpsHelp',  'gpsHelpBtn'],
@@ -119,7 +120,8 @@ function czShClosed(id) {
   if (next && next !== id && !wasTop) return;
   const opener = czSh.openers.get(id);
   const fallback = document.getElementById((CZ_SHEETS[id] || [])[2]);
-  const target = [opener, fallback].find(x => czShVisible(x) && !x.closest('[inert]') && !(next && !document.getElementById(next).contains(x)));
+  // Iestatījumu poga ir izvēlnē (aizvērta) — tad fokuss atpakaļ uz ☰
+  const target = [opener, fallback, document.getElementById('menuBtn')].find(x => czShVisible(x) && !x.closest('[inert]') && !(next && !document.getElementById(next).contains(x)));
   if (target) target.focus({ preventScroll: true });
   else if (next) czShFocusInto(next);
   else if (a && el && el.contains(a)) a.blur();

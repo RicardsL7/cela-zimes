@@ -1881,7 +1881,7 @@ test('v121: divi kartes stili, zīmes pēc stila, spraudas smaile notikuma viet�
   }
   // v142: icons ↔ dots — happens after about half the zoom-out, and the animation is twice as fast
   ok(/const MARKER_IN_ZOOM = 15\.6;/.test(ap141) && /const MARKER_OUT_ZOOM = 15\.2;/.test(ap141), 'v143: punkti parādās vēl agrāk (15,2 / 15,6)');
-  ok(/zoom: driving \? \(v > 80 \? 15\.8/.test(ap141), 'v143: braucot ātri (15,8) — ikonas joprojām redzamas (slieksnis zemāk)');
+  ok(ap141.includes('zoom: driving && cam.autoZoom ? (v > 80 ? 15.8'), 'v143: braucot ātri (15,8) — ikonas joprojām redzamas (slieksnis zemāk); ar automātisko tālummaiņu');
   ok(/2, 3 \* r, 12, 3\.8 \* r, 60, 4\.8 \* r/.test(ap141) && /9, \['case', \['has', 'point_count'\], cl, 2\.1 \* r\]/.test(ap141), 'v143: punkti mazāki');
   ok(/'circle-radius': RZ\(9, \['case', cluster, \['interpolate', \['linear'\], \['get', 'point_count'\], 2, 7\.5, 10, 9, 40, 11\], aheadCase\(4\.6, 4\.2, 3\.6\)\]/.test(ap141), 'v143: radaru punkti — tāda paša izmēra');
   ok(/pop: \{ ms: 170,/.test(ap141) && /morph: \{ ms: 280,/.test(ap141), 'v142: pāreja 2× ātrāka (170 / 280 ms)');
@@ -1894,7 +1894,7 @@ test('v121: divi kartes stili, zīmes pēc stila, spraudas smaile notikuma viet�
   const app = czAppSrc(), sg = fs.readFileSync(path.join(__dirname, '..', 'signs-gl.js'), 'utf8');
   ok(!/bottom-left|-5\.5, 4\.75/.test(app + sg), 'vecais burbuļa enkurs vairs netiek lietots');
   ok((app.match(/setAlertTheme\(bm\.theme === 'dark'/g) || []).length === 2, 'zīmju stils mainās kopā ar kartes stilu (starts un maiņa)');
-  ok(/normBasemap\(store\.get\('basemap'/.test(app), 'agrākā izvēle pārvēršas par tumšo / gaišo');
+  ok(app.includes("basemap: (typeof czTheme !== 'undefined' && czTheme.current) || normBasemap('auto'),"), 'kartes stils = tumšais režīms (theme.js); bez tā — kā telefonā');
   // v121b: kustīgi gredzeni ap policiju un radariem
   ok(/installPulseLayer\(\);/.test(app) && /function pulseAnimate\(/.test(app), 'gredzenu slānis un animācija');
   ok(/prefers-reduced-motion: reduce/.test(app) && /if \(pulse\.raf \|\| pulseStill\(\)/.test(app), 'samazināta kustība — gredzeni stāv');
@@ -2122,34 +2122,45 @@ test('v125: Garāža — 8 tēli × 10 dizaini (lapsām 8), „Mythic”, filtrs
 });
 
 
-test('v131: iestatījumi — Braukšana / Sastrēgumi / Izskats / Konts un privātums / Par lietotni, 1 pieskāriens, bottom sheet', () => {
+test('v131 → 29.11.2026: ☰ izvēlne un iestatījumi pa sadaļām (galvenā lapa → apakšlapas), bottom sheet', () => {
   for (const f of ['index.html']) {
     const h = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
     const set = h.slice(h.indexOf('id="settings"'), h.indexOf('</section>', h.indexOf('id="settings"')));
-    const groups = ['Braukšana', 'Sastrēgumi', 'Izskats', 'Konts un privātums', 'Par lietotni'];
+    const pages = ['main', 'general', 'map', 'alerts', 'traffic', 'about'];
     let at = 0;
-    for (const g of groups) { const x = set.indexOf('<h3 class="set-h">' + g + '</h3>'); ok(x > at, f + ': grupa ' + g + ' pareizā secībā'); at = x; }
-    for (const id of ['settingsTitle', 'closeSettings', 'trafficRows', 'trafficShare', 'trafficShow', 'trHelpersSet', 'masterSwitch', 'catList', 'warnSwitch',
-      'arrowColors', 'markerAnim', 'markerAnimTest', 'basemapSelect', 'accountBtn', 'devBox', 'testSwitch', 'testSpeedRow', 'testSpeed', 'testSpeedVal', 'mlyToken', 'mlySave', 'mlyNote', 'devOff'])
+    for (const pg of pages) { const x = set.indexOf('<div class="set-page" data-page="' + pg + '"'); ok(x > at, f + ': lapa ' + pg + ' pareizā secībā'); at = x; }
+    for (const pg of pages.slice(1)) ok(set.includes('data-set-page="' + pg + '"'), f + ': galvenajā lapā saite uz ' + pg);
+    for (const id of ['settingsTitle', 'closeSettings', 'setBack', 'trafficRows', 'trafficShare', 'trafficShow', 'trHelpersSet', 'masterSwitch', 'catList', 'warnSwitch',
+      'arrowColors', 'markerAnim', 'markerAnimTest', 'themeSelect', 'viewSelect', 'northUp', 'autoZoom', 'accountBtn', 'devBox', 'testSwitch', 'testSpeedRow', 'testSpeed', 'testSpeedVal', 'mlyToken', 'mlySave', 'mlyNote', 'devOff', 'langSelect'])
       ok(h.includes('id="' + id + '"'), f + ': ' + id + ' saglabāts');
-    ok(set.indexOf('id="devBox"') > set.indexOf('<h3 class="set-h">Par lietotni</h3>'), f + ': izstrādātājam — pašā apakšā');
+    const page = pg => {
+      const k = set.indexOf('<div class="set-page" data-page="' + pg + '"'), e = set.indexOf('<div class="set-page"', k + 10);
+      return set.slice(k, e > 0 ? e : set.length);
+    };
+    ok(page('map').includes('id="themeSelect"') && page('map').includes('id="viewSelect"') && page('map').includes('id="arrowColors"'), f + ': Kartes attēlojums — tumšais režīms, 3D/2D, bulta');
+    ok(page('alerts').includes('id="masterSwitch"') && page('traffic').includes('id="trafficShare"') && page('general').includes('id="langSelect"'), f + ': slēdži savās lapās');
+    ok(page('main').includes('id="devBox"'), f + ': izstrādātājam — galvenās lapas apakšā');
     ok(/Dalīties ar ātrumu anonīmi<\/b><small>Tikai ātrums un aptuvenā vieta, bez vārda\. Glabājas 28 dienas\.<\/small>/.test(set) && /<summary>Vairāk<\/summary>/.test(set), f + ': īsa rinda + „Vairāk”');
-    ok(/href="terms\.html" target="_blank"/.test(set) && /href="privacy\.html" target="_blank"/.test(set) && /Lietošanas noteikumi/.test(set) && /Privātuma politika/.test(set), f + ': noteikumi un privātums — rindas');
+    ok(/href="terms\.html" target="_blank"/.test(page('about')) && /href="privacy\.html" target="_blank"/.test(page('about')), f + ': noteikumi un privātums — Par lietotni');
     ok(/<summary>.*Datu avoti/.test(set), f + ': datu avoti atverami');
-    ok((set.match(/class="set-ic"/g) || []).length >= 10, f + ': ikonas');
+    ok((set.match(/class="set-ic"/g) || []).length >= 14, f + ': ikonas');
     ok(/class="set-grab"/.test(set), f + ': vilkšanas rokturis');
     const form = h.slice(h.indexOf('id="searchForm"'), h.indexOf('</form>'));
-    ok(/id="settingsBtn"/.test(form), f + ': iestatījumi ar 1 pieskārienu — meklēšanas joslā');
+    ok(form.includes('id="menuBtn"') && !form.includes('id="settingsBtn"'), f + ': ☰ meklēšanas joslā pa kreisi');
+    const dr = h.slice(h.indexOf('id="menuDrawer"'), h.indexOf('<!-- Nākamais pagrieziens'));
+    for (const go of ['ridesBtn', 'placesBtn', 'parkBtn', 'reportBtn', 'garageBtn']) ok(dr.includes('data-go="' + go + '"') && h.includes('id="' + go + '"'), f + ': izvēlnē ' + go);
+    ok(dr.includes('id="settingsBtn"') && dr.includes('id="menuThemeBtn"') && dr.includes('mailto:support.travel24@gmail.com'), f + ': izvēlnē iestatījumi, tumšais režīms, palīdzība');
     ok(!/id="fabMore"|id="toggleSigns"/.test(h), f + ': v132 — ⋯ un „Zīmes/Brīdin.” poga noņemta (dublēja galveno slēdzi)');
     ok(/<a id="call112" class="call-112" href="tel:112" hidden>/.test(h) && /Zvanīt 112/.test(h), f + ': v133 — poga „Zvanīt 112”');
     ok(!/[A-Za-z]{4,} (settings|Settings)/.test(set.replace(/<[^>]+>/g, '')), f + ': bez angļu teksta');
+    ok(h.indexOf('<script src="theme.js') > 0 && h.indexOf('<script src="theme.js') < h.indexOf('<link rel="stylesheet" href="style-gl.css'), f + ': theme.js pirms CSS (bez zibsnīšanas naktī)');
   }
   const app = czAppSrc();
   ok(/\$\('call112'\)\.hidden = catId !== 'crisis'/.test(app), 'v133: 112 rāda tikai ārkārtas kategorijā');
-  ok(!/toggleSigns|fabMore/.test(app) && /setBtn\.classList\.toggle\('dot', !state\.signsOn\)/.test(app), 'v132: sarkanais punkts uz iestatījumu pogas, kad brīdinājumi izslēgti');
-  ok(/segmentize\(sel\); segmentize\(\$\('markerAnim'\)\);/.test(app), 'kartes stils un animācija — segmentu pogas');
+  ok(!/toggleSigns|fabMore/.test(app) && app.includes("for (const b of [$('settingsBtn'), $('menuBtn')]) if (b) b.classList.toggle('dot', !state.signsOn);"), 'v132: sarkanais punkts uz ☰ (un iestatījumu punkta), kad brīdinājumi izslēgti');
+  ok(app.includes("segmentize($('themeSelect')); segmentize($('viewSelect')); segmentize($('markerAnim'));"), 'tumšais režīms, kartes skats, animācija — segmentu pogas');
   const seg = app.slice(app.indexOf('function segmentize('), app.indexOf('function toggleSettings('));
-  ok(/select\.dispatchEvent\(new Event\('change'/.test(seg) && /select\.addEventListener\('change', sync\)/.test(seg), 'sinhronizē abos virzienos (store un applyBasemap kā līdz šim)');
+  ok(/select\.dispatchEvent\(new Event\('change'/.test(seg) && /select\.addEventListener\('change', sync\)/.test(seg), 'sinhronizē abos virzienos');
   const ws = app.slice(app.indexOf('function wireSettingsSheet('), app.indexOf('\n}\n', app.indexOf('function wireSettingsSheet(')));
   ok(/e\.key === 'Escape'/.test(ws) && /dy > 90\) toggleSettings\(false\)/.test(ws), 'aizveras ar Esc un velkot uz leju');
   ok(/\$\('catList'\)\.hidden = alertsMode;/.test(app), 'zīmju saraksts brīdinājumu režīmā paslēpts (loģika nemainīta)');
@@ -5071,6 +5082,60 @@ exit 0
     ok(!ui.includes('tu saņem cenu mīnus') && !ui.includes('ar karti tu saņem') && !ui.includes('lietotnes komisija atgriezta')
       && !ui.includes('pirms lietotnes komisijas'), 'komisija lietotāju skatos netiek rādīta');
     ok(rdT('terms.html').includes('lietotne ietur 10 % komisiju'), 'noteikumos komisija paliek (atklātība)');
+  });
+}
+// ---------- ☰ izvēlne, iestatījumi pa sadaļām, tumšais režīms pēc saules (29.11.2026) ----------
+{
+  const fsM = require('fs'), pathM = require('path'), rdM = f => fsM.readFileSync(pathM.join(__dirname, '..', f), 'utf8');
+  const TH = require(pathM.join(__dirname, '..', 'theme.js'));
+  const hm = d => d ? d.toLocaleTimeString('lv-LV', { timeZone: 'Europe/Riga', hour: '2-digit', minute: '2-digit' }) : '—';
+  const mins = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+  test('Tumšais režīms: saullēkts / saulriets Rīgā ±4 min (zināmās vērtības)', () => {
+    for (const [d, rise, set] of [['2026-12-21T10:00:00Z', '09:00', '15:44'], ['2026-06-21T10:00:00Z', '04:28', '22:22'], ['2026-03-20T10:00:00Z', '06:26', '18:37']]) {
+      const s = TH.sunTimes(new Date(d), 56.95, 24.11);
+      ok(Math.abs(mins(hm(s.rise)) - mins(rise)) <= 4 && Math.abs(mins(hm(s.set)) - mins(set)) <= 4, d.slice(0, 10) + ': ' + hm(s.rise) + '–' + hm(s.set) + ' (gaidīts ' + rise + '–' + set + ')');
+    }
+  });
+  test('Tumšais režīms: pēc saules / gaišs / tumšs / kā telefonā', () => {
+    const at = (iso, lat = 56.95, lng = 24.11) => ({ date: new Date(iso), lat, lng });
+    eq(TH.resolve('auto', at('2026-11-29T13:00:00Z')), 'light', '29.11. 15:00 Rīgā — vēl gaišs (saulriets ~15:51)');
+    eq(TH.resolve('auto', at('2026-11-29T14:30:00Z')), 'dark', '29.11. 16:30 — jau tumšs');
+    eq(TH.resolve('auto', at('2026-06-21T18:30:00Z')), 'light', 'vasarā 21:30 vēl gaišs (saulriets 22:22)');
+    eq(TH.resolve('auto', at('2026-06-21T20:40:00Z')), 'dark', 'vasarā 23:40 tumšs');
+    eq(TH.resolve('auto', at('2026-11-29T13:00:00Z', 34.05, -118.24)), 'dark', 'citā pasaules malā — pēc tās vietas saules (Losandželosā 05:00 tumšs)');
+    eq(TH.resolve('auto', { date: new Date('2026-11-29T14:30:00Z') }), 'dark', 'bez vietas — Rīga');
+    eq(TH.resolve('dark', at('2026-06-21T10:00:00Z')), 'dark'); eq(TH.resolve('light', at('2026-12-21T22:00:00Z')), 'light');
+    eq(TH.resolve('system', { systemDark: true }), 'dark'); eq(TH.resolve('system', { systemDark: false }), 'light');
+    eq(TH.resolve('nezināms', at('2026-11-29T14:30:00Z')), 'dark', 'nezināma izvēle → pēc saules');
+  });
+  test('Tumšais režīms: visai lietotnei (CSS pēc data-theme, nevis tikai telefona), karte seko, bez zibsnīšanas', () => {
+    const css = rdM('style-gl.css'), h = rdM('index.html'), app = czAppSrc();
+    ok(!css.includes('prefers-color-scheme: dark') && css.includes(':root[data-theme="dark"] {'), 'style-gl.css — tumšie mainīgie pēc data-theme');
+    ok(h.indexOf('<script src="theme.js') < h.indexOf('style-gl.css') && !h.slice(h.indexOf('<script src="theme.js'), h.indexOf('</script>', h.indexOf('<script src="theme.js'))).includes('defer'), 'theme.js — sinhroni <head>, pirms CSS');
+    ok(app.includes("window.addEventListener('cz-theme', e => {") && app.includes('if (map) applyBasemap(t);'), 'kartes stils mainās līdzi');
+    ok(app.includes('czTheme.setLocation(lat, lng)') && rdM('theme.js').includes('Math.round(lat * 10) / 10'), 'saules vieta no GPS, noapaļota ~10 km');
+    ok(rdM('theme.js').includes('setInterval(() => api.refresh(), 60000)'), 'saulrietā pārslēdzas pats (reizi minūtē)');
+  });
+  test('Kartes skats: 3D / Auto / 2D, ziemeļi augšā, automātiska tālummaiņa (followCamera)', () => {
+    const app = czAppSrc(), fc = app.slice(app.indexOf('function followCamera('), app.indexOf('\n}\n', app.indexOf('function followCamera(')));
+    ok(fc.includes("const tilt = cam.view === '3d' || (cam.view === 'auto' && driving);") && fc.includes('pitch: tilt ? 55 : 0'), '3D vienmēr, Auto — braucot, 2D — nekad');
+    ok(fc.includes('bearing: cam.northUp ? 0 :'), 'ziemeļi augšā');
+    ok(fc.includes('zoom: driving && cam.autoZoom ?'), 'automātiska tālummaiņa izslēdzama');
+    const ctx = { localStorage: { s: {}, getItem(k) { return this.s[k] ?? null; }, setItem(k, v) { this.s[k] = v; } }, window: { dispatchEvent() {} }, CustomEvent: class {} };
+    const vm = require('vm'); vm.runInNewContext(rdM('menu.js') + '\n;this.out = czCamPrefs();', ctx);
+    eq(JSON.stringify(ctx.out), '{"view":"auto","northUp":false,"autoZoom":true}', 'noklusējums kā līdz šim');
+    ctx.localStorage.s['cz.mapView'] = '"2d"'; ctx.localStorage.s['cz.northUp'] = 'true'; ctx.localStorage.s['cz.autoZoom'] = 'false';
+    vm.runInNewContext('this.out = czCamPrefs();', ctx);
+    eq(JSON.stringify(ctx.out), '{"view":"2d","northUp":true,"autoZoom":false}', 'saglabātās izvēles');
+    ctx.localStorage.s['cz.mapView'] = '"xyz"'; vm.runInNewContext('this.out = czCamPrefs();', ctx); eq(ctx.out.view, 'auto', 'nederīgs → Auto');
+  });
+  test('☰ izvēlne: tās pašas pogas kā kartē, aizveras pirms atvēršanas, sheets.js zina, punkts kad brīdinājumi izslēgti', () => {
+    const m = rdM('menu.js'), sh = rdM('sheets.js');
+    ok(m.includes("for (const b of d.querySelectorAll('[data-go]')) b.addEventListener('click', () => czMenuGo(b.dataset.go));") && m.includes('setTimeout(() => t.click(), 0)'), 'nospiež īsto pogu (slinkā ielāde strādā)');
+    ok(sh.includes("menuDrawer:  ['modal',   'menuClose',     'menuBtn']"), 'sheets.js: modāls, Esc aizver, fokuss atpakaļ uz ☰');
+    ok(sh.includes("[opener, fallback, document.getElementById('menuBtn')]"), 'aizverot iestatījumus fokuss uz ☰ (poga izvēlnē ir paslēpta)');
+    ok(m.includes("new MutationObserver(() => { if (sh.hidden) czSetPage('main'); })"), 'iestatījumi vienmēr atveras galvenajā lapā');
+    ok(m.includes('new MutationObserver(copy).observe(bal'), 'monētas izvēlnē = Garāžas pogā');
   });
 }
 Promise.all(pending).then(() => {

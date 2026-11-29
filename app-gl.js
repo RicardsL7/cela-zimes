@@ -36,7 +36,7 @@ const state = {
   warn: store.get('warn', true),
   profile: 'car',   // vienmēr vieglais automobilis (izvēle no iestatījumiem noņemta)
   mapMode: 'alerts', // kartē vienmēr tikai brīdinājumi; visu zīmju režīms vairs netiek piedāvāts
-  basemap: normBasemap(store.get('basemap', 'auto')),   // v121: tikai 'dark' / 'light'
+  basemap: (typeof czTheme !== 'undefined' && czTheme.current) || normBasemap('auto'),   // gaišs / tumšs pēc saules (theme.js)
   mlyToken: store.get('mlyToken', '') || mlyPublicToken(),
   testMode: false,
   testSpeed: 55,          // F7: testa režīmā simulētais ātrums (klikšķis uz kartes bez maršruta)
@@ -638,14 +638,17 @@ function followCamera(dur = 900) {
   const driving = state.nav.active || (state.heading != null && (state.me.speedKmh ?? 0) > 5);
   const h = map.getContainer().clientHeight;
   const v = state.me.speedKmh ?? 0;
+  // Iestatījumi → Kartes attēlojums (menu.js): 3D / Auto / 2D, ziemeļi augšā, automātiska tālummaiņa
+  const cam = typeof czCamPrefs === 'function' ? czCamPrefs() : { view: 'auto', northUp: false, autoZoom: true };
+  const tilt = cam.view === '3d' || (cam.view === 'auto' && driving);
   // Navigācijā kamera seko bultai uz maršruta (tur, kur tā būs pēc animācijas).
   const c = state.nav.active && state.nav.onRoute && state.nav.target != null ? routePointAt(state.nav.route, state.nav.target) : null;
   map.easeTo({
     center: c ? [c.lng, c.lat] : [state.me.lng, state.me.lat],
-    bearing: driving && state.heading != null ? state.heading : map.getBearing(),
-    pitch: driving ? 55 : 0,
-    zoom: driving ? (v > 80 ? 15.8 : v > 50 ? 16.4 : 17) : Math.max(map.getZoom(), 15),
-    padding: driving ? { top: h * 0.42, bottom: 0, left: 0, right: 0 } : { top: 0, bottom: 0, left: 0, right: 0 },
+    bearing: cam.northUp ? 0 : driving && state.heading != null ? state.heading : map.getBearing(),
+    pitch: tilt ? 55 : 0,
+    zoom: driving && cam.autoZoom ? (v > 80 ? 15.8 : v > 50 ? 16.4 : 17) : Math.max(map.getZoom(), 15),
+    padding: driving && tilt ? { top: h * 0.42, bottom: 0, left: 0, right: 0 } : { top: 0, bottom: 0, left: 0, right: 0 },
     duration: dur, easing: t => t, essential: true,
   });
 }
@@ -653,6 +656,8 @@ function followCamera(dur = 900) {
 // Viens jauns atrašanās vietas mērījums (no GPS, testa klikšķa vai simulācijas).
 function onFix(lat, lng, speedKmh, gpsHeading, dur = 900, accuracy = null) {
   const first0 = !state.me;
+  // Saullēkta / saulrieta vieta tumšajam režīmam (theme.js noapaļo ~10 km) — ne biežāk kā reizi 10 min
+  if (typeof czTheme !== 'undefined' && !(Date.now() - (state.sunLocAt || 0) < 600000)) { state.sunLocAt = Date.now(); czTheme.setLocation(lat, lng); }
   // v124: distance driven (for "max one confirmation prompt per ~1 km"); GPS jumps > 500 m are not counted
   if (state.me && (accuracy == null || accuracy < 60)) {
     const step = distM(state.me.lat, state.me.lng, lat, lng);
@@ -1602,8 +1607,7 @@ function applySignVisibility() {
   refreshAlerts();
   // v132: the ⋯ / „Zīmes” button is gone — the master switch lives in settings only.
   // Red dot on the settings button while warnings/signs are off.
-  const setBtn = $('settingsBtn');
-  if (setBtn) setBtn.classList.toggle('dot', !state.signsOn);
+  for (const b of [$('settingsBtn'), $('menuBtn')]) if (b) b.classList.toggle('dot', !state.signsOn);   // ☰ arī rāda punktu
   $('masterSwitch').checked = state.signsOn;
   $('catList').classList.toggle('disabled', !state.signsOn);
   $('catList').hidden = alertsMode;
@@ -1637,7 +1641,7 @@ function segmentize(select) {
   const box = document.createElement('div');
   box.className = 'set-seg'; box.setAttribute('role', 'radiogroup');
   const lab = select.labels && select.labels[0];
-  if (lab) box.setAttribute('aria-label', lab.textContent.trim());
+  if (lab) box.setAttribute('aria-label', ((lab.querySelector('b') || lab).textContent || '').trim());
   const sync = () => box.querySelectorAll('button').forEach(b => {
     const on = b.dataset.v === select.value;
     b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on));
@@ -1767,14 +1771,14 @@ function wireUi() {
   $('cancelRoute').addEventListener('click', cancelPreview);
   $('endNav').addEventListener('click', endNav);
 
-  // Kartes stils
-  const sel = $('basemapSelect');
-  for (const [key, b] of Object.entries(BASEMAP_STYLES)) sel.add(new Option(b.label, key));
-  sel.value = state.basemap;
-  store.set('basemap', state.basemap);      // agrākā izvēle (auto / krāsaina / klasiskā) saglabājas kā tumšā vai gaišā
-  sel.addEventListener('change', () => { state.basemap = sel.value; store.set('basemap', state.basemap); applyBasemap(state.basemap); });
+  // Kartes stils seko tumšajam režīmam (theme.js: pēc saules / gaišs / tumšs / kā telefonā; izvēle — menu.js)
+  window.addEventListener('cz-theme', e => {
+    const t = e.detail && e.detail.theme;
+    if (t && t !== state.basemap) { state.basemap = t; if (map) applyBasemap(t); }
+  });
+  window.addEventListener('cz-camera', () => followCamera(400));
   // v126: in settings, short choices are shown as segmented buttons (the <select> stays for state and accessibility)
-  segmentize(sel); segmentize($('markerAnim'));
+  segmentize($('themeSelect')); segmentize($('viewSelect')); segmentize($('markerAnim'));
 
   // Mapillary atslēga
   const tokenInput = $('mlyToken');

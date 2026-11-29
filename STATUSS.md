@@ -757,3 +757,15 @@
 - **29.11.2026, īpašnieka lēmums:** lietotnes komisiju lietotājiem vairs nerāda („ar karti tu saņem X €”, „cenu mīnus 10 %
   komisija”, „pirms lietotnes komisijas”); šoferis redz tikai cenu. Komisija paliek noteikumos (5. punkts) — tests to pārbauda.
   „Licencēts pārvadātājs” un tarifa sadalījums paliek.
+
+## ☰ Izvēlne, iestatījumi pa sadaļām, tumšais režīms pēc saules (29.11.2026)
+
+- **Īpašnieka vēlme (kā Waze):** ☰ izvēlne augšā pa kreisi; iestatījumi pa sadaļām; Kartes attēlojums — tumšais režīms
+  (pēc saules / gaišs / tumšs / kā telefonā), 3D / Auto / 2D, ziemeļi augšā, automātiska tālummaiņa; gaišais / tumšais —
+  visai lietotnei (karte + paneļi), pēc saullēkta / saulrieta tavā vietā.
+- **Faili:** `theme.js`, `menu.js` (jauni), `index.html`, `style-gl.css`, `app-gl.js`, `sheets.js`, tulkojumi (lv / en / ru).
+- **Testi:** `run.js` 287/287 (saullēkts / saulriets Rīgā ±4 min pret zināmām vērtībām, izvēles, CSS, kamera, izvēlne);
+  kartes dūmu tests (☰ ar tastatūru un peli, Esc, fokuss, iestatījumu apakšlapas, tumšais ↔ gaišais maina fona krāsu un
+  kartes stilu, pieskāriena laukumi ≥ 44 px visās lapās un izvēlnē, krievu valodā nav latviešu teksta); bezsaistes tests;
+  E2E 31/31. Pārbaudīts iPhone SE un iPhone 13 izmērā (lv / ru / en).
+
