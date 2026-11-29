@@ -1,11 +1,24 @@
 // Ierobežojumu darbības laiki ("P–Pk · 06:00–22:00", "22:00–07:00", "XII–II").
 // Avots — OpenStreetMap opening_hours pieraksts, piem.
 //   "Mo-Fr 07:00-19:00", "(22:00-07:00)", "Dec-Feb", "Sa,Su 08:00-14:00; PH off".
-// Laiku VIENMĒR vērtē pēc Latvijas laika (Europe/Riga), neatkarīgi no telefona
-// laika joslas, un ņem vērā Latvijas svētku dienas (PH).
+// Laiku vērtē pēc VIETAS laika joslas (29.11.2026: visai pasaulei — timesSetZone / czTzAt, vendor/tz-lookup), nevis
+// telefona; noklusējums — Latvija (Europe/Riga). Svētku dienas (PH) zināmas tikai Latvijai — citur PH netiek ņemts vērā.
 // parseCondition() → { known, test(date) → true/false/null, short, long, rules, simpleTime }
 
-const TZ = 'Europe/Riga';
+let TZ = 'Europe/Riga';
+// Vietas laika josla (IANA) pēc koordinātām; ja bibliotēka nav ielādēta / kļūda — Latvija
+function czTzAt(lat, lng) {
+  try { if (typeof tzlookup === 'function' && Number.isFinite(lat) && Number.isFinite(lng)) return tzlookup(lat, lng); } catch { /* */ }
+  return 'Europe/Riga';
+}
+function timesZone() { return TZ; }
+// Pārslēdz laika joslu, kurā vērtē noteikumus (vieta, kuru pārbauda / kur brauc). Nederīgu joslu ignorē.
+function timesSetZone(tz) {
+  if (!tz || tz === TZ) return TZ;
+  try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); } catch { return TZ; }
+  TZ = tz; rigaFmt = null;
+  return TZ;
+}
 const OH_DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];          // Date.getDay() kārtībā
 const OH_DAY_LV = { Mo: 'P', Tu: 'O', We: 'T', Th: 'C', Fr: 'Pk', Sa: 'S', Su: 'Sv' };
 const OH_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -112,7 +125,7 @@ function ohRuleMatches(r, p, prev) {
     if (!inTime) return false;
   }
   if (r.months && !r.months.has(day.mo)) return false;
-  const hol = isLvHoliday(day.y, day.mo, day.d);
+  const hol = TZ === 'Europe/Riga' && isLvHoliday(day.y, day.mo, day.d);   // svētki zināmi tikai Latvijai
   if (r.days || r.ph) {
     const byDay = r.days ? r.days.has(day.dow) : false;
     if (!(byDay || (r.ph && hol))) return false;
@@ -215,5 +228,5 @@ function legacyCondition(tags) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { parseCondition, invertCondition, splitConditional, legacyCondition, rigaParts, isLvHoliday, easterSunday };
+  module.exports = { parseCondition, invertCondition, splitConditional, legacyCondition, rigaParts, isLvHoliday, easterSunday, czTzAt, timesZone, timesSetZone };
 }

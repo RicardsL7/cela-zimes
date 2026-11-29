@@ -197,6 +197,7 @@ async function parkLoadOsm(lat, lng) {
 // ---------- Konteksts lēmumam ----------
 function parkContext(lat, lng, dirIn, osm, acc, mly) {
   const ctx = { signs: [], near: {}, acc, roadKnown: false, dirKnown: false, mly, osmOk: !!osm, lines: null, osmDate: osm && osm.osm || '' };
+  ctx.zone = typeof czTzAt === 'function' ? czTzAt(lat, lng) : 'Europe/Riga';   // valsts noteikumi un laiks — pēc vietas
   const els = osm ? osm.elements : [];
   const area = els.find(el => el.tags && el.tags.amenity === 'parking' && !el.geometry);
   if (area) {

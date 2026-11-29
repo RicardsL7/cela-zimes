@@ -9,7 +9,7 @@
 // līdz kuram laikam, kāpēc un cik drošs ir secinājums. Nezināmo NEIZDOMĀ — par to brīdina.
 
 const PK_T = typeof parseCondition === 'function'
-  ? { parseCondition, splitConditional }
+  ? { parseCondition, splitConditional, timesSetZone, timesZone }
   : require('./times.js');
 
 const PK_CAR_HALF = 2.3;          // no tālruņa (mašīnas vidus) līdz buferim, m
@@ -35,10 +35,12 @@ function parkSignKind(value) {
 const PK_SIGN_NAME = { 'no-stopping': 'Apstāties aizliegts', 'no-parking': 'Stāvēt aizliegts', end: 'Aizlieguma beigas',
   parking: 'Stāvvieta', 'zone-end': 'Zonas beigas', tow: 'Evakuācijas zona', stop: 'Pietura' };
 
-// ---------- Laiks (vienmēr Latvijas laikā) ----------
-let pkFmt = null;
+// ---------- Laiks (pārbaudāmās vietas laika joslā — times.js timesZone) ----------
+let pkFmt = null, pkFmtZone = '';
 function pkParts(d) {
-  if (!pkFmt) pkFmt = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Riga', hourCycle: 'h23',
+  const zone = PK_T.timesZone ? PK_T.timesZone() : 'Europe/Riga';
+  if (zone !== pkFmtZone) { pkFmt = null; pkFmtZone = zone; }
+  if (!pkFmt) pkFmt = new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23',
     year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short' });
   const p = {}; for (const x of pkFmt.formatToParts(d)) p[x.type] = x.value;
   return { day: p.year + p.month + p.day, hm: p.hour + ':' + p.minute, dow: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday) };
@@ -123,6 +125,19 @@ function parkOsmSide(tags, side) {
   return out.restrict || out.fee || out.maxstay || out.access ? out : null;
 }
 
+// ---------- Valstu noteikumi (29.11.2026: lietotne visai pasaulei) ----------
+// Zīmes (Mapillary) un OpenStreetMap stāvēšanas atzīmes ir visā pasaulē vienādas — tās vērtē visur. Atšķiras valsts
+// noteikumi BEZ zīmēm (attālums līdz pārejai, krustojumam, pieturai, pārbrauktuvei; tilti, tuneļi). Tos piemēro stingri
+// tikai PĀRBAUDĪTĀM valstīm (atslēga — vietas laika josla; tā vienai valstij ir viennozīmīga). Citur — vispārīgi, tipiski
+// Eiropas attālumi tikai kā brīdinājums, un rezultāts nekad nav „droši drīkst” (zaļš): labāk „pārbaudi zīmes” nekā sods.
+const PK_RULES = {
+  'Europe/Riga': { verified: true, crossing: 5, junction: 5, stopBefore: 25, stopAfter: 10, rail: 50, bridge: true, tunnel: true,
+    cite: { crossing: ' (CSN 121.5)', onCrossing: ' (CSN 121.5)', junction: ' (CSN 121.6)', stop: ' (CSN 121.7)', rail: ' (CSN 122.1)', bridge: ' (CSN 121.3)', tunnel: ' (CSN 121.2)' } },
+};
+const PK_RULES_GENERIC = { verified: false, crossing: 5, junction: 5, stopBefore: 15, stopAfter: 15, rail: 50, bridge: false, tunnel: false,
+  cite: { crossing: '', onCrossing: '', junction: '', stop: '', rail: '', bridge: '', tunnel: '' } };
+function pkRulesFor(zone) { return PK_RULES[zone] || PK_RULES_GENERIC; }
+
 // ---------- Lēmums ----------
 // ctx = {
 //   area:  stāvlaukums, kurā mašīna atrodas: { name, access, fee, feeCond, oh, maxstay } | null,
@@ -132,6 +147,8 @@ function parkOsmSide(tags, side) {
 //   acc, roadKnown, dirKnown, mly (Mapillary zīmes šai vietai ielādētas), osmOk (OSM vaicājums izdevās)
 // }
 function parkVerdict(ctx, now = new Date()) {
+  const zone = ctx.zone || 'Europe/Riga', RU = pkRulesFor(zone);
+  if (PK_T.timesSetZone) PK_T.timesSetZone(zone);   // zīmju laiki — vietas laika joslā
   const R = [];                   // iemesli: { level: 'no'|'warn'|'info'|'ok', text, detail, src, ref }
   const bans = [];                // { test|null (vienmēr), why }
   const fees = [];
@@ -223,28 +240,34 @@ function parkVerdict(ctx, now = new Date()) {
       if (o.access && /^(private|residents|permit|customers)$/.test(o.access))
         R.push({ level: 'warn', text: o.access === 'customers' ? 'Tikai klientiem' : 'Tikai iedzīvotājiem vai ar atļauju', src: 'OpenStreetMap' });
     }
-    // 5) Ceļu satiksmes noteikumu attālumi (MK Nr. 279, 121.–122. p.)
+    // 5) Ceļu satiksmes noteikumu attālumi. Latvijā — MK Nr. 279, 121.–122. p. (stingri); nepārbaudītā valstī — tipiskie
+    //    attālumi tikai kā brīdinājums (sk. PK_RULES).
     const n = ctx.near || {};
+    const SRC = RU.verified ? 'Ceļu satiksmes noteikumi' : 'Tipiski noteikumi (šai valstij nav pārbaudīti)';
+    const lvl = l => RU.verified ? l : 'warn';
     const rule = (d, limit, textNo, textNear) => {
       if (d == null) return;
       const gap = d - PK_CAR_HALF;
-      if (gap < limit - acc * 0.5 && acc <= 12) R.push({ level: 'no', hard: true, text: textNo(Math.max(0, Math.round(gap))), src: 'Ceļu satiksmes noteikumi' });
-      else if (gap < limit + acc * 0.8) R.push({ level: 'warn', text: textNear(Math.max(0, Math.round(gap))), src: 'Ceļu satiksmes noteikumi' });
+      if (gap < limit - acc * 0.5 && acc <= 12) R.push({ level: lvl('no'), hard: RU.verified, text: textNo(Math.max(0, Math.round(gap))), src: SRC });
+      else if (gap < limit + acc * 0.8) R.push({ level: 'warn', text: textNear(Math.max(0, Math.round(gap))), src: SRC });
     };
-    if (n.crossingAt != null && Math.abs(n.crossingAt) <= 3) R.push({ level: 'no', hard: true, text: 'Uz gājēju pārejas apstāties aizliegts (CSN 121.5)', src: 'Ceļu satiksmes noteikumi' });
-    else if (n.crossingAt != null && n.crossingAt > 0) rule(n.crossingAt, 5,
-      g => `Gājēju pāreja tikai ~${g} m priekšā — jābūt vismaz 5 m (CSN 121.5)`,
-      g => `Gājēju pāreja ~${g} m priekšā — pārliecinies, ka līdz tai ir vismaz 5 m (CSN 121.5)`);
-    for (const d of [n.junctionAhead, n.junctionBehind]) rule(d == null ? null : d - PK_JUNCTION_EDGE, 5,
-      g => `Krustojums tikai ~${g} m attālumā — jābūt vismaz 5 m (CSN 121.6)`,
-      g => `Krustojums tuvu (~${g} m) — jābūt vismaz 5 m no šķērsojamās brauktuves malas (CSN 121.6)`);
-    rule(n.stopAhead, 25, g => `Sabiedriskā transporta pietura ~${g} m priekšā — jābūt vismaz 25 m (CSN 121.7)`,
-      g => `Pietura ~${g} m priekšā — pirms pieturas jābūt vismaz 25 m (CSN 121.7)`);
-    rule(n.stopBehind, 10, g => `Sabiedriskā transporta pietura ~${g} m aiz tevis — jābūt vismaz 10 m (CSN 121.7)`,
-      g => `Pietura ~${g} m aiz tevis — aiz pieturas jābūt vismaz 10 m (CSN 121.7)`);
-    if (n.railM != null && n.railM < 50) R.push({ level: n.railM < 50 - acc ? 'no' : 'warn', hard: true, text: `Dzelzceļa pārbrauktuve ~${Math.round(n.railM)} m — apdzīvotā vietā stāvēt tuvāk par 50 m aizliegts (CSN 122.1)`, src: 'Ceļu satiksmes noteikumi' });
-    if (n.bridge) R.push({ level: 'no', hard: true, text: 'Uz tilta vai estakādes apstāties aizliegts (CSN 121.3)', src: 'OpenStreetMap' });
-    if (n.tunnel) R.push({ level: 'no', hard: true, text: 'Tunelī apstāties aizliegts (CSN 121.2)', src: 'OpenStreetMap' });
+    const C = RU.cite;
+    if (n.crossingAt != null && Math.abs(n.crossingAt) <= 3) R.push({ level: 'no', hard: true, text: 'Uz gājēju pārejas apstāties aizliegts' + C.onCrossing, src: SRC });
+    else if (n.crossingAt != null && n.crossingAt > 0) rule(n.crossingAt, RU.crossing,
+      g => `Gājēju pāreja tikai ~${g} m priekšā — jābūt vismaz ${RU.crossing} m${C.crossing}`,
+      g => `Gājēju pāreja ~${g} m priekšā — pārliecinies, ka līdz tai ir vismaz ${RU.crossing} m${C.crossing}`);
+    for (const d of [n.junctionAhead, n.junctionBehind]) rule(d == null ? null : d - PK_JUNCTION_EDGE, RU.junction,
+      g => `Krustojums tikai ~${g} m attālumā — jābūt vismaz ${RU.junction} m${C.junction}`,
+      g => `Krustojums tuvu (~${g} m) — jābūt vismaz ${RU.junction} m no šķērsojamās brauktuves malas${C.junction}`);
+    rule(n.stopAhead, RU.stopBefore, g => `Sabiedriskā transporta pietura ~${g} m priekšā — jābūt vismaz ${RU.stopBefore} m${C.stop}`,
+      g => `Pietura ~${g} m priekšā — pirms pieturas jābūt vismaz ${RU.stopBefore} m${C.stop}`);
+    rule(n.stopBehind, RU.stopAfter, g => `Sabiedriskā transporta pietura ~${g} m aiz tevis — jābūt vismaz ${RU.stopAfter} m${C.stop}`,
+      g => `Pietura ~${g} m aiz tevis — aiz pieturas jābūt vismaz ${RU.stopAfter} m${C.stop}`);
+    if (n.railM != null && n.railM < RU.rail) R.push({ level: lvl(n.railM < RU.rail - acc ? 'no' : 'warn'), hard: RU.verified, text: `Dzelzceļa pārbrauktuve ~${Math.round(n.railM)} m — apdzīvotā vietā stāvēt tuvāk par ${RU.rail} m aizliegts${C.rail}`, src: SRC });
+    if (n.bridge) R.push(RU.bridge ? { level: 'no', hard: true, text: 'Uz tilta vai estakādes apstāties aizliegts' + C.bridge, src: 'OpenStreetMap' }
+      : { level: 'warn', text: 'Tilts vai estakāde — daudzās valstīs tur apstāties aizliegts', src: SRC });
+    if (n.tunnel) R.push(RU.tunnel ? { level: 'no', hard: true, text: 'Tunelī apstāties aizliegts' + C.tunnel, src: 'OpenStreetMap' }
+      : { level: 'warn', text: 'Tunelis — daudzās valstīs tur apstāties aizliegts', src: SRC });
   }
 
   // ---------- Kopsavilkums ----------
@@ -279,13 +302,15 @@ function parkVerdict(ctx, now = new Date()) {
         maybeUntil = mu;
       }
     }
-    const warns = R.filter(r => r.level === 'warn');
     const paidNow = fees.length && feeAt(now);
-    state = warns.length || paidNow || unknownTime ? 'warn' : 'ok';
-    headline = paidNow ? 'Drīkst, bet par maksu' : warns.length ? 'Drīksti, bet pārbaudi' : 'Drīksti stāvēt';
+    if (!RU.verified && !inArea) R.push({ level: 'warn', text: 'Šīs valsts stāvēšanas noteikumi lietotnē vēl nav pārbaudīti — zīmes un kartes dati ņemti vērā, bet pārbaudi zīmes uz vietas',
+      src: 'Ceļa Zīmes' });
+    const warns2 = R.filter(r => r.level === 'warn');
+    state = warns2.length || paidNow || unknownTime ? 'warn' : 'ok';
+    headline = paidNow ? 'Drīkst, bet par maksu' : warns2.length ? 'Drīksti, bet pārbaudi' : 'Drīksti stāvēt';
     if (until) sub = `līdz ${pkWhen(until, now)} · vēl ${pkDur(until - now)}`;
     else if (maybeUntil) sub = `iespējams, līdz ${pkWhen(maybeUntil, now)} · pārbaudi zīmi`;
-    else if (warns.length) sub = warns[0].text;
+    else if (warns2.length) sub = warns2[0].text;
     else sub = 'Bez laika ierobežojuma';
     if (ms && until && +until === +ms) R.push({ level: 'warn', text: `Maksimālais stāvēšanas laiks ${pkDur(maxstay)}`, src: 'OpenStreetMap' });
     if (paidNow) {
@@ -310,6 +335,7 @@ function parkVerdict(ctx, now = new Date()) {
   if ((ctx.acc || 10) > 20) { score -= 1; why.push(`GPS precizitāte ±${Math.round(ctx.acc)} m`); }
   if (unknownTime) { score -= 1; why.push('laika plāksnīte nav nolasīta'); }
   if (!ctx.osmOk) { score -= 1; why.push('OpenStreetMap dati nav ielādēti'); }
+  if (!RU.verified) { score -= 1; why.push('valsts noteikumi nav pārbaudīti'); }
   if (R.some(r => /iespējams, attiecas/.test(r.text))) { score -= 1; why.push('zīmes piederība ielas pusei nav droša'); }
   const confidence = score >= 3 ? 'high' : score >= 2 ? 'medium' : 'low';
   const remindBase = until || maybeUntil;

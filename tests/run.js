@@ -806,6 +806,33 @@ test('R. Vietu kontakti: droši tālruņi, tikai https mājaslapas, pārbaudīta
   eq(m2[0].ct.web.url, 'https://estuve.lv/'); eq(m2[0].ct.phone.label, '+371 2000 0000');
 });
 
+test('29.11.2026: stāvēšana visā pasaulē — vietas laika josla, Latvijas noteikumi stingri, citur tikai brīdinājums (nekad „droši drīkst”)', () => {
+  global.tzlookup = require('../vendor/tz-lookup-11.8.0.js');
+  const P = require('../parking.js'), T = require('../times.js');
+  eq(T.czTzAt(56.95, 24.1), 'Europe/Riga'); eq(T.czTzAt(59.33, 18.07), 'Europe/Stockholm'); eq(T.czTzAt(40.71, -74.0), 'America/New_York');
+  eq(T.czTzAt(-33.87, 151.21), 'Australia/Sydney'); eq(T.czTzAt(NaN, 1), 'Europe/Riga', 'nederīgas koordinātas — Latvija');
+  const base = { roadKnown: true, dirKnown: true, mly: true, osmOk: true, acc: 6 };
+  const at = new Date('2026-10-19T09:00:00Z');
+  // Pāreja ~2 m no mašīnas priekšas: Latvijā — nedrīkst (CSN 121.5); Zviedrijā — tikai brīdinājums
+  let v = P.parkVerdict(Object.assign({ near: { crossingAt: 4 }, zone: 'Europe/Riga' }, base), at);
+  eq(v.state, 'no', 'Latvijā 5 m noteikums — stingri'); ok(v.reasons.some(r => /CSN 121\.5/.test(r.text)), 'ar atsauci uz CSN');
+  v = P.parkVerdict(Object.assign({ near: { crossingAt: 4 }, zone: 'Europe/Stockholm' }, base), at);
+  eq(v.state, 'warn', 'nepārbaudīta valsts — brīdinājums, ne aizliegums'); ok(!v.reasons.some(r => /CSN/.test(r.text)), 'bez Latvijas atsaucēm');
+  // Nekas nav atrasts: Latvijā — zaļš; ārzemēs — „pārbaudi zīmes”, zema / vidēja pārliecība
+  eq(P.parkVerdict(Object.assign({ zone: 'Europe/Riga' }, base), at).state, 'ok');
+  v = P.parkVerdict(Object.assign({ zone: 'America/New_York' }, base), at);
+  eq(v.state, 'warn', 'ASV — nekad droši zaļš'); ok(/nav pārbaudīti/.test(v.sub), 'paskaidro, kāpēc');
+  ok(/valsts noteikumi nav pārbaudīti/.test(v.confidenceText), 'pārliecības tekstā');
+  // Zīme ārzemēs joprojām ir zīme: „Stāvēt aizliegts” → sarkans
+  eq(P.parkVerdict(Object.assign({ zone: 'Europe/Berlin', signs: [{ kind: 'no-parking', at: -20, sure: true }] }, base), at).state, 'no', 'zīme — visur');
+  // Zīmes laiks — vietējā laikā: „Mo-Fr 07:00-19:00” 09:00 UTC = 05:00 Ņujorkā (nav spēkā), 12:00 Rīgā (spēkā)
+  const c = T.parseCondition('Mo-Fr 07:00-19:00'), sg = [{ kind: 'no-parking', at: -20, cond: c, sure: true }];
+  eq(P.parkVerdict(Object.assign({ zone: 'Europe/Riga', signs: sg }, base), at).state, 'no', 'Rīgā 12:00 — aizliegums spēkā');
+  ok(P.parkVerdict(Object.assign({ zone: 'America/New_York', signs: sg }, base), at).state !== 'no', 'Ņujorkā 05:00 — vēl nav spēkā');
+  eq(P.pkWhen(new Date('2026-10-19T23:00:00Z'), at), '19:00', 'laiks rādīts vietējā laikā (Ņujorka)');
+  T.timesSetZone('Europe/Riga');
+  delete global.tzlookup;
+});
 test('S. Vai drīkstu stāvēt: zīmes, laiki, noteikumi, OSM, atgādinājums', () => {
   const P = require('../parking.js'), T = require('../times.js');
   const base = { roadKnown: true, dirKnown: true, mly: true, osmOk: true, acc: 6 };

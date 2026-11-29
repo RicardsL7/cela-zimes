@@ -103,6 +103,7 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
     await T(500);
     await tryit('routeData', () => JSON.stringify(map.querySourceFeatures('route').length));
     // 29.11.2026: maršruta kartīti var saraut — redzami maršruti; meklējot spidometrs paslēpts
+    await tryit('tz', () => [typeof tzlookup, czTzAt(59.33, 18.07), czTzAt(40.71, -74)].join('/'));
     await tryit('cardCollapse', async () => {
       const fr = fitRoute; fitRoute = () => {};   // karti nekustina (citi soļi pārbauda konkrētu vietu)
       const card = $('routeCard'); card.hidden = false; installRouteCardGrip(); setRouteCardCollapsed(false);
@@ -417,6 +418,7 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
   for (const [k, v] of Object.entries({ ...res.steps, ...(res.app || {}) })) if (typeof v === 'string' && v.startsWith('ERR')) bad.push(k + ': ' + v);
   for (const k of ['popup', 'routeAfterStyle', 'crossImg']) if (res.app && res.app[k] !== 'true') bad.push(k + ': ' + (res.app && res.app[k]));
   if (res.app && res.app.crossPulse !== '1/true/0') bad.push('gājēju pārejas gredzeni: ' + (res.app && res.app.crossPulse));
+  if (res.app && res.app.tz !== 'function/Europe/Stockholm/America/New_York') bad.push('laika joslas pēc vietas (tz-lookup) lapā: ' + (res.app && res.app.tz));
   if (res.app && res.app.cardCollapse !== 'true/true/true/true') bad.push('maršruta kartītes saraušana / spidometrs meklējot: ' + (res.app && res.app.cardCollapse));
   if (res.app && res.app.parkCollapse !== 'true/true') bad.push('stāvēšanas paneļa saraušana: ' + (res.app && res.app.parkCollapse));
   if (res.app && res.app.turnArrow !== 'true/true/true') bad.push('pagrieziena bulta: ' + (res.app && res.app.turnArrow));

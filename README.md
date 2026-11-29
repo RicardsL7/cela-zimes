@@ -151,6 +151,13 @@ GitHub tos palaiž automātiski katrai izmaiņai (cilne **Actions** → „Testi
 - **E2E — kopbrauciens caur lietotni** (Playwright + Chromium + lokāls PostgreSQL + Supabase Auth un PostgREST programmas):
   `PGHOST=localhost PGUSER=postgres PGPASSWORD=… CZ_E2E_BIN=<mape ar auth, postgrest> node tests/e2e/rides-flow.js` — sk. „Uzvedības testi (B17)”.
 
+## Visa pasaule: laika joslas un valstu noteikumi (29.11.2026)
+
+- Laiku vērtē vietējā laika joslā (`vendor/tz-lookup-11.8.0.js`, `czTzAt`, `timesSetZone` — `times.js`), nevis vienmēr Latvijā.
+- Stāvēšana: zīmes un OSM — visur; valsts attālumu noteikumi stingri tikai pārbaudītām valstīm (`PK_RULES` — `parking.js`,
+  pagaidām Latvija), citur tikai brīdinājums un nekad „droši drīkst”. Jaunu valsti pievieno, ierakstot tās laika joslu
+  `PK_RULES` ar pārbaudītiem attālumiem un atsaucēm + testu.
+
 ## Maršruta kartīte un tulkojumi (29.11.2026)
 
 - Maršruta kartīti var saraut (rokturis augšā — velc / pieskaries), lai kartē redzētu visus piedāvātos maršrutus.

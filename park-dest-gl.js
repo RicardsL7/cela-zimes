@@ -235,6 +235,7 @@ function pdRender() {
 // Īss iemesls sarakstam
 function pdShort(t) {
   t = t || '';
+  if (/noteikumi lietotnē vēl nav pārbaudīti/.test(t)) return 'pārbaudi zīmes uz vietas';
   if (/iespējams|piederība/i.test(t)) return 'iespējams aizliegts — pārbaudi zīmi';
   if (/Krustojums/.test(t)) return 'tuvu krustojumam';
   if (/pārej/i.test(t)) return 'tuvu gājēju pārejai';

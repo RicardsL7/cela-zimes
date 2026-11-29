@@ -91,13 +91,21 @@ function placeOpenNow(oh, now, parse) {
 // closed (sarkans) · unknown (pelēks — darba laiks nav zināms). Laiki pēc Rīgas laika.
 const PLACE_CLOSING_MIN = 30, PLACE_OPENING_MIN = 60;
 const LV_DAYS_ON = ['svētdien', 'pirmdien', 'otrdien', 'trešdien', 'ceturtdien', 'piektdien', 'sestdien'];
-let placeHmFmt = null, placeDayFmt = null;
+let placeHmFmt = null, placeDayFmt = null, placeFmtZone = '';
+// Vietas laika josla (times.js timesZone — kur lietotājs atrodas / brauc), nevis vienmēr Latvija
+function placeZoneCheck() {
+  const z = typeof timesZone === 'function' ? timesZone() : 'Europe/Riga';
+  if (z !== placeFmtZone) { placeHmFmt = placeDayFmt = null; placeFmtZone = z; }
+  return z;
+}
 function placeRigaHm(d) {
-  if (!placeHmFmt) placeHmFmt = new Intl.DateTimeFormat('lv-LV', { timeZone: 'Europe/Riga', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const zone = placeZoneCheck();
+  if (!placeHmFmt) placeHmFmt = new Intl.DateTimeFormat('lv-LV', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   return placeHmFmt.format(d);
 }
 function placeRigaDay(d) {       // [gads-mēnesis-diena, nedēļas diena 0..6]
-  if (!placeDayFmt) placeDayFmt = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Riga', year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' });
+  const zone = placeZoneCheck();
+  if (!placeDayFmt) placeDayFmt = new Intl.DateTimeFormat('en-US', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' });
   const p = {}; for (const x of placeDayFmt.formatToParts(d)) p[x.type] = x.value;
   return [p.year + p.month + p.day, ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday)];
 }

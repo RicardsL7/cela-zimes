@@ -864,3 +864,20 @@
   šeit stāvēt?”): velc uz leju / pieskaries — paliek tikai virsraksts, karte parāda visu pārbaudīto apkārtni (~260 m) ar
   iekrāsotajām ielām; velc uz augšu — atkal saraksts ar „Braukt”. Pieskaroties ielai, panelis atveras ar tās skaidrojumu.
   `park-gl.js` (`setParkSheetCollapsed`, `parkFrameMap`, `installParkGrip`), `#parkGrip`.
+
+## Stāvēšana un laiki visā pasaulē — 1. solis (29.11.2026)
+
+- **Īpašnieks:** „tam vajadzētu strādāt visā pasaulē — šī nav tikai latviešu aplikācija”.
+- **Bija:** viss laiks (zīmju laiki, darba laiki, stāvēšana) vienmēr Latvijas laikā; stāvēšanas attālumi (pāreja, krustojums,
+  pietura, pārbrauktuve, tilts, tunelis) — Latvijas CSN visur, arī ārzemēs → ārzemēs varēja būt nepareizs „drīkst / nedrīkst”.
+- **Tagad:**
+  - Laika josla pēc vietas (bezsaistē): `vendor/tz-lookup-11.8.0.js` (photostructure/tz-lookup, CC0), `czTzAt`,
+    `timesSetZone` (`times.js`). Braucot — pēc GPS (`onFix`), stāvēšanai — pēc pārbaudāmās vietas (`parkContext` → `ctx.zone`).
+    Darba laiki (`places.js`) un stāvēšanas laiki (`parking.js`) — vietējā laikā. Svētku dienas (PH) zināmas tikai Latvijai.
+  - Valstu noteikumu profili `PK_RULES` (atslēga — laika josla): Latvija pārbaudīta (stingri, ar CSN atsaucēm). Citur
+    (`PK_RULES_GENERIC`): zīmes un OSM stāvēšanas atzīmes vērtē tāpat (tās ir starptautiskas), bet attālumu noteikumi tikai kā
+    brīdinājums, un rezultāts nekad nav „droši drīkst” — „Drīksti, bet pārbaudi” + paskaidrojums; pārliecība samazināta.
+- **Nākamie soļi:** pārbaudīti profili pa valstīm (LT, EE, FI, PL, DE, SE, GB, US …) pēc oficiālajiem noteikumiem; svētku dienas
+  citām valstīm; zīmju papildplāksnītes citās valodās.
+- **Testi:** `run.js` 299/299 (laika joslas, LV stingri / ārzemēs brīdinājums, zīme visur, vietējais laiks), kartes dūmu tests
+  (tz-lookup lapā), bezsaistes tests.
