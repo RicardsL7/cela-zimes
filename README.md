@@ -156,7 +156,7 @@ GitHub tos palaiž automātiski katrai izmaiņai (cilne **Actions** → „Testi
 - **Ikona:** dzeltens rombs ar gājēju un zebras svītrām (īpašnieka izvēle — dizains „C”), dienas un nakts krāsās
   (`crossingSvg` failā `alerts.js`). Kartē no tuvinājuma 12; maršruta kopsavilkumā netiek skaitītas.
 - **Brīdinājums:** ja pāreja ir ≤ 150 m priekšā (maršrutā vai brīvi braucot pa ceļu), augšējā kartīte rāda
-  „Pēc X m · Gājēju pāreja”, un ap pārejas ikonu kartē pulsē dzelteni apļi (kā Waze). Skaņas / balss nav.
+  „Pēc X m · Gājēju pāreja”, un ap pārejas ikonu kartē pulsē zili apļi — tāpat kā ap radariem (kā Waze). Skaņas / balss nav.
 - **Faili:** `alerts.js`, `signs-gl.js`, `app-gl.js` (`CROSSING_WARN_M`, `setCrossingAhead`), `app-alerts-gl.js` (pulss).
 - **Testi:** `run.js` (tips, ikona dienā / naktī), kartes dūmu tests (ikona ielādējas, pulss parādās un pazūd).
 

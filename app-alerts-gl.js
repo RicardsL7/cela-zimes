@@ -264,7 +264,7 @@ const PULSE_COLOR = { 'police': '#2F6BFF', 'police-hidden': '#2F6BFF', 'camera-f
 // izmērs pēc tuvinājuma — tāds pats kā zīmei savā slānī (policija: alerts, radari: radar-icon)
 const PULSE_SIZES = { police: [[12, 0.62], [16, 1], [18.5, 1.22]], camera: [[13.5, 0.84], [16, 1.08], [18.5, 1.3]], crossing: [[12, 0.7], [16, 1.05], [18.5, 1.3]] };
 const PULSE_KINDS = ['police', 'camera', 'crossing'];
-const PULSE_CROSSING = { light: '#f0a800', dark: '#ffd24d' };   // gājēju pāreja priekšā (setCrossingAhead, app-gl.js)
+const PULSE_CROSSING = { light: '#3D7BF0', dark: '#5B9BFF' };   // gājēju pāreja priekšā — zili gredzeni kā radariem (setCrossingAhead, app-gl.js)
 const pulse = { raf: 0, last: 0, count: 0, t0: performance.now() };
 const pulseStill = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 function refreshPulse(radarFeats) {
@@ -280,7 +280,7 @@ function refreshPulse(radarFeats) {
     if (alerts) for (const it of alerts.list()) if (it.type === 'police' || it.type === 'police-hidden') {
       feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [it.lng, it.lat] }, properties: { kind: 'police', col: PULSE_COLOR[it.type], ph: radarPhase(it.lng, it.lat) } });
     }
-    // Gājēju pāreja, kurai tuvojos (≤ 150 m) — dzelteni gredzeni ap rombu (centrā, bez spraudas)
+    // Gājēju pāreja, kurai tuvojos (≤ 150 m) — zili gredzeni ap rombu (kā radariem) (centrā, bez spraudas)
     const c = state.crossingAhead;
     if (c) feats.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [c.lng, c.lat] }, properties: { kind: 'crossing', col: PULSE_CROSSING[mapIsDark() ? 'dark' : 'light'], ph: 0 } });
   }

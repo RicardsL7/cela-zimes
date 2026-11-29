@@ -477,6 +477,9 @@ test('L. Brīdinājumi: kartē tikai noteiktās kategorijas; laikapstākļi tika
   const AlertStore = G('AlertStore'), makeReport = G('makeReport'), ALERT_TYPES = G('ALERT_TYPES');
   eq(Object.keys(ALERT_TYPES).length, 26, '26 kategorijas (29.11.2026: + gājēju pāreja)');
   eq(alertTypeForSign({ cat: 'crossing' }), 'crossing', 'gājēju pāreja — brīdinājums kartē');
+  { const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'app-alerts-gl.js'), 'utf8');
+    ok(src.includes("const PULSE_CROSSING = { light: '#3D7BF0'"), 'pārejas gredzeni zili kā radariem (īpašnieka vēlme)');
+    ok(src.includes("const PULSE_KINDS = ['police', 'camera', 'crossing']"), 'pārejai tā pati kustīgo gredzenu animācija kā radariem'); }
   eq(alertTypeForSign({ cat: 'camera' }), 'camera-fixed');
   eq(alertTypeForSign({ cat: 'rail' }), 'rail');
   eq(alertTypeForSign({ cat: 'signals' }), 'traffic-light');

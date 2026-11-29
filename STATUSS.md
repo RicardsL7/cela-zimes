@@ -777,3 +777,4 @@
   pulss ≤ 150 m priekšā, lai pāreja neaizsedz svarīgākus brīdinājumus tālāk. Skaņa / balss — vēl nav (iespējams vēlāk).
 - **Faili:** `alerts.js`, `signs-gl.js`, `app-gl.js`, `app-alerts-gl.js`.
 - **Testi:** `run.js` 287/287, kartes dūmu tests (ikona + pulss parādās / pazūd), bezsaistes tests, E2E 31/31, tipu pārbaude 0 kļūdu.
+- **Labojums (29.11.2026, īpašnieka vēlme):** gredzeni ap pāreju zili un kustas tāpat kā ap radariem (iepriekš dzelteni).
