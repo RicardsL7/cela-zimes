@@ -928,10 +928,46 @@ function installRouteLayers() {
   map.addLayer({ id: 'route-line', type: 'line', source: 'route',
     layout: { 'line-join': 'round', 'line-cap': 'round' },
     paint: { 'line-color': '#3d93ff', 'line-width': ['interpolate', ['exponential', 1.5], ['zoom'], 10, 3, 15, 7, 18, 18] } });
+  // Balta pagrieziena bulta (kā Waze): posms uz maršruta ap nākamo pagriezienu + bultas gals (turnArrowGeom, nav.js)
+  map.addSource('turn-arrow', { type: 'geojson', data: EMPTY_FC });
+  setTurnArrow._k = null;   // pēc stila maiņas avots ir tukšs — nākamreiz zīmē no jauna
+  if (!map.hasImage('turn-arrow-head')) map.addImage('turn-arrow-head', turnArrowHeadImage(), { pixelRatio: 2 });
+  map.addLayer({ id: 'turn-arrow-casing', type: 'line', source: 'turn-arrow', minzoom: 13, filter: ['==', ['geometry-type'], 'LineString'],
+    layout: { 'line-join': 'round', 'line-cap': 'butt' },
+    paint: { 'line-color': '#16324f', 'line-width': ['interpolate', ['exponential', 1.5], ['zoom'], 13, 5, 15, 11, 18, 26] } });
+  map.addLayer({ id: 'turn-arrow-line', type: 'line', source: 'turn-arrow', minzoom: 13, filter: ['==', ['geometry-type'], 'LineString'],
+    layout: { 'line-join': 'round', 'line-cap': 'butt' },
+    paint: { 'line-color': '#ffffff', 'line-width': ['interpolate', ['exponential', 1.5], ['zoom'], 13, 3, 15, 7, 18, 18] } });
+  map.addLayer({ id: 'turn-arrow-head', type: 'symbol', source: 'turn-arrow', minzoom: 13, filter: ['==', ['geometry-type'], 'Point'],
+    layout: { 'icon-image': 'turn-arrow-head', 'icon-rotate': ['get', 'bearing'], 'icon-rotation-alignment': 'map',
+      'icon-pitch-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true,
+      'icon-size': ['interpolate', ['exponential', 1.5], ['zoom'], 13, 0.45, 15, 0.95, 18, 2.2] } });
+}
+// Bultas gals: balts trijstūris ar tumšu apmali, smaile uz augšu (pagriež pēc maršruta virziena)
+function turnArrowHeadImage() {
+  const W = 64, H = 56, c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(W / 2, 4); g.lineTo(W - 5, H - 6); g.lineTo(5, H - 6); g.closePath();
+  g.fillStyle = '#ffffff'; g.strokeStyle = '#16324f'; g.lineWidth = 5; g.stroke(); g.fill();
+  return g.getImageData(0, 0, W, H);
+}
+function setTurnArrow(geo) {
+  const src = map && map.getSource('turn-arrow');
+  if (!src) return;
+  const key = geo ? geo.line.length + ':' + geo.tip.lng.toFixed(6) + ':' + geo.tip.lat.toFixed(6) + ':' + geo.line[0][0].toFixed(6) : '';
+  if (key === setTurnArrow._k) return;
+  setTurnArrow._k = key;
+  state.nav.turnArrow = geo;   // testiem
+  src.setData(geo ? { type: 'FeatureCollection', features: [
+    { type: 'Feature', geometry: { type: 'LineString', coordinates: geo.line }, properties: {} },
+    { type: 'Feature', geometry: { type: 'Point', coordinates: [geo.tip.lng, geo.tip.lat] }, properties: { bearing: geo.tip.bearing } }] } : EMPTY_FC);
 }
 // Maršruta līnija. along — cik metru jau nobraukts: tad zīmē TIKAI atlikušo daļu
 // (no bultas līdz galamērķim pa maršruta punktiem). Viens avots — vecās līnijas nepaliek.
 function drawRoute(route, along = null) {
+  if (!route) setTurnArrow(null);
   const src = map.getSource('route');
   if (src) src.setData(route ? { type: 'Feature', geometry: { type: 'LineString', coordinates: routeRemaining(route, along) }, properties: {} } : EMPTY_FC);
   const done = map.getSource('route-done'), dc = route ? routeDone(route, along) : [];
@@ -1402,6 +1438,7 @@ function updateNav() {
   if (!route || !state.me) return;
   const p = routeProgress(route, state.me.lat, state.me.lng);
   if (p.arrived) {
+    setTurnArrow(null);
     $('navIcon').innerHTML = maneuverIcon({ maneuver: { type: 'arrive' } });
     $('navDist').textContent = 'Esi klāt!';
     $('navInstr').textContent = state.nav.dest ? state.nav.dest.name : 'Galamērķis sasniegts';
@@ -1412,6 +1449,7 @@ function updateNav() {
   }
   $('navIcon').innerHTML = maneuverIcon(p.next);
   $('navDist').textContent = navDist(p.toNext);
+  setTurnArrow(turnArrowGeom(route, p.next, p.toNext, p.loc.off < 50 ? p.loc.along : null));
   state.nav.toNext = p.toNext;                     // v124: no confirmation prompt right before a turn
   $('navInstr').textContent = maneuverText(p.next);
   $('etaTime').textContent = clockIn(p.timeLeft);

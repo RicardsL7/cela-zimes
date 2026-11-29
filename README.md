@@ -151,6 +151,11 @@ GitHub tos palaiž automātiski katrai izmaiņai (cilne **Actions** → „Testi
 - **E2E — kopbrauciens caur lietotni** (Playwright + Chromium + lokāls PostgreSQL + Supabase Auth un PostgREST programmas):
   `PGHOST=localhost PGUSER=postgres PGPASSWORD=… CZ_E2E_BIN=<mape ar auth, postgrest> node tests/e2e/rides-flow.js` — sk. „Uzvedības testi (B17)”.
 
+## Navigācija: balta pagrieziena bulta (29.11.2026)
+
+- Kā Waze: ≤ 600 m pirms pagrieziena uz maršruta līnijas balta bulta (30 m pirms → 25 m pēc pagrieziena, ar bultas galu).
+  Kods — `turnArrowGeom` (`nav.js`), `setTurnArrow` un slāņi `turn-arrow-*` (`app-gl.js`).
+
 ## Garāža: lapsai Mythic tērpi (29.11.2026)
 
 - Visiem 8 tēliem tagad ir 12 tērpi: 3 parasti, 3 reti, 2 episki, 4 Mythic (1200 / 1500 / 2000 / 2500; otrā kārta —

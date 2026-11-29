@@ -510,6 +510,26 @@ function routeRemaining(route, along) {
   return out;
 }
 
+// Balta pagrieziena bulta uz maršruta (kā Waze, 29.11.2026): tuvojoties pagriezienam (≤ TURN_ARROW_SHOW_M) uz maršruta
+// līnijas zīmē īsu baltu posmu ap pagrieziena vietu — TURN_ARROW_BEFORE_M pirms un TURN_ARROW_AFTER_M pēc — ar bultas galu.
+// Atgriež { line: [[lng,lat]…], tip: { lng, lat, bearing } } vai null (taisni, ierašanās, tālu, jau garām).
+const TURN_ARROW_SHOW_M = 600, TURN_ARROW_BEFORE_M = 30, TURN_ARROW_AFTER_M = 25;
+function turnArrowGeom(route, step, toNext, along) {
+  if (!route || !step || !step.maneuver || toNext == null || toNext > TURN_ARROW_SHOW_M) return null;
+  const t = step.maneuver.type, mod = step.maneuver.modifier || 'straight';
+  if (t === 'arrive' || t === 'depart') return null;
+  if (mod === 'straight' && !['roundabout', 'rotary', 'exit roundabout', 'exit rotary'].includes(t)) return null;   // taisni — bultu nevajag
+  const { coords, cum } = route, total = cum[cum.length - 1], at = cum[step._start];
+  const a0 = Math.max(at - TURN_ARROW_BEFORE_M, along || 0, 0), a1 = Math.min(at + TURN_ARROW_AFTER_M, total);
+  if (a1 - at < 4 || a1 - a0 < 8) return null;
+  const p0 = routePointAt(route, a0), p1 = routePointAt(route, a1);
+  const line = [[p0.lng, p0.lat]];
+  for (let i = p0.idx + 1; i <= p1.idx; i++) line.push(coords[i]);
+  line.push([p1.lng, p1.lat]);
+  const tail = routePointAt(route, Math.max(a0, a1 - 3));   // bultas virziens — pēdējie metri
+  return { line, tip: { lng: p1.lng, lat: p1.lat, bearing: tail.bearing } };
+}
+
 // Progress bez lēkāšanas: GPS svārstības atpakaļ (līdz maxBack m) neņem vērā,
 // lai nobrauktā līnija neparādītos atkal. Lielāks solis atpakaļ — īsts (piem. pēc pārrēķina).
 function smoothProgress(prev, next, maxBack = 30) {
@@ -518,5 +538,5 @@ function smoothProgress(prev, next, maxBack = 30) {
   return prev - next <= maxBack ? prev : next;
 }
 
-if (typeof module !== 'undefined') module.exports = { isOffRoute, routeBearingAt, requestRoute, routeBarriers, barrierNodeBlocks, barrierWayBlocks, barrierQuery, routeAroundLine, routeCheckParts,
+if (typeof module !== 'undefined') module.exports = { turnArrowGeom, TURN_ARROW_SHOW_M, isOffRoute, routeBearingAt, requestRoute, routeBarriers, barrierNodeBlocks, barrierWayBlocks, barrierQuery, routeAroundLine, routeCheckParts,
   barrierDetourPoints, barrierAtDestination, barrierEntryPoint, routeTruncate, nearestOnRoute, routeEta, labelRoutes, routeLabelPoint, parseOsrmRoute, pickAlternatives, routeOverlap, detourPoints, routePointAt, routeRemaining, routeDone, smoothProgress, locateOnRoute, routeProgress };

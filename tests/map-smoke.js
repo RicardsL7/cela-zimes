@@ -102,6 +102,13 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
     });
     await T(500);
     await tryit('routeData', () => JSON.stringify(map.querySourceFeatures('route').length));
+    // 29.11.2026: balta pagrieziena bulta (kā Waze) — 200 m pirms kreisā pagrieziena
+    await tryit('turnArrow', async () => {
+      const r = state.nav.route, at = r.cum[r.steps[1]._start];
+      setTurnArrow(turnArrowGeom(r, r.steps[1], 200, at - 200));
+      await T(300);
+      return [!!map.getLayer('turn-arrow-line'), map.hasImage('turn-arrow-head'), !!(state.nav.turnArrow && state.nav.turnArrow.line.length >= 2)].join('/');
+    });
     await tryit('alert', () => { alerts.add({ id: 'rep:t1', rid: 't1', type: 'police', lat: 56.951, lng: 24.101, source: 'server', createdAt: Date.now(), expiresAt: Date.now() + 3600e3, still: 0 }); refreshAlerts(); return 'added'; });
     await T(1500);
     await tryit('alertImg', () => String(map.listImages().filter(x => /^alert:/.test(x)).join(',')));
@@ -390,6 +397,7 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
   for (const [k, v] of Object.entries({ ...res.steps, ...(res.app || {}) })) if (typeof v === 'string' && v.startsWith('ERR')) bad.push(k + ': ' + v);
   for (const k of ['popup', 'routeAfterStyle', 'crossImg']) if (res.app && res.app[k] !== 'true') bad.push(k + ': ' + (res.app && res.app[k]));
   if (res.app && res.app.crossPulse !== '1/true/0') bad.push('gājēju pārejas gredzeni: ' + (res.app && res.app.crossPulse));
+  if (res.app && res.app.turnArrow !== 'true/true/true') bad.push('pagrieziena bulta: ' + (res.app && res.app.turnArrow));
   if (res.app && !/alert:police/.test(res.app.alertImg || '')) bad.push('brīdinājuma ikona netika uzzīmēta');
   if (!Array.isArray(res.layers) || res.layers.length < 10) bad.push('par maz slāņu: ' + JSON.stringify(res.layers).slice(0, 80));
   for (const l of logs) if (l.startsWith('PAGEERROR')) bad.push(l.slice(0, 200));

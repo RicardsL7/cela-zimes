@@ -835,3 +835,12 @@
   ja kāds veco nopircis / uzvilcis — pārcelts uz jauno. Tests `skins-replace-test.sql`. Produkcijā palaists 29.11.2026
   ar atļauju (SHA-256 pārbaudīts), `status.sql` — VISS KĀRTĪBĀ.
 - **Turpmāk:** tēmas un saturs — starptautiski, bez Latvijas kultūras tēmām (latviešu valoda ir tikai saziņas valoda ar īpašnieku).
+
+## Navigācija: balta pagrieziena bulta uz maršruta (29.11.2026)
+
+- **Īpašnieka vēlme:** kā Waze — tuvojoties pagriezienam, uz maršruta līnijas balta bulta, kas parāda, kur griezties.
+- **Kā:** `turnArrowGeom` (`nav.js`) — kad līdz nākamajam manevram ≤ 600 m, ņem maršruta posmu 30 m pirms un 25 m pēc
+  pagrieziena (ne aiz mašīnas) + bultas gala virzienu; taisni, izbraukšana un galamērķis — bez bultas, aplis — ar bultu.
+  Kartē (`app-gl.js`): avots `turn-arrow`, slāņi `turn-arrow-casing` (tumša mala), `turn-arrow-line` (balta),
+  `turn-arrow-head` (trijstūris, pagriezts pa ceļu); no tuvinājuma 13; atjauno katrā navigācijas solī, pazūd pēc pagrieziena.
+- **Testi:** `run.js` (attālums, sākums / beigas, virziens, taisni / aplis / galamērķis), kartes dūmu tests (slānis, ikona, dati).

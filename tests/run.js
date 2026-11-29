@@ -2900,6 +2900,28 @@ test('A07: trūkstošie attēli (MapLibre 6) un skaidra ziņa, ja karte neielād
 });
 
 // ---------- A08 (audits 07.11.2026): atkārtojami testi visur + automātiski GitHub ----------
+test('29.11.2026: balta pagrieziena bulta uz maršruta (kā Waze) — tikai tuvu pagriezienam, ne taisni', () => {
+  const geo = G('turnArrowGeom');
+  // uz ziemeļiem 500 m, tad pa labi (uz austrumiem) 300 m
+  const dLat = 500 / 111320, dLng = 300 / (111320 * Math.cos(56.95 * Math.PI / 180));
+  const coords = [[24.1, 56.95], [24.1, 56.95 + dLat / 2], [24.1, 56.95 + dLat], [24.1 + dLng / 2, 56.95 + dLat], [24.1 + dLng, 56.95 + dLat]];
+  const route = { coords, cum: [0, 250, 500, 650, 800] };
+  const turn = { maneuver: { type: 'turn', modifier: 'right' }, _start: 2 };
+  eq(geo(route, turn, 700, 0), null, '700 m līdz pagriezienam — vēl nerāda');
+  const g = geo(route, turn, 200, 300);
+  ok(g && g.line.length >= 3, 'tuvu — posms ar pagrieziena punktu');
+  ok(Math.abs(g.line[0][1] - (56.95 + (470 / 111320))) < 1e-6, 'sākas 30 m pirms pagrieziena');
+  ok(Math.abs(g.tip.bearing - 90) < 2, 'bultas gals rāda uz austrumiem (jaunā iela)');
+  ok(Math.abs((g.tip.lng - 24.1) * 111320 * Math.cos(56.95 * Math.PI / 180) - 25) < 1, 'beidzas 25 m pēc pagrieziena');
+  const g2 = geo(route, turn, 10, 490);
+  ok(g2 && Math.abs(g2.line[0][1] - (56.95 + 490 / 111320)) < 1e-6, 'neiet atpakaļ aiz mašīnas');
+  eq(geo(route, { maneuver: { type: 'new name', modifier: 'straight' }, _start: 2 }, 100, 300), null, 'taisni — nerāda');
+  eq(geo(route, { maneuver: { type: 'arrive' }, _start: 4 }, 100, 700), null, 'galamērķis — nerāda');
+  ok(geo(route, { maneuver: { type: 'roundabout', modifier: 'straight' }, _start: 2 }, 100, 300), 'aplis taisni — rāda');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app-gl.js'), 'utf8');
+  ok(app.includes("setTurnArrow(turnArrowGeom(route, p.next, p.toNext,"), 'navigācijā atjauno katrā solī');
+  ok(app.includes("id: 'turn-arrow-line'") && app.includes("id: 'turn-arrow-head'"), 'balta līnija + bultas gals kartē');
+});
 test('A08: LF rindu beigas, GitHub Actions (Linux + Windows, datubāze, karte)', () => {
   const ga = fs.readFileSync(path.join(__dirname, '..', '.gitattributes'), 'utf8');
   ok(/^\* text=auto eol=lf$/m.test(ga) && /^\*\.png binary$/m.test(ga), '.gitattributes: LF, attēli bināri');
