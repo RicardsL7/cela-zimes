@@ -531,7 +531,7 @@
   "Iepriekšējā konta datus pārcelt neizdevās — tie nav dzēsti. Vari atgriezties pie tā zemāk.": "Couldn't move the previous account's data — it was not deleted. You can return to it below.",
   "Ieraksti adresi": "Enter an address",
   "Ieraksti auto valsts numuru, piem. AB1234": "Enter the car registration number, e.g. AB1234",
-  "Ieraksti derīgu e-pasta adresi, piem. vards@epasts.lv": "Enter a valid email address, e.g. name@example.com",
+  "Ieraksti derīgu e-pasta adresi, piem. vards@example.com": "Enter a valid email address, e.g. name@example.com",
   "Ieraksti licences numuru": "Enter the licence number",
   "Ieraksti pārvadātāja nosaukumu": "Enter the carrier's name",
   "Ieraksti savu e-pastu — uz to Stripe sūtīs paziņojumus par izmaksām.": "Enter your email — Stripe will send payout notices to it.",

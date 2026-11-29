@@ -1040,6 +1040,11 @@ test('Z2: sākuma vieta un saules rezerve bez GPS — pēc ierīces laika joslas
   const tt = T.homeGuess('Asia/Tokyo', -540); ok(tt.lat > 0 && Math.abs(tt.lng - 135) < 0.01, 'tēma: Tokija pēc nobīdes');
   ok(czAppSrc().includes("const home0 = typeof czGuessHome === 'function' ? czGuessHome()"), 'karte sāk pēc joslas');
 });
+test('Z3: Turnstile lietotāja valodā; e-pasta piemērs neitrāls (example.com)', () => {
+  const r = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  ok(r('captcha.js').includes("language: (typeof czLang === 'function' && czLang()) || 'auto'") && !r('captcha.js').includes("language: 'lv'"), 'Turnstile valoda');
+  ok(['rides-ui.js', 'admin.html', 'index.html'].every(f => !r(f).includes('epasts.lv')), 'nav @epasts.lv');
+});
 test('Globālais audits: katrai migrācijai no Nr. 43 — atcelšanas skripts ar aizsardzību; radaru kļūdu kodi lietotnē', () => {
   const SUP = path.join(__dirname, '..', 'supabase');
   const order = fs.readFileSync(path.join(SUP, 'ORDER.txt'), 'utf8').split('\n').map(l => l.trim().split(/\s+/)).filter(x => /^\d+$/.exec(x[0] || '')).map(([n, f]) => ({ n: +n, f }));

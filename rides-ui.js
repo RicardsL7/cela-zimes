@@ -831,7 +831,7 @@ function ridesPayDriverCard() {
   const d = rides.payDrv;
   if (d.error) return null;
   // Jaunam kontam Stripe vajag e-pastu (izmaksu paziņojumiem)
-  const email = d.connected ? null : rEl('input', { class: 'r-input', id: 'rpPayEmail', type: 'email', autocomplete: 'email', maxlength: 120, placeholder: 'tavs@epasts.lv' });
+  const email = d.connected ? null : rEl('input', { class: 'r-input', id: 'rpPayEmail', type: 'email', autocomplete: 'email', maxlength: 120, placeholder: 'tavs@example.com' });
   if (email && rides.payEmail) email.value = rides.payEmail;
   const msg = ridesCardMsg('connect');                       // F9: ziņa kartītē pie lauka / pogas
   if (email && rides.cardMsg && rides.cardMsg.connect && rides.cardMsg.connect.field) email.setAttribute('aria-invalid', 'true');
@@ -1270,12 +1270,12 @@ function ridesAccountView() {
 
   // E-pasta lauks + poga (mode: 'link' — saglabāt šo kontu; 'other' — pieslēgties citam kontam; 'signin' — pieslēgties)
   const emailForm = (mode, label) => {
-    const inp = rEl('input', { class: 'r-input', type: 'email', inputmode: 'email', autocomplete: 'email', maxlength: 254, placeholder: 'tavs@epasts.lv', id: 'raEmail' });
+    const inp = rEl('input', { class: 'r-input', type: 'email', inputmode: 'email', autocomplete: 'email', maxlength: 254, placeholder: 'tavs@example.com', id: 'raEmail' });
     inp.value = rides.accountEmail || '';
     inp.addEventListener('input', () => { rides.accountEmail = inp.value; });
     const btn = rEl('button', { class: 'btn primary', type: 'button', text: label, onclick: async () => {
       const email = inp.value.trim();
-      if (!czEmailOk(email)) { say('Ieraksti derīgu e-pasta adresi, piem. vards@epasts.lv'); inp.focus(); return; }
+      if (!czEmailOk(email)) { say('Ieraksti derīgu e-pasta adresi, piem. vards@example.com'); inp.focus(); return; }
       btn.disabled = true; say('Sūta…', false);
       try {
         if (mode === 'other') await a.signInOther(email, czReturnUrl());
