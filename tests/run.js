@@ -5255,6 +5255,16 @@ exit 0
   const ROOT20 = path20.join(__dirname, '..'), rd20 = f => fs20.readFileSync(path20.join(ROOT20, f), 'utf8');
   const api20 = () => { const w = { CZ_I18N_TEST: true }; vm20.runInNewContext(rd20('i18n.js'), { window: w, globalThis: w }); return w; };
   const dict20 = lang => { const w = {}; vm20.runInNewContext(rd20('i18n-' + lang + '.js'), { window: w }); return w.CZ_I18N[lang]; };
+  test('V5: rakstības virziens un daudzskaitlis pēc valodas (Intl.PluralRules)', () => {
+    const { czPluralFor, czDirFor } = api20().CZ_I18N_API;
+    eq(czDirFor('lv'), 'ltr'); eq(czDirFor('ar'), 'rtl'); eq(czDirFor('he'), 'rtl');
+    const F = { zero: 'radaru', one: 'radars', other: 'radari' };
+    eq(czPluralFor('lv-LV', 1, F), 'radars'); eq(czPluralFor('lv-LV', 21, F), 'radars'); eq(czPluralFor('lv-LV', 10, F), 'radaru'); eq(czPluralFor('lv-LV', 3, F), 'radari');
+    const R = { one: 'радар', few: 'радара', many: 'радаров', other: 'радара' };
+    eq(czPluralFor('ru-RU', 2, R), 'радара'); eq(czPluralFor('ru-RU', 5, R), 'радаров'); eq(czPluralFor('ru-RU', 21, R), 'радар');
+    eq(czPluralFor('en-GB', 1, { one: 'camera', other: 'cameras' }), 'camera'); eq(czPluralFor('en-GB', 2, { one: 'camera', other: 'cameras' }), 'cameras');
+    ok(rd20('i18n.js').includes('d.documentElement.dir = czDirFor(p.lang);'), 'lapai dir pēc valodas');
+  });
   test('B20: valodas izvēle — pārlūka valoda, ?lang=, saglabātā izvēle', () => {
     const { czLangGuess, czLangPick } = api20().CZ_I18N_API;
     eq(czLangGuess(['lv-LV']), 'lv'); eq(czLangGuess(['en-US', 'lv']), 'lv', 'latviešu kaut kur sarakstā → latviešu');
