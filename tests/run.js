@@ -1322,12 +1322,28 @@ test('W. Kopbraucienu cena: griesti — ceļa izdevumu daļa (B03), ievade, komi
     ok(!('user_id' in list[0]), 'nav user_id');
     ok(/apstiprināja 2/.test(G('reportInfo')(list[0], Date.parse('2026-10-23T10:12:00Z'))) && /pirms 12 min/.test(G('reportInfo')(list[0], Date.parse('2026-10-23T10:12:00Z'))));
   });
-  test('F10: apgabals — nedaudz plašāks par ekrānu, Latvijas robežās', () => {
-    const bb = G('reportBBox')({ s: 56.9, w: 24.0, n: 57.0, e: 24.2 });
-    ok(bb.min_lat < 56.9 && bb.max_lat > 57 && bb.min_lng < 24 && bb.max_lng > 24.2);
-    const all = G('reportBBox')({ s: 50, w: 10, n: 65, e: 40 });
-    eq(all.min_lat, 55.6); eq(all.max_lat, 58.1); eq(all.min_lng, 20.9); eq(all.max_lng, 28.3);
-    eq(G('reportBBox')({ s: 59, w: 24, n: 60, e: 25 }), null, 'ārpus Latvijas — neko neprasa');
+  test('F10 / K4: apgabals — nedaudz plašāks par ekrānu, jebkur pasaulē, ne lielāks par servera robežu', () => {
+    const B = G('reportBBox'), cover = G('reportBoxesCover');
+    const [bb] = B({ s: 56.9, w: 24.0, n: 57.0, e: 24.2 });
+    ok(bb.min_lat < 56.9 && bb.max_lat > 57 && bb.min_lng < 24 && bb.max_lng > 24.2, 'Rīga — kā līdz šim');
+    const [all] = B({ s: 50, w: 10, n: 65, e: 40 });
+    ok(all.max_lat - all.min_lat <= 3 && all.max_lng - all.min_lng <= 8, 'tālu attālinot — ≤ 3° × 8° (report_list robeža)');
+    ok(Math.abs((all.min_lat + all.max_lat) / 2 - 57.5) < 0.01 && Math.abs((all.min_lng + all.max_lng) / 2 - 25) < 0.01, 'ap ekrāna centru');
+    const [ny] = B({ s: 40.7, w: -74.05, n: 40.75, e: -73.95 });
+    ok(ny.min_lng < -74.05 && ny.max_lng > -73.95 && ny.min_lat < 40.7, 'Ņujorka (negatīvs garums)');
+    const [syd] = B({ s: -33.9, w: 151.1, n: -33.8, e: 151.3 });
+    ok(syd.min_lat < -33.9 && syd.max_lat > -33.8, 'Sidneja (dienvidu puslode)');
+    const fj = B({ s: -18, w: 179.8, n: -17.6, e: 180.3 });
+    eq(fj.length, 2, 'Fidži — pāri antimeridiānam divi apgabali');
+    ok(fj[0].max_lng === 180 && fj[1].min_lng === -180 && fj.every(x => x.min_lng < x.max_lng));
+    eq(B({ s: -18, w: 179.8, n: -17.6, e: -179.7 }).length, 2, 'w > e (MapLibre pēc normalizēšanas) — arī divi');
+    ok(B({ s: 84, w: 0, n: 89.9, e: 10 })[0].max_lat <= 90, 'pie pola — ne tālāk par 90°');
+    eq(B({ s: NaN, w: 0, n: 1, e: 1 }), null);
+    ok(cover(B({ s: 56.9, w: 24.0, n: 57.0, e: 24.2 }), { s: 56.92, w: 24.05, n: 56.98, e: 24.15 }), 'ielādētajā — nepārprasa');
+    ok(!cover(B({ s: 56.9, w: 24.0, n: 57.0, e: 24.2 }), { s: 51.5, w: -0.2, n: 51.6, e: 0 }), 'citur — prasa');
+    ok(cover(fj, { s: -17.9, w: 179.9, n: -17.7, e: 180.1 }), 'Fidži — abi gabali ielādēti');
+    const t = G('reportErrorText');
+    ok(!t('outside_latvia').includes('Latvij') && t('bad_location') && t('rate_limit_day').includes('40') && t('busy'), 'kļūdas bez „tikai Latvijā”');
     const d = G('reportDur'); eq(d(30), '30 min'); eq(d(60), '1 h'); eq(d(90), '1,5 h'); eq(d(1440), '24 h'); eq(d(43200), '30 dienas');
   });
   test('F10: vecie ierīces ziņojumi — augšupielādē tikai aktīvos (≥ 5 min), līdz 10, ar atlikušo laiku', () => {

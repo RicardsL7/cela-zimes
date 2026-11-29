@@ -267,9 +267,28 @@ async function mlyVerify(ids, token, bad) {
   }
   throw new Error('Mapillary HTTP ' + r.status);
 }
-async function loadSharedRadars() {
+// K4: kopīgie radari ap braucēju (radar_list_area, ≤ 3° × 8°, jebkur pasaulē); pārbraucot > 100 km no ielādētā centra —
+// vēlreiz. Kamēr serverī nav radar_list_area (pirms supabase/global-1-anywhere.sql) — vecais radar_list() (Latvija).
+const RADAR_AREA_RELOAD_M = 100000;
+function radarAreaAt(lat, lng) {
+  const c = radarShared.center;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || radarShared.areaBusy || Date.now() < (radarShared.retryAt || 0)) return Promise.resolve();
+  if (c && czHaversine(c[0], c[1], lat, lng) < RADAR_AREA_RELOAD_M) return Promise.resolve();
+  radarShared.center = [lat, lng]; radarShared.areaBusy = true;
+  return loadSharedRadars(lat, lng).finally(() => { radarShared.areaBusy = false; });
+}
+async function radarListAround(lat, lng) {
+  if (!radarShared.oldServer) {
+    try {
+      const parts = czBboxSplit([lat - 1.45, lng - 3.95, lat + 1.45, lng + 3.95]);
+      return (await Promise.all(parts.map(([s, w, n, e]) => radarRpc('radar_list_area', { min_lat: s, min_lng: w, max_lat: n, max_lng: e })))).flat();
+    } catch (e) { if (!String(e && e.message).includes('404')) throw e; radarShared.oldServer = true; }
+  }
+  return radarShared.loaded ? [] : radarRpc('radar_list');      // vecais serveris: viss saraksts vienreiz
+}
+async function loadSharedRadars(lat, lng) {
   let list;
-  try { list = await radarRpc('radar_list'); } catch (e) { console.warn('Kopīgie radari nav ielādēti', e); return; }
+  try { list = await radarListAround(lat, lng); } catch (e) { radarShared.center = null; radarShared.retryAt = Date.now() + 60000; console.warn('Kopīgie radari nav ielādēti', e); return; }
   for (const x of list || []) radarShared.ids.add(String(x.mly_id));
   radarShared.loaded = true;
   if (!state.mlyToken) return;
@@ -666,6 +685,7 @@ function followCamera(dur = 900) {
 function onFix(lat, lng, speedKmh, gpsHeading, dur = 900, accuracy = null) {
   if (typeof timesSetZone === 'function') timesSetZone(czTzAt(lat, lng));   // zīmju un darba laiki — vietējā laikā (visā pasaulē)
   if (typeof czCountryOnFix === 'function') czCountryOnFix(lat, lng);      // valsts (noteikumi, vienības, braukšanas puse); robežas šķērsošana → 'cz-country'
+  radarAreaAt(lat, lng);                                                     // K4: kopīgie radari ap braucēju (> 100 km — jauns apgabals)
   const first0 = !state.me;
   // Saullēkta / saulrieta vieta tumšajam režīmam (theme.js noapaļo ~10 km) — ne biežāk kā reizi 10 min
   if (typeof czTheme !== 'undefined' && !(Date.now() - (state.sunLocAt || 0) < 600000)) { state.sunLocAt = Date.now(); czTheme.setLocation(lat, lng); }
@@ -2051,7 +2071,7 @@ async function init() {
   wireUi();
   buildCategoryList();
   loadVerifiedSigns();
-  loadKnownRadars().then(loadSharedRadars);
+  loadKnownRadars().then(() => { const c = map.getCenter(); return radarAreaAt(c.lat, c.lng); });   // K4: ap kartes centru; braucot — onFix
   loadPlateTimes();
   wireAlerts();
   wirePlaces();

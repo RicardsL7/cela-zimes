@@ -881,3 +881,24 @@
   citām valstīm; zīmju papildplāksnītes citās valodās.
 - **Testi:** `run.js` 299/299 (laika joslas, LV stingri / ārzemēs brīdinājums, zīme visur, vietējais laiks), kartes dūmu tests
   (tz-lookup lapā), bezsaistes tests.
+
+## Globālais audits — zars `global-audit` (29.11.2026; nav vēl main, nav izvietots)
+
+Uzdevums: „VISS DARBOJAS VISUR” — katra funkcija jebkurā valstī, laika joslā, valodā. Audits un plāns — `docs/GLOBAL-AUDIT.md`
+(apstiprināts). Latvijā uzvedība nemainās (testi to pārbauda).
+- **3. posms — pamati:** valsts pēc koordinātām bezsaistē (`country.js`, `data/borders.json` no country-coder, ISC; robežas
+  šķērsošana → `cz-country`); valstu dati `data/countries.js` (LV `verified` ar avotu MK Nr. 279, likumi.lv; citas `unknown` →
+  droša noklusējuma uzvedība); `units.js` (km/h↔mph, m↔ft/jūdzes), `geo.js` (antimeridiāns, haversine). Stāvēšana pēc valsts.
+- **K1+K2 — ātrums:** zīmes skaitlis valsts vienībā (mph ASV / GB), noklusējuma ātrumi un OSM `XX:urban` tikai pārbaudītām valstīm;
+  spidometrs un ierobežojums vietējā vienībā; kamēr valsts nezināma — aptuveni, bez pārsniegšanas brīdinājuma.
+- **K3 — braukšanas puse:** zīmju piesaiste virzienam, maršruta zīmes un stāvēšanas puse pēc valsts (kreisās puses satiksme GB, JP,
+  AU, IN …). Testi Rīgā, Londonā, Tokijā.
+- **K4 — serveris visā pasaulē (sagatavots, NAV palaists produkcijā — palaiž īpašnieks):** `supabase/global-1-anywhere.sql` (Nr. 43)
+  — ziņojumi, radari, braucēju punkti jebkur; antimeridiāns; limiti pastiprināti (≤ 40 ziņojumi diennaktī, servera aizsardzība,
+  radaru griesti); `radar_list_area`; RLS pārbaude. Atcelšana `supabase/rollback/global-1-anywhere-rollback.sql`, rezerves kopijas
+  instrukcija — `supabase/MIGRATIONS.md` → „Visā pasaulē — Nr. 43”. Lietotne strādā ar abām servera versijām: ziņojumu apgabals
+  jebkur (≤ 3° × 8°, pāri antimeridiānam — divi), radari ap braucēju (`radar_list_area`, vecajā serverī — `radar_list`).
+- **Testi:** `run.js` 303/303, `run-sql.sh` 1275 (t.sk. `global-anywhere-test.sql` 30 un atcelšana), kartes un bezsaistes dūmu
+  testi, E2E 31/31, koda pārbaude 0 kļūdu.
+- **Nākamie:** K5 (radaru brīdinājumu likumība pa valstīm, ar oficiāliem avotiem), K6 (maksas braucieni tikai `verified` valstīs),
+  A2/A3/A6, V1–V8, Z1–Z6, 5. posms (testi visām vietām un robežām), 6. posms (atskaite).

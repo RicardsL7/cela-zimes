@@ -105,8 +105,13 @@ Nopietnība: **K** — kritiska (nepareiza drošības/likuma informācija vai fu
 
 **5. posms:** automātiski testi ar ievadi (koordinātas + laiks + valoda) visām vietām no saraksta; robežas šķērsošana LV–LT un FR–CH.
 
+### Paveiktais (zars `global-audit`)
+- 3. posms — `aec9061`; K1+K2 — `7afd023`; K3 — `af2289f`.
+- K4 — `supabase/global-1-anywhere.sql` (Nr. 43) + atcelšana + rezerves kopijas instrukcija; **produkcijā palaiž īpašnieks**
+  (lēmums 29.11.2026). Lietotne gatava abām servera versijām.
+
 ### Kas vajadzīgs no īpašnieka
-- Atļauja produkcijas SQL migrācijai K4 (noņemt LV robežas serverī).
+- K4: palaist `supabase/global-1-anywhere.sql` pašam (pēc rezerves kopijas) — instrukcija `supabase/MIGRATIONS.md`.
 - Lēmums par K6 („Braukt kopā” ārpus Latvijas): izslēgt maksas braucienus ārpus pārbaudītām valstīm (ieteicams) vai juridiska konsultācija katrai valstij.
 - V6: vai drīkst izmantot citus / maksas Overpass serverus.
 

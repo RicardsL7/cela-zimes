@@ -88,6 +88,9 @@ STEPS=(
   # 2 tērpi nomainīti (bez latviskām tēmām), vecie paslēpti, īpašumi pārcelti (palaižama atkārtoti)
   s:skins-4-replace-2.sql s:skins-4-replace-2.sql
   t:skins-test.sql t:skins-replace-test.sql
+  # Globālais audits K4: ziņojumi, radari, braucēju punkti visā pasaulē + limiti (palaižama atkārtoti); pēc tā — vecie scenāriji
+  s:global-1-anywhere.sql s:global-1-anywhere.sql
+  t:global-anywhere-test.sql t:reports-test.sql t:radar-votes-test.sql t:presence-privacy-test.sql t:grants-test.sql
 )
 
 fail=0; pass=0
@@ -204,6 +207,26 @@ if out=$(pg_dump --no-owner "$ODB" 2>&1 | psql -X -q -v ON_ERROR_STOP=1 -d "$RDB
 else bad_ "B13: pg_dump → atjaunošana neizdevās" "$out"; fi
 PGDATABASE=postgres psql -X -q -c "drop database if exists \"$RDB\"" >/dev/null 2>&1
 psql -X -q -c "delete from public.profiles where id = '00000000-0000-0000-0000-0000000b1301'" -c "delete from auth.users where id = '00000000-0000-0000-0000-0000000b1301'" >/dev/null 2>&1 || true
+# K4 (globālais audits): atcelšanas skripts — atjauno iepriekšējās funkcijas (atkal tikai Latvija), otrreiz atsakās,
+# Nr. 43 pēc tam palaižams no jauna → VISS KĀRTĪBĀ. Kad pēc Nr. 43 ir jaunāki faili, skripts pats atsakās (pārbauda to).
+rb=supabase/rollback/global-1-anywhere-rollback.sql
+if [ "$last" = global-1-anywhere.sql ]; then
+  psql -X -q -c "insert into auth.users (id) values ('00000000-0000-0000-0000-0000000c4301') on conflict do nothing" >/dev/null 2>&1
+  k4() { psql -X -q -At -v ON_ERROR_STOP=0 -c "select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000c4301', false)" \
+           -c "set role authenticated" -c "select report_create('police', 51.5072, -0.1276)" 2>&1; }
+  if out=$(psql -X -q -v ON_ERROR_STOP=1 -f "$rb" 2>&1); then
+    o2=$(k4)
+    if [ "$(psql -X -q -At -c 'select max(seq) from cz_migrations')" = 42 ] && grep -q outside_latvia <<<"$o2" \
+       && status_check "report_create(p_type text" >/dev/null; then ok_ "K4: atcelšana — vecās funkcijas atpakaļ (Londona → outside_latvia), Nr. 43 izņemts"
+    else bad_ "K4: atcelšana nedarbojas kā gaidīts" "$o2"; fi
+    out=$(psql -X -q -v ON_ERROR_STOP=1 -f "$rb" 2>&1); [ $? -ne 0 ] && grep -q "nav palaists" <<<"$out" && ok_ "K4: atcelšana otrreiz atsakās" || bad_ "K4: atcelšana otrreiz NEatteicās" "$out"
+  else bad_ "K4: atcelšanas skripts" "$out"; fi
+  out=$(psql -X -q -v ON_ERROR_STOP=1 -f supabase/global-1-anywhere.sql 2>&1) && out=$(status_check ok) \
+    && grep -q '"merged"' <<<"$(k4)" && ok_ "K4: pēc atcelšanas Nr. 43 atkal palaižams → VISS KĀRTĪBĀ, Londonā var ziņot" || bad_ "K4: atkārtota palaišana pēc atcelšanas" "$out"
+  psql -X -q -c "delete from reports where user_id = '00000000-0000-0000-0000-0000000c4301'" -c "delete from auth.users where id = '00000000-0000-0000-0000-0000000c4301'" >/dev/null 2>&1
+else
+  out=$(psql -X -q -v ON_ERROR_STOP=1 -f "$rb" 2>&1); [ $? -ne 0 ] && grep -q "jaunāki faili" <<<"$out" && ok_ "K4: atcelšana atsakās (pēc Nr. 43 ir jaunāki)" || bad_ "K4: atcelšana NEatteicās" "$out"
+fi
 out=$(PGOPTIONS='-c cz.allow_rerun=on' psql -X -q -v ON_ERROR_STOP=1 -f supabase/rides-2-chat-trip.sql 2>&1) || bad_ "piespiedu atkārtošana (cz.allow_rerun)" "$out"
 out=$(status_check "ride_driver_update(oid uuid, p_trip text, p_lat double precision, p_lng double precision, p_heading real) | cita versija") \
   && ok_ "status.sql pamana vecu funkcijas versiju (rides-2 pēc rides-15)" || bad_ "status.sql nepamanīja vecu versiju" "$out"

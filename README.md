@@ -254,6 +254,17 @@ GitHub tos palaiž automātiski katrai izmaiņai (cilne **Actions** → „Testi
 - Kartes dūmu tests mēra visus redzamos laukumus galvenajā skatā, kartes atsaucēs, iestatījumos un bez atrašanās vietas
   atļaujas (statusa josla, ziņošanas logs) — mazāks par 24 × 24 → CI sarkans.
 
+## Visā pasaulē (globālais audits, zars `global-audit`)
+
+- **Valsts pēc vietas, bezsaistē:** `country.js` (`czCountryAt`, `czCountryRules`, `czNearSide`, notikums `cz-country`) ar
+  `data/borders.json` (country-coder, ISC; `tools/build-borders.mjs`). Valstu noteikumi — **dati**, ne kods: `data/countries.js`
+  (`status` verified / partial / unknown, avoti ar saitēm un pārbaudes datumu). Jauna valsts = ieraksts + tests, bez koda izmaiņām.
+- **Mērvienības un ģeometrija:** `units.js` (iekšēji SI / km/h, rāda vietējā vienībā), `geo.js` (`czBboxSplit` antimeridiānam,
+  `czHaversine`). Laika josla — `times.js` (`czTzAt`, tz-lookup CC0).
+- **Serveris (Nr. 43, `supabase/global-1-anywhere.sql`):** ziņojumi, radari, braucēju punkti jebkur; `radar_list_area` (≤ 3° × 8°);
+  limiti — sk. `supabase/MIGRATIONS.md` → „Visā pasaulē — Nr. 43” (tur arī rezerves kopija pirms palaišanas un atcelšana).
+- **Audits, plāns un statuss:** `docs/GLOBAL-AUDIT.md`.
+
 ## Valodas (B20)
 - **Latviešu (pamata), angļu, krievu.** Pirmajā atvēršanā — izvēles logs (iepriekš atzīmēta pārlūka valoda; pirms
   noteikumu piekrišanas); vēlāk — Iestatījumi → Valoda; saite ar `?lang=en` / `?lang=ru`. Citām valodām — „Cita valoda”:

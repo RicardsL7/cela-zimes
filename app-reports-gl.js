@@ -57,15 +57,14 @@ async function loadReports(force) {
   const b = map.getBounds();
   const view = { s: b.getSouth(), w: b.getWest(), n: b.getNorth(), e: b.getEast() };
   // Kartei pārvietojoties (arī braucot) — jauns pieprasījums tikai, ja redzamais apgabals iziet ārpus ielādētā
-  const L = reportsState.box;
-  if (!force && L && Date.now() - reportsState.at < REPORT_REFRESH_MS &&
-      view.s >= L.min_lat && view.n <= L.max_lat && view.w >= L.min_lng && view.e <= L.max_lng) return;
-  const bbox = reportBBox(view);
-  if (!bbox) return;
-  reportsState.box = bbox; reportsState.at = Date.now();
+  if (!force && Date.now() - reportsState.at < REPORT_REFRESH_MS && reportBoxesCover(reportsState.boxes, view)) return;
+  const boxes = reportBBox(view);
+  if (!boxes) return;
+  reportsState.boxes = boxes; reportsState.at = Date.now();
   const seq = ++reportsState.seq;
   let list;
-  try { list = await reportsApi.list(bbox); } catch (e) { reportsState.box = null; console.warn('Ziņojumi nav ielādēti', e); return; }
+  try { list = (await Promise.all(boxes.map(bb => reportsApi.list(bb)))).flat(); }
+  catch (e) { reportsState.boxes = null; console.warn('Ziņojumi nav ielādēti', e); return; }
   if (seq !== reportsState.seq) return;              // pa to laiku pieprasīts jaunāks
   for (const [id, it] of alerts.items) if (it.source === 'shared') alerts.items.delete(id);
   reportsState.pending.clear();
