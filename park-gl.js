@@ -212,15 +212,18 @@ function parkContext(lat, lng, dirIn, osm, acc, mly) {
   const best = cands[0];
   ctx.roadKnown = true;
   // Braukšanas virziens un ielas puse (+1 — pa labi no braukšanas virziena).
+  // K3: braucēja puse valstī — labās puses satiksmē +1, kreisās (GB, JP, AU, IN …) −1
+  const near = typeof czNearSide === 'function' ? czNearSide(lat, lng) : 1;
   const geo = best.d >= 1.8 ? (best.right ? 1 : -1) : 0;           // pret a→b
   let dir;
   if (dirIn != null) dir = roadAngleDiff(dirIn, best.bearing) <= 90 ? best.bearing : (best.bearing + 180) % 360;
   else if (best.seg.oneway) dir = best.bearing;
-  else if (geo) dir = geo === 1 ? best.bearing : (best.bearing + 180) % 360;   // divvirzienu ielā parasti stāv pa labi
+  else if (geo) dir = geo === near ? best.bearing : (best.bearing + 180) % 360;   // divvirzienu ielā parasti stāv braucēja pusē
   else dir = best.bearing;
   ctx.dirKnown = dirIn != null || best.seg.oneway || !!geo;
   const sameAB = roadAngleDiff(dir, best.bearing) < 1;
-  const side = geo ? (sameAB ? geo : -geo) : (best.seg.oneway ? 0 : 1);
+  const side = geo ? (sameAB ? geo : -geo) : (best.seg.oneway ? 0 : near);
+  ctx.nearSide = near;
   ctx.dir = dir; ctx.side = side;
 
   // Ceļš uz priekšu (līdz krustojumam) un atpakaļ (līdz krustojumam — tik tālu darbojas zīmes aiz mašīnas).
@@ -261,8 +264,8 @@ function parkContext(lat, lng, dirIn, osm, acc, mly) {
     if (side === 0 || L.curb === 0) sure = false;
     let at = L.at;
     if (facing === -1) {
-      // Pretējā virziena zīme manā ielas pusē (stāvot pa kreisi): tās zona iet pretī — uz mani.
-      if (side !== -1 || at < 0) return;
+      // Pretējā virziena zīme manā ielas pusē (stāvot pretējā braukšanas pusē): tās zona iet pretī — uz mani.
+      if (side !== -(ctx.nearSide || 1) || at < 0) return;
       at = -at;                          // pārvērš kā „aiz manis” (zona sniedzas līdz mašīnai)
       sure = false;
     } else if (facing === 0 && kind !== 'parking') sure = false;

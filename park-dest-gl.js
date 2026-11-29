@@ -114,7 +114,8 @@ async function pdOpen() {
       const t0 = i / k, t1 = (i + 1) / k, tm = (t0 + t1) / 2;
       const at = t => [seg.a[0] + (seg.b[0] - seg.a[0]) * t, seg.a[1] + (seg.b[1] - seg.a[1]) * t];
       for (const side of [1, -1]) {
-        const dir = seg.oneway ? br : side === 1 ? br : (br + 180) % 360;
+        const near = typeof czNearSide === 'function' ? czNearSide(seg.a[1], seg.a[0]) : 1;   // K3: braukšanas puse
+        const dir = seg.oneway ? br : side === near ? br : (br + 180) % 360;
         const p = pdOffset(...at(tm), br, side * PD_OFFSET);
         samples.push({ lng: p[0], lat: p[1], dir, side, br, a: pdOffset(...at(t0), br, side * 3), b: pdOffset(...at(t1), br, side * 3) });
       }

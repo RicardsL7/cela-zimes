@@ -74,6 +74,8 @@ function czCountryOnFix(lat, lng) {
   return S.cur;
 }
 function czCountryFire() { try { czCountryWin.dispatchEvent(new czCountryWin.CustomEvent('cz-country', { detail: czCountryState.cur })); } catch { /* vecs pārlūks / testi */ } }
+// Braukšanas puse punktā: +1 — labā (lielākā daļa pasaules), −1 — kreisā (GB, IE, JP, AU, IN, ZA …). Nezināms → +1 (kā līdz šim).
+function czNearSide(lat, lng) { const c = czCountryAt(lat, lng); return c && c.driveSide === 'left' ? -1 : 1; }
 function czCountryCurrent() { return czCountryState.cur; }
 
 function czCountryReady() {
@@ -88,6 +90,6 @@ function czCountryReady() {
 
 // Node testiem — tās pašas funkcijas kā globālās (lapā tās ir globālas, jo fails nav modulis)
 if (typeof module !== 'undefined') {
-  Object.assign(globalThis, { czCountryAt, czCountryRules });
-  module.exports = { czCountryAt, czCountryRules, czCountryOnFix, czCountryIndex, czCountryCurrent };
+  Object.assign(globalThis, { czCountryAt, czCountryRules, czNearSide });
+  module.exports = { czCountryAt, czCountryRules, czCountryOnFix, czCountryIndex, czCountryCurrent, czNearSide };
 } else if (czCountryWin.document && !czCountryWin.CZ_COUNTRY_NO_AUTOLOAD) czCountryReady();

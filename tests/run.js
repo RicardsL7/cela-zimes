@@ -896,6 +896,22 @@ test('Globāli (3. posms): vienības (km/h ↔ mph, km ↔ mi), formāti pēc va
   ok(Math.abs(G.czHaversine(-17, 179.9, -17, -179.9) - 21270) < 50, 'attālums pāri antimeridiānam ~21 km (nevis 38 000 km)');
   ok(Math.abs(G.czHaversine(69.6, 18.9, 69.6, 19.9) - 38700) < 400, 'Tromsø: 1° garuma ≈ 38,7 km');
 });
+test('K3: braukšanas puse — zīme bez virziena divvirzienu ielā: Rīgā braucējam pa labi, Londonā / Tokijā — pa kreisi', () => {
+  // Ceļš rietumi → austrumi (a→b uz austrumiem); zīme 6 m uz ZIEMEĻIEM no ass = pa kreisi braucot uz austrumiem
+  const mk = (lat0, lng0) => {
+    const k = 111320, c = Math.cos(lat0 * Math.PI / 180), Pt = (x, y) => [lng0 + x / (k * c), lat0 + y / k];
+    roadIndex.setSegments([{ a: Pt(-200, 0), b: Pt(200, 0), cls: 'minor', roadId: 'T' }], [lat0 - 0.01, lng0 - 0.02, lat0 + 0.01, lng0 + 0.02]);
+    const q = Pt(0, 6);
+    return roadIndex.snapSign(q[1], q[0], null, 'regulatory--no-parking--g1');
+  };
+  const riga = mk(56.95, 24.10), london = mk(51.5074, -0.1278), tokyo = mk(35.6762, 139.6503);
+  ok(Math.abs(riga.travelDir - 270) < 2, 'Rīga: zīme ziemeļu pusē → attiecas uz braucējiem uz RIETUMIEM (tiem tā ir pa labi) — kā līdz šim');
+  ok(Math.abs(london.travelDir - 90) < 2, 'Londona: tā pati zīme → braucējiem uz AUSTRUMIEM (kreisās puses satiksme)');
+  ok(Math.abs(tokyo.travelDir - 90) < 2, 'Tokija: tāpat kā Londonā');
+  ok(riga.near && london.near && tokyo.near, 'visos — zīme ir braucēja pusē');
+  eq(G('czNearSide')(-33.87, 151.21), -1, 'Sidneja — kreisā'); eq(G('czNearSide')(19.08, 72.88), -1, 'Mumbaja — kreisā');
+  eq(G('czNearSide')(40.71, -74.0), 1, 'Ņujorka — labā'); eq(G('czNearSide')(40, -40), 1, 'okeāns / nezināms — labā (kā līdz šim)');
+});
 test('S. Vai drīkstu stāvēt: zīmes, laiki, noteikumi, OSM, atgādinājums', () => {
   const P = require('../parking.js'), T = require('../times.js');
   const base = { roadKnown: true, dirKnown: true, mly: true, osmOk: true, acc: 6, country: 'LV', zone: 'Europe/Riga' };   // Latvija (verified)

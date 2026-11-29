@@ -488,7 +488,8 @@ class SignStore {
       if (!path.route) return null;
       const r = path.project(x.lng, x.lat);
       if (!r || r.d > 18) return null;
-      const ok = x.face != null ? angleDiff((x.face + 180) % 360, r.bearing) <= ROUTE_ANGLE : r.side > 0;
+      const ok = x.face != null ? angleDiff((x.face + 180) % 360, r.bearing) <= ROUTE_ANGLE
+        : r.side === (typeof czNearSide === 'function' ? czNearSide(x.lat, x.lng) : 1);   // K3: braucēja pusē (kreisās puses satiksmē — pa kreisi)
       return ok ? { along: r.along, status: 'probable', reason: 'roads-not-loaded', provisional: true } : null;
     }
     if (m.own) {
