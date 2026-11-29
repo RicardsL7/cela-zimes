@@ -971,6 +971,14 @@ test('V1 / V2: nosaukumi kartē un vietām lietotāja valodā; meklēšana lieto
   ok(app.includes("accept-language=' + encodeURIComponent((typeof czLang === 'function' && czLang()) || 'lv')"), 'Nominatim lietotāja valodā');
   ok(!app.includes("['name:lv']") && !fs.readFileSync(path.join(__dirname, '..', 'park-dest-gl.js'), 'utf8').includes("'name:lv'"), 'ielu nosaukumi — czPlaceName');
 });
+test('V4: ierašanās laiks pēc valodas (12 h / 24 h), latviski — kā līdz šim', () => {
+  const U = require('../units.js'), d = new Date(2026, 10, 29, 15, 7);
+  eq(U.czClock(d), d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }), 'bez czLocale — ierīces');
+  globalThis.czLocale = () => 'lv-LV'; eq(U.czClock(d), '15:07', 'latviski 24 h');
+  globalThis.czLocale = () => 'en-US'; ok(/03:07\s?PM/.exec(U.czClock(d)), 'angliski (ASV) 12 h: ' + U.czClock(d));
+  delete globalThis.czLocale;
+  ok(czAppSrc().includes('function clockIn(sec) { return czClock(Date.now() + sec * 1000); }'), 'clockIn — czClock');
+});
 test('Globālais audits: katrai migrācijai no Nr. 43 — atcelšanas skripts ar aizsardzību; radaru kļūdu kodi lietotnē', () => {
   const SUP = path.join(__dirname, '..', 'supabase');
   const order = fs.readFileSync(path.join(SUP, 'ORDER.txt'), 'utf8').split('\n').map(l => l.trim().split(/\s+/)).filter(x => /^\d+$/.exec(x[0] || '')).map(([n, f]) => ({ n: +n, f }));

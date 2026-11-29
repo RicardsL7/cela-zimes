@@ -83,9 +83,8 @@ function czDevInit() {
     return localStorage.getItem('devMode') === '1';
   } catch { return on; }
 }
-function clockIn(sec) {
-  return new Date(Date.now() + sec * 1000).toLocaleTimeString('lv-LV', { hour: '2-digit', minute: '2-digit' });
-}
+// V4: ierašanās laiks lietotāja valodas formātā (angliski — 12 h ar AM/PM, latviski — kā līdz šim), ierīces laikā
+function clockIn(sec) { return czClock(Date.now() + sec * 1000); }
 // Redzamais apgabals, bet sasvērtā skatā ne tālāk par VIEW_LIMIT no centra.
 function viewBox(pad = 0) {
   const b = map.getBounds(), c = map.getCenter();

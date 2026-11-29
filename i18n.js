@@ -255,7 +255,12 @@
   // Kodam: czT('latviešu teksts') — tulkojums (piem. paziņojumiem ārpus lapas); czLocale() — skaitļu / datumu formāts
   w.czT = s => CZ.tr(s);
   w.czLang = () => CZ.lang;
-  w.czLocale = () => LOCALE[CZ.lang] || 'lv-LV';
+  // V4: valodas reģions no ierīces, ja valoda sakrīt (angliski ASV ierīcē → en-US: 12 h, mm/dd); citādi — noklusējums
+  w.czLocale = () => {
+    const nav = String((w.navigator && w.navigator.language) || '');
+    if (CZ.lang !== 'lv' && nav.toLowerCase().startsWith(CZ.lang + '-')) return nav;
+    return LOCALE[CZ.lang] || 'lv-LV';
+  };
   w.czLangSet = czLangSet;
   w.CZ_I18N_API = { czLangGuess, czLangPick, czI18nMake, czI18nDom, czLangDialog, legalHref, LANGS };
   if (!w.CZ_I18N_TEST) start();
