@@ -839,6 +839,49 @@ test('29.11.2026: stāvēšana visā pasaulē — vietas laika josla, Latvijas n
   T.timesSetZone('Europe/Riga');
   delete global.tzlookup;
 });
+test('K5: radaru un policijas brīdinājumi pēc valsts likuma — DE, FR, CH izslēgti (ar oficiāliem avotiem), citur kā līdz šim', () => {
+  const C = require('../country.js'), D = require('../data/countries.js').CZ_COUNTRY_DATA;
+  global.CZ_COUNTRY_DATA = D;
+  C.czCountryIndex(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'borders.json'), 'utf8')));
+  C.czCountryState.cur = null;
+  const OFFICIAL = /^https:\/\/(www\.)?(likumi\.lv|gesetze-im-internet\.de|legifrance\.gouv\.fr|fedlex\.admin\.ch|astra\.admin\.ch)\//;
+  for (const [code, c] of Object.entries(D)) {
+    if (code === '_default') continue;
+    ok(c.checked && c.sources && c.sources.length, code + ': pārbaudes datums un avots');
+    for (const src of c.sources) ok(OFFICIAL.test(src.url), code + ': avots oficiāls — ' + src.url);
+    const L = c.legal || {};
+    for (const k of ['speedCameraAlerts', 'policeAlerts']) if (L[k]) ok(['allowed', 'restricted', 'forbidden', 'unknown'].includes(L[k]), code + '.' + k);
+  }
+  const A = C.czEnforcementAllowed;
+  const where = { Rīga: [56.9496, 24.1052], Londona: [51.5074, -0.1278], Ņujorka: [40.7128, -74.006], Tokija: [35.6762, 139.6503] };
+  for (const [n, [la, lo]] of Object.entries(where)) ok(A('camera', la, lo) && A('police', la, lo), n + ' — brīdinājumi kā līdz šim');
+  ok(!A('camera', 52.52, 13.405) && !A('police', 52.52, 13.405), 'Berlīne — StVO § 23 (1c)');
+  ok(!A('camera', 48.8566, 2.3522) && !A('police', 48.8566, 2.3522), 'Parīze — R413-15 (radari), L130-11 (policija — restricted)');
+  ok(!A('camera', 47.3769, 8.5417) && !A('police', 47.3769, 8.5417), 'Cīrihe — SVG 98a');
+  ok(A('camera', 40, -40), 'okeāns / nezināms — kā līdz šim');
+  // Noteicošā — braucēja valsts: Bāzelē (CH) Vācijas puses kamera nav jārāda; Vācijā stāvot — arī Francijas puses
+  C.czCountryState.cur = C.czCountryAt(47.5596, 7.5886);
+  eq(C.czCountryState.cur.code, 'CH');
+  ok(!A('camera', 47.60, 7.60), 'braucējs Šveicē — nekur nerāda');
+  C.czCountryState.cur = C.czCountryAt(56.9496, 24.1052);
+  ok(A('camera', 52.52, 13.405), 'braucējs Latvijā skatās Berlīnes karti — rāda (likums attiecas uz braucēju tur)');
+  C.czCountryState.cur = null;
+  // Lietotnē: alerts.js (zīmes, ziņojumi), signs režīms, ziņošanas pogas, radaru dalīšanās, robežas paziņojums
+  const al = G('alertLegal');
+  ok(al('police', 52.52, 13.405) === false && al('camera-mobile', 47.37, 8.54) === false && al('accident', 52.52, 13.405) === true, 'alertLegal: tikai radari un policija');
+  eq(G('alertTypeForSign')({ cat: 'camera', lat: 52.52, lng: 13.405 }), null, 'Berlīnes kameras zīme — nav brīdinājums');
+  eq(G('alertTypeForSign')({ cat: 'camera', lat: 56.95, lng: 24.1 }), 'camera-fixed', 'Rīgā — kā līdz šim');
+  const st = new (G('AlertStore'))();
+  st.add({ id: 'a', type: 'police', lat: 48.85, lng: 2.35 }); st.add({ id: 'b', type: 'jam', lat: 48.85, lng: 2.35 }); st.add({ id: 'c', type: 'police', lat: 56.95, lng: 24.1 });
+  eq(st.list().map(x => x.id).join(','), 'b,c', 'AlertStore.list: Parīzes policija nav, sastrēgums un Rīgas policija ir');
+  const app = czAppSrc();
+  ok(app.includes("(s.cat !== 'camera' || alertLegal('camera-fixed', s.lat, s.lng))"), 'zīmju režīmā kameras pēc likuma');
+  ok(app.includes("if (x.cat === 'camera') return alertLegal('camera-fixed', x.lat, x.lng);"), 'nākamā zīme — pēc likuma');
+  ok(/function radarShare[\s\S]{0,200}alertLegal\('camera-fixed', lat, lng\)\) return;/.test(app), 'radarus nedalās, kur aizliegts');
+  ok(app.includes("if (!alertLegal(type, p.lat, p.lng)) { reportLegalRefresh(); return; }") && app.includes('if (!alertLegal(it.type, it.lat, it.lng)) continue;'), 'ziņot nevar un citu ziņojumi nerādās');
+  ok(app.includes("window.addEventListener('cz-country', czEnforcementCountryChanged)") && app.includes('to nosaka vietējais likums'), 'robežu šķērsojot — paziņojums');
+  ok(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').includes('id="reportLegalNote"'), 'logā paskaidrojums');
+});
 test('Globāli (3. posms): valsts pēc koordinātām — kods, braukšanas puse, vienības, robežas šķērsošana, valstu dati', () => {
   const C = require('../country.js'), D = require('../data/countries.js').CZ_COUNTRY_DATA;
   global.CZ_COUNTRY_DATA = D;
@@ -848,7 +891,7 @@ test('Globāli (3. posms): valsts pēc koordinātām — kods, braukšanas puse,
   eq(at(56.9496, 24.1052), 'LV right km/h verified', 'Rīga');
   eq(at(51.5074, -0.1278), 'GB left mph unknown', 'Londona — kreisā puse, mph');
   eq(at(40.7128, -74.006), 'US right mph unknown', 'Ņujorka — mph');
-  eq(at(52.52, 13.405), 'DE right km/h unknown', 'Berlīne');
+  eq(at(52.52, 13.405), 'DE right km/h partial', 'Berlīne (K5: pārbaudīts tikai likums par radaru brīdinājumiem)');
   eq(at(35.6762, 139.6503), 'JP left km/h unknown', 'Tokija — kreisā puse');
   eq(at(-33.8688, 151.2093), 'AU left km/h unknown', 'Sidneja — dienvidu puslode, kreisā puse');
   eq(at(25.2048, 55.2708), 'AE right km/h unknown', 'Dubaija');

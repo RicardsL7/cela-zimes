@@ -299,11 +299,18 @@ function alertDataUrl(type, theme = ALERT_THEME) {
   return alertUrlCache.get(key);
 }
 
+// K5: vai šo brīdinājumu drīkst rādīt / ziņot šeit (radari un policija — pēc valsts likuma, data/countries.js)
+function alertLegal(type, lat, lng) {
+  const g = ALERT_TYPES[type] && ALERT_TYPES[type].group;
+  if (g !== 'camera' && g !== 'police') return true;
+  return typeof czEnforcementAllowed === 'undefined' || czEnforcementAllowed(g, lat, lng);   // admin.html — bez country.js
+}
+
 // Kura zīme / OSM objekts ir brīdinājums? (null — tas nav brīdinājums, kartē nerāda)
 // now — laika ierobežojumiem: rāda tikai, ja tie ŠOBRĪD ir spēkā.
 function alertTypeForSign(s, now = new Date()) {
   if (!s) return null;
-  if (s.cat === 'camera') return 'camera-fixed';
+  if (s.cat === 'camera') return alertLegal('camera-fixed', s.lat, s.lng) ? 'camera-fixed' : null;   // K5
   if (s.cat === 'rail') return 'rail';
   if (s.cat === 'signals') return 'traffic-light';
   if (s.cat === 'crossing') return 'crossing';                // 29.11.2026: gājēju pārejas atkal kartē
@@ -379,7 +386,7 @@ class AlertStore {
     if (changed) this._save();
     return changed;
   }
-  list(now = Date.now()) { return [...this.items.values()].filter(it => !it.expiresAt || it.expiresAt > now); }
+  list(now = Date.now()) { return [...this.items.values()].filter(it => (!it.expiresAt || it.expiresAt > now) && alertLegal(it.type, it.lat, it.lng)); }   // K5
   _save() { if (this.persist) this.persist.save([...this.items.values()].filter(it => it.source === 'user')); }
 }
 
@@ -408,5 +415,5 @@ function alertInfo(it, now = Date.now()) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { crossingSvg, railCrossSvg, ALERT_STANDALONE_ICONS, roadWorkerPin, RADAR_EYE_TYPES, RADAR_EYE_IRIS, radarEyeSvg, ALERT_TYPES, REPORT_TYPE_CONFIG, REPORT_PICKER, REPORT_GROUPS, alertSvg, alertDataUrl, setAlertTheme, ALERT_SPECIAL, ALERT_ICON_ANCHOR, ALERT_ICON_OFFSET, ALERT_STANDALONE, alertDotColor, alertCode, alertCodeColorExpr, ALERT_ORDER, alertTypeForSign, signNeedsDirection, alertTypeForOsm, weatherAlerts, AlertStore, makeReport, alertInfo };
+  module.exports = { crossingSvg, railCrossSvg, ALERT_STANDALONE_ICONS, roadWorkerPin, RADAR_EYE_TYPES, RADAR_EYE_IRIS, radarEyeSvg, ALERT_TYPES, REPORT_TYPE_CONFIG, REPORT_PICKER, REPORT_GROUPS, alertSvg, alertDataUrl, setAlertTheme, ALERT_SPECIAL, ALERT_ICON_ANCHOR, ALERT_ICON_OFFSET, ALERT_STANDALONE, alertDotColor, alertCode, alertCodeColorExpr, ALERT_ORDER, alertLegal, alertTypeForSign, signNeedsDirection, alertTypeForOsm, weatherAlerts, AlertStore, makeReport, alertInfo };
 }

@@ -263,6 +263,8 @@ GitHub tos palaiž automātiski katrai izmaiņai (cilne **Actions** → „Testi
   `czHaversine`). Laika josla — `times.js` (`czTzAt`, tz-lookup CC0).
 - **Serveris (Nr. 43, `supabase/global-1-anywhere.sql`):** ziņojumi, radari, braucēju punkti jebkur; `radar_list_area` (≤ 3° × 8°);
   limiti — sk. `supabase/MIGRATIONS.md` → „Visā pasaulē — Nr. 43” (tur arī rezerves kopija pirms palaišanas un atcelšana).
+- **Radaru / policijas brīdinājumu likumība (K5):** `legal.speedCameraAlerts` / `legal.policeAlerts` valstu datos (`restricted` /
+  `forbidden` → izslēgts); `czEnforcementAllowed` (country.js), `alertLegal` (alerts.js) — zīmes, ziņojumi, ziņošana, dalīšanās.
 - **Audits, plāns un statuss:** `docs/GLOBAL-AUDIT.md`.
 
 ## Valodas (B20)

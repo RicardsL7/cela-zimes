@@ -898,7 +898,13 @@ Uzdevums: „VISS DARBOJAS VISUR” — katra funkcija jebkurā valstī, laika j
   radaru griesti); `radar_list_area`; RLS pārbaude. Atcelšana `supabase/rollback/global-1-anywhere-rollback.sql`, rezerves kopijas
   instrukcija — `supabase/MIGRATIONS.md` → „Visā pasaulē — Nr. 43”. Lietotne strādā ar abām servera versijām: ziņojumu apgabals
   jebkur (≤ 3° × 8°, pāri antimeridiānam — divi), radari ap braucēju (`radar_list_area`, vecajā serverī — `radar_list`).
-- **Testi:** `run.js` 303/303, `run-sql.sh` 1275 (t.sk. `global-anywhere-test.sql` 30 un atcelšana), kartes un bezsaistes dūmu
+- **K5 — radaru / policijas brīdinājumi pēc likuma:** pārbaudīts oficiālos avotos un ierakstīts `data/countries.js` ar saitēm:
+  **Vācija** — StVO § 23 (1c) (vadītājs nedrīkst lietot ierīces funkciju, kas rāda satiksmes uzraudzību); **Francija** — Code de la
+  route R413-15 V (ierīces, kas informē par kontroles iekārtu vietu) un L130-11 (iestāde var aizliegt pārraidīt ziņas par kontrolēm);
+  **Šveice** — SVG Art. 98a un ASTRA skaidrojums (arī stacionārās kameras). Tur lietotne radarus un policiju nerāda, neziņo, par tiem
+  nejautā un nedalās; ziņošanas logā un robežu šķērsojot — paskaidrojums visās valodās. Noteicošā ir braucēja valsts (GPS), bez GPS —
+  punkta valsts. Teritorija bez saviem datiem (FX — Francijas kontinentālā daļa) ņem vecākvalsts noteikumus. Citur — kā līdz šim.
+- **Testi:** `run.js` 304/304, `run-sql.sh` 1275 (t.sk. `global-anywhere-test.sql` 30 un atcelšana), kartes un bezsaistes dūmu
   testi, E2E 31/31, koda pārbaude 0 kļūdu.
 - **Nākamie:** K5 (radaru brīdinājumu likumība pa valstīm, ar oficiāliem avotiem), K6 (maksas braucieni tikai `verified` valstīs),
   A2/A3/A6, V1–V8, Z1–Z6, 5. posms (testi visām vietām un robežām), 6. posms (atskaite).

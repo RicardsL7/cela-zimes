@@ -60,7 +60,8 @@ function czCountryAt(lat, lng) {
   if (!f) for (const g of czCountryState.index) if (czInFeature(x, y, g)) { f = g; break; }
   if (!f) return null;
   czCountryState.last = f;
-  const rules = czCountryRules(f.c);
+  // Teritorija bez saviem datiem (Francijas kontinentālā daļa „FX”, Gviāna „GF” …) → vecākvalsts noteikumi (FR)
+  const own = czCountryRules(f.c), rules = own.status === 'unknown' && f.p && f.p !== f.c ? czCountryRules(f.p) : own;
   return { code: f.c, parent: f.p, name: f.n, driveSide: f.d === 'L' ? 'left' : 'right', speedUnit: f.u, status: rules.status, rules };
 }
 
@@ -78,6 +79,26 @@ function czCountryFire() { try { czCountryWin.dispatchEvent(new czCountryWin.Cus
 function czNearSide(lat, lng) { const c = czCountryAt(lat, lng); return c && c.driveSide === 'left' ? -1 : 1; }
 function czCountryCurrent() { return czCountryState.cur; }
 
+// K5: radaru / policijas brīdinājumi pēc likuma (data/countries.js legal.speedCameraAlerts / policeAlerts).
+// Noteicošā ir valsts, kurā braucējs ir (GPS); bez GPS (karti skatoties) — punkta valsts. 'forbidden' / 'restricted' → false.
+// kind: 'camera' | 'police'. Nezināma valsts → true (kā līdz šim).
+function czEnforcementAllowed(kind, lat, lng) {
+  const c = czCountryState.cur || czCountryAt(lat, lng);
+  const L = c && c.rules && c.rules.legal;
+  const v = L ? (kind === 'police' ? L.policeAlerts : L.speedCameraAlerts) : 'unknown';
+  return v !== 'forbidden' && v !== 'restricted';
+}
+// Valsts nosaukums lietotāja valodā (Intl), ja nav — no datiem / kods
+function czCountryName(code) {
+  try {
+    const lang = (typeof czLang === 'function' && czLang()) || (typeof navigator !== 'undefined' && navigator.language) || 'lv';
+    const n = new Intl.DisplayNames([lang, 'en'], { type: 'region' }).of(code);
+    if (n && n !== code) return n;
+  } catch { /* vecs pārlūks */ }
+  const r = czCountryRules(code);
+  return (r && r.name) || code || '';
+}
+
 function czCountryReady() {
   const S = czCountryState;
   if (S.index) return Promise.resolve(true);
@@ -90,6 +111,6 @@ function czCountryReady() {
 
 // Node testiem — tās pašas funkcijas kā globālās (lapā tās ir globālas, jo fails nav modulis)
 if (typeof module !== 'undefined') {
-  Object.assign(globalThis, { czCountryAt, czCountryRules, czNearSide });
-  module.exports = { czCountryAt, czCountryRules, czCountryOnFix, czCountryIndex, czCountryCurrent, czNearSide };
+  Object.assign(globalThis, { czCountryAt, czCountryRules, czNearSide, czEnforcementAllowed });
+  module.exports = { czCountryAt, czCountryRules, czCountryOnFix, czCountryIndex, czCountryCurrent, czNearSide, czEnforcementAllowed, czCountryName, czCountryState };
 } else if (czCountryWin.document && !czCountryWin.CZ_COUNTRY_NO_AUTOLOAD) czCountryReady();

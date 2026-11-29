@@ -109,6 +109,8 @@ Nopietnība: **K** — kritiska (nepareiza drošības/likuma informācija vai fu
 - 3. posms — `aec9061`; K1+K2 — `7afd023`; K3 — `af2289f`.
 - K4 — `supabase/global-1-anywhere.sql` (Nr. 43) + atcelšana + rezerves kopijas instrukcija; **produkcijā palaiž īpašnieks**
   (lēmums 29.11.2026). Lietotne gatava abām servera versijām.
+- K5 — DE (StVO § 23 1c), FR (R413-15 V, L130-11), CH (SVG 98a, ASTRA): radari un policija izslēgti; avoti `data/countries.js`.
+  Citām valstīm, kur ir aizliegumi (piem. dažas ES / NVS valstis tikai radaru detektoriem), — tikai pēc oficiāla teksta pārbaudes.
 
 ### Kas vajadzīgs no īpašnieka
 - K4: palaist `supabase/global-1-anywhere.sql` pašam (pēc rezerves kopijas) — instrukcija `supabase/MIGRATIONS.md`.

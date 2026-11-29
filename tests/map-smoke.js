@@ -104,6 +104,9 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
     await tryit('routeData', () => JSON.stringify(map.querySourceFeatures('route').length));
     // 29.11.2026: maršruta kartīti var saraut — redzami maršruti; meklējot spidometrs paslēpts
     await tryit('tz', () => [typeof tzlookup, czTzAt(59.33, 18.07), czTzAt(40.71, -74)].join('/'));
+    await tryit('k5', async () => { await czCountryReady(); const cur = czCountryState.cur; czCountryState.cur = null;   // bez GPS — punkta valsts
+      const r = [alertLegal('camera-fixed', 52.52, 13.405), alertLegal('police', 48.8566, 2.3522), alertLegal('camera-fixed', 56.9496, 24.1052), !!document.getElementById('reportLegalNote')].join('/');
+      czCountryState.cur = cur; return r; });
     await tryit('country', async () => { await czCountryReady(); const g = czCountryAt(51.5074, -0.1278), l = czCountryAt(56.9496, 24.1052); return [g && g.code, g && g.driveSide, g && g.speedUnit, l && l.status].join('/'); });
     await tryit('cardCollapse', async () => {
       // fitRoute kustina karti; būvētajā (saspiestajā) vietnē to nevar aizstāt no ārpuses — pēc soļa atjauno skatu
@@ -423,6 +426,7 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
   for (const k of ['popup', 'routeAfterStyle', 'crossImg']) if (res.app && res.app[k] !== 'true') bad.push(k + ': ' + (res.app && res.app[k]));
   if (res.app && res.app.crossPulse !== '1/true/0') bad.push('gājēju pārejas gredzeni: ' + (res.app && res.app.crossPulse));
   if (res.app && res.app.tz !== 'function/Europe/Stockholm/America/New_York') bad.push('laika joslas pēc vietas (tz-lookup) lapā: ' + (res.app && res.app.tz));
+  if (res.app && res.app.k5 !== 'false/false/true/true') bad.push('K5: radaru / policijas brīdinājumi pēc valsts likuma lapā: ' + (res.app && res.app.k5));
   if (res.app && res.app.country !== 'GB/left/mph/verified') bad.push('valsts pēc koordinātām lapā (data/borders.json, country.js): ' + (res.app && res.app.country));
   if (res.app && res.app.cardCollapse !== 'true/true/true/true') bad.push('maršruta kartītes saraušana / spidometrs meklējot: ' + (res.app && res.app.cardCollapse));
   if (res.app && res.app.parkCollapse !== 'true/true') bad.push('stāvēšanas paneļa saraušana: ' + (res.app && res.app.parkCollapse));

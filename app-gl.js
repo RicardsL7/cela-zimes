@@ -314,6 +314,7 @@ async function loadSharedRadars(lat, lng) {
 // Paziņo citiem: jauns radars (vai ilgi nav apstiprināts — reizi nedēļā)
 function radarShare(id, lat, lng, value, reportedAt) {
   if (typeof czConsentOk === 'function' && !czConsentOk()) return;      // bez piekrišanas neko nesūta
+  if (!alertLegal('camera-fixed', lat, lng)) return;                     // K5: kur brīdinājumi aizliegti — nedalās (CH: publiski brīdinājumi)
   if (!radarShared.loaded) { setTimeout(() => radarShare(id, lat, lng, value, reportedAt), 5000); return; }
   if (radarShared.ids.has(id) && Date.now() - (reportedAt || 0) < 7 * 86400000) return;
   if (radarShared.queue.has(id)) return;
@@ -1512,6 +1513,7 @@ function setCrossingAhead(s) {
 // Zīmes, par kurām brīdina "nākamā zīme" kartītē: ātrums, prioritāte, aizliegumi,
 // brīdinājumi (bez informatīvajām un papildzīmēm).
 function isNoticeSign(x) {
+  if (x.cat === 'camera') return alertLegal('camera-fixed', x.lat, x.lng);   // K5
   if (x.cat !== 'other') return true;
   if (!x.value) return false;
   return /no-entry|no-(left|right|u)-turn|no-overtaking|road-closed|no-motor|no-heavy|maximum-(weight|height|width)|one-way|roundabout|children|school|roadworks|road-works|dangerous|curve|narrow/.test(x.value);
@@ -1691,7 +1693,8 @@ function applySignVisibility() {
     signs.mergeNear = s => s.cat === 'crossing';   // vienai pārejai — viena ikona (nevis 2–5 zīmes un OSM mezgls)
     signs.onPinsShown = onSignPinsShown;
   } else {
-    signs.setFilter(s => state.cats[s.cat] && !s.dupOfSign && !signs.isNoise(s) && signFitsProfile(s, state.profile));
+    signs.setFilter(s => state.cats[s.cat] && !s.dupOfSign && !signs.isNoise(s) && signFitsProfile(s, state.profile)
+      && (s.cat !== 'camera' || alertLegal('camera-fixed', s.lat, s.lng)));   // K5: radari — pēc valsts likuma
     signs.iconFor = null;
     signs.titleFor = null;
     signs.dotFor = null;

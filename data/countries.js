@@ -9,7 +9,9 @@
 //   speed    defaults { urban, rural, living } km/h — likumā noteiktie, ja nav zīmes (rāda tikai kā aptuvenus);
 //            osmTypes — OSM maxspeed / maxspeed:type vērtības šai valstij (piem. 'LV:urban') → km/h
 //   parking  attālumi (m), kuros bez zīmes aizliegts apstāties / stāvēt, un atsauces uz likuma punktiem
-//   legal    speedCameraAlerts: 'allowed' | 'restricted' | 'forbidden' | 'unknown' (+ speedCameraSource) ·
+//   legal    speedCameraAlerts — radaru / ātruma kameru brīdinājumi; policeAlerts — policijas kontroļu brīdinājumi:
+//            'allowed' | 'restricted' (likums ļauj tos aizliegt vietās / laikos, ko lietotne nevar zināt) | 'forbidden' | 'unknown'.
+//            'restricted' un 'forbidden' → lietotne tos nerāda, neziņo un nedalās (K5, country.js czEnforcementAllowed) ·
 //            ridePayments: vai „Braukt kopā” maksas braucieni lietotnē atļauti (tikai pārbaudītām valstīm)
 //   money    currency (ISO 4217) maksājumiem
 // Braukšanas puse un ātruma vienība nāk no robežu datiem (data/borders.json), te tās vajag tikai, ja jālabo.
@@ -20,7 +22,7 @@ const CZ_COUNTRY_DATA = {
     status: 'unknown',
     speed: { defaults: null, osmTypes: null },
     parking: null,
-    legal: { speedCameraAlerts: 'unknown', ridePayments: false },
+    legal: { speedCameraAlerts: 'unknown', policeAlerts: 'unknown', ridePayments: false },
     money: null,
     sources: [],
   },
@@ -48,6 +50,42 @@ const CZ_COUNTRY_DATA = {
     },
     legal: { ridePayments: true },
     money: { currency: 'EUR' },
+  },
+
+  // ---- K5: valstis, kur radaru / policijas brīdinājumi pārbaudīti oficiālā avotā (status 'partial' — pārbaudīts tikai legal) ----
+  DE: {
+    status: 'partial',
+    name: 'Deutschland',
+    checked: '2026-11-29',
+    sources: [
+      { title: 'StVO § 23 Abs. 1c — vadītājs nedrīkst lietot ierīci (arī citas ierīces funkciju), kas rāda vai traucē satiksmes uzraudzību (Radarwarngeräte)',
+        url: 'https://www.gesetze-im-internet.de/stvo_2013/__23.html' },
+    ],
+    legal: { speedCameraAlerts: 'forbidden', policeAlerts: 'forbidden' },
+  },
+  FR: {
+    status: 'partial',
+    name: 'France',
+    checked: '2026-11-29',
+    sources: [
+      { title: 'Code de la route R413-15 V (Décret n° 2012-3) — aizliegtas ierīces, kas brīdina vai informē par kontroles iekārtu atrašanās vietu',
+        url: 'https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000025111528/' },
+      { title: 'Code de la route L130-11 — iestāde var aizliegt navigācijas lietotnēm pārraidīt lietotāju ziņas par kontrolēm (līdz 2 / 12 h, 2 / 10 km)',
+        url: 'https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000044360747' },
+    ],
+    legal: { speedCameraAlerts: 'forbidden', policeAlerts: 'restricted' },
+  },
+  CH: {
+    status: 'partial',
+    name: 'Schweiz / Suisse / Svizzera',
+    checked: '2026-11-29',
+    sources: [
+      { title: 'SVG Art. 98a — aizliegtas ierīces un publiski brīdinājumi par satiksmes kontrolēm (arī stacionārām ātruma kamerām)',
+        url: 'https://www.fedlex.admin.ch/eli/cc/1959/679_705_685/de' },
+      { title: 'ASTRA „GPS-Geräte in Fahrzeugen” — brīdinājumi par mobilām un stacionārām ātruma mērīšanas vietām aizliegti',
+        url: 'https://www.astra.admin.ch/dam/astra/de/dokumente/fahrzeuge/gps-geraete_in_fahrzeugen.pdf.download.pdf/gps-geraete_in_fahrzeugen.pdf' },
+    ],
+    legal: { speedCameraAlerts: 'forbidden', policeAlerts: 'forbidden' },
   },
 };
 if (typeof module !== 'undefined') module.exports = { CZ_COUNTRY_DATA };
