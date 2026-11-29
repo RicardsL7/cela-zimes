@@ -28,6 +28,17 @@ function czDist(m, unit) {
   if (m >= 100) return czNum(Math.round(m / 50) * 50) + ' m';
   return czNum(Math.max(10, Math.round(m / 10) * 10)) + ' m';
 }
+// V7: temperatūra — °F tur, kur tā ir ikdienas vienība (vienošanās, ne likums): ASV un tās teritorijas, Bahamas, Beliza,
+// Kaimanu salas, Palau, Libērija, Mikronēzija, Māršala salas. Lietotāja izvēle: metric → °C, imperial → °F.
+const CZ_FAHRENHEIT = new Set(['US', 'PR', 'GU', 'VI', 'AS', 'MP', 'UM', 'BS', 'BZ', 'KY', 'PW', 'LR', 'FM', 'MH']);
+function czTempUnit(country, pref = czUnitsPref()) {
+  if (pref === 'metric') return 'C';
+  if (pref === 'imperial') return 'F';
+  return country && CZ_FAHRENHEIT.has(country.code) ? 'F' : 'C';
+}
+function czTemp(c, unit) { return unit === 'F' ? Math.round(c * 9 / 5 + 32) + ' °F' : Math.round(c) + ' °C'; }
+// Vējš: m/s (kā līdz šim); mph valstīs / izvēlē — mph
+function czWind(ms, unit) { return unit === 'mph' ? Math.round(ms * 3600 / CZ_MI) + ' mph' : Math.round(ms) + ' m/s'; }
 // V1: vietu / ielu nosaukumu atslēga lietotāja valodā ('name:lv' | 'name:en' | 'name:ru'); rezerve — 'name' (vietējais)
 function czNameKey() { return 'name:' + ((typeof czLang === 'function' && czLang()) || 'lv'); }
 function czPlaceName(props) { return props ? (props[czNameKey()] || props.name || '') : ''; }
@@ -52,4 +63,4 @@ function czClock(date, zone) {
   if (zone) o.timeZone = zone;
   try { return new Date(date).toLocaleTimeString(czLoc(), o); } catch { return new Date(date).toLocaleTimeString(czLoc(), { hour: '2-digit', minute: '2-digit' }); }
 }
-if (typeof module !== 'undefined') module.exports = { czSpeedUnit, czKmhTo, czToKmh, czDist, czNum, czClock, czUnitsPref, czDistUnit, czUnitsSet, czNameKey, czPlaceName };
+if (typeof module !== 'undefined') module.exports = { czSpeedUnit, czKmhTo, czToKmh, czDist, czNum, czClock, czUnitsPref, czDistUnit, czUnitsSet, czNameKey, czPlaceName, czTempUnit, czTemp, czWind };

@@ -927,7 +927,9 @@ Uzdevums: „VISS DARBOJAS VISUR” — katra funkcija jebkurā valstī, laika j
   vietējais), kešatmiņa pa valodām.
 - **V4 — laiks pēc valodas:** ierašanās laiks `czClock` (lietotāja lokāle); `czLocale` ņem ierīces reģionu, ja valoda sakrīt
   (angliski ASV ierīcē — en-US, 12 h). Latviski — kā līdz šim.
-- **Testi:** `run.js` 312/312, `run-sql.sh` 1368 (t.sk. `global-anywhere-test.sql` 30 un atcelšana), kartes un bezsaistes dūmu
+- **V7 — laikapstākļu vienības:** °F, kur tā ir ikdienas vienība (ASV u.c.; units.js `CZ_FAHRENHEIT`), vējš mph un redzamība mi
+  mph valstīs (Lielbritānijā — °C un mph); iestatījuma izvēle noteicošā. Latvijā — kā līdz šim.
+- **Testi:** `run.js` 313/313, `run-sql.sh` 1368 (t.sk. `global-anywhere-test.sql` 30 un atcelšana), kartes un bezsaistes dūmu
   testi, E2E 31/31, koda pārbaude 0 kļūdu.
 - **Nākamie:** K5 (radaru brīdinājumu likumība pa valstīm, ar oficiāliem avotiem), K6 (maksas braucieni tikai `verified` valstīs),
   A2/A3/A6, V1–V8, Z1–Z6, 5. posms (testi visām vietām un robežām), 6. posms (atskaite).

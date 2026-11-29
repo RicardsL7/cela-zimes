@@ -349,17 +349,23 @@ function alertTypeForOsm(tags) {
 function weatherAlerts(cur) {
   if (!cur) return [];
   const out = [], code = cur.weather_code;
+  // V7: vienības pēc valsts / izvēles (°F ASV, mph un ft / mi mph valstīs); bez units.js — kā līdz šim
+  const here = typeof czCountryCurrent === 'function' ? czCountryCurrent() : null;
+  const du = typeof czDistUnit === 'function' ? czDistUnit() : 'km/h', tu = typeof czTempUnit === 'function' ? czTempUnit(here) : 'C';
+  const temp = c => typeof czTemp === 'function' ? czTemp(c, tu) : Math.round(c) + ' °C';
+  const wind = ms => typeof czWind === 'function' ? czWind(ms, du) : Math.round(ms) + ' m/s';
+  const vis = m => du === 'mph' && typeof czDist === 'function' ? czDist(m, 'mph') : (Math.round(m / 50) * 50) + ' m';
   const rainMmH = ((cur.rain || 0) + (cur.showers || 0)) * 4;
   if ([45, 48].includes(code) || (cur.visibility != null && cur.visibility < 1000)) {
-    out.push({ type: 'fog', text: cur.visibility != null && cur.visibility < 5000 ? `Migla · redzamība ${Math.round(cur.visibility / 50) * 50} m` : 'Migla' });
+    out.push({ type: 'fog', text: cur.visibility != null && cur.visibility < 5000 ? `Migla · redzamība ${vis(cur.visibility)}` : 'Migla' });
   }
   if ([56, 57, 66, 67].includes(code) || (cur.temperature_2m != null && cur.temperature_2m <= 0.5 && (cur.precipitation || 0) > 0)) {
-    out.push({ type: 'ice', text: `Slidens ceļš · ${Math.round(cur.temperature_2m)} °C` });
+    out.push({ type: 'ice', text: `Slidens ceļš · ${temp(cur.temperature_2m)}` });
   }
   if ((cur.snowfall || 0) > 0 || [71, 73, 75, 77, 85, 86].includes(code)) out.push({ type: 'snow', text: 'Snieg' });
-  if (rainMmH >= 4 || [65, 82].includes(code)) out.push({ type: 'rain', text: `Stiprs lietus${rainMmH ? ' · ~' + Math.round(rainMmH) + ' mm/h' : ''}` });
+  if (rainMmH >= 4 || [65, 82].includes(code)) out.push({ type: 'rain', text: `Stiprs lietus${rainMmH ? ' · ~' + (du === 'mph' ? (Math.round(rainMmH / 25.4 * 10) / 10) + ' in/h' : Math.round(rainMmH) + ' mm/h') : ''}` });
   if ([95, 96, 99].includes(code) || (cur.wind_gusts_10m || 0) >= 20) {
-    out.push({ type: 'weather', text: [95, 96, 99].includes(code) ? 'Pērkona negaiss' : `Stiprs vējš · brāzmas ${Math.round(cur.wind_gusts_10m)} m/s` });
+    out.push({ type: 'weather', text: [95, 96, 99].includes(code) ? 'Pērkona negaiss' : `Stiprs vējš · brāzmas ${wind(cur.wind_gusts_10m)}` });
   }
   return out;
 }

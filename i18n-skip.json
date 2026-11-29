@@ -231,6 +231,7 @@
 "viewBox=\"0 -8 256 264\" width=\"256\" height=\"264\"",
 "viewBox=\"0 0 256 256\" width=\"256\" height=\"256\"",
 "wire {*}",
+"{*} mph",
 "{*}<span class=\"pm-dot st-{*}",
 "{*}Ceļa Zīmes"
 ]

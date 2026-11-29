@@ -979,6 +979,20 @@ test('V4: ierašanās laiks pēc valodas (12 h / 24 h), latviski — kā līdz �
   delete globalThis.czLocale;
   ok(czAppSrc().includes('function clockIn(sec) { return czClock(Date.now() + sec * 1000); }'), 'clockIn — czClock');
 });
+test('V7: laikapstākļi — °F / mph / mi ASV, Lielbritānijā °C un mph; Latvijā — kā līdz šim', () => {
+  const W = G('weatherAlerts'), C = G('czCountryState');
+  const cur = { temperature_2m: -1.4, precipitation: 0.3, weather_code: 0, visibility: 800, wind_gusts_10m: 22 };
+  const txt = () => W(cur).map(x => x.text).join(' | ');
+  C.cur = null; const lv = txt();
+  ok(lv.includes('Slidens ceļš · -1 °C') && lv.includes('redzamība 800 m') && lv.includes('brāzmas 22 m/s'), 'LV / nezināms: ' + lv);
+  C.cur = G('czCountryAt')(40.7128, -74.006);
+  const us = txt();
+  ok(us.includes('29 °F') && us.includes('mph') && /redzamība [\d.,]+ mi/.exec(us), 'Ņujorka: ' + us);
+  C.cur = G('czCountryAt')(51.5074, -0.1278);
+  const gb = txt();
+  ok(gb.includes('-1 °C') && gb.includes('mph'), 'Londona — °C, bet mph: ' + gb);
+  C.cur = null;
+});
 test('Globālais audits: katrai migrācijai no Nr. 43 — atcelšanas skripts ar aizsardzību; radaru kļūdu kodi lietotnē', () => {
   const SUP = path.join(__dirname, '..', 'supabase');
   const order = fs.readFileSync(path.join(SUP, 'ORDER.txt'), 'utf8').split('\n').map(l => l.trim().split(/\s+/)).filter(x => /^\d+$/.exec(x[0] || '')).map(([n, f]) => ({ n: +n, f }));
