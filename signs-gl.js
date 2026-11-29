@@ -239,6 +239,11 @@ class SignStore {
   }
 
   eachInBox(s, w, n, e, fn) {
+    // A6: pāri antimeridiānam (w > e vai garums ārpus ±180 — MapLibre robežas) — divas daļas
+    if ((w < -180 || e > 180 || w > e) && typeof czBboxSplit === 'function') {
+      for (const [S, W, N, E] of czBboxSplit([s, w, n, e])) this.eachInBox(S, W, N, E, fn);
+      return;
+    }
     for (let la = Math.floor(s / SIGN_GRID); la <= Math.floor(n / SIGN_GRID); la++)
       for (let lo = Math.floor(w / SIGN_GRID); lo <= Math.floor(e / SIGN_GRID); lo++)
         for (const x of this.grid.get(la + ':' + lo) || [])

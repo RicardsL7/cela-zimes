@@ -95,6 +95,8 @@ function viewBox(pad = 0) {
   return [Math.max(s, c.lat - VIEW_LIMIT), Math.max(w, c.lng - VIEW_LIMIT * 1.8),
           Math.min(n, c.lat + VIEW_LIMIT), Math.min(e, c.lng + VIEW_LIMIT * 1.8)];
 }
+// A6: tas pats apgabals, bet garums −180…180; pāri antimeridiānam (Fidži, Čukotka) — divi apgabali (geo.js czBboxSplit)
+function viewBoxes(pad = 0) { return czBboxSplit(viewBox(pad)); }
 
 // ---------- Ielādes indikators ----------
 // Rāda tikai, ja darbs ilgst ilgāk par ~0,35 s (ātra ielāde nemirgo).
@@ -441,8 +443,11 @@ async function loadMlyTiles(tiles) {
 let mlyLoading = false;
 async function loadMapillaryForView() {
   if (!state.mlyToken || mlyLoading || map.getZoom() < MIN_SIGN_ZOOM) return;
-  const [s, w, n, e] = viewBox(0.2);
-  const tiles = tilesForBounds(s, w, n, e).filter(([x, y]) => !state.mlyTiles.has(x + ':' + y));
+  const seen = new Set(), tiles = [];                                   // A6: arī pāri antimeridiānam
+  for (const [s, w, n, e] of viewBoxes(0.2)) for (const t of tilesForBounds(s, w, n, e)) {
+    const k = t[0] + ':' + t[1];
+    if (!seen.has(k) && !state.mlyTiles.has(k)) { seen.add(k); tiles.push(t); }
+  }
   if (!tiles.length || tiles.length > 16) return;
   mlyLoading = true;
   setBusy('mly', 'Ielādē zīmes…');

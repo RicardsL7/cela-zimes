@@ -131,11 +131,14 @@ function osmApplied(added) {
 
 async function loadOsmForView() {
   if (state.loading || map.getZoom() < MIN_SIGN_ZOOM) return;
-  const [vs, vw, vn, ve] = viewBox(0.2);
   const cells = [];
-  for (let la = Math.floor(vs / CELL); la <= Math.floor(vn / CELL); la++)
-    for (let lo = Math.floor(vw / CELL); lo <= Math.floor(ve / CELL); lo++) cells.push(la + ':' + lo);
+  for (const [vs, vw, vn, ve] of viewBoxes(0.2))                         // A6: garums −180…180, pāri antimeridiānam — 2 daļas
+    for (let la = Math.floor(vs / CELL); la <= Math.floor(vn / CELL); la++)
+      for (let lo = Math.floor(vw / CELL); lo <= Math.min(Math.floor(ve / CELL), Math.round(180 / CELL) - 1); lo++) cells.push(la + ':' + lo);
   let missing = cells.filter(c => !state.loadedCells.has(c));
+  // A6: šūnas abās antimeridiāna pusēs vienā Overpass apgabalā nesaliek (tas būtu visa Zeme) — vispirms austrumu puse, tad otra
+  const los0 = missing.map(c => +c.split(':')[1]);
+  if (los0.length && (Math.max(...los0) - Math.min(...los0)) * CELL > 180) missing = missing.filter(c => +c.split(':')[1] >= 0);
   if (!missing.length || missing.length > MAX_CELLS) return;
 
   state.loading = true;

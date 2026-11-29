@@ -931,6 +931,27 @@ test('A3: apdzīvota vieta — tikai kodi (ne tulkots nosaukums), un to meklē t
   const app = czAppSrc();
   ok(/if \(defaults\) \{[\s\S]{0,400}placeUrban\(state\.me\.lat, state\.me\.lng\)/.exec(app), 'placeUrban (ciemu rādiusi) — tikai ar valsts noklusējumiem');
 });
+test('A6: antimeridiāns — Mapillary flīzes, zīmju apgabals, OSM šūnas, sastrēgumi (Fidži, Čukotka)', () => {
+  const M = require('../mapillary.js'); globalThis.czBboxSplit = require('../geo.js').czBboxSplit;
+  const X = M.lngToTileX;
+  eq(X(180, 14), 2 ** 14 - 1, 'garums 180 — pēdējā flīze'); eq(X(-180, 14), 0); eq(X(181, 14), X(-179, 14), 'garums > 180 — normalizēts');
+  eq(X(24.1052, 14), Math.floor((24.1052 + 180) / 360 * 2 ** 14), 'Rīgā — kā līdz šim');
+  const T = M.tilesForBounds(-17.9, 179.95, -17.85, 180.05, 14).map(t => t[0]);
+  ok(T.includes(2 ** 14 - 1) && T.includes(0) && T.every(x => x >= 0 && x < 2 ** 14), 'Fidži — flīzes abās pusēs: ' + [...new Set(T)].join(','));
+  eq(M.tilesForBounds(-17.9, 179.95, -17.85, -179.95, 14).length, M.tilesForBounds(-17.9, 179.95, -17.85, 180.05, 14).length, 'w > e — tas pats');
+  const st = store();
+  st.add({ lat: -17.88, lng: 179.99, cat: 'speed', value: 'a', icon: 'a', uid: 'fa' });
+  st.add({ lat: -17.88, lng: -179.99, cat: 'speed', value: 'b', icon: 'b', uid: 'fb' });
+  const got = []; st.eachInBox(-17.9, 179.9, -17.85, 180.1, x => got.push(x.uid));
+  eq(got.sort().join(','), 'fa,fb', 'zīmes abās pusēs (MapLibre robežas līdz 180,1)');
+  const got2 = []; st.eachInBox(-17.9, 179.9, -17.85, -179.9, x => got2.push(x.uid));
+  eq(got2.sort().join(','), 'fa,fb', 'w > e — tas pats');
+  const app = czAppSrc();
+  ok(app.includes('function viewBoxes(pad = 0) { return czBboxSplit(viewBox(pad)); }') && app.includes('for (const [s, w, n, e] of viewBoxes(0.2)) for (const t of tilesForBounds(s, w, n, e))')
+     && app.includes('for (const [vs, vw, vn, ve] of viewBoxes(0.2))') && app.includes('* CELL > 180) missing = missing.filter('), 'Mapillary un OSM — pa daļām, Overpass apgabals nekad nav visa Zeme');
+  ok(fs.readFileSync(path.join(__dirname, '..', 'traffic-gl.js'), 'utf8').includes('const parts = typeof czBboxSplit === \'function\' ? czBboxSplit(fbox) : [fbox];'), 'sastrēgumi — divi pieprasījumi');
+  delete globalThis.czBboxSplit;
+});
 test('Globālais audits: katrai migrācijai no Nr. 43 — atcelšanas skripts ar aizsardzību; radaru kļūdu kodi lietotnē', () => {
   const SUP = path.join(__dirname, '..', 'supabase');
   const order = fs.readFileSync(path.join(SUP, 'ORDER.txt'), 'utf8').split('\n').map(l => l.trim().split(/\s+/)).filter(x => /^\d+$/.exec(x[0] || '')).map(([n, f]) => ({ n: +n, f }));

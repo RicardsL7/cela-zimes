@@ -113,6 +113,7 @@ Nopietnība: **K** — kritiska (nepareiza drošības/likuma informācija vai fu
 - K6 — maksas braucieni tikai `verified` valstīs ar `legal.ridePayments` (lietotnē); serverī (`ride-pay` + `pay-regions.ts`) — sagatavots, gaida atļauju izvietot.
 - A2 — attālumi ft / mi mph valstīs (`czDistUnit`), iestatījums „Mērvienības”.
 - A3 — apdzīvota vieta tikai pēc kodiem; ciemu rādiusi — tikai pārbaudītā valstī.
+- A6 — antimeridiāns: flīzes, zīmes, OSM, sastrēgumi, ziņojumi, radari (`czBboxSplit`).
 - Īpašnieka K4 pārskats: Nr. 44–47 (radaru apgabals pāri antimeridiānam, tuvākie centram, skaitītājs, kļūdu kodi) — sagatavoti.
   Citām valstīm, kur ir aizliegumi (piem. dažas ES / NVS valstis tikai radaru detektoriem), — tikai pēc oficiāla teksta pārbaudes.
 

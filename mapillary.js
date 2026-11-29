@@ -112,7 +112,11 @@ function decodeTile(buf) {
 }
 
 // ---------- Flīžu matemātika ----------
-function lngToTileX(lng, z) { return Math.floor((lng + 180) / 360 * 2 ** z); }
+// A6: garums normalizēts (−180…180), flīzes numurs 0 … 2^z − 1 (garums 180 = pēdējā flīze, ne ārpus)
+function lngToTileX(lng, z) {
+  const n = 2 ** z, x = ((((lng + 180) % 360) + 360) % 360) / 360 * n;
+  return Math.min(n - 1, Math.floor(lng === 180 ? n - 1 : x));
+}
 function latToTileY(lat, z) {
   const r = lat * Math.PI / 180;
   return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** z);
@@ -122,6 +126,9 @@ function tileToLatLng(x, y, z) {
   return [180 / Math.PI * Math.atan(Math.sinh(n)), x / 2 ** z * 360 - 180];
 }
 function tilesForBounds(s, w, n, e, z = MLY_ZOOM) {
+  // A6: pāri antimeridiānam (w > e vai ārpus ±180) — divas daļas
+  if ((w < -180 || e > 180 || w > e) && typeof czBboxSplit === 'function')
+    return czBboxSplit([s, w, n, e]).flatMap(([S, W, N, E]) => tilesForBounds(S, W, N, E, z));
   const out = [];
   for (let x = lngToTileX(w, z); x <= lngToTileX(e, z); x++)
     for (let y = latToTileY(n, z); y <= latToTileY(s, z); y++) out.push([x, y]);
