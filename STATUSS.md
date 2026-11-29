@@ -826,5 +826,6 @@
   (negaisa mākonis), kristāls, okeāns (koraļļu kronis + trijzobis), konfektes, spoki, Jāņi (ozolu vainags + papardes zieds).
   Lapsai — „Zibens lapsa” un „Jāņu lapsa” (`skins.js` `SKIN_ART.thunder`, `.ligo`). Tulkojumi EN / RU.
 - **Esošo tērpu kārtas numuri nemainās** (jaunie — `sort` 501…), `coins-3-skins.sql` ģenerēts no jauna (tās pašas esošās rindas).
-- **Datubāze:** `supabase/skins-3-mythic-2.sql` (Nr. 41) — 16 rindas. Produkcijā jāpalaiž ar atļauju.
+- **Datubāze:** `supabase/skins-3-mythic-2.sql` (Nr. 41) — 16 rindas. Produkcijā palaists 29.11.2026 ar īpašnieka atļauju
+  (fails pārbaudīts pēc SHA-256), pēc tam `status.sql` — VISS KĀRTĪBĀ.
 - **Testi:** `run.js` (96, katram 3/3/2/4), `skins-test.sql` (96, 32 Mythic, katram 4), `status.sql` atjaunots.

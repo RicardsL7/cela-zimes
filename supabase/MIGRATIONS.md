@@ -60,7 +60,7 @@ atkārtoti pilnā datubāzē un salīdzinot visas funkcijas, politikas, trigerus
 | 40 | skins-2-fox-mythic.sql | Garāža: lapsai 2 Mythic tērpi — „Deviņastu lapsa” (1200) un „Ziemeļblāzma” (1500); tagad katram tēlam 10 dizaini | jā |
 | 41 | skins-3-mythic-2.sql | Garāža: otrā Mythic kārta — katram no 8 tēliem vēl 2 tērpi (2000 / 2500): lava, mežs, neons, sakura, zibens, kristāls, okeāns, konfektes, spoki, Jāņi | jā |
 
-**Produkcijā:** palaisti visi 1–40, Nr. 41 — gaida īpašnieka atļauju (22–31 — 08.11.2026, 32–35 — 10.11.2026, 36 — 11.11.2026, 37 — 27.11.2026, 38 — 28.11.2026, 39 un 40 — 29.11.2026, ar īpašnieka atļauju; pēc tam `status.sql` — VISS KĀRTĪBĀ). Jaunus failus — tikai pēc kārtas no `ORDER.txt`.
+**Produkcijā:** palaisti visi 1–41 (22–31 — 08.11.2026, 32–35 — 10.11.2026, 36 — 11.11.2026, 37 — 27.11.2026, 38 — 28.11.2026, 39–41 — 29.11.2026, ar īpašnieka atļauju; pēc tam `status.sql` — VISS KĀRTĪBĀ). Jaunus failus — tikai pēc kārtas no `ORDER.txt`.
 Faili ar `cz_migration_begin` (27–…) atkārtoti palaižami tikai, kamēr nav palaists jaunāks (tad tie paši atsakās).
 
 ## Tarifs licencētiem pārvadātājiem (29.11.2026)
