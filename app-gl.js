@@ -1958,10 +1958,11 @@ async function init() {
     setStatus('Neizdevās ielādēt karti — pārbaudi internetu un atjauno lapu.', true);
     return;
   }
+  const home0 = typeof czGuessHome === 'function' ? czGuessHome() : { lat: START[0], lng: START[1], zoom: 15 };
   try {
     map = new maplibregl.Map({
       container: 'map', style: bm.style,
-      center: [START[1], START[0]], zoom: 15,
+      center: [home0.lng, home0.lat], zoom: home0.zoom,   // Z2: bez GPS — pēc ierīces laika joslas (Europe/Riga → Rīga, kā līdz šim)
       maxPitch: 65, fadeDuration: 250, renderWorldCopies: false,
       pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
       attributionControl: { compact: true },

@@ -1026,6 +1026,20 @@ test('Z1: skaitļi / datumi lietotāja lokālē (nav cieti lv-LV), latviski — 
   const files = ['nav.js', 'garage.js', 'rides-ui.js', 'park-gl.js'].map(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'));
   ok(files.every(t => !/toLocale\w*String\('lv-LV'/.exec(t)), 'nav cietu lv-LV');
 });
+test('Z2: sākuma vieta un saules rezerve bez GPS — pēc ierīces laika joslas; Europe/Riga → Rīga (kā līdz šim)', () => {
+  const H = require('../geo.js').czGuessHome, tz = require('../vendor/tz-lookup-11.8.0.js');
+  eq(JSON.stringify(H('Europe/Riga', -120, tz)), JSON.stringify({ lat: 56.9496, lng: 24.1052, zoom: 15, guess: false }), 'Rīga — kā līdz šim');
+  const near = (g, la, lo, km) => require('../geo.js').czHaversine(g.lat, g.lng, la, lo) < km * 1000;
+  const ny = H('America/New_York', 300, tz); ok(near(ny, 40.7, -74, 1500), 'Ņujorkas josla → ASV austrumi: ' + JSON.stringify(ny));
+  const tk = H('Asia/Tokyo', -540, tz); ok(near(tk, 35.7, 139.7, 1200), 'Tokija: ' + JSON.stringify(tk));
+  const sy = H('Australia/Sydney', -660, tz); ok(near(sy, -33.9, 151.2, 1200), 'Sidneja: ' + JSON.stringify(sy));
+  const fj = H('Pacific/Fiji', -720, tz); ok(near(fj, -17.8, 178, 800), 'Fidži (pāri antimeridiānam): ' + JSON.stringify(fj));
+  const off = H('America/Sao_Paulo', 180, null); ok(off.lat < 0 && Math.abs(off.lng + 45) < 0.01 && off.zoom === 3, 'bez tz-lookup — pēc nobīdes, dienvidu puslode');
+  const T = require('../theme.js');
+  eq(JSON.stringify(T.homeGuess('Europe/Riga', -120)), JSON.stringify(T.RIGA), 'tēma: Rīga — kā līdz šim');
+  const tt = T.homeGuess('Asia/Tokyo', -540); ok(tt.lat > 0 && Math.abs(tt.lng - 135) < 0.01, 'tēma: Tokija pēc nobīdes');
+  ok(czAppSrc().includes("const home0 = typeof czGuessHome === 'function' ? czGuessHome()"), 'karte sāk pēc joslas');
+});
 test('Globālais audits: katrai migrācijai no Nr. 43 — atcelšanas skripts ar aizsardzību; radaru kļūdu kodi lietotnē', () => {
   const SUP = path.join(__dirname, '..', 'supabase');
   const order = fs.readFileSync(path.join(SUP, 'ORDER.txt'), 'utf8').split('\n').map(l => l.trim().split(/\s+/)).filter(x => /^\d+$/.exec(x[0] || '')).map(([n, f]) => ({ n: +n, f }));

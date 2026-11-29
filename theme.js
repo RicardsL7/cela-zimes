@@ -8,6 +8,16 @@
 (function (root) {
   const KEY = 'cz.theme', LOC = 'cz.sunLoc';
   const RIGA = { lat: 56.95, lng: 24.11 };
+  // Z2: bez zināmas vietas — pēc ierīces laika joslas (Europe/Riga → Rīga, kā līdz šim; citur garums pēc UTC nobīdes,
+  // platums ±40 pēc puslodes) — lai saulriets nav „Rīgas” Tokijā vai Ņujorkā. Precīzāk — geo.js czGuessHome (ar tz-lookup).
+  function homeGuess(tz, offsetMin) {
+    try { if (tz === undefined) tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { tz = ''; }
+    if (!tz || tz === 'Europe/Riga') return RIGA;
+    if (offsetMin === undefined) offsetMin = new Date().getTimezoneOffset();
+    const south = /^(Australia|Antarctica)\/|^Pacific\/(Auckland|Chatham|Fiji|Tongatapu|Apia|Noumea|Efate)|^America\/(Sao_Paulo|Argentina|Santiago|Montevideo|Asuncion|Lima|La_Paz)|^Africa\/(Johannesburg|Maputo|Harare|Windhoek|Lusaka|Luanda)|^Indian\/(Mauritius|Reunion|Antananarivo)/.exec(tz);
+    let lng = -offsetMin / 4; lng = ((((lng + 180) % 360) + 360) % 360) - 180;
+    return { lat: south ? -30 : 40, lng };
+  }
   const PREFS = ['auto', 'light', 'dark', 'system'];
   const COLORS = { dark: '#0f1621', light: '#eef1f5' };
   const rad = Math.PI / 180;
@@ -55,7 +65,7 @@
   function normPref(p) { return PREFS.includes(p) ? p : 'auto'; }
   function sunLoc() {
     const l = ls.get(LOC);
-    return l && Number.isFinite(l.lat) && Number.isFinite(l.lng) ? l : RIGA;
+    return l && Number.isFinite(l.lat) && Number.isFinite(l.lng) ? l : homeGuess();
   }
   // Kurš režīms ir spēkā (tīra funkcija — testiem): opts { date, lat, lng, systemDark }
   function resolve(pref, opts = {}) {
@@ -69,7 +79,7 @@
   const api = {
     pref: normPref(ls.get(KEY)),
     current: null,
-    sunAltitude, isNight, sunTimes, resolve, RIGA,
+    sunAltitude, isNight, sunTimes, resolve, RIGA, homeGuess,
     // Pārrēķina un, ja mainījies, piemēro (html, meta) un paziņo
     refresh() {
       const l = sunLoc();
