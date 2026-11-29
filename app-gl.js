@@ -151,6 +151,7 @@ let signSeq = 0;
 // opts: { source, uid, verifiedDir, verifiedAt, restriction }
 function addSign(lat, lng, sign, mlyValue, mlyId, opts = {}) {
   const limit = sign.cat === 'speed' ? (Number(sign.value || (String(mlyValue).match(/limit-(\d+)/) || [])[1]) || null) : null;
+  if (!mlyValue && sign.cat === 'rail') signs.addAnchor('rail', lat, lng);   // īstās pārbrauktuves (pirms dublikātu atmešanas)
   const chk = dedupe.check(lat, lng, sign.cat, mlyValue, limit);
   if (chk.status !== 'ok' && chk.status !== 'conflict') return null;
   const own = sign.kind ? sign : { kind: 'other' };

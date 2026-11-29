@@ -106,6 +106,7 @@ class SignStore {
     this._speedAhead = [];
     this._turnN = 0;
     this._gen = 0;           // datu / ceļu paaudze — isNoise() kešs
+    this.anchors = new Map(); // kind → [{lat,lng}] OSM objekti pirms dublikātu atmešanas (piem. dzelzceļa pārbrauktuves)
     this.mergeNear = null;   // s → true: tuvas šī veida zīmes kartē apvieno vienā (brīdinājumu režīmā — gājēju pārejas)
   }
 
@@ -120,10 +121,22 @@ class SignStore {
     this._genDirty = true;   // paaudzi maina vienreiz pēc partijas (isNoise), ne pie katras zīmes
   }
 
+  // Īsta objekta vieta no OSM (saglabā arī tad, ja kartē to aizstāj tuva Mapillary zīme)
+  addAnchor(kind, lat, lng) {
+    if (!this.anchors.has(kind)) this.anchors.set(kind, []);
+    this.anchors.get(kind).push({ lat, lng });
+    this._genDirty = true;
+  }
+  anchorNear(kind, lat, lng, maxM) {
+    const k = 111320, cos = Math.cos(lat * Math.PI / 180);
+    for (const a of this.anchors.get(kind) || []) if (Math.hypot((a.lat - lat) * k, (a.lng - lng) * k * cos) <= maxM) return true;
+    return false;
+  }
+
   // 29.11.2026 (īpašnieks: „vai tiešām tik daudz gājēju pāreju?”, „M uz mašīnas jumta nav skolas zīme”):
   // objekti, kas autovadītājam nav īsta zīme / brīdinājums. Kešots līdz nākamajiem datiem vai ceļiem.
   isNoise(s) {
-    if (s.cat !== 'crossing' && !isSchoolSignValue(s.value)) return false;
+    if (s.cat !== 'crossing' && !isWarningSignValue(s.value)) return false;
     if (this._genDirty) { this._gen++; this._genDirty = false; }
     if (s._nz && s._nz[0] === this._gen) return s._nz[1];
     const v = this._noise(s);
@@ -141,7 +154,10 @@ class SignStore {
       }
       return false;
     }
-    // „Bērni” trijstūris pašā brauktuvē — tā ir mācību auto „M” zīme uz jumta, ne ceļa zīme (tās stāv ceļa malā)
+    // Mācību auto „M” trijstūris uz jumta / autoskolas izkārtne — Mapillary to sajauc ar brīdinājuma zīmēm
+    // („Bērni”, „Dzelzceļa pārbrauktuve” u.c.). 1) Dzelzceļa zīme bez OSM pārbrauktuves tuvumā — nav īsta.
+    if (s.cat === 'rail' && !this.anchorNear('rail', s.lat, s.lng, RAIL_SIGN_NEAR_M)) return true;
+    // 2) Brīdinājuma trijstūris pašā brauktuvē — uz mašīnas, ne ceļa malā (īstās zīmes stāv malā)
     const m = this.match(s);
     return !!(m && m.edge && m.dist < m.edge * SCHOOL_ON_ROAD_K);
   }
@@ -797,8 +813,9 @@ const SIGNS_MIN_ZOOM = 12;
 const CROSSING_SIGNAL_M = 25;   // pāreja tik tuvu luksoforam — ar luksoforu
 const CROSSING_ROAD_M = 4;      // OSM pārejas mezgls tālāk par šo no brauktuves ass — nav uz auto ceļa
 const CROSSING_MERGE_M = 30;    // tuvākas pārejas kartē — viena ikona
-const SCHOOL_ON_ROAD_K = 0.6;   // „bērni” zīme tuvāk ass nekā 60 % no brauktuves malas — uz auto jumta
-function isSchoolSignValue(v) { return !!v && (v.startsWith('warning--children') || v.startsWith('warning--school')); }
+const SCHOOL_ON_ROAD_K = 0.6;   // brīdinājuma zīme tuvāk ass nekā 60 % no brauktuves malas — uz auto jumta
+function isWarningSignValue(v) { return !!v && v.startsWith('warning--'); }
+const RAIL_SIGN_NEAR_M = 320;   // dzelzceļa brīdinājuma zīme stāv 50–300 m pirms pārbrauktuves
 // Brīdinājumi bez spraudas (luksofors, pārbrauktuve, gājēju pāreja) — enkurs centrā; alerts.js ielādējas vēlāk, tāpēc funkcija
 function SIGN_STANDALONE_ICONS() { return typeof ALERT_STANDALONE_ICONS !== 'undefined' ? ALERT_STANDALONE_ICONS : ['alert:traffic-light', 'alert:rail', 'alert:crossing']; }
 const SIGN_DOTS_MIN_ZOOM = 9;   // no šī tuvinājuma brīdinājumi redzami kā punkti

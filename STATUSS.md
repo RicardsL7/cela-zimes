@@ -786,3 +786,7 @@
   mācību auto zīme uz jumta — to nerāda un par to nebrīdina. Ceļa malā stāvošās īstās zīmes paliek.
 - **Faili:** `signs.js` (`classifyNode`), `signs-gl.js` (`isNoise`, `_mergeClose`), `roads-gl.js` (`edge`), `app-gl.js`.
   Testi `run.js` 1d–1f (290/290), kartes un bezsaistes dūmu testi.
+- **Labojums — autoskolas „M” kā „Dzelzceļa pārbrauktuve” (29.11.2026, īpašnieks):** Mapillary dzelzceļa brīdinājuma zīmi rāda
+  tikai, ja ≤ 320 m ir īsta OSM pārbrauktuve (`railway=level_crossing`; vietas glabā `SignStore.addAnchor` pirms dublikātu
+  atmešanas). Noteikums „trijstūris pašā brauktuvē = uz mašīnas” tagad attiecas uz visām brīdinājuma zīmēm (`warning--*`),
+  ne tikai „Bērni”. Tests `run.js` 1g (291/291).

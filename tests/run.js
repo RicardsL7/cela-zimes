@@ -114,6 +114,19 @@ test('1e. „Bērni” trijstūris pašā brauktuvē (mācību auto „M” uz j
   ok(st.isNoise(roof), 'zīme uz ceļa ass rādās'); ok(!st.isNoise(real), 'īstā zīme paslēpta');
   ok(!st.isNoise(sign(10, 0.5, 'regulatory--no-parking--g1')), 'citas zīmes šis noteikums neskar');
 });
+test('1g. „Dzelzceļa pārbrauktuve” bez OSM pārbrauktuves tuvumā (autoskolas „M” izkārtne) — troksnis', () => {
+  roadIndex.setSegments(road(-300, 0, 300, 0, 'Z'), COVER);
+  const st = store();
+  const fake = sign(50, -9, 'warning--railroad-crossing-without-barriers--g1', 270, 'rail');
+  const real = sign(-200, -9, 'warning--railroad-crossing-with-barriers--g1', 270, 'rail');
+  st.add(fake); st.add(real);
+  ok(st.isNoise(fake) && st.isNoise(real), 'bez OSM pārbrauktuves abas — troksnis');
+  st.addAnchor('rail', LL(-50, 0).lat, LL(-50, 0).lng);
+  ok(!st.isNoise(real), 'īstā (150 m no pārbrauktuves) paslēpta');
+  st.addAnchor('rail', LL(5000, 0).lat, LL(5000, 0).lng);
+  const far = sign(1000, -9, 'warning--railroad-crossing-with-barriers--g1', 270, 'rail'); st.add(far);
+  ok(st.isNoise(far), '1 km no pārbrauktuves — troksnis');
+});
 test('1f. Pārejas kartē: tuvas (≤ 30 m) — viena ikona, priekšroka OSM mezglam un manam ceļam', () => {
   const st = store(); st.mergeNear = s => s.cat === 'crossing';
   const it = (x, y, value, rel = 'unknown') => { const s = Object.assign(LL(x, y), { cat: 'crossing', value }); return { s, pos: LL(x, y), rel }; };
