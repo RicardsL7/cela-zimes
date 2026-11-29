@@ -769,3 +769,11 @@
   kartes stilu, pieskāriena laukumi ≥ 44 px visās lapās un izvēlnē, krievu valodā nav latviešu teksta); bezsaistes tests;
   E2E 31/31. Pārbaudīts iPhone SE un iPhone 13 izmērā (lv / ru / en).
 
+## Gājēju pārejas atpakaļ kartē + brīdinājums tuvojoties (29.11.2026)
+
+- **Īpašnieka vēlme:** dizains „C” (dzeltens rombs ar gājēju un zebru) dienai un naktij; pārejas atkal redzamas kartē;
+  signāls, kad šoferis tuvojas pārejai (kā Waze: kartīte „Pēc X m” + pulsējoši apļi ap ikonu).
+- **Kā:** jauns brīdinājuma tips `crossing` (grupa „infra”, nav kopsavilkumā, punkti tikai no tuvinājuma 12); kartīte un
+  pulss ≤ 150 m priekšā, lai pāreja neaizsedz svarīgākus brīdinājumus tālāk. Skaņa / balss — vēl nav (iespējams vēlāk).
+- **Faili:** `alerts.js`, `signs-gl.js`, `app-gl.js`, `app-alerts-gl.js`.
+- **Testi:** `run.js` 287/287, kartes dūmu tests (ikona + pulss parādās / pazūd), bezsaistes tests, E2E 31/31, tipu pārbaude 0 kļūdu.

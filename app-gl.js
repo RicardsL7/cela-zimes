@@ -1337,6 +1337,7 @@ function endNav() {
   setBusy('prep', null);
   signs.setRoute(null);
   $('nextSign').hidden = true;
+  setCrossingAhead(null);
   state.nav = { dest: null, route: null, active: false, offCount: 0, lastReroute: 0, along: null };
   drawRoute(null);
   clearAltRoutes();
@@ -1427,6 +1428,16 @@ function updateNav() {
 }
 const REROUTE_GAP_MS = 8000;
 
+// ---------- Gājēju pāreja priekšā (29.11.2026): kartīte „Pēc 110 m · Gājēju pāreja” + pulsējoši gredzeni kartē ----------
+const CROSSING_WARN_M = 150;             // brīdina no šī attāluma (kā Waze — pāris sekundes pirms pārejas)
+function setCrossingAhead(s) {
+  const key = s ? s.lat.toFixed(6) + ',' + s.lng.toFixed(6) : '';
+  if (key === (state.crossingKey || '')) return;
+  state.crossingKey = key;
+  const pos = s ? (signs._place && signs._place(s, !!state.nav.route)) || s : null;
+  state.crossingAhead = pos ? { lat: pos.lat, lng: pos.lng } : null;
+  if (typeof refreshRadar === 'function') refreshRadar();             // pārzīmē gredzenus (refreshPulse)
+}
 // Zīmes, par kurām brīdina "nākamā zīme" kartītē: ātrums, prioritāte, aizliegumi,
 // brīdinājumi (bez informatīvajām un papildzīmēm).
 function isNoticeSign(x) {
@@ -1441,20 +1452,24 @@ function updateNextSign() {
   const alertsMode = state.mapMode === 'alerts';
   const test = alertsMode ? (x => !!alertTypeForSign(x)) : isNoticeSign;
   let next = null, d = 0;
+  // Gājēju pāreja — tikai tuvu (≤ CROSSING_WARN_M), lai pilsētā tā neaizsedz tālākus svarīgākus brīdinājumus
+  const near = (it, dist) => !(alertsMode && alertTypeForSign(it.s) === 'crossing' && dist > CROSSING_WARN_M);
   if (state.signsOn && state.nav.active && state.nav.along != null) {
-    next = signs.routeSignsAhead(state.nav.along + 3, 700, test)[0];
+    next = signs.routeSignsAhead(state.nav.along + 3, 700, test).find(it => near(it, it.along - state.nav.along));
     if (next) d = next.along - state.nav.along;
   } else if (state.signsOn && !state.nav.route && state.me && state.heading != null &&
              (state.me.speedKmh ?? 0) > 8 && state.gpsQuality !== 'poor') {
-    next = signs.signsAheadOnRoad(state.me.lat, state.me.lng, state.heading, state.me.accuracy || 10, 400, test)[0];
+    next = signs.signsAheadOnRoad(state.me.lat, state.me.lng, state.heading, state.me.accuracy || 10, 400, test).find(it => near(it, it.along));
     if (next) d = next.along;
   }
+  // Signāls: ap gājēju pāreju, kurai tuvojos, kartē pulsē dzelteni gredzeni (app-alerts-gl.js refreshPulse)
+  setCrossingAhead(alertsMode && next && alertTypeForSign(next.s) === 'crossing' ? next.s : null);
   // Brīdinājumu režīmā: arī ziņojumi / OSM notikumi priekšā uz mana ceļa.
   if (alertsMode && state.signsOn) {
     const a = nextAlertAhead();
     reportWatchAhead(a);
     if (a && (!next || a.dist < d)) {
-      next = null; d = a.dist;
+      next = null; d = a.dist; setCrossingAhead(null);
       setNextCard(alertDataUrl(a.it.type), d, ALERT_TYPES[a.it.type].label + (a.it.source === 'user' || a.it.mine ? ' (tavs ziņojums)' : ''));
       return;
     }
@@ -1591,7 +1606,8 @@ function applySignVisibility() {
     signs.setFilter(s => !!alertTypeForSign(s) && signFitsProfile(s, state.profile));
     signs.iconFor = s => 'alert:' + (alertTypeForSign(s) || 'hazard');
     signs.titleFor = s => { const t = alertTypeForSign(s); return t ? ALERT_TYPES[t].label : s.title; };
-    signs.dotFor = s => alertCode(alertTypeForSign(s) || 'hazard');
+    // Gājēju pāreju pilsētā ir simtiem — attālinātā kartē (< 12) tās kā punktus nerāda, tikai pietuvinot
+    signs.dotFor = s => { const t = alertTypeForSign(s) || 'hazard'; return t === 'crossing' && map && map.getZoom() < SIGNS_MIN_ZOOM ? null : alertCode(t); };
     // v145 (owner): traffic restrictions are NOT drawn on the map — only the "next ahead" card (distance) shows them
     signs.hideOnMap = s => alertTypeForSign(s) === 'restriction';
     signs.onPinsShown = onSignPinsShown;

@@ -539,8 +539,9 @@ class SignStore {
         'icon-size': signsIconSize(this.pinScale),
         // Marķiera burbuļa aste (apakšā pa kreisi) rāda precīzo vietu; luksofors un pārējās zīmes — centrā.
         // v144: traffic light and railway crossing (St Andrew's cross) have no pin — centred on the spot
-        'icon-anchor': ['case', ['in', ['get', 'icon'], ['literal', ['alert:traffic-light', 'alert:rail']]], 'center', ['has', 'pin'], 'bottom', 'center'],   // v121: spraudas smaile
-        'icon-offset': ['case', ['in', ['get', 'icon'], ['literal', ['alert:traffic-light', 'alert:rail']]], ['literal', [0, 0]], ['has', 'pin'], ['literal', [0, 0.5]], ['literal', [0, 0]]],
+        // 29.11.2026: + gājēju pāreja (dzeltens rombs) — saraksts no alerts.js (ALERT_STANDALONE_ICONS)
+        'icon-anchor': ['case', ['in', ['get', 'icon'], ['literal', SIGN_STANDALONE_ICONS()]], 'center', ['has', 'pin'], 'bottom', 'center'],   // v121: spraudas smaile
+        'icon-offset': ['case', ['in', ['get', 'icon'], ['literal', SIGN_STANDALONE_ICONS()]], ['literal', [0, 0]], ['has', 'pin'], ['literal', [0, 0.5]], ['literal', [0, 0]]],
         'symbol-sort-key': ['get', 'prio'],
         'icon-padding': 1,
         'icon-pitch-alignment': 'viewport',
@@ -734,6 +735,8 @@ class SignStore {
 }
 
 const SIGNS_MIN_ZOOM = 12;
+// Brīdinājumi bez spraudas (luksofors, pārbrauktuve, gājēju pāreja) — enkurs centrā; alerts.js ielādējas vēlāk, tāpēc funkcija
+function SIGN_STANDALONE_ICONS() { return typeof ALERT_STANDALONE_ICONS !== 'undefined' ? ALERT_STANDALONE_ICONS : ['alert:traffic-light', 'alert:rail', 'alert:crossing']; }
 const SIGN_DOTS_MIN_ZOOM = 9;   // no šī tuvinājuma brīdinājumi redzami kā punkti
 function signsIconOpacity(op) {
   const rel = ['match', ['get', 'rel'], 'mine', 1, 'other', 0.4, 1];

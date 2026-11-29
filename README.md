@@ -151,6 +151,15 @@ GitHub tos palaiž automātiski katrai izmaiņai (cilne **Actions** → „Testi
 - **E2E — kopbrauciens caur lietotni** (Playwright + Chromium + lokāls PostgreSQL + Supabase Auth un PostgREST programmas):
   `PGHOST=localhost PGUSER=postgres PGPASSWORD=… CZ_E2E_BIN=<mape ar auth, postgrest> node tests/e2e/rides-flow.js` — sk. „Uzvedības testi (B17)”.
 
+## Gājēju pārejas un brīdinājums tuvojoties (29.11.2026)
+
+- **Ikona:** dzeltens rombs ar gājēju un zebras svītrām (īpašnieka izvēle — dizains „C”), dienas un nakts krāsās
+  (`crossingSvg` failā `alerts.js`). Kartē no tuvinājuma 12; maršruta kopsavilkumā netiek skaitītas.
+- **Brīdinājums:** ja pāreja ir ≤ 150 m priekšā (maršrutā vai brīvi braucot pa ceļu), augšējā kartīte rāda
+  „Pēc X m · Gājēju pāreja”, un ap pārejas ikonu kartē pulsē dzelteni apļi (kā Waze). Skaņas / balss nav.
+- **Faili:** `alerts.js`, `signs-gl.js`, `app-gl.js` (`CROSSING_WARN_M`, `setCrossingAhead`), `app-alerts-gl.js` (pulss).
+- **Testi:** `run.js` (tips, ikona dienā / naktī), kartes dūmu tests (ikona ielādējas, pulss parādās un pazūd).
+
 ## ☰ Izvēlne, iestatījumi un tumšais režīms (29.11.2026)
 - **☰ izvēlne** (meklēšanas joslā pa kreisi, `menu.js`): Braukt kopā, Atrast tuvumā, Stāvēšana, Ziņot, Garāža (spiež tās pašas
   pogas kā kartē), tumšā režīma ātrā maiņa, Iestatījumi, Par lietotni, Palīdzība (e-pasts). Aizveras ar ×, Esc, pieskārienu ārpus,

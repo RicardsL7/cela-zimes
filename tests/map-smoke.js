@@ -117,6 +117,18 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
     await T(3000);
     await tryit('routeAfterStyle', () => String(!!map.getSource('route')));
     await tryit('alertImgAfter', () => String(map.listImages().filter(x => /^alert:/.test(x)).length));
+    // 29.11.2026: gājēju pāreja — dzeltenā romba attēls ielādējas, tuvojoties pārejai ap to pulsē gredzeni
+    await tryit('crossImg', async () => { await signs.loadImage('alert:crossing'); return String(map.hasImage('alert:crossing')); });
+    await tryit('crossPulse', async () => {
+      map.jumpTo({ center: [24.101, 56.951], zoom: 16.5 });
+      setCrossingAhead({ lat: 56.9512, lng: 24.1012, cat: 'crossing' });
+      await T(400);
+      const f = pulse.kinds.filter(k => k === 'crossing');
+      const lay = !!map.getLayer('pulse-crossing-a') && !!map.getLayer('pulse-crossing-b');
+      setCrossingAhead(null); await T(200);
+      const after = pulse.kinds.filter(k => k === 'crossing').length;
+      return f.length + '/' + lay + '/' + after;
+    });
     return out;
   });
   res.layersAfter = await page.evaluate(() => { try { return map.getStyle().layers.length; } catch (e) { return 'ERR ' + e.message; } });
@@ -376,7 +388,8 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
   if (!want) bad.push('maplibre-load.js: nav atrasta MapLibre versija');
   if (want && res.version !== want) bad.push('MapLibre versija ' + res.version + ', gaidīta ' + want);
   for (const [k, v] of Object.entries({ ...res.steps, ...(res.app || {}) })) if (typeof v === 'string' && v.startsWith('ERR')) bad.push(k + ': ' + v);
-  for (const k of ['popup', 'routeAfterStyle']) if (res.app && res.app[k] !== 'true') bad.push(k + ': ' + (res.app && res.app[k]));
+  for (const k of ['popup', 'routeAfterStyle', 'crossImg']) if (res.app && res.app[k] !== 'true') bad.push(k + ': ' + (res.app && res.app[k]));
+  if (res.app && res.app.crossPulse !== '1/true/0') bad.push('gājēju pārejas gredzeni: ' + (res.app && res.app.crossPulse));
   if (res.app && !/alert:police/.test(res.app.alertImg || '')) bad.push('brīdinājuma ikona netika uzzīmēta');
   if (!Array.isArray(res.layers) || res.layers.length < 10) bad.push('par maz slāņu: ' + JSON.stringify(res.layers).slice(0, 80));
   for (const l of logs) if (l.startsWith('PAGEERROR')) bad.push(l.slice(0, 200));

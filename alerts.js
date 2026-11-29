@@ -41,6 +41,7 @@ const ALERT_TYPES = {
   'traffic-light':  { label: 'Luksofors',                   group: 'infra',    ttl: null },
   'school':         { label: 'Skolas zona / bērni',         group: 'infra',    ttl: null },
   'restriction':    { label: 'Satiksmes ierobežojums',      group: 'restriction', ttl: null },
+  'crossing':       { label: 'Gājēju pāreja',               group: 'infra',    ttl: null },   // 29.11.2026: dzeltens rombs (dizains C)
   'obstacle':       { label: 'Šķērslis',                    group: 'hazard',   ttl: 30,  report: true },
 };
 
@@ -78,7 +79,7 @@ const REPORT_GROUPS = {
 // Svarīguma secība (apvienojot punktus, rāda svarīgākā krāsu) un identitātes krāsas.
 const ALERT_ORDER = ['police', 'police-hidden', 'camera-fixed', 'camera-mobile', 'accident', 'closure', 'lane-closed',
   'obstacle', 'roadworks', 'hazard', 'object', 'pothole', 'stopped-vehicle', 'signal-broken', 'ice', 'flood', 'fog',
-  'snow', 'rain', 'weather', 'jam', 'rail', 'school', 'restriction', 'traffic-light'];
+  'snow', 'rain', 'weather', 'jam', 'rail', 'school', 'restriction', 'traffic-light', 'crossing'];
 const ALERT_COLOR = {
   'police': '#3d6cf5', 'police-hidden': '#3d6cf5',
   'camera-fixed': '#6c5cf2', 'camera-mobile': '#6c5cf2',
@@ -86,7 +87,7 @@ const ALERT_COLOR = {
   'closure': '#f2522e', 'lane-closed': '#f2522e', 'obstacle': '#f2522e', 'roadworks': '#f7891c',
   'hazard': '#eea000', 'object': '#eea000', 'pothole': '#eea000', 'stopped-vehicle': '#eea000', 'signal-broken': '#eea000',
   'weather': '#1f9be6', 'rain': '#2a86ef', 'snow': '#38b6f0', 'ice': '#30a9e0', 'fog': '#7787a0', 'flood': '#1b70e8',
-  'rail': '#d23f4a', 'school': '#15a86a', 'restriction': '#8a5cf0', 'traffic-light': '#2c3542',
+  'rail': '#d23f4a', 'school': '#15a86a', 'restriction': '#8a5cf0', 'traffic-light': '#2c3542', 'crossing': '#e8a800',
 };
 // Punktiem attālinātā kartē — tumšajam luksoforam gaišāka krāsa (citādi uz tumšas kartes nav redzams)
 const ALERT_DOT_COLOR = { 'traffic-light': '#8394ab' };
@@ -181,7 +182,7 @@ const ALERT_GLYPH_FIT = {
 const ALERT_BOX = '-4 -10 72 72';
 const ALERT_ICON_ANCHOR = 'bottom';
 const ALERT_ICON_OFFSET = [0, 0.5];
-const ALERT_STANDALONE = new Set(['traffic-light', 'rail']);   // v144: + pārbrauktuve (Andreja krusts)
+const ALERT_STANDALONE = new Set(['traffic-light', 'rail', 'crossing']);   // v144: + pārbrauktuve (Andreja krusts); 29.11.: + gājēju pāreja
 const ALERT_STANDALONE_ICONS = [...ALERT_STANDALONE].map(t => 'alert:' + t);   // bez spraudas — pats objekts uz ceļa (enkurs centrā)
 const ALERT_SPECIAL = { 'police': 'shield', 'police-hidden': 'shield', 'camera-fixed': 'square', 'camera-mobile': 'square' };
 const ALERT_SPECIAL_COLOR = { 'police': '#2F6BFF', 'police-hidden': '#1C2740', 'camera-fixed': '#1F5FCF', 'camera-mobile': '#7B4CE6' };
@@ -217,6 +218,20 @@ function roadWorkerPin(dark, rim) {
 const RAIL_CROSS_ART = '<g transform="rotate(35 50 50)"><rect x="6" y="42.519999999999996" width="88" height="14.96" rx="1.76" fill="#e2303a"/><rect x="8.64" y="45.16" width="82.72" height="9.68" fill="#fff"/><rect x="17.880000000000003" y="45.16" width="11.440000000000001" height="9.68" fill="#e2303a"/><rect x="44.28" y="45.16" width="11.440000000000001" height="9.68" fill="#e2303a"/><rect x="70.68" y="45.16" width="11.440000000000001" height="9.68" fill="#e2303a"/></g><g transform="rotate(-35 50 50)"><rect x="6" y="42.519999999999996" width="88" height="14.96" rx="1.76" fill="#e2303a"/><rect x="8.64" y="45.16" width="82.72" height="9.68" fill="#fff"/><rect x="17.880000000000003" y="45.16" width="11.440000000000001" height="9.68" fill="#e2303a"/><rect x="44.28" y="45.16" width="11.440000000000001" height="9.68" fill="#e2303a"/><rect x="70.68" y="45.16" width="11.440000000000001" height="9.68" fill="#e2303a"/></g>';
 function railCrossSvg(dark) {
   return `<g ${dark ? '' : 'filter="url(#s)" '}transform="translate(32 26) scale(.6) translate(-50 -50)">${RAIL_CROSS_ART}</g>`;
+}
+// 29.11.2026 (īpašnieks): gājēju pāreja = dzeltens rombs „ar apjomu” (dizains C — tumšāka apakšmala, gaišāka augšdaļa,
+// gājējs uz trim svītrām). Bez spraudas, centrā uz vietas (kā luksofors / pārbrauktuve). Naktī — pieklusināts dzeltenais.
+function crossingSvg(dark) {
+  const P = dark ? { base: '#8a5e00', face: '#e8b931', ink: '#0f1621', hi: '.12' } : { base: '#c98a00', face: '#ffc928', ink: '#1b1b1b', hi: '.22' };
+  const d = 'x="12" y="12" width="40" height="40" rx="7" transform="rotate(45 32 32)"';
+  return `<clipPath id="xc"><rect ${d}/></clipPath>` +
+    `<g ${dark ? '' : 'filter="url(#s)" '}transform="translate(32 26) scale(.95) translate(-32 -32)">` +
+    `<rect x="12" y="14" width="40" height="40" rx="7" transform="rotate(45 32 34)" fill="${P.base}"/>` +
+    `<rect ${d} fill="${P.face}" stroke="${P.ink}" stroke-width="2.2"/>` +
+    `<path d="M0 0H64V32H0Z" fill="#fff" opacity="${P.hi}" clip-path="url(#xc)"/>` +
+    `<circle cx="33" cy="19.5" r="3.2" fill="${P.ink}"/>` +
+    `<path d="M32.6 23.8 30 31.2l3.6 3.2-1.2 5M30 31.2l-3.6 6.6M31.8 25.9l4.8 3.4" stroke="${P.ink}" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<g fill="${P.ink}"><rect x="25.3" y="42.5" width="3" height="5.5" rx=".8"/><rect x="30.5" y="42.5" width="3" height="6.5" rx=".8"/><rect x="35.7" y="42.5" width="3" height="5.5" rx=".8"/></g></g>`;
 }
 let ALERT_THEME = 'light';                 // 'dark' | 'light' — iestata app-gl.js pēc kartes stila
 function setAlertTheme(theme) { ALERT_THEME = theme === 'dark' ? 'dark' : 'light'; }
@@ -268,6 +283,7 @@ function alertSvg(type, size = 64, theme = ALERT_THEME) {
   }
   if (type === 'roadworks') return open + `</defs>` + roadWorkerPin(dark, rim) + `</svg>`;
   if (type === 'rail') return open + `</defs>` + railCrossSvg(dark) + `</svg>`;
+  if (type === 'crossing') return open + `</defs>` + crossingSvg(dark) + `</svg>`;
   // Parastās zīmes: apaļa galva (32,25) ar malu, krāsains disks, balts simbols, asa smaile līdz (32, 61)
   const c = alertColor(type), hi = alertMix(c, 'w', 0.14), lo = alertMix(c, 'k', 0.12);
   return open +
@@ -290,6 +306,7 @@ function alertTypeForSign(s, now = new Date()) {
   if (s.cat === 'camera') return 'camera-fixed';
   if (s.cat === 'rail') return 'rail';
   if (s.cat === 'signals') return 'traffic-light';
+  if (s.cat === 'crossing') return 'crossing';                // 29.11.2026: gājēju pārejas atkal kartē
   const v = s.value || '';
   if (/^warning--(children|school)|school-zone/.test(v)) return 'school';
   if (s.timeRule && s.timeRule.cond && s.timeRule.cond.test(now) === true) return 'restriction';
@@ -391,5 +408,5 @@ function alertInfo(it, now = Date.now()) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { railCrossSvg, ALERT_STANDALONE_ICONS, roadWorkerPin, RADAR_EYE_TYPES, RADAR_EYE_IRIS, radarEyeSvg, ALERT_TYPES, REPORT_TYPE_CONFIG, REPORT_PICKER, REPORT_GROUPS, alertSvg, alertDataUrl, setAlertTheme, ALERT_SPECIAL, ALERT_ICON_ANCHOR, ALERT_ICON_OFFSET, ALERT_STANDALONE, alertDotColor, alertCode, alertCodeColorExpr, ALERT_ORDER, alertTypeForSign, signNeedsDirection, alertTypeForOsm, weatherAlerts, AlertStore, makeReport, alertInfo };
+  module.exports = { crossingSvg, railCrossSvg, ALERT_STANDALONE_ICONS, roadWorkerPin, RADAR_EYE_TYPES, RADAR_EYE_IRIS, radarEyeSvg, ALERT_TYPES, REPORT_TYPE_CONFIG, REPORT_PICKER, REPORT_GROUPS, alertSvg, alertDataUrl, setAlertTheme, ALERT_SPECIAL, ALERT_ICON_ANCHOR, ALERT_ICON_OFFSET, ALERT_STANDALONE, alertDotColor, alertCode, alertCodeColorExpr, ALERT_ORDER, alertTypeForSign, signNeedsDirection, alertTypeForOsm, weatherAlerts, AlertStore, makeReport, alertInfo };
 }

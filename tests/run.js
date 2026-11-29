@@ -475,7 +475,8 @@ test('T. Virzienus nosaka tikai vajadzīgajām zīmēm', () => {
 test('L. Brīdinājumi: kartē tikai noteiktās kategorijas; laikapstākļi tikai no datiem; ziņojumi noveco', () => {
   const alertTypeForSign = G('alertTypeForSign'), alertTypeForOsm = G('alertTypeForOsm'), weatherAlerts = G('weatherAlerts');
   const AlertStore = G('AlertStore'), makeReport = G('makeReport'), ALERT_TYPES = G('ALERT_TYPES');
-  eq(Object.keys(ALERT_TYPES).length, 25, '25 kategorijas');
+  eq(Object.keys(ALERT_TYPES).length, 26, '26 kategorijas (29.11.2026: + gājēju pāreja)');
+  eq(alertTypeForSign({ cat: 'crossing' }), 'crossing', 'gājēju pāreja — brīdinājums kartē');
   eq(alertTypeForSign({ cat: 'camera' }), 'camera-fixed');
   eq(alertTypeForSign({ cat: 'rail' }), 'rail');
   eq(alertTypeForSign({ cat: 'signals' }), 'traffic-light');
@@ -1798,7 +1799,9 @@ test('v121: divi kartes stili, zīmes pēc stila, spraudas smaile notikuma viet�
       ok(/viewBox="-4 -10 72 72"/.test(d) && /translate\(32 26\)/.test(d) && !/32 61/.test(d), 'rail: Andreja krusts bez spraudas, centrā');
       ok(A.ALERT_STANDALONE.has('rail') && A.ALERT_STANDALONE_ICONS.includes('alert:rail'), 'rail: enkurs centrā (standalone)');
       const sgr = fs.readFileSync(path.join(__dirname, '..', 'signs-gl.js'), 'utf8');
-      ok(/'icon-anchor': \['case', \['in', \['get', 'icon'\], \['literal', \['alert:traffic-light', 'alert:rail'\]\]\], 'center'/.test(sgr), 'rail: zīmju slānī enkurs centrā');
+      ok(sgr.includes("'icon-anchor': ['case', ['in', ['get', 'icon'], ['literal', SIGN_STANDALONE_ICONS()]], 'center'") && A.ALERT_STANDALONE_ICONS.includes('alert:rail') && A.ALERT_STANDALONE_ICONS.includes('alert:crossing'), 'rail (un gājēju pāreja): zīmju slānī enkurs centrā');
+    } else if (type === 'crossing') {   // 29.11.2026: dzeltens rombs bez spraudas, centrā (32, 26)
+      ok(/viewBox="-4 -10 72 72"/.test(d) && d.includes('translate(32 26)') && !d.includes('32 61') && d.includes('#e8b931') && l.includes('#ffc928'), 'crossing: rombs centrā, naktī pieklusināts');
     } else if (type !== 'traffic-light') {
       ok(/viewBox="-4 -10 72 72"/.test(d) && /viewBox="-4 -10 72 72"/.test(l), type + ': vienāds laukums');
       ok(/32 61/.test(d) && /32 61/.test(l), type + ': smaile līdz (32, 61)');
