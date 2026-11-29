@@ -832,5 +832,6 @@
 - **Labojums (29.11.2026, īpašnieks: „negribu vispār kaut ko latvisku — šī nav latviešu aplikācija”):** Jāņu tēma izņemta.
   „Jāņu lapsa” → „Saules lapsa” (`solar`, saules stari, zelts), „Jāņu pūce” → „Mehāniskā pūce” (`owl-mehaniska-puce`, misiņa
   brilles, zobrati). `supabase/skins-4-replace-2.sql` (Nr. 42): jaunās rindas, vecās paslēptas (`active = false`, nevis dzēstas),
-  ja kāds veco nopircis / uzvilcis — pārcelts uz jauno. Tests `skins-replace-test.sql`.
+  ja kāds veco nopircis / uzvilcis — pārcelts uz jauno. Tests `skins-replace-test.sql`. Produkcijā palaists 29.11.2026
+  ar atļauju (SHA-256 pārbaudīts), `status.sql` — VISS KĀRTĪBĀ.
 - **Turpmāk:** tēmas un saturs — starptautiski, bez Latvijas kultūras tēmām (latviešu valoda ir tikai saziņas valoda ar īpašnieku).
