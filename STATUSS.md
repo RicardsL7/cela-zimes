@@ -904,7 +904,12 @@ Uzdevums: „VISS DARBOJAS VISUR” — katra funkcija jebkurā valstī, laika j
   **Šveice** — SVG Art. 98a un ASTRA skaidrojums (arī stacionārās kameras). Tur lietotne radarus un policiju nerāda, neziņo, par tiem
   nejautā un nedalās; ziņošanas logā un robežu šķērsojot — paskaidrojums visās valodās. Noteicošā ir braucēja valsts (GPS), bez GPS —
   punkta valsts. Teritorija bez saviem datiem (FX — Francijas kontinentālā daļa) ņem vecākvalsts noteikumus. Citur — kā līdz šim.
-- **Testi:** `run.js` 304/304, `run-sql.sh` 1275 (t.sk. `global-anywhere-test.sql` 30 un atcelšana), kartes un bezsaistes dūmu
+- **K6 — „Braukt kopā” ārpus pārbaudītām valstīm:** maksas braucieni lietotnē tikai valstīs ar `status: 'verified'` un
+  `legal.ridePayments` (pašlaik — Latvija); valūta no `money.currency`. Noteicošā — paņemšanas vieta. Citur — tikai bezmaksas
+  kopbrauciens: šoferim nav cenas lauka un tarifa, pasažierim nav „Maksāt ar karti”, Stripe pieslēgšanu neprasa, un visur paskaidrots
+  kāpēc (lv / en / ru, valsts nosaukums lietotāja valodā). Valsts nezināma → bez maksas. **Vēl jāizdara serverī (vajag tavu atļauju
+  funkcijas izvietošanai):** `ride-pay` pārbaude, ka maksājums ir tikai pārbaudītā valstī, un valūta no datiem (tagad `eur` kodā).
+- **Testi:** `run.js` 305/305, `run-sql.sh` 1275 (t.sk. `global-anywhere-test.sql` 30 un atcelšana), kartes un bezsaistes dūmu
   testi, E2E 31/31, koda pārbaude 0 kļūdu.
 - **Nākamie:** K5 (radaru brīdinājumu likumība pa valstīm, ar oficiāliem avotiem), K6 (maksas braucieni tikai `verified` valstīs),
   A2/A3/A6, V1–V8, Z1–Z6, 5. posms (testi visām vietām un robežām), 6. posms (atskaite).

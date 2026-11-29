@@ -265,6 +265,8 @@ GitHub tos palaiž automātiski katrai izmaiņai (cilne **Actions** → „Testi
   limiti — sk. `supabase/MIGRATIONS.md` → „Visā pasaulē — Nr. 43” (tur arī rezerves kopija pirms palaišanas un atcelšana).
 - **Radaru / policijas brīdinājumu likumība (K5):** `legal.speedCameraAlerts` / `legal.policeAlerts` valstu datos (`restricted` /
   `forbidden` → izslēgts); `czEnforcementAllowed` (country.js), `alertLegal` (alerts.js) — zīmes, ziņojumi, ziņošana, dalīšanās.
+- **Maksas braucieni (K6):** tikai valstīs ar `status: 'verified'` un `legal.ridePayments` (`ridePaymentsAt`, `rideFreeOnlyText` —
+  rides.js); citur „Braukt kopā” ir bezmaksas kopbrauciens. Jauna valsts ar maksājumiem = datu ieraksts pēc juridiskas pārbaudes.
 - **Audits, plāns un statuss:** `docs/GLOBAL-AUDIT.md`.
 
 ## Valodas (B20)

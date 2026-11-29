@@ -156,6 +156,7 @@ async function ridesRefresh(first) {
     const wasPending = new Set(rides.myOffers.filter(o => o.status === 'pending').map(o => o.id));
     rides.myOffers = await rides.store.myOffers();
     ridesDeclinedTrack(wasPending);
+    if (typeof czCountryReady === 'function') await czCountryReady();     // K6: maksājumu pieejamība pēc valsts — robežām jābūt ielādētām
     if (rides.open && rides.tab === 'drive') rides.openList = await rides.store.openRequests(ridesBox());
     ridesCoarseRatings([...rides.openList, ...rides.myOffers.map(o => o.request).filter(Boolean)]);
     // Čata ziņas visiem aktīvajiem piedāvājumiem (gaida atbildi vai pieņemti)
@@ -467,6 +468,8 @@ function ridesNeedView() {
     return wrap;
   }
   wrap.append(ridesNeedForm());
+  const here = state.me && ridePaymentsAt(state.me.lat, state.me.lng);
+  if (here && !here.ok) { wrap.append(rEl('p', { class: 'fine r-free-only', text: rideFreeOnlyText(here.code) })); return wrap; }   // K6
   wrap.append(rEl('div', { class: 'r-pay-info' },
     rEl('b', { text: '💳 Kā samaksāt?' }),
     rEl('span', { text: 'Kartes dati iepriekš nav jāievada. Kad šoferis pieņems braucienu ar cenu, parādīsies poga „Maksāt ar karti” — tā atvērs drošu Stripe lapu. Vari samaksāt arī skaidrā naudā.' })));
@@ -557,7 +560,7 @@ function ridesRequestCard(r) {
     card.querySelector('.r-badge').textContent = { matched: 'Šoferis atrasts', coming: 'Šoferis brauc pakaļ', arrived: 'Šoferis ir klāt!', onboard: 'Ceļā' }[st] || 'Šoferis atrasts';
     card.append(ridesPerson(accepted.driver, accepted.phone, '', accepted.driver_id));
     card.append(rEl('p', { class: 'r-trip', id: 'trip-' + accepted.id, text: ridePassengerStatus(accepted, r) }));
-    const payEl = ridesPassengerPay(accepted);
+    const payEl = ridesPassengerPay(accepted, r);
     if (payEl) card.append(payEl);
     if (st !== 'onboard') card.append(rEl('p', { class: 'fine', text: 'Pirms iekāpšanas pārliecinies, ka auto atbilst aprakstam.' }));
     const acts = rEl('div', { class: 'r-actions' });
@@ -649,7 +652,8 @@ function ridesEtaMin(r) {
 function ridesOpenCard(x) {
   const r = x.req;
   const cap = rideFareCapCents(r);
-  const lic = ridesLicensed();
+  const pay = ridePaymentsAt(r.from_lat, r.from_lng);              // K6: maksas braucieni — tikai pārbaudītās valstīs
+  const lic = ridesLicensed() && pay.ok;
   const fare = lic ? (r.fare || ridesQuote(r)) : null;            // licencēts pārvadātājs — cena pēc tarifa (nosaka datubāze)
   const price = rEl('input', { class: 'r-input r-price', type: 'text', inputmode: 'decimal', maxlength: 6, placeholder: '0', 'aria-label': 'Cena eiro' });
   if (rides.priceDraft && rides.priceDraft[r.id]) price.value = rides.priceDraft[r.id];
@@ -665,14 +669,15 @@ function ridesOpenCard(x) {
     fare ? rEl('div', { class: 'r-fare' },
       rEl('div', { class: 'r-price-row' }, rEl('span', { text: 'Cena pēc tarifa' }), rEl('b', { class: 'r-fare-total', text: rideMoney(fare.total) })),
       rEl('p', { class: 'fine r-fare-parts', text: rideFareText(fare) }))
+      : !pay.ok ? rEl('p', { class: 'fine r-free-only', text: rideFreeOnlyText(pay.code) })
       : rEl('label', { class: 'r-price-row' },
-        rEl('span', { text: `Ceļa izdevumi, līdz ${rideMoney(cap)}` }),
-        rEl('span', { class: 'r-price-box' }, price, rEl('b', { text: '€' }))),
+        rEl('span', { text: `Ceļa izdevumi, līdz ${rideMoney(cap, pay.currency)}` }),
+        rEl('span', { class: 'r-price-box' }, price, rEl('b', { text: pay.currency === 'EUR' ? '€' : pay.currency }))),
     rEl('div', { class: 'r-actions' },
       rEl('button', { class: 'btn ghost', type: 'button', text: 'Kartē', onclick: () => { map.easeTo({ center: [r.from_lng, r.from_lat], zoom: r.coarse ? 13 : 15 }); } }),
       rEl('button', { class: 'btn primary', type: 'button', text: 'Paņemšu', onclick: async e => {
         const say = (text, bad = true) => { msg.textContent = text; msg.className = 'r-msg' + (bad ? ' bad' : ''); msg.hidden = false; setStatus(text); };
-        const cents = fare ? null : rideParsePrice(price.value);     // tarifs — summu neievada
+        const cents = fare || !pay.ok ? null : rideParsePrice(price.value);     // tarifs — summu neievada; K6: bez maksas
         if (Number.isNaN(cents)) { say('Cenu ieraksti skaitļos, piem. 4,50'); price.focus(); return; }
         if (cents != null && cents > cap) { say(`Summa var būt līdz ${rideMoney(cap)} — tās ir aptuvenās ceļa izmaksas (kopbrauciens nav peļņas pārvadājums).`); price.focus(); return; }
         if (cents != null && cents > 0 && cents < 100) { say('Mazākā cena ir 1 €.'); price.focus(); return; }
@@ -820,6 +825,8 @@ function ridesReturnUrl() { return location.origin + location.pathname; }
 // Šoferim: pieslēgt maksājumu saņemšanu
 function ridesPayDriverCard() {
   if (!ridesPayOn()) return null;
+  const here = state.me && ridePaymentsAt(state.me.lat, state.me.lng);
+  if (here && !here.ok && !(rides.payDrv && rides.payDrv.connected)) return null;   // K6: ārpus pārbaudītām valstīm — neprasa pieslēgt
   if (!rides.payDrv) { ridesPayDriverLoad(); return rEl('div', { class: 'r-pay-card' }, rEl('p', { class: 'fine', text: 'Pārbaudu kartes maksājumus…' })); }
   const d = rides.payDrv;
   if (d.error) return null;
@@ -962,9 +969,13 @@ function ridesSay(key, el, text, bad = true, field = false) {
 }
 function ridesToast(text, loud) { if (typeof czToast === 'function') czToast(text, loud); else if (typeof parkToast === 'function') parkToast(text, loud); }
 // Pasažierim: maksāt ar karti
-function ridesPassengerPay(o) {
+function ridesPassengerPay(o, r) {
   if (!o.price_cents) return null;
   const p = rides.pay[o.id];
+  const where = r && ridePaymentsAt(r.from_lat, r.from_lng);
+  if (where && !where.ok && !(p && p.paid)) {                       // K6: šeit maksājumi lietotnē nav pieejami
+    return rEl('div', { class: 'r-pay-wrap' }, rEl('p', { class: 'fine r-free-only', text: rideFreeOnlyText(where.code) }));
+  }
   const box = rEl('div', { class: 'r-pay-line' + (p && p.paid && !p.refunded ? ' r-paid' : '') }, rEl('span', { text: 'Cena ' + rideMoney(o.price_cents) }));
   const ri = rideRefundInfo(p, o.price_cents);                       // A05
   if (ri.state === 'full') {

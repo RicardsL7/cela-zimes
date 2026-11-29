@@ -882,6 +882,28 @@ test('K5: radaru un policijas brīdinājumi pēc valsts likuma — DE, FR, CH iz
   ok(app.includes("window.addEventListener('cz-country', czEnforcementCountryChanged)") && app.includes('to nosaka vietējais likums'), 'robežu šķērsojot — paziņojums');
   ok(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').includes('id="reportLegalNote"'), 'logā paskaidrojums');
 });
+test('K6: maksas braucieni tikai pārbaudītās valstīs (dati), citur — bezmaksas kopbrauciens ar paskaidrojumu', () => {
+  const P = G('ridePaymentsAt');
+  const lv = P(56.9496, 24.1052);
+  ok(lv.ok && lv.code === 'LV' && lv.currency === 'EUR', 'Rīga — maksas braucieni kā līdz šim (EUR no datiem)');
+  for (const [n, la, lo] of [['Londona', 51.5074, -0.1278], ['Ņujorka', 40.7128, -74.006], ['Berlīne', 52.52, 13.405], ['Tokija', 35.6762, 139.6503],
+    ['Sidneja', -33.8688, 151.2093], ['Dubaija', 25.2048, 55.2708], ['Sanpaulu', -23.5505, -46.6333], ['Mumbaja', 19.076, 72.8777], ['Tromsø', 69.6492, 18.9553],
+    ['Fidži', -18.1416, 178.4419], ['Viļņa', 54.6872, 25.2797]])
+    ok(!P(la, lo).ok, n + ' — tikai bezmaksas');
+  ok(!P(40, -40).ok && P(40, -40).code === null, 'okeāns / nezināms — bez maksas (droši)');
+  eq(G('ridePayCountries')().join(','), 'LV', 'saraksts no datiem: status verified + legal.ridePayments');
+  const t = G('rideFreeOnlyText')('DE');
+  ok(t.includes('Vācija') && t.includes('Latvija') && t.includes('bezmaksas'), 'paskaidrojums ar valsts nosaukumu un pieejamajām valstīm: ' + t);
+  eq(G('rideMoney')(450), '4,50 €', 'EUR formāts — nemainīts');
+  ok(/45/.test(G('rideMoney')(4500, 'GBP')) && /£|GBP/.test(G('rideMoney')(4500, 'GBP')), 'cita valūta — Intl');
+  const ui = fs.readFileSync(path.join(__dirname, '..', 'rides-ui.js'), 'utf8');
+  ok(ui.includes('const pay = ridePaymentsAt(r.from_lat, r.from_lng);') && ui.includes("!pay.ok ? rEl('p', { class: 'fine r-free-only', text: rideFreeOnlyText(pay.code) })")
+     && ui.includes('const cents = fare || !pay.ok ? null'), 'šoferim: cenas lauka nav, piedāvājums bez cenas, paskaidrojums');
+  ok(ui.includes('const lic = ridesLicensed() && pay.ok;'), 'tarifs (licence) — arī tikai pārbaudītā valstī');
+  ok(ui.includes('function ridesPassengerPay(o, r)') && ui.includes('ridesPassengerPay(accepted, r)') && ui.includes('if (where && !where.ok && !(p && p.paid))'), 'pasažierim: nav pogas „Maksāt ar karti”');
+  ok(ui.includes('if (here && !here.ok && !(rides.payDrv && rides.payDrv.connected)) return null;'), 'neprasa pieslēgt Stripe ārpus pārbaudītām valstīm');
+  ok(/await czCountryReady\(\);[^\n]*\n\s*if \(rides\.open && rides\.tab === 'drive'\)/.test(ui), 'robežas ielādētas pirms saraksta (Latvijā nemirgo uz „bez maksas”)');
+});
 test('Globāli (3. posms): valsts pēc koordinātām — kods, braukšanas puse, vienības, robežas šķērsošana, valstu dati', () => {
   const C = require('../country.js'), D = require('../data/countries.js').CZ_COUNTRY_DATA;
   global.CZ_COUNTRY_DATA = D;
@@ -3905,7 +3927,7 @@ test('A08: datubāzes testos ir VISI supabase/*.sql faili un visi SQL scenāriji
   });
   test('B03: teksti — „ceļa izdevumu daļa”, noteikumi, versijas', () => {
     const ui = fs.readFileSync(path.join(ROOT, 'rides-ui.js'), 'utf8');
-    ok(ui.includes('text: `Ceļa izdevumi, līdz ${rideMoney(cap)}`'), 'cenas lauks (bez licences — izdevumu griesti)');
+    ok(ui.includes("text: `Ceļa izdevumi, līdz ${rideMoney(cap, pay.currency)}`"), 'cenas lauks (bez licences — izdevumu griesti; valūta no valstu datiem — K6)');
     ok(/kopbrauciens nav peļņas pārvadājums/.test(ui) && /Summa pārsniedz ceļa izmaksas/.test(ui), 'paziņojumi');
     ok(!/līdz 300 €/.test(ui), 'vairs nav 300 €');
     for (const f of ['index.html']) {
@@ -5430,7 +5452,7 @@ exit 0
   });
   test('Tarifs: lietotne — licencētam cena pēc tarifa (bez ievades), citiem izdevumu griesti; licences kartīte; admin cilne', () => {
     const ui = rdT('rides-ui.js');
-    ok(ui.includes("const cents = fare ? null : rideParsePrice(price.value);"), 'licencētam summu neievada (cenu nosaka datubāze)');
+    ok(ui.includes("const cents = fare || !pay.ok ? null : rideParsePrice(price.value);"), 'licencētam summu neievada (cenu nosaka datubāze); K6 — bez maksas ārpus pārbaudītām valstīm');
     ok(ui.includes('function ridesLicenceCard()') && ui.includes("rides.store.licenceSubmit(c.value, pn.value, pl.value)"), 'licences forma');
     ok(ui.includes('Object.assign(req, await ridesRouteFor(f, t));'), 'pieprasījumam pievieno maršruta km un laiku');
     ok(ui.includes('ridesFareNote(o)'), 'pasažieris redz sadalījumu un „Licencēts pārvadātājs”');
