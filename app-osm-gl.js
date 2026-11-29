@@ -318,6 +318,7 @@ if (typeof czCountryReady === 'function') czCountryReady().then(ok => { if (ok &
 const speedHold = new SpeedLimitHold();
 // Robežas šķērsošana (country.js 'cz-country'): vienības (mph / km/h) un noklusējumi mainās uzreiz
 if (typeof window !== 'undefined') window.addEventListener('cz-country', () => { if (state.me) updateLimit(); });
+if (typeof window !== 'undefined') window.addEventListener('cz-units', () => { if (state.me) updateLimit(); });   // A2: iestatījumos mainītas vienības
 let limitKey = '', overNow = false;
 function updateLimit() {
   // v122: apaļais rādītājs rāda MANU ātrumu; atļauto izmanto tikai brīdinājumam (sarkans + pulsē)

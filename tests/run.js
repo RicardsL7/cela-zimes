@@ -903,6 +903,23 @@ test('K6 serverī: ride-pay — maksājums ar karti tikai atļautā valstī (pa�
      ck.includes("throw new Fail('Šajā valstī maksājumi lietotnē nav pieejami — šis brauciens ir bezmaksas kopbrauciens.', 409)") &&
      ck.includes('currency: region.currency.toLowerCase()'), 'checkout: valsts pārbaude pirms Stripe, 409, valūta no reģiona');
 });
+test('A2: attālumi vietējās vienībās (mph valstīs — ft / mi), iestatījumos izvēle; Latvijā — kā līdz šim', () => {
+  const C = G('czCountryState');
+  C.cur = null;
+  eq(G('navDist')(1234), '1,2 km', 'bez valsts / LV — kā līdz šim'); eq(G('navDist')(320), '300 m'); eq(G('rideDistText')(320), '300 m');
+  C.cur = G('czCountryAt')(51.5074, -0.1278);
+  eq(C.cur.code, 'GB');
+  ok(/mi$/.exec(G('navDist')(3200)) && /ft$/.exec(G('navDist')(100)), 'Londonā — mi / ft: ' + G('navDist')(3200) + ', ' + G('navDist')(100));
+  ok(/mi$/.exec(G('rideDistText')(5000)), 'kopbraucieni — mi');
+  C.cur = G('czCountryAt')(56.9496, 24.1052);
+  eq(G('navDist')(1234), '1,2 km', 'Rīgā — km');
+  C.cur = null;
+  eq(G('czDistUnit')(40.7128, -74.006), 'mph', 'bez GPS — punkta valsts (Ņujorka)');
+  const h = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  ok(h.includes('<select id="unitsSelect"') && ['auto', 'metric', 'imperial'].every(v => h.includes('<option value="' + v + '"')), 'iestatījumos — mērvienības');
+  const src = ['park-dest-gl.js', 'park-gl.js', 'app-osm-gl.js', 'units.js'].map(f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8')).join('\n');
+  ok(src.includes("if (czDistUnit() === 'mph') return czDist(m, 'mph');") && src.includes("const dTxt = czDistUnit() === 'mph'") && src.includes("addEventListener('cz-units'"), 'stāvēšana, kājām, spidometrs pēc izvēles');
+});
 test('Globālais audits: katrai migrācijai no Nr. 43 — atcelšanas skripts ar aizsardzību; radaru kļūdu kodi lietotnē', () => {
   const SUP = path.join(__dirname, '..', 'supabase');
   const order = fs.readFileSync(path.join(SUP, 'ORDER.txt'), 'utf8').split('\n').map(l => l.trim().split(/\s+/)).filter(x => /^\d+$/.exec(x[0] || '')).map(([n, f]) => ({ n: +n, f }));

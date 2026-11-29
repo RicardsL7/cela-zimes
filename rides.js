@@ -182,7 +182,10 @@ function rideFreeOnlyText(code) {
   return `${where} „Braukt kopā” darbojas tikai kā bezmaksas kopbrauciens — maksājumi lietotnē pieejami tikai valstīs, kuru noteikumi ir pārbaudīti (${list}).`;
 }
 function rideSplit(c, pct = RIDE_FEE_PCT) { const fee = Math.round(c * pct / 100); return { fee, driver: c - fee }; }
-function rideDistText(m) { return m < 1000 ? `${Math.round(m / 50) * 50 || 50} m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0).replace('.', ',')} km`; }
+function rideDistText(m) {
+  if (typeof czDistUnit === 'function' && typeof czDist !== 'undefined' && czDistUnit() === 'mph') return czDist(m, 'mph');   // A2
+  return m < 1000 ? `${Math.round(m / 50) * 50 || 50} m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0).replace('.', ',')} km`;
+}
 const RIDE_OFFER_STATUS = { pending: 'Gaida atbildi', accepted: 'Pieņemts', declined: 'Noraidīts', cancelled: 'Atcelts' };
 // F12: noraidīts piedāvājums šoferim vēl ~10 min redzams ar paskaidrojumu (līdz „Labi”)
 const RIDE_DECLINED_SHOW_MS = 10 * 60000;

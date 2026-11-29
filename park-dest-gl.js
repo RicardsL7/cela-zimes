@@ -247,7 +247,10 @@ function pdShort(t) {
   if (/klientiem|atļauju/.test(t)) return 'ierobežota piekļuve';
   return t ? t.replace(/ — .*$/, '').toLowerCase() : 'pārbaudi zīmes';
 }
-function pdDist(m) { return m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km'; }
+function pdDist(m) {
+  if (czDistUnit() === 'mph') return czDist(m, 'mph');                         // A2
+  return m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km';
+}
 
 (function pdWait() {
   if (typeof wirePark === 'function' && $('destParkBtn') && typeof map !== 'undefined' && map) $('destParkBtn').addEventListener('click', pdOpen);

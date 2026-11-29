@@ -28,10 +28,25 @@ function czDist(m, unit) {
   if (m >= 100) return czNum(Math.round(m / 50) * 50) + ' m';
   return czNum(Math.max(10, Math.round(m / 10) * 10)) + ' m';
 }
+// A2: vienība attālumiem šeit — braucēja valsts (GPS), bez GPS — punkta valsts; lietotāja izvēle ('cz.units') noteicošā
+function czDistUnit(lat, lng) {
+  const c = (typeof czCountryCurrent === 'function' && czCountryCurrent()) ||
+    (lat != null && typeof czCountryAt === 'function' ? czCountryAt(lat, lng) : null);
+  return czSpeedUnit(c);
+}
+// Iestatījumi: vienību izvēle (index.html #unitsSelect) — 'auto' | 'metric' | 'imperial'
+function czUnitsSet(v) {
+  try { if (v === 'metric' || v === 'imperial') localStorage.setItem('cz.units', v); else localStorage.removeItem('cz.units'); } catch { /* privātais režīms */ }
+  try { window.dispatchEvent(new CustomEvent('cz-units', { detail: czUnitsPref() })); } catch { /* testi */ }
+}
+if (typeof document !== 'undefined') {
+  document.addEventListener('change', ev => { const t = ev.target; if (t && t.id === 'unitsSelect') czUnitsSet(t.value); });
+  document.addEventListener('DOMContentLoaded', () => { const el = document.getElementById('unitsSelect'); if (el) el.value = czUnitsPref(); });
+}
 // Pulksteņa laiks pēc valodas (12 h / 24 h kā lokālē); zone — IANA laika josla (nav — ierīces)
 function czClock(date, zone) {
   const o = { hour: '2-digit', minute: '2-digit' };
   if (zone) o.timeZone = zone;
   try { return new Date(date).toLocaleTimeString(czLoc(), o); } catch { return new Date(date).toLocaleTimeString(czLoc(), { hour: '2-digit', minute: '2-digit' }); }
 }
-if (typeof module !== 'undefined') module.exports = { czSpeedUnit, czKmhTo, czToKmh, czDist, czNum, czClock, czUnitsPref };
+if (typeof module !== 'undefined') module.exports = { czSpeedUnit, czKmhTo, czToKmh, czDist, czNum, czClock, czUnitsPref, czDistUnit, czUnitsSet };

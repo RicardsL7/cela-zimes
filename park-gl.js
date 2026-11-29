@@ -750,7 +750,8 @@ async function parkWalkToCar(car, label) {
   state.follow = false;
   map.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]],
     { padding: { top: 90, bottom: Math.min($('parkSheet').offsetHeight + 30, window.innerHeight - 220), left: 50, right: 90 }, maxZoom: 18, pitch: 0, duration: 800 });
-  label.textContent = `Kājām ${dist < 1000 ? Math.round(dist / 10) * 10 + ' m' : (dist / 1000).toFixed(1).replace('.', ',') + ' km'} · ~${Math.max(1, Math.round(dur / 60))} min` + (real ? '' : ' (taisnā līnijā)');
+  const dTxt = czDistUnit() === 'mph' ? czDist(dist, 'mph') : dist < 1000 ? Math.round(dist / 10) * 10 + ' m' : (dist / 1000).toFixed(1).replace('.', ',') + ' km';   // A2
+  label.textContent = `Kājām ${dTxt} · ~${Math.max(1, Math.round(dur / 60))} min` + (real ? '' : ' (taisnā līnijā)');
 }
 
 // ---------- Atgādinājums ----------
