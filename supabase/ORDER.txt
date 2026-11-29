@@ -47,3 +47,4 @@
 44 global-2-radar-area-wrap.sql
 45 global-3-radar-area-nearest.sql
 46 global-4-radar-counter.sql
+47 global-5-radar-error-codes.sql

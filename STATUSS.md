@@ -898,6 +898,10 @@ Uzdevums: „VISS DARBOJAS VISUR” — katra funkcija jebkurā valstī, laika j
   radaru griesti); `radar_list_area`; RLS pārbaude. Atcelšana `supabase/rollback/global-1-anywhere-rollback.sql`, rezerves kopijas
   instrukcija — `supabase/MIGRATIONS.md` → „Visā pasaulē — Nr. 43”. Lietotne strādā ar abām servera versijām: ziņojumu apgabals
   jebkur (≤ 3° × 8°, pāri antimeridiānam — divi), radari ap braucēju (`radar_list_area`, vecajā serverī — `radar_list`).
+- **Īpašnieka K4 pārskats — Nr. 44–47 (sagatavoti, NAV palaisti; katram atcelšana):** 44 — radaru apgabals pāri antimeridiānam
+  (Fidži); 45 — blīvā apgabalā atgriežas 5000 tuvākie centram; 46 — kopskaits no skaitītāja (trigeri), ne `count(*)` katrā
+  ziņojumā; 47 — `radar_report` / `radar_bad` kļūdas kā kodi (`no_auth`, `bad_input`), lietotne tos tulko. Testi:
+  `global-radar-test.sql` (20), visa atcelšanas ķēde 47 → 43 → 47.
 - **K5 — radaru / policijas brīdinājumi pēc likuma:** pārbaudīts oficiālos avotos un ierakstīts `data/countries.js` ar saitēm:
   **Vācija** — StVO § 23 (1c) (vadītājs nedrīkst lietot ierīces funkciju, kas rāda satiksmes uzraudzību); **Francija** — Code de la
   route R413-15 V (ierīces, kas informē par kontroles iekārtu vietu) un L130-11 (iestāde var aizliegt pārraidīt ziņas par kontrolēm);
@@ -909,7 +913,7 @@ Uzdevums: „VISS DARBOJAS VISUR” — katra funkcija jebkurā valstī, laika j
   kopbrauciens: šoferim nav cenas lauka un tarifa, pasažierim nav „Maksāt ar karti”, Stripe pieslēgšanu neprasa, un visur paskaidrots
   kāpēc (lv / en / ru, valsts nosaukums lietotāja valodā). Valsts nezināma → bez maksas. **Vēl jāizdara serverī (vajag tavu atļauju
   funkcijas izvietošanai):** `ride-pay` pārbaude, ka maksājums ir tikai pārbaudītā valstī, un valūta no datiem (tagad `eur` kodā).
-- **Testi:** `run.js` 305/305, `run-sql.sh` 1275 (t.sk. `global-anywhere-test.sql` 30 un atcelšana), kartes un bezsaistes dūmu
+- **Testi:** `run.js` 306/306, `run-sql.sh` 1368 (t.sk. `global-anywhere-test.sql` 30 un atcelšana), kartes un bezsaistes dūmu
   testi, E2E 31/31, koda pārbaude 0 kļūdu.
 - **Nākamie:** K5 (radaru brīdinājumu likumība pa valstīm, ar oficiāliem avotiem), K6 (maksas braucieni tikai `verified` valstīs),
   A2/A3/A6, V1–V8, Z1–Z6, 5. posms (testi visām vietām un robežām), 6. posms (atskaite).

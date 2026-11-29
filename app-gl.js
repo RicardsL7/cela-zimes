@@ -251,7 +251,11 @@ async function radarRpc(name, body, { account = false } = {}) {
   const headers = { apikey: cfg.anonKey, 'content-type': 'application/json' };
   if (account) headers.Authorization = 'Bearer ' + await radarToken();
   const r = await fetch(cfg.url.replace(/\/$/, '') + '/rest/v1/rpc/' + name, { method: 'POST', headers, body: JSON.stringify(body || {}) });
-  if (!r.ok) throw new Error('HTTP ' + r.status);
+  if (!r.ok) {                                   // Nr. 47: servera kods ('no_auth', 'bad_input' …) → e.code (tulko reportErrorText)
+    let code = ''; try { const j = await r.json(); code = String((j && j.message) || ''); } catch { /* nav JSON */ }
+    if (!/^[a-z_]{2,40}$/.exec(code)) code = '';
+    throw Object.assign(new Error('HTTP ' + r.status + (code ? ' ' + code : '')), { code: code || 'http_' + r.status, status: r.status });
+  }
   return r.json();
 }
 // Mapillary pārbauda līdz 50 zīmēm reizē. Ja kāds numurs neeksistē, tas noraida visu grupu —

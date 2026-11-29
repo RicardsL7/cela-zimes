@@ -818,6 +818,7 @@
   "Neatbilst maršruta manevram — visticamāk attiecas uz citu joslu vai atzaru.": "Не соответствует манёвру маршрута — скорее всего, относится к другой полосе или ответвлению.",
   "Neatbilstoša uzvedība": "Неподобающее поведение",
   "Nederīga atgriešanās adrese": "Недействительный адрес возврата",
+  "Nederīgi dati — pieprasījums netika pieņemts.": "Неверные данные — запрос не принят.",
   "Nederīgs brauciens": "Недействительная поездка",
   "Nederīgs paraksts": "Недействительная подпись",
   "Nederīgs statuss": "Недопустимый статус",

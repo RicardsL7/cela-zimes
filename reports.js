@@ -41,6 +41,7 @@ function reportErrorText(code) {
     case 'bad_skin':       return 'Šāda tēla nav.';
     case 'not_owned':      return 'Vispirms šo tēlu jānopērk.';
     case 'no_auth':        return 'Vajag pieslēgties.';
+    case 'bad_input':      return 'Nederīgi dati — pieprasījums netika pieņemts.';     // radar_report (Nr. 47)
     default:               return 'Neizdevās — mēģini vēlreiz.';
   }
 }

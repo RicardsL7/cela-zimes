@@ -96,7 +96,8 @@ STEPS=(
   s:global-2-radar-area-wrap.sql s:global-2-radar-area-wrap.sql
   s:global-3-radar-area-nearest.sql s:global-3-radar-area-nearest.sql
   s:global-4-radar-counter.sql s:global-4-radar-counter.sql
-  t:global-anywhere-test.sql t:radar-votes-test.sql t:grants-test.sql
+  s:global-5-radar-error-codes.sql s:global-5-radar-error-codes.sql
+  t:global-radar-test.sql t:global-anywhere-test.sql t:radar-votes-test.sql t:grants-test.sql
 )
 
 fail=0; pass=0

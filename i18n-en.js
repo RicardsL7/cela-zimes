@@ -818,6 +818,7 @@
   "Neatbilst maršruta manevram — visticamāk attiecas uz citu joslu vai atzaru.": "Doesn't match the route manoeuvre — most likely applies to another lane or branch.",
   "Neatbilstoša uzvedība": "Inappropriate behaviour",
   "Nederīga atgriešanās adrese": "Invalid return address",
+  "Nederīgi dati — pieprasījums netika pieņemts.": "Invalid data — the request was not accepted.",
   "Nederīgs brauciens": "Invalid ride",
   "Nederīgs paraksts": "Invalid signature",
   "Nederīgs statuss": "Invalid status",

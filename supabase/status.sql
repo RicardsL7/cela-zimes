@@ -57,7 +57,8 @@ exp_mig(seq, name) as (values
   (43, 'global-1-anywhere.sql'),
   (44, 'global-2-radar-area-wrap.sql'),
   (45, 'global-3-radar-area-nearest.sql'),
-  (46, 'global-4-radar-counter.sql')
+  (46, 'global-4-radar-counter.sql'),
+  (47, 'global-5-radar-error-codes.sql')
 ),
 exp_fn(sig, h, secdef) as (values
   ('account_alias_ok(old_id uuid, new_id uuid)', '5d3cd15fa3ad944c76d4cb86de68bbfc', true),
@@ -112,10 +113,10 @@ exp_fn(sig, h, secdef) as (values
   ('presence_nearby(p_lat double precision, p_lng double precision, p_speed_kmh double precision)', '83a6de6dbdeb384cd3c21bcf853f0102', true),
   ('presence_update(p_lat double precision, p_lng double precision, p_heading integer, p_speed_kmh double precision)', '99cdea91f093909bac58d7a2ecd9e1dd', true),
   ('profile_visible(other uuid)', '8e59b77ae0a522fa99bc3968733e1513', true),
-  ('radar_bad(ids text[])', 'c79a944b7affd7ac6ca9576f3b747cc9', true),
+  ('radar_bad(ids text[])', '59e6237831d25dbfbaa285d5086b001f', true),
   ('radar_list()', 'a925d2138bf05b2bb2f64c6b102429a1', true),
   ('radar_list_area(min_lat double precision, min_lng double precision, max_lat double precision, max_lng double precision)', '1deda54d8f79add97cf601651ef6dd19', true),
-  ('radar_report(items jsonb)', 'de22be36a28f3ea1e3d5453f07537e0d', true),
+  ('radar_report(items jsonb)', 'b48ba61b7c2e3238e71965d957a1cb0f', true),
   ('rating_summary(ids uuid[])', '0a79b6c44bcc55a04f8459a07c5ec47a', true),
   ('reopen_on_cancel()', '377d787836f4c194ee48afedb94ec073', true),
   ('report_confirm(p_id uuid, p_answer text, p_lat double precision, p_lng double precision, p_heading integer, p_speed_kmh double precision, p_accuracy double precision, p_mock boolean)', '84f6cb5efe620cd1b430c70a936ce5bc', true),
