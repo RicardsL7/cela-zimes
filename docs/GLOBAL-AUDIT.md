@@ -123,6 +123,7 @@ Nopietnība: **K** — kritiska (nepareiza drošības/likuma informācija vai fu
 - Z1 — skaitļi / datumi lietotāja lokālē.
 - Z2 — sākuma vieta un saules rezerve pēc ierīces laika joslas.
 - Z3 — Turnstile valoda, neitrāls e-pasta piemērs.
+- Z5 — saules laiki vietas dienā. Z4, Z6 — atstāti (Z4: īpašnieka lēmums; Z6: dati).
 - Īpašnieka K4 pārskats: Nr. 44–47 (radaru apgabals pāri antimeridiānam, tuvākie centram, skaitītājs, kļūdu kodi) — sagatavoti.
   Citām valstīm, kur ir aizliegumi (piem. dažas ES / NVS valstis tikai radaru detektoriem), — tikai pēc oficiāla teksta pārbaudes.
 

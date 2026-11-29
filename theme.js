@@ -40,8 +40,10 @@
   function isNight(date, lat, lng) { return sunAltitude(date, lat, lng) < HORIZON; }
 
   // Šīs dienas (vietējā laikā) saullēkts un saulriets: { rise, set } (Date vai null — polārā diena / nakts)
+  // Z5: diena — vietas (saules) diena pēc garuma, nevis ierīces pusnakts (Tokijas saulriets, skatoties no Rīgas telefona)
   function sunTimes(date, lat, lng) {
-    const day = new Date(date); day.setHours(0, 0, 0, 0);
+    const sh = lng / 15 * 3600000, loc = new Date(new Date(date).getTime() + sh);
+    const day = new Date(Date.UTC(loc.getUTCFullYear(), loc.getUTCMonth(), loc.getUTCDate()) - sh);
     let rise = null, set = null, prev = isNight(day, lat, lng);
     for (let m = 5; m <= 1440; m += 5) {
       const t = new Date(day.getTime() + m * 60000), n = isNight(t, lat, lng);

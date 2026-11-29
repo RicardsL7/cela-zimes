@@ -1045,6 +1045,17 @@ test('Z3: Turnstile lietotāja valodā; e-pasta piemērs neitrāls (example.com)
   ok(r('captcha.js').includes("language: (typeof czLang === 'function' && czLang()) || 'auto'") && !r('captcha.js').includes("language: 'lv'"), 'Turnstile valoda');
   ok(['rides-ui.js', 'admin.html', 'index.html'].every(f => !r(f).includes('epasts.lv')), 'nav @epasts.lv');
 });
+test('Z5: saullēkts / saulriets — vietas dienā, ne ierīces (Tokija, Ņujorka, Tromsø polārā nakts)', () => {
+  const T = require('../theme.js');
+  const tk = T.sunTimes(new Date('2026-06-21T12:00:00+09:00'), 35.68, 139.69);
+  ok(tk.rise && tk.set && tk.rise < tk.set, 'Tokija: lēkts pirms rieta tajā pašā vietas dienā');
+  const h = d => (d.getUTCHours() + 9) % 24;
+  ok(h(tk.rise) === 4 && h(tk.set) === 19, 'Tokija ~04:25 / ~19:00 vietējā: ' + tk.rise.toISOString() + ' ' + tk.set.toISOString());
+  const ny = T.sunTimes(new Date('2026-12-21T12:00:00-05:00'), 40.71, -74.0);
+  ok(ny.rise < ny.set && (ny.rise.getUTCHours() + 19) % 24 === 7 && (ny.set.getUTCHours() + 19) % 24 === 16, 'Ņujorka ~07:17 / ~16:32');
+  const tr = T.sunTimes(new Date('2026-12-21T12:00:00+01:00'), 69.65, 18.96);
+  ok(!tr.rise && !tr.set, 'Tromsø decembrī — polārā nakts (nav lēkta / rieta)');
+});
 test('Globālais audits: katrai migrācijai no Nr. 43 — atcelšanas skripts ar aizsardzību; radaru kļūdu kodi lietotnē', () => {
   const SUP = path.join(__dirname, '..', 'supabase');
   const order = fs.readFileSync(path.join(SUP, 'ORDER.txt'), 'utf8').split('\n').map(l => l.trim().split(/\s+/)).filter(x => /^\d+$/.exec(x[0] || '')).map(([n, f]) => ({ n: +n, f }));
