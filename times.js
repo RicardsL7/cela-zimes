@@ -12,6 +12,9 @@ function czTzAt(lat, lng) {
   return 'Europe/Riga';
 }
 function timesZone() { return TZ; }
+// V3: vai svētku dienas (OSM „PH”) šajā vietā zināmas. Pagaidām — tikai Latvijai (lvHolidays, pārbaudīts); citur nosacījums
+// „svētku dienās” netiek ņemts vērā, un lietotne par to brīdina (parking.js). Jaunai valstij — svētku dati no oficiāla avota.
+function timesHolidaysKnown() { return TZ === 'Europe/Riga'; }
 // Pārslēdz laika joslu, kurā vērtē noteikumus (vieta, kuru pārbauda / kur brauc). Nederīgu joslu ignorē.
 function timesSetZone(tz) {
   if (!tz || tz === TZ) return TZ;
@@ -228,5 +231,5 @@ function legacyCondition(tags) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { parseCondition, invertCondition, splitConditional, legacyCondition, rigaParts, isLvHoliday, easterSunday, czTzAt, timesZone, timesSetZone };
+  module.exports = { parseCondition, invertCondition, splitConditional, legacyCondition, rigaParts, isLvHoliday, easterSunday, czTzAt, timesZone, timesSetZone, timesHolidaysKnown };
 }

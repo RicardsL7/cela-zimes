@@ -9,7 +9,7 @@
 // līdz kuram laikam, kāpēc un cik drošs ir secinājums. Nezināmo NEIZDOMĀ — par to brīdina.
 
 const PK_T = typeof parseCondition === 'function'
-  ? { parseCondition, splitConditional, timesSetZone, timesZone }
+  ? { parseCondition, splitConditional, timesSetZone, timesZone, timesHolidaysKnown }
   : require('./times.js');
 
 const PK_CAR_HALF = 2.3;          // no tālruņa (mašīnas vidus) līdz buferim, m
@@ -305,6 +305,9 @@ function parkVerdict(ctx, now = new Date()) {
       }
     }
     const paidNow = fees.length && feeAt(now);
+    // V3: noteikums „svētku dienās”, bet šai valstij svētku dienas nav zināmas → nevar pateikt, vai šodien tas ir spēkā
+    if (!PK_T.timesHolidaysKnown() && R.some(r => /svētku dien/.test(r.text + ' ' + (r.detail || ''))))
+      R.push({ level: 'warn', text: 'Šai valstij svētku dienas lietotnē nav zināmas — ja šodien ir svētki, noteikums „svētku dienās” var būt spēkā; pārbaudi zīmi', src: 'zīmes laiks' });
     if (!RU.verified && !inArea) R.push({ level: 'warn', text: 'Šīs valsts stāvēšanas noteikumi lietotnē vēl nav pārbaudīti — zīmes un kartes dati ņemti vērā, bet pārbaudi zīmes uz vietas',
       src: 'Ceļa Zīmes' });
     const warns2 = R.filter(r => r.level === 'warn');

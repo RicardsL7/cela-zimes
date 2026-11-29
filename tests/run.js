@@ -1003,6 +1003,22 @@ test('V8: zīmes laika nosacījuma josla — zīmes vietā (Tokija, Ņujorka), R
   ok(G('parsePlateTimes')({ entries: [{ type: 'p', lat: 51.5, lng: -0.12, opening_hours: 'Mo-Fr 08:00-18:00' }] }, G('parseCondition')).records[0].restriction.timezone === 'Europe/London', 'plāksnīšu laiki — vietas josla');
   delete ctx.tzlookup;
 });
+test('V3: svētku dienas — zināmas tikai Latvijai; citur noteikums „svētku dienās” → brīdinājums, Latvijā — kā līdz šim', () => {
+  const P = require('../parking.js'), T = require('../times.js');
+  global.tzlookup = global.tzlookup || require('../vendor/tz-lookup-11.8.0.js');
+  const c = T.parseCondition('Su,PH 08:00-18:00');
+  const hol = v => v.reasons.some(r => /svētku dienas lietotnē nav zināmas/.test(r.text));
+  const ny = P.parkVerdict({ roadKnown: true, dirKnown: true, mly: true, osmOk: true, acc: 6, country: 'US', zone: 'America/New_York',
+    signs: [{ kind: 'no-parking', at: -30, cond: c, sure: true }] }, new Date('2026-11-30T12:00:00-05:00'));
+  ok(ny.state !== 'ok' && hol(ny), 'Ņujorka: brīdina, ka svētki nav zināmi');
+  const lv = P.parkVerdict({ roadKnown: true, dirKnown: true, mly: true, osmOk: true, acc: 6, country: 'LV', zone: 'Europe/Riga',
+    signs: [{ kind: 'no-parking', at: -30, cond: c, sure: true }] }, new Date('2026-11-30T12:00:00+02:00'));
+  ok(!hol(lv), 'Rīga: svētki zināmi — bez brīdinājuma');
+  const lv2 = P.parkVerdict({ roadKnown: true, dirKnown: true, mly: true, osmOk: true, acc: 6, country: 'LV', zone: 'Europe/Riga',
+    signs: [{ kind: 'no-parking', at: -30, cond: c, sure: true }] }, new Date('2026-11-18T12:00:00+02:00'));
+  eq(lv2.state, 'no', 'Rīga 18. novembrī (svētki) — aizliegums spēkā, kā līdz šim');
+  T.timesSetZone('Europe/Riga');
+});
 test('Globālais audits: katrai migrācijai no Nr. 43 — atcelšanas skripts ar aizsardzību; radaru kļūdu kodi lietotnē', () => {
   const SUP = path.join(__dirname, '..', 'supabase');
   const order = fs.readFileSync(path.join(SUP, 'ORDER.txt'), 'utf8').split('\n').map(l => l.trim().split(/\s+/)).filter(x => /^\d+$/.exec(x[0] || '')).map(([n, f]) => ({ n: +n, f }));

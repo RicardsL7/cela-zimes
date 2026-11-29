@@ -1229,6 +1229,7 @@
   "svētdienās": "по воскресеньям",
   "svētku dienas": "праздничные дни",
   "svētku dienās": "в праздничные дни",
+  "Šai valstij svētku dienas lietotnē nav zināmas — ja šodien ir svētki, noteikums „svētku dienās” var būt spēkā; pārbaudi zīmi": "Праздничные дни этой страны приложению неизвестны — если сегодня праздник, правило «в праздничные дни» может действовать; проверьте знак",
   "Šai vietai vēl nav ielādēti ceļa dati. Pietuvini karti un mēģini vēlreiz.": "Данные о дороге для этого места ещё не загружены. Приблизьте карту и попробуйте ещё раз.",
   "Šajā pārlūkā karte nevar parādīties (vajag WebGL2). Atjauno pārlūku vai ieslēdz aparatūras paātrinājumu.": "В этом браузере карта не может отображаться (нужен WebGL2). Обновите браузер или включите аппаратное ускорение.",
   "Šajā valstī ({*})": "В этой стране ({*})",

@@ -930,7 +930,9 @@ Uzdevums: „VISS DARBOJAS VISUR” — katra funkcija jebkurā valstī, laika j
 - **V7 — laikapstākļu vienības:** °F, kur tā ir ikdienas vienība (ASV u.c.; units.js `CZ_FAHRENHEIT`), vējš mph un redzamība mi
   mph valstīs (Lielbritānijā — °C un mph); iestatījuma izvēle noteicošā. Latvijā — kā līdz šim.
 - **V8 — zīmju laika nosacījumu josla:** ieraksta `timezone` ir zīmes vietas josla (`czTzAt`), ne cieti Rīga (Latvijā — tas pats).
-- **Testi:** `run.js` 314/314, `run-sql.sh` 1368 (t.sk. `global-anywhere-test.sql` 30 un atcelšana), kartes un bezsaistes dūmu
+- **V3 — svētku dienas:** zināmas tikai Latvijai (`timesHolidaysKnown`); citur, ja stāvēšanas noteikumā ir „svētku dienās”,
+  lietotne brīdina, ka svētki nav zināmi (nevis klusi pieņem „nav svētki”). Latvijā — kā līdz šim.
+- **Testi:** `run.js` 315/315, `run-sql.sh` 1368 (t.sk. `global-anywhere-test.sql` 30 un atcelšana), kartes un bezsaistes dūmu
   testi, E2E 31/31, koda pārbaude 0 kļūdu.
 - **Nākamie:** K5 (radaru brīdinājumu likumība pa valstīm, ar oficiāliem avotiem), K6 (maksas braucieni tikai `verified` valstīs),
   A2/A3/A6, V1–V8, Z1–Z6, 5. posms (testi visām vietām un robežām), 6. posms (atskaite).

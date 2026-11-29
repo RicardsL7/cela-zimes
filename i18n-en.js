@@ -1229,6 +1229,7 @@
   "svētdienās": "on Sundays",
   "svētku dienas": "public holidays",
   "svētku dienās": "on public holidays",
+  "Šai valstij svētku dienas lietotnē nav zināmas — ja šodien ir svētki, noteikums „svētku dienās” var būt spēkā; pārbaudi zīmi": "Public holidays for this country aren't known to the app — if today is a holiday, a “public holidays” rule may apply; check the sign",
   "Šai vietai vēl nav ielādēti ceļa dati. Pietuvini karti un mēģini vēlreiz.": "Road data for this spot isn't loaded yet. Zoom in and try again.",
   "Šajā pārlūkā karte nevar parādīties (vajag WebGL2). Atjauno pārlūku vai ieslēdz aparatūras paātrinājumu.": "The map can't be shown in this browser (WebGL2 needed). Update the browser or turn on hardware acceleration.",
   "Šajā valstī ({*})": "In this country ({*})",
