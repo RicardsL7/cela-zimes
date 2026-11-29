@@ -158,7 +158,7 @@ GitHub tos palaiž automātiski katrai izmaiņai (cilne **Actions** → „Testi
 - **Brīdinājums:** ja pāreja ir ≤ 150 m priekšā (maršrutā vai brīvi braucot pa ceļu), augšējā kartīte rāda
   „Pēc X m · Gājēju pāreja”, un ap pārejas ikonu kartē pulsē zili apļi — tāpat kā ap radariem (kā Waze). Skaņas / balss nav.
 - **Vieta:** brīdinājumu režīmā pārejas ņem tikai no OSM; radari — OSM, lietotāju ziņojumi un Mapillary „kamera” plāksnes,
-  apvienotas vienā radarā pie luksofora (`camPlace`) (precīzi uz ceļa); Mapillary zīmju vieta no foto var būt nobīdīta.
+  apvienotas vienā radarā krustojuma vidū, kas brīdina visos virzienos (`camPlace`) (precīzi uz ceļa); Mapillary zīmju vieta no foto var būt nobīdīta.
 - **Mazāk trokšņa:** pārejas ar luksoforu nerāda (brīdina luksofors); OSM pārejas, kas nav uz auto ceļa (ietves,
   veloceliņi) — nerāda; ≤ 30 m tuvas pārejas — viena ikona. Mapillary brīdinājuma trijstūris pašā brauktuvē = mācību auto „M” — nerāda;
   dzelzceļa brīdinājuma zīme bez īstas OSM pārbrauktuves ≤ 320 m (piem. autoskolas izkārtne) — nerāda.

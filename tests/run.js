@@ -144,6 +144,23 @@ test('1i. Radars: 5 Mapillary „kamera” plāksnes 100 m garumā → viens rad
   const osm = Object.assign(LL(30, 0), { cat: 'camera', icon: 'own:camera:', title: 'Ātruma kamera', uid: 't' + (++uid) }); st.add(osm);
   ok(plates.every(p => !st.camPlace(p)), 'blakus OSM radaram plāksnes nerāda');
 });
+test('1j. Krustojuma radars: krustojuma vidū un visos virzienos (arī braucot pa šķērsielu)', () => {
+  roadIndex.setSegments([...road(-300, 0, 300, 0, 'EW'), ...road(0, -300, 0, 300, 'NS')], COVER);
+  const st = store(); st.cameraMerge = true;
+  const plates = [60, 80, 100].map(x => sign(x, -8, 'information--camera--g2', 270, 'camera'));
+  plates.forEach(p => st.add(p));
+  [[-12, 3], [12, -3], [3, 12], [-3, -12]].forEach(([x, y]) => st.addAnchor('signals', LL(x, y).lat, LL(x, y).lng));
+  const pos = plates.map(p => st.camPlace(p)).filter(Boolean);
+  eq(pos.length, 1, 'viens radars');
+  const c = LL(0, 0);
+  ok(Math.hypot((pos[0].lat - c.lat) * K, (pos[0].lng - c.lng) * K * COS) < 1, 'krustojuma vidū');
+  for (const pts of [[[0, -250], [0, 250]], [[0, 250], [0, -250]], [[-250, 0], [250, 0]], [[250, 0], [-250, 0]]]) {
+    st.setRoute(makeRoute(pts)); st._rebuildRouteList();
+    const hit = st.routeList.filter(it => it.s.cat === 'camera');
+    eq(hit.length, 1, 'radars maršrutā ' + JSON.stringify(pts));
+    ok(Math.abs(hit[0].along - 250) < 3, 'radara vieta maršrutā = krustojums');
+  }
+});
 test('1g. „Dzelzceļa pārbrauktuve” bez OSM pārbrauktuves tuvumā (autoskolas „M” izkārtne) — troksnis', () => {
   roadIndex.setSegments(road(-300, 0, 300, 0, 'Z'), COVER);
   const st = store();

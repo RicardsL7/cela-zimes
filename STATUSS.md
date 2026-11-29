@@ -803,3 +803,6 @@
   „kamera” zīmes ir plāksnes ap radaru, tāpēc tās vairs neizmet, bet apvieno: ja ≤ 300 m ir OSM radars — rāda tikai to; citādi
   visas plāksnes ≤ 200 m → viens radars pie tuvākā luksofora (≤ 150 m no plākšņu vidus), citādi plākšņu vidū
   (`SignStore.camPlace`, arī attālinātā kartē). Tests `run.js` 1i (293/293).
+- **Labojums (29.11.2026, īpašnieks: „radars strādā uz VISĀM pusēm” — Vienības × K. Ulmaņa gatve):** apvienotais radars vairs
+  nestāv pie viena luksofora, bet krustojuma vidū (visu luksoforu ≤ 60 m vidū), un tas attiecas uz visiem virzieniem — arī braucot
+  pa šķērsielu (`match` → `allWays`, maršruta meklēšana plāksnēm līdz 200 m no ceļa). Tests `run.js` 1j (4 virzieni, 294/294).

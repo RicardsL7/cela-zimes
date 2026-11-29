@@ -142,6 +142,14 @@ class SignStore {
       }
     return best;
   }
+  anchorsWithin(kind, lat, lng, maxM) {
+    const k = 111320, cos = Math.cos(lat * Math.PI / 180), out = [];
+    const la = Math.floor(lat / SIGN_GRID), lo = Math.floor(lng / SIGN_GRID);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++)
+      for (const a of this.anchors.get(kind + ':' + (la + i) + ':' + (lo + j)) || [])
+        if (Math.hypot((a.lat - lat) * k, (a.lng - lng) * k * cos) <= maxM) out.push(a);
+    return out;
+  }
   _genNow() { if (this._genDirty) { this._gen++; this._genDirty = false; } return this._gen; }
 
   // 29.11.2026 (īpašnieks: Vienības gatvē 5 „radari” 100 m garumā; Waze rāda vienu — pie luksofora krustojumā):
@@ -161,8 +169,12 @@ class SignStore {
       const rep = grp.reduce((a, b) => (String(b.uid) < String(a.uid) ? b : a), s);
       if (rep === s) {
         const c = { lat: grp.reduce((t, x) => t + x.lat, 0) / grp.length, lng: grp.reduce((t, x) => t + x.lng, 0) / grp.length };
+        // Krustojuma kamera: tā strādā VISOS virzienos — vieta ir krustojuma vidus (visu luksoforu ≤ 60 m no tuvākā vidus)
         const sig = this.anchorNearest('signals', c.lat, c.lng, CAM_SIGNAL_M);
-        res = sig ? { lat: sig.lat, lng: sig.lng } : c;
+        if (sig) {
+          const all = this.anchorsWithin('signals', sig.lat, sig.lng, CAM_JUNCTION_M);
+          res = { lat: all.reduce((t, a) => t + a.lat, 0) / all.length, lng: all.reduce((t, a) => t + a.lng, 0) / all.length };
+        } else res = c;
       }
     }
     s._cp = [gen, res];
@@ -312,6 +324,10 @@ class SignStore {
   // Zīmes piesaiste ceļam (kešota). undefined — ceļi šai vietai vēl nav zināmi;
   // null — tuvumā nav braucama ceļa (ūdenī, parkā u.c.).
   match(s) {
+    if (this.cameraMerge && s.cat === 'camera' && s.value) {   // apvienots radars: vieta = krustojums, visos virzienos
+      const p = this.camPlace(s);
+      return p ? { lat: p.lat, lng: p.lng, own: true, allWays: true, quality: 'ok', travelDir: null, dirSource: null } : null;
+    }
     if (!s.value) {   // OSM zīme: novietota uz ceļa jau datos
       return s._m || (s._m = { lat: s.lat, lng: s.lng, own: true, quality: 'ok',
         travelDir: s.face != null ? (s.face + 180) % 360 : null, dirSource: s.face != null ? 'face' : null });
@@ -323,6 +339,7 @@ class SignStore {
 
   // Zīmes braukšanas virziens un cik tas drošs.
   _dir(s) {
+    if (this.cameraMerge && s.cat === 'camera' && s.value) return null;   // krustojuma radars — visos virzienos
     const m = s._m;
     if (m && m.travelDir != null) return { dir: m.travelDir, sure: m.dirSource === 'face' || m.dirSource === 'oneway' };
     if (s.face != null) return { dir: (s.face + 180) % 360, sure: true };
@@ -475,7 +492,7 @@ class SignStore {
       return ok ? { along: r.along, status: 'probable', reason: 'roads-not-loaded', provisional: true } : null;
     }
     if (m.own) {
-      at = path.project(x.lng, x.lat);
+      at = path.project(m.lng != null ? m.lng : x.lng, m.lat != null ? m.lat : x.lat);
       if (!at || at.d > OWN_SIGN_TOL_M) return null;
     } else {
       if (m.quality === 'uncertain') return null;                   // nav zināms, kuram ceļam zīme pieder
@@ -505,7 +522,7 @@ class SignStore {
       if (!sure) { res.status = 'unconfirmed'; res.reason = 'dir-unknown'; }
       else if (!j || j.along - at.along > ENTRY_JUNCTION_M) { res.status = 'unconfirmed'; res.reason = 'no-junction'; }
     } else if (!rule) {
-      if (!d && m.own && BOTH_WAYS_CATS.has(x.cat)) { /* OSM mezgls uz paša ceļa: luksofors, pāreja u.c. — abos virzienos */ }
+      if (!d && m.own && (BOTH_WAYS_CATS.has(x.cat) || m.allWays)) { /* OSM mezgls uz paša ceļa: luksofors, pāreja u.c. — abos virzienos */ }
       else if (!d) { res.status = 'probable'; res.reason = 'dir-unknown'; }
       else if (!sure) { res.status = 'probable'; res.reason = 'dir-side'; }
     } else {
@@ -544,6 +561,16 @@ class SignStore {
       if (r.opposite) { opposite.add(x); return; }
       list.push(Object.assign({ s: x }, r));
     });
+    // Apvienotā radara plāksnes var būt līdz CAM_GROUP_M no krustojuma, pa kuru brauc — tās meklē plašāk
+    if (this.cameraMerge) {
+      const cp = CAM_GROUP_M / 111320 + pad;
+      this.eachInBox(S - cp, W - cp * 2, N + cp, E + cp * 2, x => {
+        if (x.cat !== 'camera' || !x.value) return;
+        if (x.lat >= S - pad && x.lat <= N + pad && x.lng >= W - pad && x.lng <= E + pad) return;   // jau novērtēts
+        const r = this._judge(x, path);
+        if (r && !r.opposite) list.push(Object.assign({ s: x }, r));
+      });
+    }
     // Vienā krustojuma pieejā dažādas obligātā virziena zīmes (piem. "tikai pa labi" un
     // "tikai taisni") — tās ir joslām, kuras nezinām. Nevienu nepiemēro visām joslām.
     const byJ = new Map();
@@ -856,6 +883,7 @@ const SCHOOL_ON_ROAD_K = 0.6;   // brīdinājuma zīme tuvāk ass nekā 60 % no 
 function isWarningSignValue(v) { return !!v && v.startsWith('warning--'); }
 const CAM_OSM_M = 300;     // OSM radars tik tuvu — Mapillary plāksnes nerāda
 const CAM_GROUP_M = 200;   // plāksnes tik tuvu — viens radars
+const CAM_JUNCTION_M = 60;  // viena krustojuma luksofori (krustojuma vidum)
 const CAM_SIGNAL_M = 150;  // radars pie luksofora (krustojuma kamera), ja luksofors tik tuvu plākšņu vidum
 const RAIL_SIGN_NEAR_M = 320;   // dzelzceļa brīdinājuma zīme stāv 50–300 m pirms pārbrauktuves
 // Brīdinājumi bez spraudas (luksofors, pārbrauktuve, gājēju pāreja) — enkurs centrā; alerts.js ielādējas vēlāk, tāpēc funkcija
