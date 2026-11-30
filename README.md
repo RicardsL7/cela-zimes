@@ -280,7 +280,7 @@ izmanto **produkcijas datubāzi**. Būvē: `git archive <commit> | tar -x -C <ma
 - lapas augšā sarkans uzraksts „PREVIEW / TESTS · <commit>”, nosaukums „PREVIEW · Ceļa Zīmes”, manifestā cits nosaukums un id;
 - ziņojumi dzīvo ≤ 2 min; atbildes uz citu ziņojumiem, radaru dalīšanās, „nav radara” un sava vieta citu kartē serverim
   **netiek sūtītas** (`czIsPreview` — reports.js, `window.CZ_PREVIEW` — app-gl.js);
-- `robots.txt` — neindeksēt; CNAME nav (preview nav growlab.cc).
+- katrā lapā `<meta name="robots" content="noindex, nofollow">` (robots.txt apakšmapē meklētāji nelasa); CNAME nav (preview nav growlab.cc).
 - **Kopbraucienu pieprasījumi un konti ir īsti** (tā pati datubāze) — tos testē apzināti un pēc tam atceļ.
 - `ride-pay` atļauj atgriešanos uz preview adresi (`APP_URLS`). Turnstile — preview domēnam jābūt atļauto sarakstā.
 

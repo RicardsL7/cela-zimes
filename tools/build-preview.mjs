@@ -6,7 +6,7 @@
 //     lietotne tad (reports.js czIsPreview, app-gl.js): ziņojumi dzīvo ≤ 2 min, atbildes uz citu ziņojumiem, radaru
 //     dalīšanās, „nav radara” un sava vieta citu kartē serverim netiek sūtītas.
 //   • lapas nosaukums „PREVIEW · Ceļa Zīmes”; manifestā — cits nosaukums un id, lai to nevar sajaukt ar īsto lietotni;
-//   • robots.txt — neindeksēt; CNAME netiek kopēts (preview nav growlab.cc).
+//   • <meta name="robots" content="noindex, nofollow"> katrā lapā + robots.txt — neindeksēt; CNAME netiek kopēts (preview nav growlab.cc).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,7 +31,8 @@ window.CZ_PREVIEW = true;
 
 export function czPreviewHtml(html) {
   if (!html.includes('<head>')) throw new Error('nav <head>');
-  let out = html.replace('<head>', '<head>\n  <script src="preview.js"></script>');
+  // noindex — robots.txt apakšmapē meklētāji nelasa (tikai domēna saknē), tāpēc katrā lapā atzīme
+  let out = html.replace('<head>', '<head>\n  <script src="preview.js"></script>\n  <meta name="robots" content="noindex, nofollow">');
   out = out.replace(/<title>([^<]*)<\/title>/, (m, t) => '<title>PREVIEW · ' + t + '</title>');
   return out;
 }
