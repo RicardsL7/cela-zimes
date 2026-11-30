@@ -272,6 +272,18 @@ GitHub tos palaiž automātiski katrai izmaiņai (cilne **Actions** → „Testi
   rides.js); citur „Braukt kopā” ir bezmaksas kopbrauciens. Jauna valsts ar maksājumiem = datu ieraksts pēc juridiskas pārbaudes.
 - **Audits, plāns un statuss:** `docs/GLOBAL-AUDIT.md`.
 
+### PREVIEW / TESTS versija (30.11.2026)
+
+Preview ir tā pati lietotne citā adresē (`https://ricardsl7.github.io/cela-zimes-preview/`, repozitorija `gh-pages` zars), kas
+izmanto **produkcijas datubāzi**. Būvē: `git archive <commit> | tar -x -C <mape>`, `node tools/build.mjs <mape> --minify`,
+`node tools/build-preview.mjs <mape> <commit>`. Preview:
+- lapas augšā sarkans uzraksts „PREVIEW / TESTS · <commit>”, nosaukums „PREVIEW · Ceļa Zīmes”, manifestā cits nosaukums un id;
+- ziņojumi dzīvo ≤ 2 min; atbildes uz citu ziņojumiem, radaru dalīšanās, „nav radara” un sava vieta citu kartē serverim
+  **netiek sūtītas** (`czIsPreview` — reports.js, `window.CZ_PREVIEW` — app-gl.js);
+- `robots.txt` — neindeksēt; CNAME nav (preview nav growlab.cc).
+- **Kopbraucienu pieprasījumi un konti ir īsti** (tā pati datubāze) — tos testē apzināti un pēc tam atceļ.
+- `ride-pay` atļauj atgriešanos uz preview adresi (`APP_URLS`). Turnstile — preview domēnam jābūt atļauto sarakstā.
+
 ## Valodas (B20)
 - **Latviešu (pamata), angļu, krievu.** Pirmajā atvēršanā — izvēles logs (iepriekš atzīmēta pārlūka valoda; pirms
   noteikumu piekrišanas); vēlāk — Iestatījumi → Valoda; saite ar `?lang=en` / `?lang=ru`. Citām valodām — „Cita valoda”:

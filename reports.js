@@ -119,6 +119,10 @@ function reportsToMigrate(list, now = Date.now()) {
       minutes: Math.round((it.expiresAt - now) / 60000) }));
 }
 
+// PREVIEW / TESTS versija (tools/build-preview.mjs ieliek preview.js, kas uzliek window.CZ_PREVIEW) — tā pati produkcijas
+// datubāze, tāpēc: ziņojumi ≤ 2 min, atbildes uz citu ziņojumiem un sava vieta citu kartē serverim netiek sūtītas.
+function czIsPreview() { return typeof window !== 'undefined' && window.CZ_PREVIEW === true; }
+
 class ReportsApi {
   // auth — CzAuth (auth.js): sesija, url un atslēga
   constructor(auth) { this.auth = auth; }
@@ -144,17 +148,19 @@ class ReportsApi {
     return j;
   }
   create(type, lat, lng, heading, minutes = null) {
+    if (czIsPreview()) minutes = Math.min(minutes || 2, 2);   // PREVIEW / TESTS: ziņojums dzīvo ≤ 2 min — netraucē īstiem lietotājiem
     return this._rpc('report_create', { p_type: type, p_lat: lat, p_lng: lng,
       p_heading: heading == null || !isFinite(heading) ? null : Math.round(heading), p_minutes: minutes }, { account: true });
   }
   async list(bbox) { return ((await this._rpc('report_list', bbox)) || []).map(reportFromRow); }
-  vote(rid, vote) { return this._rpc('report_vote', { p_id: rid, p_vote: vote }, { account: true }); }
+  vote(rid, vote) { if (czIsPreview()) return Promise.resolve({ preview: true }); return this._rpc('report_vote', { p_id: rid, p_vote: vote }, { account: true }); }
   remove(rid) { return this._rpc('report_delete', { p_id: rid }, { account: true }); }
 
   // v124: answer the confirmation prompt. ev — evidence the server checks before paying coins:
   // { lat, lng, heading, speedKmh, accuracy, mock }. If the server does not have report_confirm yet
   // (coins SQL not installed → 404), falls back to the legacy vote without coins.
   async confirm(rid, answer, ev = {}) {
+    if (czIsPreview()) return { coins: 0, preview: true };   // PREVIEW: atbildes uz īstiem ziņojumiem serverim nesūta
     const num = v => (v == null || !isFinite(v) ? null : +v);
     try {
       const r = await this._rpc('report_confirm', {
@@ -183,6 +189,7 @@ class ReportsApi {
 
   // ---- Other drivers on the map (supabase/coins-2-presence.sql) ----
   presenceUpdate(lat, lng, heading, speedKmh) {
+    if (czIsPreview()) return Promise.resolve({ stored: false, shown: false });   // PREVIEW: citiem kartē nerāda
     return this._rpc('presence_update', { p_lat: lat, p_lng: lng,
       p_heading: heading == null || !isFinite(heading) ? null : Math.round(heading), p_speed_kmh: speedKmh }, { account: true });
   }

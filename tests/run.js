@@ -877,7 +877,7 @@ test('K5: radaru un policijas brīdinājumi pēc valsts likuma — DE, FR, CH iz
   const app = czAppSrc();
   ok(app.includes("(s.cat !== 'camera' || alertLegal('camera-fixed', s.lat, s.lng))"), 'zīmju režīmā kameras pēc likuma');
   ok(app.includes("if (x.cat === 'camera') return alertLegal('camera-fixed', x.lat, x.lng);"), 'nākamā zīme — pēc likuma');
-  ok(/function radarShare[\s\S]{0,200}alertLegal\('camera-fixed', lat, lng\)\) return;/.test(app), 'radarus nedalās, kur aizliegts');
+  ok(/function radarShare[\s\S]{0,400}alertLegal\('camera-fixed', lat, lng\)\) return;/.test(app), 'radarus nedalās, kur aizliegts');
   ok(app.includes("if (!alertLegal(type, p.lat, p.lng)) { reportLegalRefresh(); return; }") && app.includes('if (!alertLegal(it.type, it.lat, it.lng)) continue;'), 'ziņot nevar un citu ziņojumi nerādās');
   ok(app.includes("window.addEventListener('cz-country', czEnforcementCountryChanged)") && app.includes('to nosaka vietējais likums'), 'robežu šķērsojot — paziņojums');
   ok(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').includes('id="reportLegalNote"'), 'logā paskaidrojums');
@@ -1107,6 +1107,32 @@ test('Z4: monētu dienas joslu dati migrācijā Nr. 48 — aktuāli (tz-lookup +
   ok(src.includes("(cz_pt_in_ring(x, lat, ring) or cz_ring_dist_m(lat, x, ring) <= 10000) then return 'Europe/Riga'"), 'Latvija + 10 km — Rīga');
   ok(src.includes("if w.coin_tz is not null and w.coin_tz_at > now() - interval '7 days' then return; end if;") &&
      src.includes('greatest(earned_day, coin_day_in(z))') && src.includes('if w.earned_day is null or w.earned_day < d then'), 'aizsardzība pret dubultām monētām');
+});
+test('PREVIEW / TESTS: uzraksts, un ar produkcijas datubāzi — ziņojumi ≤ 2 min, atbildes / radari / sava vieta netiek sūtīti', async () => {
+  const P = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'tools', 'build-preview.mjs')).href);
+  const h = P.czPreviewHtml('<html><head>\n<title>Ceļa Zīmes</title></head><body></body></html>');
+  ok(h.indexOf('<script src="preview.js"></script>') < h.indexOf('<title>') && h.includes('<title>PREVIEW · Ceļa Zīmes</title>'), 'preview.js pirmais, nosaukums');
+  const js = P.PREVIEW_JS('abc1234');
+  ok(js.includes('window.CZ_PREVIEW = true;') && js.includes('PREVIEW / TESTS · abc1234'), 'uzraksts ar commit');
+  const calls = [];
+  const api = new (G('ReportsApi'))({ url: 'https://x.supabase.co', anonKey: 'k' }, null);
+  api._rpc = async (fn, args) => { calls.push([fn, args]); return {}; };
+  // testi iet paralēli — CZ_PREVIEW uzliek un noņem vienā sinhronā blokā (pārbaude notiek pirms pirmā await)
+  const hadWin = 'window' in ctx, winWas = ctx.window; let pr1, pr2, pc, pv, pp;
+  ctx.window = Object.assign(Object.create(winWas || null), { CZ_PREVIEW: true });
+  try {
+    pr1 = api.create('police', 56.95, 24.1, 90, null); pr2 = api.create('jam', 56.95, 24.1, 90, 30);
+    pc = api.confirm('r1', 'yes', {}); pv = api.vote('r1', 'still'); pp = api.presenceUpdate(56.95, 24.1, 90, 50);
+  } finally { if (hadWin) ctx.window = winWas; else delete ctx.window; }
+  await pr1; await pr2;
+  eq(calls.map(c => c[1].p_minutes).join(), '2,2', 'ziņojumi ≤ 2 min');
+  const c = await pc, v = await pv, pr = await pp;
+  ok(c.preview && v.preview && pr.stored === false && calls.length === 2, 'atbildes, balsis, sava vieta — serverim nesūta');
+  calls.length = 0; await api.create('police', 56.95, 24.1, 90, null);
+  eq(calls[0][1].p_minutes, null, 'parastā versijā — kā līdz šim');
+  const app = czAppSrc();
+  ok(app.includes("if (typeof window !== 'undefined' && window.CZ_PREVIEW === true) return;   // PREVIEW / TESTS: kopīgajam sarakstam nesūta") &&
+     app.includes("czConsentOk() && window.CZ_PREVIEW !== true) radarRpc('radar_bad'"), 'radari — nesūta');
 });
 test('Globālais audits: katrai migrācijai no Nr. 43 — atcelšanas skripts ar aizsardzību; radaru kļūdu kodi lietotnē', () => {
   const SUP = path.join(__dirname, '..', 'supabase');

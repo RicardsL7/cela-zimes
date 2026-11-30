@@ -145,14 +145,15 @@ Sahāra (maz datu); robežas LV → LT un FR → CH (valsts maiņa pēc 2 mērī
 | Kas | Statuss |
 |---|---|
 | K1–K3 ātrums, vienības, braukšanas puse | izdarīts |
-| K4 serveris visur (Nr. 43) + Nr. 44–47 (antimeridiāns, tuvākie, skaitītājs, kļūdu kodi) | sagatavots, **palaiž īpašnieks** |
+| K4 serveris visur (Nr. 43) + Nr. 44–47 (antimeridiāns, tuvākie, skaitītājs, kļūdu kodi) | **produkcijā** (43 — 29.11., 44–47 — 30.11.2026, kopija #23, VISS KĀRTĪBĀ) |
 | K5 radaru / policijas likums (DE, FR, CH) | izdarīts, avoti datos |
-| K6 maksas braucieni tikai `verified` (lietotnē) | izdarīts; `ride-pay` serverī — **gaida atļauju izvietot** |
+| K6 maksas braucieni tikai `verified` (lietotnē) | izdarīts; `ride-pay` serverī — **izvietots 30.11.2026** (Stripe testa režīmā) |
 | A2, A3, A6 | izdarīts |
 | V1–V5, V7, V8 | izdarīts |
 | V6 Overpass rezerve | izdarīts: Private.coffee (ES); citos kontinentos — nav pārbaudāma bezmaksas servera (B05) |
 | Z1–Z3, Z5 | izdarīts |
 | Z4 monētu diena lietotāja joslā | Nr. 48 sagatavots (josla serverī pēc vietas; Latvijā nemainās; aizsardzība pret dubultām monētām) |
+| PREVIEW / TESTS versija | `tools/build-preview.mjs` — uzraksts; ar produkcijas datubāzi ziņojumi ≤ 2 min, atbildes / radaru dalīšanās / sava vieta netiek sūtītas |
 | Z6 plāksnīšu laiki tikai LV | atstāts — dati, ne loģika |
 
 **Zināmie ierobežojumi:** valstu noteikumi (ātrumi, stāvēšana, svētki, maksājumi) pārbaudīti tikai Latvijai; citur lietotne

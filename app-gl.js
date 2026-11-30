@@ -314,11 +314,12 @@ async function loadSharedRadars(lat, lng) {
     }
     if (added) { signs.refresh(); added = 0; }
   }
-  if (bad.length && czConsentOk()) radarRpc('radar_bad', { ids: bad.slice(0, 50) }, { account: true }).catch(() => {});
+  if (bad.length && czConsentOk() && window.CZ_PREVIEW !== true) radarRpc('radar_bad', { ids: bad.slice(0, 50) }, { account: true }).catch(() => {});
 }
 // Paziņo citiem: jauns radars (vai ilgi nav apstiprināts — reizi nedēļā)
 function radarShare(id, lat, lng, value, reportedAt) {
   if (typeof czConsentOk === 'function' && !czConsentOk()) return;      // bez piekrišanas neko nesūta
+  if (typeof window !== 'undefined' && window.CZ_PREVIEW === true) return;   // PREVIEW / TESTS: kopīgajam sarakstam nesūta
   if (!alertLegal('camera-fixed', lat, lng)) return;                     // K5: kur brīdinājumi aizliegti — nedalās (CH: publiski brīdinājumi)
   if (!radarShared.loaded) { setTimeout(() => radarShare(id, lat, lng, value, reportedAt), 5000); return; }
   if (radarShared.ids.has(id) && Date.now() - (reportedAt || 0) < 7 * 86400000) return;

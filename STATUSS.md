@@ -951,7 +951,12 @@ Uzdevums: „VISS DARBOJAS VISUR” — katra funkcija jebkurā valstī, laika j
   un serveru valsts (B05). Privātuma politikā — precizējums (bez jaunas piekrišanas; B23 14 dienu noteikums).
 - **5. posms — testi visā pasaulē:** 12 vietas (valsts, puse, vienības, josla, maksājumi, radaru likums, temperatūra) un robežas
   LV → LT, FR → CH. **6. posms — gala atskaite:** `docs/GLOBAL-AUDIT.md` beigās.
-- **Testi:** `run.js` 323/323, `run-sql.sh` 1368, E2E 31/31 (t.sk. `global-anywhere-test.sql` 30 un atcelšana), kartes un bezsaistes dūmu
+- **Produkcijā 30.11.2026 (ar īpašnieka atļauju):** rezerves kopija #23 → Nr. 44, 45, 46, 47 pa vienam, pēc katra `status.sql`
+  VISS KĀRTĪBĀ. Atrasts: Nr. 43 funkcijām produkcijā bija `\r` (Windows ielīmēšana) — `status.sql` tagad salīdzina bez `\r`
+  (72898c6; tests run-sql.sh). `ride-pay` izvietots (APP_URLS + pay-regions.ts); Stripe — testa režīms (nav PAY_LIVE).
+  Nr. 48 — NAV palaists (pēc preview testa). Merge ar main — NĒ.
+- **PREVIEW / TESTS:** `tools/build-preview.mjs` — sk. README „PREVIEW / TESTS versija”.
+- **Testi:** `run.js` 325/325, `run-sql.sh` 1368, E2E 31/31 (t.sk. `global-anywhere-test.sql` 30 un atcelšana), kartes un bezsaistes dūmu
   testi, E2E 31/31, koda pārbaude 0 kļūdu.
 - **Nākamie:** K5 (radaru brīdinājumu likumība pa valstīm, ar oficiāliem avotiem), K6 (maksas braucieni tikai `verified` valstīs),
   A2/A3/A6, V1–V8, Z1–Z6, 5. posms (testi visām vietām un robežām), 6. posms (atskaite).
