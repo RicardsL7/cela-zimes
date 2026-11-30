@@ -29,7 +29,7 @@
       kartes attēli — OpenFreeMap; meklēšana — Photon (komoot) un Nominatim (OpenStreetMap), saņem ierakstīto tekstu;
       maršruti — OSRM demo serveris (project-osrm.org) un, ja tas neatbild, FOSSGIS (routing.openstreetmap.de), saņem sākuma un galamērķa koordinātas;
       ceļa zīmes — Mapillary (Meta), saņem redzamo kartes apgabalu; zīmju attēli — jsDelivr (cdn.jsdelivr.net);
-      ielu dati, vietas un darba laiki — Overpass (overpass-api.de) un OpenStreetMap API, saņem redzamo kartes apgabalu;
+      ielu dati, vietas un darba laiki — Overpass (overpass-api.de; ja tas neatbild — overpass.private.coffee) un OpenStreetMap API, saņem redzamo kartes apgabalu;
       laikapstākļi — Open-Meteo, saņem aptuvenu atrašanās vietu (~100 m); burti — Google Fonts. Kur šie pakalpojumi atrodas — 7. punktā.</li>
     <li><b>Ierīcē</b> (pārlūka atmiņā) glabājas iestatījumi, redzēto radaru saraksts un kešatmiņa — arī lietotnes faili un apskatītās kartes daļas, lai lietotne atvērtos bez interneta. Tos var izdzēst pārlūka iestatījumos (vietnes dati).</li>
     <li><b>Kļūdu ziņojumi:</b> ja lietotnē rodas programmas kļūda, serverim tiek nosūtīts tehnisks ziņojums — kļūdas teksts (bez e-pastiem, kodiem, adrešu parametriem un koordinātām), faila nosaukums un rinda, lietotnes versija un pārlūka nosaukums. Tajā nav konta, atrašanās vietas vai citu ziņu par tevi, un serveris to nesaista ar IP adresi. Ziņojumus redz tikai lietotnes īpašnieks; tos glabā 30 dienas (8. punkts). Pamatojums — leģitīmās intereses: atrast un izlabot kļūdas.</li>
@@ -72,7 +72,7 @@
   </ul>
   <p><b>Karšu pakalpojumi (2. punkts) un valstis.</b> Tiem ierīce pieprasījumus sūta tieši, un tie tos apstrādā kā neatkarīgi pārziņi saskaņā ar saviem noteikumiem:</p>
   <ul>
-    <li>ES: OSRM demo un FOSSGIS maršruti, Overpass (FOSSGIS e.V., Vācija), Photon (komoot, Vācija), jsDelivr (Polija; piegādei izmanto starptautiskus satura piegādes tīklus);</li>
+    <li>ES: OSRM demo un FOSSGIS maršruti, Overpass (FOSSGIS e.V., Vācija; rezerve — Private.coffee, Austrija, serveri Vācijā), Photon (komoot, Vācija), jsDelivr (Polija; piegādei izmanto starptautiskus satura piegādes tīklus);</li>
     <li>valstis ar ES lēmumu par pietiekamu aizsardzību: Nominatim un OpenStreetMap API (OpenStreetMap Foundation, Apvienotā Karaliste), Open-Meteo (Šveice);</li>
     <li>ASV: Mapillary (Meta Platforms), Google Fonts (Google), GitHub Pages (GitHub) — pēc pakalpojumu sniedzēju informācijas, saskaņā ar ES un ASV datu privātuma regulējumu;</li>
     <li>OpenFreeMap (kartes attēli) — neatkarīgs bezpeļņas projekts; kartes attēlu pieprasījumos ir tikai kartes apgabals.</li>
@@ -113,6 +113,7 @@
   <p>2026-11-11 (precizējums, bez jaunas piekrišanas): tehniski kļūdu ziņojumi bez personas datiem, 30 dienas (2. un 8. punkts).</p>
   <p>2026-11-28 (precizējums, bez jaunas piekrišanas): izmaiņu kārtība — būtiskas izmaiņas laidienos ne biežāk kā reizi 14 dienās (10. punkts); tulkojumi angļu un krievu valodā.</p>
   <p>2026-11-29: pārvadātāja licences dati, ja šoferis tos iesniedz (3. un 8. punkts); braucienam — maršruta garums un aptuvenais laiks cenas aprēķinam (3. punkts).</p>
+  <p>2026-11-30 (precizējums, bez jaunas piekrišanas — tas pats nolūks, tikai rezerves serveris ES): ja galvenais Overpass serveris neatbild, ielu datus jautā Private.coffee (Austrija, serveri Vācijā) (2. un 7. punkts).</p>
 </main>
 </body>
 </html>

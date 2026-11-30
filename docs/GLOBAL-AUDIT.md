@@ -150,7 +150,7 @@ Sahāra (maz datu); robežas LV → LT un FR → CH (valsts maiņa pēc 2 mērī
 | K6 maksas braucieni tikai `verified` (lietotnē) | izdarīts; `ride-pay` serverī — **gaida atļauju izvietot** |
 | A2, A3, A6 | izdarīts |
 | V1–V5, V7, V8 | izdarīts |
-| V6 Overpass rezerves serveri citos kontinentos | **īpašnieka lēmums** (maksa / savs serveris) |
+| V6 Overpass rezerve | izdarīts: Private.coffee (ES); citos kontinentos — nav pārbaudāma bezmaksas servera (B05) |
 | Z1–Z3, Z5 | izdarīts |
 | Z4 `coin_today` (Europe/Riga) | atstāts — maiņa ietekmētu Latvijas lietotājus; īpašnieka lēmums |
 | Z6 plāksnīšu laiki tikai LV | atstāts — dati, ne loģika |

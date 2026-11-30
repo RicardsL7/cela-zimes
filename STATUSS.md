@@ -943,9 +943,14 @@ Uzdevums: „VISS DARBOJAS VISUR” — katra funkcija jebkurā valstī, laika j
 - **Z4 / Z6 — atstāti apzināti:** monētu dienas robeža `coin_today` paliek Europe/Riga (mainīt nozīmētu mainīt Latvijas lietotāju
   dienu; ja gribi UTC vai lietotāja joslu — tas ir tavs lēmums un atsevišķa migrācija); `data/plate-times.json` — dati par Latvijas
   zīmēm, citām valstīm vienkārši nav datu.
+- **V6 — Overpass rezerve:** `overpass.private.coffee` (Private.coffee, Austrija, serveri Vācijā; bez limitiem, bet
+  „ierobežo vienlaicīgus”, POST) — automātiski, ja `overpass-api.de` 4 s neatbild, kļūdās vai ir pauzē pēc 429. Limiti
+  ierīcē (netguard): ≤ 2 vienlaicīgi, ≥ 1 s, pēc 429 ≥ 30 s; šūnu kešs 3 dienas. Pārlūks User-Agent mainīt neļauj —
+  identificē Referer (growlab.cc). Serveri citos kontinentos (ovp.dresel.systems) NAV pievienoti — nav zināms uzturētājs
+  un serveru valsts (B05). Privātuma politikā — precizējums (bez jaunas piekrišanas; B23 14 dienu noteikums).
 - **5. posms — testi visā pasaulē:** 12 vietas (valsts, puse, vienības, josla, maksājumi, radaru likums, temperatūra) un robežas
   LV → LT, FR → CH. **6. posms — gala atskaite:** `docs/GLOBAL-AUDIT.md` beigās.
-- **Testi:** `run.js` 322/322, `run-sql.sh` 1368, E2E 31/31 (t.sk. `global-anywhere-test.sql` 30 un atcelšana), kartes un bezsaistes dūmu
+- **Testi:** `run.js` 323/323, `run-sql.sh` 1368, E2E 31/31 (t.sk. `global-anywhere-test.sql` 30 un atcelšana), kartes un bezsaistes dūmu
   testi, E2E 31/31, koda pārbaude 0 kļūdu.
 - **Nākamie:** K5 (radaru brīdinājumu likumība pa valstīm, ar oficiāliem avotiem), K6 (maksas braucieni tikai `verified` valstīs),
   A2/A3/A6, V1–V8, Z1–Z6, 5. posms (testi visām vietām un robežām), 6. posms (atskaite).

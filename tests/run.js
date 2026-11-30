@@ -4226,6 +4226,33 @@ test('A08: datubāzes testos ir VISI supabase/*.sql faili un visi SQL scenāriji
     ok(/steps=true/.test(String(G('osrmFetch'))), 'parametri nemainīti');
     delete ctx.fetch; delete ctx.czNetCooling;
   }));
+  test('V6: Overpass — automātiska pārslēgšanās uz ES rezervi (Private.coffee), ne abiem reizē', afterOthers(async () => {
+    const S = G('CZ_SERVICES'), a = rd('app-osm-gl.js');
+    const src = a.slice(a.indexOf('const OVERPASS_HEDGE_MS'), a.indexOf('// ---------- OSM dati pa šūnām'));
+    const env = {};
+    const fo = new Function('env', 'OVERPASS_URLS', 'onceInflight', 'AbortController',
+      `const fetch = (...a) => env.fetch(...a); const czNetHealth = h => env.czNetHealth ? env.czNetHealth(h) : { cooling: false, fail: 0, avgMs: 0 };\n${src}\nreturn fetchOverpass;`)(
+      env, S.overpass, (k, fn) => fn(), AbortController);
+    eq(S.overpass.length, 2);
+    const run = async (beh, cooling, q) => {
+      const seen = [];
+      env.fetch = async (u, o) => { const i = S.overpass.indexOf(u); seen.push(i); ok(o && o.method === 'POST', 'POST (Private.coffee noteikumi)');
+        const r = beh[i]; if (r === 'net') throw new TypeError('Failed to fetch');
+        return { ok: r === 200, status: r, json: async () => ({ elements: [], from: i }) }; };
+      env.czNetHealth = cooling ? h => ({ cooling: h === 'overpass-api.de', fail: 0, avgMs: 0 }) : undefined;
+      let out, e = null; try { out = await fo(q, 3000); } catch (x) { e = x; }
+      return { seen, out, e };
+    };
+    let r = await run([200, 200], false, '[out:json];node(1);out;'); eq(r.seen.join(), '0', 'galvenais atbild — rezervi nejautā'); eq(r.out.from, 0);
+    r = await run([503, 200], false, '[out:json];node(2);out;'); eq(r.seen.join(), '0,1', '503 → uzreiz rezerve'); eq(r.out.from, 1);
+    r = await run(['net', 200], false, '[out:json];node(3);out;'); eq(r.out.from, 1, 'tīkla kļūda → rezerve');
+    r = await run([200, 200], true, '[out:json];node(4);out;'); eq(r.seen.join(), '1', 'galvenais pauzē pēc 429 → vispirms rezerve');
+    r = await run(['net', 'net'], false, '[out:json];node(5);out;'); ok(r.e && r.seen.join() === '0,1', 'abi neatbild → kļūda (lietotne rāda kešu)');
+    const ng = rd('netguard.js');
+    ok(ng.includes("'overpass.private.coffee':     { gap: 1000, conc: 2, minPause: 30000 }"), 'limiti: ≤ 2 vienlaicīgi, ≥ 1 s, pēc 429 ≥ 30 s');
+    ok(rd('index.html').includes('<meta name="referrer" content="strict-origin-when-cross-origin">'), 'Referer identificē lietotni (User-Agent pārlūks mainīt neļauj)');
+    ok(['privacy.html', 'privacy-en.html', 'privacy-ru.html'].every(f => rd(f).includes('Private.coffee')), 'privātuma politikā (precizējums)');
+  }));
   test('B04: atsauces „Datu avoti” (OSM, Open-Meteo CC BY 4.0, maršruti, „Labot karti”)', () => {
     const h = rd('index.html');
     ok(/href="https:\/\/www\.openstreetmap\.org\/copyright"/.test(h) && /href="https:\/\/open-meteo\.com\/"[^>]*>Open-Meteo\.com<\/a> \(CC BY 4\.0\)/.test(h), 'OSM un Open-Meteo saites');
@@ -4256,7 +4283,9 @@ test('A08: datubāzes testos ir VISI supabase/*.sql faili un visi SQL scenāriji
     for (const f of ['app-gl.js', 'app-osm-gl.js', 'netguard.js', 'index.html', 'admin.html', 'tools/build-osm.mjs', 'services.js'])
       ok(!/mail\.ru/.test(code(f)), f + ': bez mail.ru');
     const S = require('../services.js');
-    eq(JSON.stringify(S.CZ_SERVICES.overpass), JSON.stringify(['https://overpass-api.de/api/interpreter']), 'tikai overpass-api.de');
+    eq(JSON.stringify(S.CZ_SERVICES.overpass), JSON.stringify(['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter']), 'ES serveri: FOSSGIS + rezerve Private.coffee (V6)');
+    const NG = rd('netguard.js');
+    for (const u of S.CZ_SERVICES.overpass) ok(NG.includes("'" + S.czServiceHost(u) + "': { gap: 1000, conc: 2, minPause: 30000 }") || NG.includes("'" + S.czServiceHost(u) + "':"), 'netguard limiti: ' + u);
     ok(/^const OVERPASS_URLS = CZ_SERVICES\.overpass;$/m.test(czAppSrc()), 'app-gl.js ņem no services.js');
     const csp = (rd('index.html').match(/connect-src ([^;]+);/) || [])[1];
     for (const u of S.CZ_SERVICES.overpass) ok(csp.includes('https://' + S.czServiceHost(u)), 'CSP: ' + u);
@@ -4275,7 +4304,7 @@ test('A08: datubāzes testos ir VISI supabase/*.sql faili un visi SQL scenāriji
     ok((rd('auth.js').match(/CZ_PRIVACY_VERSION = '([\w-]+)'/) || [])[1] >= '2026-11-10', 'auth.js → piekrišanas logs');
     // katrs CSP connect-src ārējais serveris ir minēts politikā (pēc nosaukuma vai adreses)
     const NAMES = { 'pkqusuoicxmwcgwsrdqy.supabase.co': 'Supabase', 'tiles.openfreemap.org': 'OpenFreeMap', 'tile.openstreetmap.org': 'OpenStreetMap',
-      'overpass-api.de': 'overpass-api.de', 'graph.mapillary.com': 'Mapillary', 'tiles.mapillary.com': 'Mapillary', 'api.openstreetmap.org': 'OpenStreetMap API',
+      'overpass-api.de': 'overpass-api.de', 'overpass.private.coffee': 'Private.coffee', 'graph.mapillary.com': 'Mapillary', 'tiles.mapillary.com': 'Mapillary', 'api.openstreetmap.org': 'OpenStreetMap API',
       'api.open-meteo.com': 'Open-Meteo', 'router.project-osrm.org': 'project-osrm.org', 'routing.openstreetmap.de': 'routing.openstreetmap.de',
       'photon.komoot.io': 'Photon', 'nominatim.openstreetmap.org': 'Nominatim' };
     const csp = (rd('index.html').match(/connect-src ([^;]+);/) || [])[1].split(/\s+/).filter(x => /^https:\/\//.test(x)).map(x => x.slice(8));
