@@ -40,7 +40,7 @@ function serve(port) {
   let srv = await serve(0);
   const port = srv.address().port, base = `http://127.0.0.1:${port}/`;
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const ctx = await browser.newContext({ viewport: { width: 420, height: 860 } });
+  const ctx = await browser.newContext({ timezoneId: 'Europe/Riga', viewport: { width: 420, height: 860 } });
   const authSrc = fs.readFileSync(path.join(__dirname, '..', 'auth.js'), 'utf8');
   const consentV = { terms: (authSrc.match(/CZ_TERMS_VERSION = '([^']+)'/) || [])[1], privacy: (authSrc.match(/CZ_PRIVACY_VERSION = '([^']+)'/) || [])[1] };
   await ctx.addInitScript(v => { try { localStorage.setItem('cz.consent', JSON.stringify({ terms: v.terms, privacy: v.privacy, at: 'x' })); localStorage.setItem('cz.lang', 'lv'); } catch (e) {} }, consentV);
@@ -130,7 +130,7 @@ function serve(port) {
   res.kill = await page.evaluate(async () => ({ regs: (await navigator.serviceWorker.getRegistrations()).length, caches: await caches.keys() })).catch(e => 'ERR ' + e.message);
   step('kill');
   // 4) Android lietotne (Capacitor): sw.js netiek reģistrēts, vecais tiek noņemts
-  const ctx3 = await browser.newContext();
+  const ctx3 = await browser.newContext({ timezoneId: 'Europe/Riga' });
   await ctx3.addInitScript(() => { window.Capacitor = { isNativePlatform: () => true, Plugins: {} }; });
   await ctx3.route(u => u.hostname !== '127.0.0.1', r => r.fulfill({ status: 503, body: '' }));
   const p3 = await ctx3.newPage();

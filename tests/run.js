@@ -886,7 +886,7 @@ test('K6 serverī: ride-pay — maksājums ar karti tikai atļautā valstī (pa�
   const strip = require('module').stripTypeScriptTypes;
   const RP = path.join(__dirname, '..', 'supabase', 'functions', 'ride-pay');
   const ts = fs.readFileSync(path.join(RP, 'index.ts'), 'utf8');
-  const { czPayRegionsTs } = await import(path.join(__dirname, '..', 'tools', 'build-pay-regions.mjs'));
+  const { czPayRegionsTs } = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'tools', 'build-pay-regions.mjs')).href);   // Windows: file:// URL
   eq(fs.readFileSync(path.join(RP, 'pay-regions.ts'), 'utf8'), czPayRegionsTs(), 'pay-regions.ts aktuāls (node tools/build-pay-regions.mjs)');
   const blk = ts.slice(ts.indexOf('// <pay-region>'), ts.indexOf('// </pay-region>'));
   const regs = new Function(strip(fs.readFileSync(path.join(RP, 'pay-regions.ts'), 'utf8'), { mode: 'transform' }).replace('export const', 'const') + '; return PAY_REGIONS;')();

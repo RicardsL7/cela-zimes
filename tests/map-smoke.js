@@ -26,7 +26,7 @@ const STYLE = {
 const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : f.endsWith('.css') ? 'text/css' : f.endsWith('.html') ? 'text/html' : f.endsWith('.json') ? 'application/json' : f.endsWith('.svg') ? 'image/svg+xml' : f.endsWith('.png') ? 'image/png' : 'application/octet-stream';
 (async () => {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 420, height: 860 }, geolocation: { latitude: 56.95, longitude: 24.11 }, permissions: ['geolocation'] });
+  const ctx = await browser.newContext({ timezoneId: 'Europe/Riga', serviceWorkers: 'block', viewport: { width: 420, height: 860 }, geolocation: { latitude: 56.95, longitude: 24.11 }, permissions: ['geolocation'] });
   // Piekrišana pašreizējām versijām (no auth.js — pēc versijas maiņas tests neapstājas pie piekrišanas loga)
   const authSrc = require('fs').readFileSync(require('path').join(__dirname, '..', 'auth.js'), 'utf8');
   const consentV = { terms: (authSrc.match(/CZ_TERMS_VERSION = '([^']+)'/) || [])[1], privacy: (authSrc.match(/CZ_PRIVACY_VERSION = '([^']+)'/) || [])[1] };
@@ -239,7 +239,7 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
   await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   res.a11y.garageClosed = await page.evaluate(() => ({ sheet: document.getElementById('garageSheet').hidden, active: document.activeElement && document.activeElement.id }));
   // Piekrišanas ekrāns (jauns lietotājs): fokuss tajā, fons inert, Esc neaizver, solis „Nepiekrītu” nepazaudē fokusu
-  { const ctx2 = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 420, height: 860 } });
+  { const ctx2 = await browser.newContext({ timezoneId: 'Europe/Riga', serviceWorkers: 'block', viewport: { width: 420, height: 860 } });
     await ctx2.addInitScript(() => { try { localStorage.setItem('cz.lang', 'lv'); } catch (e) {} });   // valoda jau izvēlēta (B20 — zemāk)
     await ctx2.route('**/*', routeAll);
     const pg = await ctx2.newPage(); const errs = [];
@@ -256,7 +256,7 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
   // B15: vēlā ielāde — visi faili ielādēti, init izsaukti; „Kopā” uzspiests, kamēr rides-ui.js vēl ielādējas (lēns tīkls)
   res.lazy = await page.evaluate(() => ({ done: [...CZ_LAZY.done], failed: [...CZ_LAZY.failed], queue: CZ_LAZY.queue,
     rides: !!(typeof rides !== 'undefined' && rides.store), garage: typeof garage !== 'undefined', presence: typeof presence !== 'undefined' && !!presence.pollTimer }));
-  { const ctx3 = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 420, height: 860 } });
+  { const ctx3 = await browser.newContext({ timezoneId: 'Europe/Riga', serviceWorkers: 'block', viewport: { width: 420, height: 860 } });
     await ctx3.addInitScript(v => { try { localStorage.setItem('cz.consent', JSON.stringify({ terms: v.terms, privacy: v.privacy, at: 'x' })); localStorage.setItem('cz.lang', 'lv'); } catch (e) {} }, consentV);
     await ctx3.route('**/*', async route => {
       if (/\/rides-ui\.js/.test(route.request().url())) await new Promise(r => setTimeout(r, 2500));   // lēns tīkls
@@ -329,7 +329,7 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
   await page.evaluate(() => czSetPage('main'));
   res.targets.settings = [...new Set(res.targets.settings)];
   await page.keyboard.press('Escape'); await page.waitForTimeout(300);
-  { const ctx5 = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } });   // bez atrašanās vietas atļaujas
+  { const ctx5 = await browser.newContext({ timezoneId: 'Europe/Riga', serviceWorkers: 'block', viewport: { width: 390, height: 844 } });   // bez atrašanās vietas atļaujas
     await ctx5.addInitScript(v => { try { localStorage.setItem('cz.consent', JSON.stringify({ terms: v.terms, privacy: v.privacy, at: 'x' })); localStorage.setItem('cz.lang', 'lv'); } catch (e) {} }, consentV);
     await ctx5.route('**/*', routeAll);
     const pg = await ctx5.newPage();
@@ -342,8 +342,17 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
     const report = await smallTargets(pg);
     res.targets.noGps = { help, main, report };
     await ctx5.close(); }
+  // Z2: bez GPS — karte sāk pēc ierīces laika joslas (Tokija), nevis Rīgā
+  { const ctxZ = await browser.newContext({ timezoneId: 'Asia/Tokyo', serviceWorkers: 'block', viewport: { width: 390, height: 844 } });
+    await ctxZ.addInitScript(v => { try { localStorage.setItem('cz.consent', JSON.stringify({ terms: v.terms, privacy: v.privacy, at: 'x' })); localStorage.setItem('cz.lang', 'lv'); } catch (e) {} }, consentV);
+    await ctxZ.route('**/*', routeAll);
+    const pg = await ctxZ.newPage();
+    await pg.goto('https://app.test/index.html');
+    await pg.waitForFunction(() => typeof map !== 'undefined' && map && map.loaded && map.loaded(), null, { timeout: 20000 }).catch(() => {});
+    res.z2 = await pg.evaluate(() => { try { const c = map.getCenter(); return [c.lat, c.lng].map(x => Math.round(x)).join(','); } catch (e) { return 'ERR ' + e.message; } });
+    await ctxZ.close(); }
   // B23: agrāk piekritis vecākai versijai → logs „ir mainīti” + saraksts „kas mainījies” (tikai jaunākās izmaiņas)
-  { const ctx6 = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 } });
+  { const ctx6 = await browser.newContext({ timezoneId: 'Europe/Riga', serviceWorkers: 'block', viewport: { width: 390, height: 844 } });
     await ctx6.addInitScript(() => { try { localStorage.setItem('cz.consent', JSON.stringify({ terms: '2026-11-08', privacy: '2026-11-10', at: 'x' })); localStorage.setItem('cz.lang', 'lv'); } catch (e) {} });
     await ctx6.route('**/*', routeAll);
     const pg = await ctx6.newPage();
@@ -355,7 +364,7 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
     await ctx6.close(); }
   // B20: valodas — jauns lietotājs ar angļu pārlūku: izvēles logs (virs piekrišanas, iepriekš atzīmēta „English”);
   // „Русский” → lapa pārlādējas krieviski; piekrišana, iestatījumi, „Kopā”, „Garāža” — bez latviešu teksta; ?lang=en.
-  { const ctx4 = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 420, height: 860 }, locale: 'en-US',
+  { const ctx4 = await browser.newContext({ timezoneId: 'Europe/Riga', serviceWorkers: 'block', viewport: { width: 420, height: 860 }, locale: 'en-US',
       geolocation: { latitude: 56.95, longitude: 24.11 }, permissions: ['geolocation'] });
     await ctx4.route('**/*', routeAll);
     const pg = await ctx4.newPage(); const errs = [];
@@ -426,6 +435,7 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
   for (const k of ['popup', 'routeAfterStyle', 'crossImg']) if (res.app && res.app[k] !== 'true') bad.push(k + ': ' + (res.app && res.app[k]));
   if (res.app && res.app.crossPulse !== '1/true/0') bad.push('gājēju pārejas gredzeni: ' + (res.app && res.app.crossPulse));
   if (res.app && res.app.tz !== 'function/Europe/Stockholm/America/New_York') bad.push('laika joslas pēc vietas (tz-lookup) lapā: ' + (res.app && res.app.tz));
+  { const [la, lo] = String(res.z2 || '').split(',').map(Number); if (!(la > 25 && la < 45 && lo > 125 && lo < 150)) bad.push('Z2: bez GPS Tokijas laika joslā karte nav pie Japānas: ' + res.z2); }
   if (res.app && res.app.k5 !== 'false/false/true/true') bad.push('K5: radaru / policijas brīdinājumi pēc valsts likuma lapā: ' + (res.app && res.app.k5));
   if (res.app && res.app.country !== 'GB/left/mph/verified') bad.push('valsts pēc koordinātām lapā (data/borders.json, country.js): ' + (res.app && res.app.country));
   if (res.app && res.app.cardCollapse !== 'true/true/true/true') bad.push('maršruta kartītes saraušana / spidometrs meklējot: ' + (res.app && res.app.cardCollapse));
