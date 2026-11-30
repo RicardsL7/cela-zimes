@@ -9,7 +9,7 @@
 // līdz kuram laikam, kāpēc un cik drošs ir secinājums. Nezināmo NEIZDOMĀ — par to brīdina.
 
 const PK_T = typeof parseCondition === 'function'
-  ? { parseCondition, splitConditional, timesSetZone, timesZone }
+  ? { parseCondition, splitConditional, timesSetZone, timesZone, timesHolidaysKnown }
   : require('./times.js');
 
 const PK_CAR_HALF = 2.3;          // no tālruņa (mašīnas vidus) līdz buferim, m
@@ -125,18 +125,20 @@ function parkOsmSide(tags, side) {
   return out.restrict || out.fee || out.maxstay || out.access ? out : null;
 }
 
-// ---------- Valstu noteikumi (29.11.2026: lietotne visai pasaulei) ----------
+// ---------- Valstu noteikumi (globālais audits, 3. posms) ----------
 // Zīmes (Mapillary) un OpenStreetMap stāvēšanas atzīmes ir visā pasaulē vienādas — tās vērtē visur. Atšķiras valsts
-// noteikumi BEZ zīmēm (attālums līdz pārejai, krustojumam, pieturai, pārbrauktuvei; tilti, tuneļi). Tos piemēro stingri
-// tikai PĀRBAUDĪTĀM valstīm (atslēga — vietas laika josla; tā vienai valstij ir viennozīmīga). Citur — vispārīgi, tipiski
-// Eiropas attālumi tikai kā brīdinājums, un rezultāts nekad nav „droši drīkst” (zaļš): labāk „pārbaudi zīmes” nekā sods.
-const PK_RULES = {
-  'Europe/Riga': { verified: true, crossing: 5, junction: 5, stopBefore: 25, stopAfter: 10, rail: 50, bridge: true, tunnel: true,
-    cite: { crossing: ' (CSN 121.5)', onCrossing: ' (CSN 121.5)', junction: ' (CSN 121.6)', stop: ' (CSN 121.7)', rail: ' (CSN 122.1)', bridge: ' (CSN 121.3)', tunnel: ' (CSN 121.2)' } },
-};
+// noteikumi BEZ zīmēm (attālums līdz pārejai, krustojumam, pieturai, pārbrauktuvei; tilti, tuneļi). Tos ņem no valsts
+// datiem (data/countries.js → czCountryRules) un piemēro stingri tikai valstīm ar status 'verified'. Citur — tipiskie
+// attālumi tikai kā brīdinājums, un rezultāts nekad nav „droši drīkst”: labāk „pārbaudi zīmes” nekā sods.
 const PK_RULES_GENERIC = { verified: false, crossing: 5, junction: 5, stopBefore: 15, stopAfter: 15, rail: 50, bridge: false, tunnel: false,
   cite: { crossing: '', onCrossing: '', junction: '', stop: '', rail: '', bridge: '', tunnel: '' } };
-function pkRulesFor(zone) { return PK_RULES[zone] || PK_RULES_GENERIC; }
+// country — ISO 3166-1 kods (country.js) vai null (nav zināms)
+function pkRulesFor(country) {
+  const all = typeof czCountryRules === 'function' ? czCountryRules(country)
+    : (() => { try { const D = require('./data/countries.js').CZ_COUNTRY_DATA; return Object.assign({}, D._default, D[country] || {}); } catch { return null; } })();
+  if (all && all.status === 'verified' && all.parking) return Object.assign({ verified: true }, all.parking);
+  return PK_RULES_GENERIC;
+}
 
 // ---------- Lēmums ----------
 // ctx = {
@@ -147,8 +149,8 @@ function pkRulesFor(zone) { return PK_RULES[zone] || PK_RULES_GENERIC; }
 //   acc, roadKnown, dirKnown, mly (Mapillary zīmes šai vietai ielādētas), osmOk (OSM vaicājums izdevās)
 // }
 function parkVerdict(ctx, now = new Date()) {
-  const zone = ctx.zone || 'Europe/Riga', RU = pkRulesFor(zone);
-  if (PK_T.timesSetZone) PK_T.timesSetZone(zone);   // zīmju laiki — vietas laika joslā
+  const RU = pkRulesFor(ctx.country || null);
+  if (ctx.zone && PK_T.timesSetZone) PK_T.timesSetZone(ctx.zone);   // zīmju laiki — vietas laika joslā
   const R = [];                   // iemesli: { level: 'no'|'warn'|'info'|'ok', text, detail, src, ref }
   const bans = [];                // { test|null (vienmēr), why }
   const fees = [];
@@ -303,6 +305,9 @@ function parkVerdict(ctx, now = new Date()) {
       }
     }
     const paidNow = fees.length && feeAt(now);
+    // V3: noteikums „svētku dienās”, bet šai valstij svētku dienas nav zināmas → nevar pateikt, vai šodien tas ir spēkā
+    if (!PK_T.timesHolidaysKnown() && R.some(r => /svētku dien/.test(r.text + ' ' + (r.detail || ''))))
+      R.push({ level: 'warn', text: 'Šai valstij svētku dienas lietotnē nav zināmas — ja šodien ir svētki, noteikums „svētku dienās” var būt spēkā; pārbaudi zīmi', src: 'zīmes laiks' });
     if (!RU.verified && !inArea) R.push({ level: 'warn', text: 'Šīs valsts stāvēšanas noteikumi lietotnē vēl nav pārbaudīti — zīmes un kartes dati ņemti vērā, bet pārbaudi zīmes uz vietas',
       src: 'Ceļa Zīmes' });
     const warns2 = R.filter(r => r.level === 'warn');

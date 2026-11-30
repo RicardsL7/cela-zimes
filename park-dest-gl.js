@@ -43,7 +43,7 @@ function pdNames(lat, lng) {
   try { f = map.querySourceFeatures('openmaptiles', { sourceLayer: 'transportation_name' }); } catch {}
   const out = [];
   for (const x of f) {
-    const name = x.properties && (x.properties['name:lv'] || x.properties.name);
+    const name = czPlaceName(x.properties);                                  // V1: lietotāja valodā
     if (!name) continue;
     const g = x.geometry;
     for (const line of g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : []) {
@@ -64,6 +64,7 @@ async function pdOpen() {
   const seq = ++pdSeq;
   const eta = new Date(Date.now() + (route ? route.duration * 1000 : 0));
   openParkSheet();
+  if (typeof czCountryReady === 'function') await czCountryReady();
   clearInterval(parkTick);
   $('parkTitle').textContent = 'Kur stāvēt pie galamērķa?';
   $('parkBody').innerHTML = `<div class="pk-loading"><div class="pk-spin" aria-hidden="true"></div><p class="pk-lt"></p>
@@ -113,7 +114,8 @@ async function pdOpen() {
       const t0 = i / k, t1 = (i + 1) / k, tm = (t0 + t1) / 2;
       const at = t => [seg.a[0] + (seg.b[0] - seg.a[0]) * t, seg.a[1] + (seg.b[1] - seg.a[1]) * t];
       for (const side of [1, -1]) {
-        const dir = seg.oneway ? br : side === 1 ? br : (br + 180) % 360;
+        const near = typeof czNearSide === 'function' ? czNearSide(seg.a[1], seg.a[0]) : 1;   // K3: braukšanas puse
+        const dir = seg.oneway ? br : side === near ? br : (br + 180) % 360;
         const p = pdOffset(...at(tm), br, side * PD_OFFSET);
         samples.push({ lng: p[0], lat: p[1], dir, side, br, a: pdOffset(...at(t0), br, side * 3), b: pdOffset(...at(t1), br, side * 3) });
       }
@@ -245,7 +247,10 @@ function pdShort(t) {
   if (/klientiem|atļauju/.test(t)) return 'ierobežota piekļuve';
   return t ? t.replace(/ — .*$/, '').toLowerCase() : 'pārbaudi zīmes';
 }
-function pdDist(m) { return m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km'; }
+function pdDist(m) {
+  if (czDistUnit() === 'mph') return czDist(m, 'mph');                         // A2
+  return m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km';
+}
 
 (function pdWait() {
   if (typeof wirePark === 'function' && $('destParkBtn') && typeof map !== 'undefined' && map) $('destParkBtn').addEventListener('click', pdOpen);

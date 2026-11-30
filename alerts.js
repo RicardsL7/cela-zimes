@@ -299,11 +299,18 @@ function alertDataUrl(type, theme = ALERT_THEME) {
   return alertUrlCache.get(key);
 }
 
+// K5: vai šo brīdinājumu drīkst rādīt / ziņot šeit (radari un policija — pēc valsts likuma, data/countries.js)
+function alertLegal(type, lat, lng) {
+  const g = ALERT_TYPES[type] && ALERT_TYPES[type].group;
+  if (g !== 'camera' && g !== 'police') return true;
+  return typeof czEnforcementAllowed === 'undefined' || czEnforcementAllowed(g, lat, lng);   // admin.html — bez country.js
+}
+
 // Kura zīme / OSM objekts ir brīdinājums? (null — tas nav brīdinājums, kartē nerāda)
 // now — laika ierobežojumiem: rāda tikai, ja tie ŠOBRĪD ir spēkā.
 function alertTypeForSign(s, now = new Date()) {
   if (!s) return null;
-  if (s.cat === 'camera') return 'camera-fixed';
+  if (s.cat === 'camera') return alertLegal('camera-fixed', s.lat, s.lng) ? 'camera-fixed' : null;   // K5
   if (s.cat === 'rail') return 'rail';
   if (s.cat === 'signals') return 'traffic-light';
   if (s.cat === 'crossing') return 'crossing';                // 29.11.2026: gājēju pārejas atkal kartē
@@ -342,17 +349,23 @@ function alertTypeForOsm(tags) {
 function weatherAlerts(cur) {
   if (!cur) return [];
   const out = [], code = cur.weather_code;
+  // V7: vienības pēc valsts / izvēles (°F ASV, mph un ft / mi mph valstīs); bez units.js — kā līdz šim
+  const here = typeof czCountryCurrent === 'function' ? czCountryCurrent() : null;
+  const du = typeof czDistUnit === 'function' ? czDistUnit() : 'km/h', tu = typeof czTempUnit === 'function' ? czTempUnit(here) : 'C';
+  const temp = c => typeof czTemp === 'function' ? czTemp(c, tu) : Math.round(c) + ' °C';
+  const wind = ms => typeof czWind === 'function' ? czWind(ms, du) : Math.round(ms) + ' m/s';
+  const vis = m => du === 'mph' && typeof czDist === 'function' ? czDist(m, 'mph') : (Math.round(m / 50) * 50) + ' m';
   const rainMmH = ((cur.rain || 0) + (cur.showers || 0)) * 4;
   if ([45, 48].includes(code) || (cur.visibility != null && cur.visibility < 1000)) {
-    out.push({ type: 'fog', text: cur.visibility != null && cur.visibility < 5000 ? `Migla · redzamība ${Math.round(cur.visibility / 50) * 50} m` : 'Migla' });
+    out.push({ type: 'fog', text: cur.visibility != null && cur.visibility < 5000 ? `Migla · redzamība ${vis(cur.visibility)}` : 'Migla' });
   }
   if ([56, 57, 66, 67].includes(code) || (cur.temperature_2m != null && cur.temperature_2m <= 0.5 && (cur.precipitation || 0) > 0)) {
-    out.push({ type: 'ice', text: `Slidens ceļš · ${Math.round(cur.temperature_2m)} °C` });
+    out.push({ type: 'ice', text: `Slidens ceļš · ${temp(cur.temperature_2m)}` });
   }
   if ((cur.snowfall || 0) > 0 || [71, 73, 75, 77, 85, 86].includes(code)) out.push({ type: 'snow', text: 'Snieg' });
-  if (rainMmH >= 4 || [65, 82].includes(code)) out.push({ type: 'rain', text: `Stiprs lietus${rainMmH ? ' · ~' + Math.round(rainMmH) + ' mm/h' : ''}` });
+  if (rainMmH >= 4 || [65, 82].includes(code)) out.push({ type: 'rain', text: `Stiprs lietus${rainMmH ? ' · ~' + (du === 'mph' ? (Math.round(rainMmH / 25.4 * 10) / 10) + ' in/h' : Math.round(rainMmH) + ' mm/h') : ''}` });
   if ([95, 96, 99].includes(code) || (cur.wind_gusts_10m || 0) >= 20) {
-    out.push({ type: 'weather', text: [95, 96, 99].includes(code) ? 'Pērkona negaiss' : `Stiprs vējš · brāzmas ${Math.round(cur.wind_gusts_10m)} m/s` });
+    out.push({ type: 'weather', text: [95, 96, 99].includes(code) ? 'Pērkona negaiss' : `Stiprs vējš · brāzmas ${wind(cur.wind_gusts_10m)}` });
   }
   return out;
 }
@@ -379,7 +392,7 @@ class AlertStore {
     if (changed) this._save();
     return changed;
   }
-  list(now = Date.now()) { return [...this.items.values()].filter(it => !it.expiresAt || it.expiresAt > now); }
+  list(now = Date.now()) { return [...this.items.values()].filter(it => (!it.expiresAt || it.expiresAt > now) && alertLegal(it.type, it.lat, it.lng)); }   // K5
   _save() { if (this.persist) this.persist.save([...this.items.values()].filter(it => it.source === 'user')); }
 }
 
@@ -408,5 +421,5 @@ function alertInfo(it, now = Date.now()) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { crossingSvg, railCrossSvg, ALERT_STANDALONE_ICONS, roadWorkerPin, RADAR_EYE_TYPES, RADAR_EYE_IRIS, radarEyeSvg, ALERT_TYPES, REPORT_TYPE_CONFIG, REPORT_PICKER, REPORT_GROUPS, alertSvg, alertDataUrl, setAlertTheme, ALERT_SPECIAL, ALERT_ICON_ANCHOR, ALERT_ICON_OFFSET, ALERT_STANDALONE, alertDotColor, alertCode, alertCodeColorExpr, ALERT_ORDER, alertTypeForSign, signNeedsDirection, alertTypeForOsm, weatherAlerts, AlertStore, makeReport, alertInfo };
+  module.exports = { crossingSvg, railCrossSvg, ALERT_STANDALONE_ICONS, roadWorkerPin, RADAR_EYE_TYPES, RADAR_EYE_IRIS, radarEyeSvg, ALERT_TYPES, REPORT_TYPE_CONFIG, REPORT_PICKER, REPORT_GROUPS, alertSvg, alertDataUrl, setAlertTheme, ALERT_SPECIAL, ALERT_ICON_ANCHOR, ALERT_ICON_OFFSET, ALERT_STANDALONE, alertDotColor, alertCode, alertCodeColorExpr, ALERT_ORDER, alertLegal, alertTypeForSign, signNeedsDirection, alertTypeForOsm, weatherAlerts, AlertStore, makeReport, alertInfo };
 }

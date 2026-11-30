@@ -881,3 +881,85 @@
   citām valstīm; zīmju papildplāksnītes citās valodās.
 - **Testi:** `run.js` 299/299 (laika joslas, LV stingri / ārzemēs brīdinājums, zīme visur, vietējais laiks), kartes dūmu tests
   (tz-lookup lapā), bezsaistes tests.
+
+## Globālais audits — zars `global-audit` (29.11.2026; nav vēl main, nav izvietots)
+
+Uzdevums: „VISS DARBOJAS VISUR” — katra funkcija jebkurā valstī, laika joslā, valodā. Audits un plāns — `docs/GLOBAL-AUDIT.md`
+(apstiprināts). Latvijā uzvedība nemainās (testi to pārbauda).
+- **3. posms — pamati:** valsts pēc koordinātām bezsaistē (`country.js`, `data/borders.json` no country-coder, ISC; robežas
+  šķērsošana → `cz-country`); valstu dati `data/countries.js` (LV `verified` ar avotu MK Nr. 279, likumi.lv; citas `unknown` →
+  droša noklusējuma uzvedība); `units.js` (km/h↔mph, m↔ft/jūdzes), `geo.js` (antimeridiāns, haversine). Stāvēšana pēc valsts.
+- **K1+K2 — ātrums:** zīmes skaitlis valsts vienībā (mph ASV / GB), noklusējuma ātrumi un OSM `XX:urban` tikai pārbaudītām valstīm;
+  spidometrs un ierobežojums vietējā vienībā; kamēr valsts nezināma — aptuveni, bez pārsniegšanas brīdinājuma.
+- **K3 — braukšanas puse:** zīmju piesaiste virzienam, maršruta zīmes un stāvēšanas puse pēc valsts (kreisās puses satiksme GB, JP,
+  AU, IN …). Testi Rīgā, Londonā, Tokijā.
+- **K4 — serveris visā pasaulē (sagatavots, NAV palaists produkcijā — palaiž īpašnieks):** `supabase/global-1-anywhere.sql` (Nr. 43)
+  — ziņojumi, radari, braucēju punkti jebkur; antimeridiāns; limiti pastiprināti (≤ 40 ziņojumi diennaktī, servera aizsardzība,
+  radaru griesti); `radar_list_area`; RLS pārbaude. Atcelšana `supabase/rollback/global-1-anywhere-rollback.sql`, rezerves kopijas
+  instrukcija — `supabase/MIGRATIONS.md` → „Visā pasaulē — Nr. 43”. Lietotne strādā ar abām servera versijām: ziņojumu apgabals
+  jebkur (≤ 3° × 8°, pāri antimeridiānam — divi), radari ap braucēju (`radar_list_area`, vecajā serverī — `radar_list`).
+- **Īpašnieka K4 pārskats — Nr. 44–47 (sagatavoti, NAV palaisti; katram atcelšana):** 44 — radaru apgabals pāri antimeridiānam
+  (Fidži); 45 — blīvā apgabalā atgriežas 5000 tuvākie centram; 46 — kopskaits no skaitītāja (trigeri), ne `count(*)` katrā
+  ziņojumā; 47 — `radar_report` / `radar_bad` kļūdas kā kodi (`no_auth`, `bad_input`), lietotne tos tulko. Testi:
+  `global-radar-test.sql` (20), visa atcelšanas ķēde 47 → 43 → 47.
+- **K5 — radaru / policijas brīdinājumi pēc likuma:** pārbaudīts oficiālos avotos un ierakstīts `data/countries.js` ar saitēm:
+  **Vācija** — StVO § 23 (1c) (vadītājs nedrīkst lietot ierīces funkciju, kas rāda satiksmes uzraudzību); **Francija** — Code de la
+  route R413-15 V (ierīces, kas informē par kontroles iekārtu vietu) un L130-11 (iestāde var aizliegt pārraidīt ziņas par kontrolēm);
+  **Šveice** — SVG Art. 98a un ASTRA skaidrojums (arī stacionārās kameras). Tur lietotne radarus un policiju nerāda, neziņo, par tiem
+  nejautā un nedalās; ziņošanas logā un robežu šķērsojot — paskaidrojums visās valodās. Noteicošā ir braucēja valsts (GPS), bez GPS —
+  punkta valsts. Teritorija bez saviem datiem (FX — Francijas kontinentālā daļa) ņem vecākvalsts noteikumus. Citur — kā līdz šim.
+- **K6 — „Braukt kopā” ārpus pārbaudītām valstīm:** maksas braucieni lietotnē tikai valstīs ar `status: 'verified'` un
+  `legal.ridePayments` (pašlaik — Latvija); valūta no `money.currency`. Noteicošā — paņemšanas vieta. Citur — tikai bezmaksas
+  kopbrauciens: šoferim nav cenas lauka un tarifa, pasažierim nav „Maksāt ar karti”, Stripe pieslēgšanu neprasa, un visur paskaidrots
+  kāpēc (lv / en / ru, valsts nosaukums lietotāja valodā). Valsts nezināma → bez maksas. **Serverī (sagatavots, NAV izvietots —
+  vajag tavu atļauju):** `ride-pay` checkout atsaka (409), ja paņemšanas vieta nav atļautā valstī; valūta (arī Stripe kontam) no
+  `pay-regions.ts`, kas ģenerēts no `data/countries.js` + robežām (`tools/build-pay-regions.mjs`, tests pārbauda, ka aktuāls).
+- **A2 — attālumi vietējās vienībās:** maršruta kartīte, norādes, „nākamā zīme”, vietas, stāvēšana, kājām līdz galamērķim,
+  kopbraucieni — mph valstīs (ASV, Lielbritānija …) ft / mi; iestatījumos „Mērvienības” (Automātiski / km/h, km / mph, mi),
+  spidometrs mainās uzreiz. Latvijā — kā līdz šim.
+- **A3 — apdzīvota vieta:** tikai pēc kodiem (Mapillary vērtība, OSM `city_limit`, OSM zona), nekad pēc tulkota nosaukuma; kartes
+  vietu rādiusi („ciemi mazi”) tiek lietoti tikai pārbaudītā valstī (vajadzīgi tikai valsts noklusējuma ātrumam).
+- **A6 — antimeridiāns:** Mapillary flīzes (garums normalizēts, 180° — pēdējā flīze), zīmju apgabals, OSM šūnas (Overpass
+  apgabals nekad nav visa Zeme — puses pa kārtai), sastrēgumi, ziņojumi un radari — pāri antimeridiānam divās daļās.
+  Sastrēgumu kavējums maršrutam, kas pats šķērso antimeridiānu, netiek rēķināts (datu tur nav).
+- **V1+V2 — valoda nosaukumos un meklēšanā:** kartes un vietu / ielu nosaukumi `name:<lietotāja valoda>` → vietējais `name`
+  (latviski — kā līdz šim); Nominatim `accept-language` lietotāja valodā; Photon angliski `lang=en` (krieviski Photon neatbalsta —
+  vietējais), kešatmiņa pa valodām.
+- **V4 — laiks pēc valodas:** ierašanās laiks `czClock` (lietotāja lokāle); `czLocale` ņem ierīces reģionu, ja valoda sakrīt
+  (angliski ASV ierīcē — en-US, 12 h). Latviski — kā līdz šim.
+- **V7 — laikapstākļu vienības:** °F, kur tā ir ikdienas vienība (ASV u.c.; units.js `CZ_FAHRENHEIT`), vējš mph un redzamība mi
+  mph valstīs (Lielbritānijā — °C un mph); iestatījuma izvēle noteicošā. Latvijā — kā līdz šim.
+- **V8 — zīmju laika nosacījumu josla:** ieraksta `timezone` ir zīmes vietas josla (`czTzAt`), ne cieti Rīga (Latvijā — tas pats).
+- **V3 — svētku dienas:** zināmas tikai Latvijai (`timesHolidaysKnown`); citur, ja stāvēšanas noteikumā ir „svētku dienās”,
+  lietotne brīdina, ka svētki nav zināmi (nevis klusi pieņem „nav svētki”). Latvijā — kā līdz šim.
+- **V5 — valodu arhitektūra:** lapai `dir` pēc valodas (arābu / ivrits u.c. — `rtl`, kad tās pievienos), `czPlural` (daudzskaitlis
+  pēc `Intl.PluralRules` — latviešu „nulles”, krievu „few / many” formas). Jaunas valodas — vārdnīca + `LANGS`.
+- **Z1 — skaitļi un datumi:** norādes, monētas, kopbraucienu statistika, OSM datu datums — lietotāja lokālē (`czLocale`), ne
+  cieti `lv-LV` (iekšējais HH:MM salīdzināšanai paliek). Latviski — kā līdz šim.
+- **Z2 — sākuma vieta bez GPS:** pēc ierīces laika joslas (`czGuessHome`: joslas apgabala viduspunkts ar tz-lookup, ~7 ms;
+  bez tā — pēc UTC nobīdes un puslodes). Tēmas „pēc saules” rezerve — tāpat. Europe/Riga → Rīgas centrs, kā līdz šim.
+- **Z3:** Turnstile pārbaude lietotāja valodā (`czLang`); e-pasta piemērs `tavs@example.com` (bija `@epasts.lv`).
+- **Z5 — saullēkts / saulriets:** vietas saules dienā (pēc garuma), ne ierīces pusnaktī; polārā nakts / diena — kā līdz šim.
+- **Z4 — monētu diena lietotāja joslā (Nr. 48, sagatavots, NAV palaists):** josla pēc ziņojuma vietas serverī (`cz_tz_at`:
+  Latvija + 10 km — vienmēr Europe/Riga, citur 0,5° režģis no tz-lookup), maiņa ≤ reizi 7 dienās, maiņa skaitītāju nenodzēš,
+  jauna diena tikai, ja šodiena ir vēlāk — dubultas monētas ar joslas maiņu neiegūst. Testi `global-coin-tz-test.sql` (14).
+- **Z6 — atstāts:** `data/plate-times.json` — dati par Latvijas zīmēm, citām valstīm nav datu.
+- **V6 — Overpass rezerve:** `overpass.private.coffee` (Private.coffee, Austrija, serveri Vācijā; bez limitiem, bet
+  „ierobežo vienlaicīgus”, POST) — automātiski, ja `overpass-api.de` 4 s neatbild, kļūdās vai ir pauzē pēc 429. Limiti
+  ierīcē (netguard): ≤ 2 vienlaicīgi, ≥ 1 s, pēc 429 ≥ 30 s; šūnu kešs 3 dienas. Pārlūks User-Agent mainīt neļauj —
+  identificē Referer (growlab.cc). Serveri citos kontinentos (ovp.dresel.systems) NAV pievienoti — nav zināms uzturētājs
+  un serveru valsts (B05). Privātuma politikā — precizējums (bez jaunas piekrišanas; B23 14 dienu noteikums).
+- **5. posms — testi visā pasaulē:** 12 vietas (valsts, puse, vienības, josla, maksājumi, radaru likums, temperatūra) un robežas
+  LV → LT, FR → CH. **6. posms — gala atskaite:** `docs/GLOBAL-AUDIT.md` beigās.
+- **Produkcijā 30.11.2026 (ar īpašnieka atļauju):** rezerves kopija #23 → Nr. 44, 45, 46, 47 pa vienam, pēc katra `status.sql`
+  VISS KĀRTĪBĀ. Atrasts: Nr. 43 funkcijām produkcijā bija `\r` (Windows ielīmēšana) — `status.sql` tagad salīdzina bez `\r`
+  (72898c6; tests run-sql.sh). `ride-pay` izvietots (APP_URLS + pay-regions.ts); Stripe — testa režīms (nav PAY_LIVE).
+  Nr. 48 — NAV palaists (pēc preview testa). Merge ar main — NĒ.
+- **PREVIEW / TESTS:** `tools/build-preview.mjs` — sk. README „PREVIEW / TESTS versija”.
+  30.11.2026 (ar īpašnieka atļauju): izveidots publisks `RicardsL7/cela-zimes-preview`; Supabase Auth Redirect URLs + 
+  `https://ricardsl7.github.io/cela-zimes-preview/**`. `gh-pages` (ac1c908) uzbūvēts, bet iestumt nevar — Claude GitHub lietotnei
+  nav piekļuves jaunajam repozitorijam (īpašnieks pievieno); Pages un Turnstile — pēc tam / īpašnieks.
+- **Testi:** `run.js` 325/325, `run-sql.sh` 1368, E2E 31/31 (t.sk. `global-anywhere-test.sql` 30 un atcelšana), kartes un bezsaistes dūmu
+  testi, E2E 31/31, koda pārbaude 0 kļūdu.
+- **Nākamie:** K5 (radaru brīdinājumu likumība pa valstīm, ar oficiāliem avotiem), K6 (maksas braucieni tikai `verified` valstīs),
+  A2/A3/A6, V1–V8, Z1–Z6, 5. posms (testi visām vietām un robežām), 6. posms (atskaite).

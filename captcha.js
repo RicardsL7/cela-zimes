@@ -62,7 +62,8 @@ async function czCaptchaToken(siteKey, doc = (typeof document !== 'undefined' ? 
     cancel.onclick = () => fail('captcha_cancel');
     try {
       id = ts.render(holder, {
-        sitekey: siteKey, action: 'auth', language: 'lv', appearance: 'interaction-only', retry: 'auto',
+        sitekey: siteKey, action: 'auth', language: (typeof czLang === 'function' && czLang()) || 'auto',   // Z3: lietotāja valodā
+        appearance: 'interaction-only', retry: 'auto',
         callback: tok => finish(tok),
         'error-callback': () => fail('captcha'),
         'expired-callback': () => fail('captcha'),

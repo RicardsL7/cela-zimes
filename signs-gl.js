@@ -239,6 +239,11 @@ class SignStore {
   }
 
   eachInBox(s, w, n, e, fn) {
+    // A6: pāri antimeridiānam (w > e vai garums ārpus ±180 — MapLibre robežas) — divas daļas
+    if ((w < -180 || e > 180 || w > e) && typeof czBboxSplit === 'function') {
+      for (const [S, W, N, E] of czBboxSplit([s, w, n, e])) this.eachInBox(S, W, N, E, fn);
+      return;
+    }
     for (let la = Math.floor(s / SIGN_GRID); la <= Math.floor(n / SIGN_GRID); la++)
       for (let lo = Math.floor(w / SIGN_GRID); lo <= Math.floor(e / SIGN_GRID); lo++)
         for (const x of this.grid.get(la + ':' + lo) || [])
@@ -298,7 +303,7 @@ class SignStore {
       return Math.hypot((q[0] - pos.P[0]) * k * cos, (q[1] - pos.P[1]) * k) <= SPEED_PASSED_MAX_M;   // ne nogriezies pirms tās
     }).sort((a, b) => a.along - b.along);
     for (const p of passed) {
-      if (p.kind === 'speed') this.speedMem = { limit: p.limit, roadId: pos.roadId, dir: pos.dir, s: p.s };
+      if (p.kind === 'speed') this.speedMem = { limit: p.limit, approx: !!p.approx, roadId: pos.roadId, dir: pos.dir, s: p.s };
       else this.speedMem = null;                          // beigas / apdzīvotas vietas zīme — iepriekšējais nav spēkā
       if (p.kind === 'urban' || p.kind === 'rural') this.settlement = { urban: p.kind === 'urban', s: p.s };
       this._turnN = 0;
@@ -488,7 +493,8 @@ class SignStore {
       if (!path.route) return null;
       const r = path.project(x.lng, x.lat);
       if (!r || r.d > 18) return null;
-      const ok = x.face != null ? angleDiff((x.face + 180) % 360, r.bearing) <= ROUTE_ANGLE : r.side > 0;
+      const ok = x.face != null ? angleDiff((x.face + 180) % 360, r.bearing) <= ROUTE_ANGLE
+        : r.side === (typeof czNearSide === 'function' ? czNearSide(x.lat, x.lng) : 1);   // K3: braucēja pusē (kreisās puses satiksmē — pa kreisi)
       return ok ? { along: r.along, status: 'probable', reason: 'roads-not-loaded', provisional: true } : null;
     }
     if (m.own) {

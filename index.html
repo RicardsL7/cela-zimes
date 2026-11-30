@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <!-- A10: drošības politika (CSP) — kādus resursus lapa drīkst ielādēt. GitHub Pages neļauj HTTP galvenes, tāpēc meta tags.
        Jauns serveris (fetch) → jāpievieno connect-src; tests/run.js to pārbauda. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://pkqusuoicxmwcgwsrdqy.supabase.co https://tiles.openfreemap.org https://tile.openstreetmap.org https://overpass-api.de https://graph.mapillary.com https://tiles.mapillary.com https://api.openstreetmap.org https://api.open-meteo.com https://router.project-osrm.org https://routing.openstreetmap.de https://photon.komoot.io https://nominatim.openstreetmap.org; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src https://challenges.cloudflare.com; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://pkqusuoicxmwcgwsrdqy.supabase.co https://tiles.openfreemap.org https://tile.openstreetmap.org https://overpass-api.de https://overpass.private.coffee https://graph.mapillary.com https://tiles.mapillary.com https://api.openstreetmap.org https://api.open-meteo.com https://router.project-osrm.org https://routing.openstreetmap.de https://photon.komoot.io https://nominatim.openstreetmap.org; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src https://challenges.cloudflare.com; upgrade-insecure-requests">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <script src="guard.js?v=151"></script>
   <script src="errlog.js?v=166"></script>
@@ -270,6 +270,7 @@
     <p id="reportMsg" class="rep-msg" role="status" hidden></p>
     <div id="reportGps" class="rep-gps" role="status" hidden><p id="reportGpsText"></p><button id="reportGpsBtn" type="button" class="btn small ghost" hidden></button></div>
     <div id="reportGrid" class="report-grid"></div>
+    <p id="reportLegalNote" class="report-legal-note" hidden></p>
     <p class="fine">Viens pieskāriens — un ziņojums nosūtīts no tavas vietas uz ceļa. To redz braucēji tajā pašā virzienā;
       tuvojoties viņiem jautā, vai notikums vēl ir. „JĀ” to pagarina, vairāki „NĒ” pēc kārtas — noņem. Pats pazūd
       (policija pēc 45 min, sastrēgums pēc 20 min). Kas ziņoja, citi neredz; par katru „JĀ” tu saņem +5 monētas.</p>
@@ -426,6 +427,15 @@
           <option value="lv" lang="lv">Latviešu</option>
           <option value="en" lang="en">English</option>
           <option value="ru" lang="ru">Русский</option>
+        </select>
+      </label>
+      <label class="set-row">
+        <svg class="set-ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 16.5 16.5 3l4.5 4.5L7.5 21Z M7 12.5l2 2M10 9.5l2 2M13 6.5l2 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+        <span class="set-txt"><b>Mērvienības</b><small>Automātiski — kā uz ceļa zīmēm valstī (km/h vai mph)</small></span>
+        <select id="unitsSelect" class="set-select">
+          <option value="auto">Automātiski</option>
+          <option value="metric">km/h, km</option>
+          <option value="imperial">mph, mi</option>
         </select>
       </label>
     </div>
@@ -594,6 +604,10 @@
   <script defer src="signs-gl.js?v=150"></script>
   <script defer src="nav.js?v=161"></script>
   <script defer src="vendor/tz-lookup-11.8.0.js"></script>
+  <script defer src="data/countries.js?v=1"></script>
+  <script defer src="country.js?v=1"></script>
+  <script defer src="units.js?v=1"></script>
+  <script defer src="geo.js?v=1"></script>
   <script defer src="times.js?v=93"></script>
   <script defer src="alerts.js?v=144"></script>
   <script defer src="reports.js?v=158"></script>

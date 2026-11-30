@@ -16,10 +16,20 @@ const CZ_SERVICES = {
   // Meklēšana: Photon (rakstot) un Nominatim (rezerve, tikai nospiežot „Meklēt” — Nominatim noteikumi)
   photon: 'https://photon.komoot.io',
   nominatim: 'https://nominatim.openstreetmap.org',
-  // Ielu dati, zīmes, vietas (Overpass). B05: tikai ES serveris — overpass-api.de (FOSSGIS, Vācija). Agrākā rezerve
-  // maps.mail.ru (VK, Krievija) izņemta: atrašanās vietas vaicājumi nedrīkst iet uz valsti bez ES pietiekamības lēmuma.
-  // Ja vajag rezervi vai lielu apjomu — savs Overpass serveris (README „Ārējie servisi”), to pievieno šim sarakstam.
-  overpass: ['https://overpass-api.de/api/interpreter'],
+  // Ielu dati, zīmes, vietas (Overpass). B05: tikai ES serveri — atrašanās vietas vaicājumi nedrīkst iet uz valsti bez ES
+  // pietiekamības lēmuma (agrākā rezerve maps.mail.ru, Krievija, izņemta).
+  //   1) overpass-api.de — FOSSGIS e.V., Vācija. Noteikumi (OSM Wiki „Overpass API”): ≤ 10 000 vaicājumu / 1 GB dienā,
+  //      bez paralēliem skriptiem, pēc 429 / 406 gaidīt ≥ 30 s, lietotni identificē User-Agent vai Referer.
+  //   2) V6 (30.11.2026) rezerve visai pasaulei — overpass.private.coffee: Private.coffee (bezpeļņas biedrība, Austrija),
+  //      serveri Vācijā (AS214139). Noteikumi: bez limitiem, bet „ierobežo vienlaicīgus pieprasījumus”, POST, iepriekš
+  //      jāziņo par > 10 pieprasījumiem sekundē vai > 10 vienlaicīgiem; jēgpilns User-Agent; žurnālos saīsināts IP ≤ 48 h.
+  //   Ievērošana: netguard.js — ≤ 2 vienlaicīgi un ≥ 1 s starp pieprasījumiem no ierīces katram serverim, pēc 429 / 503 pauze
+  //   ≥ 30 s; vienādi vaicājumi vienlaikus — vienreiz; ~1 km šūnas kešā 3 dienas (app-osm-gl.js); rezervi jautā tikai, ja
+  //   pirmais 4 s neatbild vai kļūdās (A13), ne abiem reizē. Pārlūks User-Agent mainīt neļauj — lietotni identificē Referer
+  //   (index.html: strict-origin-when-cross-origin → „https://growlab.cc/”).
+  //   Serveri citos kontinentos (piem. ovp.dresel.systems reģionālie punkti) NAV pievienoti: nav zināms uzturētājs un serveru
+  //   valsts (B05 prasība). Savs serveris — README „Ārējie servisi”.
+  overpass: ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'],
   // Laikapstākļi. Bezmaksas Open-Meteo — tikai nekomerciālai lietošanai. Komerciāli: Supabase funkcija „weather”
   // (supabase/functions/weather — Open-Meteo atslēga tikai Supabase Secrets, nekad šeit), t.i.
   //   weather: 'https://pkqusuoicxmwcgwsrdqy.supabase.co/functions/v1/weather'

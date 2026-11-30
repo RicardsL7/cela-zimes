@@ -88,6 +88,19 @@ STEPS=(
   # 2 tērpi nomainīti (bez latviskām tēmām), vecie paslēpti, īpašumi pārcelti (palaižama atkārtoti)
   s:skins-4-replace-2.sql s:skins-4-replace-2.sql
   t:skins-test.sql t:skins-replace-test.sql
+  # Globālais audits K4: ziņojumi, radari, braucēju punkti visā pasaulē + limiti (palaižama atkārtoti); pēc tā — vecie scenāriji
+  s:global-1-anywhere.sql s:global-1-anywhere.sql
+  t:global-anywhere-test.sql t:reports-test.sql t:radar-votes-test.sql t:presence-privacy-test.sql t:grants-test.sql
+  # Īpašnieka K4 pārskats (palaižamas atkārtoti): 1) radaru apgabals pāri antimeridiānam, 2) tuvākie centram, 3) skaitītājs,
+  # 4) kļūdu kodi; pēc tām — radaru / tiesību scenāriji vēlreiz
+  s:global-2-radar-area-wrap.sql s:global-2-radar-area-wrap.sql
+  s:global-3-radar-area-nearest.sql s:global-3-radar-area-nearest.sql
+  s:global-4-radar-counter.sql s:global-4-radar-counter.sql
+  s:global-5-radar-error-codes.sql s:global-5-radar-error-codes.sql
+  t:global-radar-test.sql t:global-anywhere-test.sql t:radar-votes-test.sql t:grants-test.sql
+  # Z4: monētu diena pēc lietotāja joslas (pēc vietas serverī) + vecie monētu scenāriji
+  s:global-6-coin-day-tz.sql s:global-6-coin-day-tz.sql
+  t:global-coin-tz-test.sql t:grants-test.sql
 )
 
 fail=0; pass=0
@@ -153,6 +166,12 @@ status_check() {   # $1 — gaidītais: ok | <teksts, kam jābūt rezultātā>
 gen=$(bash tests/gen-status.sh 2>&1) && [ "$gen" = "$(cat supabase/status.sql)" ] && ok_ "supabase/status.sql ir aktuāls" \
   || bad_ "supabase/status.sql nav aktuāls — palaid: PGDATABASE=<uzbūvēta datubāze> bash tests/gen-status.sh > supabase/status.sql" "$(diff <(echo "$gen") supabase/status.sql | head -10)"
 out=$(status_check ok) && ok_ "status.sql: VISS KĀRTĪBĀ" || bad_ "status.sql atrada problēmas" "$out"
+# Ielīmējot SQL Editor no Windows, funkciju tekstā nonāk \r (CRLF) — tā pati funkcija, status.sql to neuzskata par citu versiju
+vp=$(sed -n '/^create or replace function public.cz_valid_point/,/false) \$\$;$/p' supabase/global-1-anywhere.sql)
+psql -X -q -v ON_ERROR_STOP=1 -c "$(sed 's/$/\r/' <<<"$vp")" >/dev/null 2>&1
+crs=$(psql -X -q -At -c "select position(E'\\r' in prosrc) > 0 from pg_proc where proname = 'cz_valid_point'")
+out=$(status_check ok) && [ "$crs" = t ] && ok_ "status.sql: funkcija ar Windows rindu beigām (CRLF) — VISS KĀRTĪBĀ" || bad_ "status.sql: CRLF funkcijā" "crs=$crs $out"
+psql -X -q -v ON_ERROR_STOP=1 -c "$vp" >/dev/null 2>&1
 last="${ORDER[${#ORDER[@]}-1]}"
 for f in "${ORDER[@]:21}"; do   # 22–…: drošības labojumi, uzskaite, tīrīšana — drīkst palaist atkārtoti
   # Faili ar cz_migration_begin (27–…) — atkārtoti tikai pēdējais; vecākie atsakās (MIGRATIONS.md: „kamēr nav jaunāku”)
@@ -204,6 +223,38 @@ if out=$(pg_dump --no-owner "$ODB" 2>&1 | psql -X -q -v ON_ERROR_STOP=1 -d "$RDB
 else bad_ "B13: pg_dump → atjaunošana neizdevās" "$out"; fi
 PGDATABASE=postgres psql -X -q -c "drop database if exists \"$RDB\"" >/dev/null 2>&1
 psql -X -q -c "delete from public.profiles where id = '00000000-0000-0000-0000-0000000b1301'" -c "delete from auth.users where id = '00000000-0000-0000-0000-0000000b1301'" >/dev/null 2>&1 || true
+# Globālais audits (Nr. 43–…): katrai migrācijai ir atcelšana supabase/rollback/<fails>-rollback.sql. Pārbaude visai ķēdei:
+# vecāka atcelšana atsakās, kamēr ir jaunāki; no jaunākā uz Nr. 43 — katra atceļ savu numuru un otrreiz atsakās; pēc visām —
+# vecās funkcijas (Londona → outside_latvia); tad visas atkal pēc kārtas → VISS KĀRTĪBĀ, Londonā var ziņot.
+psql -X -q -c "insert into auth.users (id) values ('00000000-0000-0000-0000-0000000c4301') on conflict do nothing" >/dev/null 2>&1
+k4() { psql -X -q -At -v ON_ERROR_STOP=0 -c "select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000c4301', false)" \
+         -c "set role authenticated" -c "$1" 2>&1; }
+mapfile -t RBS < <(grep -vE '^[[:space:]]*(#|$)' supabase/ORDER.txt | awk '$1 >= 43 {print $1 " " $2}' | sort -rn)
+if [ "${#RBS[@]}" -gt 1 ]; then
+  oldest="${RBS[${#RBS[@]}-1]#* }"
+  out=$(psql -X -q -v ON_ERROR_STOP=1 -f "supabase/rollback/${oldest%.sql}-rollback.sql" 2>&1)
+  [ $? -ne 0 ] && grep -q "jaunāki faili" <<<"$out" && ok_ "atcelšana: ${oldest} atsakās (ir jaunāki)" || bad_ "atcelšana: ${oldest} NEatteicās" "$out"
+fi
+chain_ok=1
+for x in "${RBS[@]}"; do
+  n=${x%% *}; f=${x#* }; rbf="supabase/rollback/${f%.sql}-rollback.sql"
+  [ -f "$rbf" ] || { bad_ "atcelšana: trūkst $rbf"; chain_ok=0; continue; }
+  if ! out=$(psql -X -q -v ON_ERROR_STOP=1 -f "$rbf" 2>&1); then bad_ "atcelšana: $f" "$out"; chain_ok=0; continue; fi
+  [ "$(psql -X -q -At -c 'select max(seq) from cz_migrations')" = "$((n - 1))" ] || { bad_ "atcelšana: $f — Nr. $n nav izņemts"; chain_ok=0; }
+  out=$(psql -X -q -v ON_ERROR_STOP=1 -f "$rbf" 2>&1); [ $? -ne 0 ] && grep -q "nav palaists" <<<"$out" || { bad_ "atcelšana: $f otrreiz NEatteicās" "$out"; chain_ok=0; }
+  if [ "$f" = global-5-radar-error-codes.sql ]; then
+    grep -q "pieteikšanās" <<<"$(psql -X -q -At -v ON_ERROR_STOP=0 -c "select set_config('request.jwt.claim.sub', '', false)" -c "set role authenticated" -c "select radar_report('[]')" 2>&1)" \
+      || { bad_ "atcelšana Nr. 47: radar_report kļūda nav atjaunota"; chain_ok=0; }
+  fi
+done
+[ "$chain_ok" = 1 ] && ok_ "atcelšana: visa ķēde ${#RBS[@]} faili (no jaunākā uz Nr. 43) — katra atceļ savu numuru, otrreiz atsakās"
+o2=$(k4 "select report_create('police', 51.5072, -0.1276)")
+grep -q outside_latvia <<<"$o2" && [ "$(psql -X -q -At -c 'select max(seq) from cz_migrations')" = 42 ] \
+  && ok_ "atcelšana: pēc visām — vecās funkcijas (Londona → outside_latvia), pēdējais Nr. 42" || bad_ "atcelšana: vecās funkcijas nav atjaunotas" "$o2"
+for ((i=${#RBS[@]}-1; i>=0; i--)); do f=${RBS[$i]#* }; out=$(psql -X -q -v ON_ERROR_STOP=1 -f "supabase/$f" 2>&1) || bad_ "atkal: $f" "$out"; done
+out=$(status_check ok) && grep -q '"merged"' <<<"$(k4 "select report_create('police', 51.5072, -0.1276)")" \
+  && ok_ "atcelšana: visas atkal pēc kārtas → VISS KĀRTĪBĀ, Londonā var ziņot" || bad_ "atkārtota palaišana pēc atcelšanas" "$out"
+psql -X -q -c "delete from reports where user_id = '00000000-0000-0000-0000-0000000c4301'" -c "delete from auth.users where id = '00000000-0000-0000-0000-0000000c4301'" >/dev/null 2>&1
 out=$(PGOPTIONS='-c cz.allow_rerun=on' psql -X -q -v ON_ERROR_STOP=1 -f supabase/rides-2-chat-trip.sql 2>&1) || bad_ "piespiedu atkārtošana (cz.allow_rerun)" "$out"
 out=$(status_check "ride_driver_update(oid uuid, p_trip text, p_lat double precision, p_lng double precision, p_heading real) | cita versija") \
   && ok_ "status.sql pamana vecu funkcijas versiju (rides-2 pēc rides-15)" || bad_ "status.sql nepamanīja vecu versiju" "$out"

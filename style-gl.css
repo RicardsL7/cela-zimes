@@ -989,6 +989,8 @@ html.navigating .alt-bubble { display: none; }
 .report-btn.report-btn-big { padding: 14px 4px 12px; gap: 8px; border-radius: 18px; font: 700 15px/1.15 var(--font-body); min-height: 112px; align-content: center; }
 .report-btn.report-btn-big img { width: 64px; height: 64px; }
 @media (max-width: 360px) { .report-grid.report-grid-big { grid-template-columns: repeat(2, 1fr); } }
+.report-legal-note { margin: 10px 2px 0; font-size: 13px; line-height: 1.4; color: var(--muted, #6b7280); }
+.report-btn[hidden] { display: none; }
 
 /* Jautājums braucot: virs apakšējās joslas, neaizsedz pagrieziena norādes augšā */
 .rep-prompt {

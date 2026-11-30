@@ -2,7 +2,7 @@
 # A09: uzģenerē supabase/status.sql — datubāzes „eksportu” (kādai jābūt datubāzei pēc visiem supabase/ORDER.txt failiem)
 # kā pārbaudes vaicājumu. Avots: datubāze, kas uzbūvēta tieši pēc ORDER.txt (tests/run-sql.sh to dara automātiski).
 # Lietošana: PGDATABASE=<uzbūvētā datubāze> bash tests/gen-status.sh > supabase/status.sql
-# Funkcijas salīdzina pēc to teksta (prosrc) — tas nav atkarīgs no PostgreSQL versijas.
+# Funkcijas salīdzina pēc to teksta (prosrc) — tas nav atkarīgs no PostgreSQL versijas. Rindu beigas (\r no Windows) neskaitās.
 set -euo pipefail
 q() { psql -X -q -At -v ON_ERROR_STOP=1 -c "$1"; }
 sep() { sed '$!s/$/,/'; }
@@ -28,7 +28,7 @@ grep -vE '^\s*(#|$)' supabase/ORDER.txt | awk '{printf "  (%d, '\''%s'\'')\n", $
 echo "),"
 
 echo "exp_fn(sig, h, secdef) as (values"
-q "select format('  (%L, %L, %s)', p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')', md5(p.prosrc), p.prosecdef::text)
+q "select format('  (%L, %L, %s)', p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')', md5(replace(p.prosrc, E'\\r', '')), p.prosecdef::text)
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prokind in ('f', 'p')
    order by 1" | sep
 echo "),"
@@ -116,7 +116,8 @@ act_mig as (
          then query_to_xml('select seq, name from public.cz_migrations', false, false, '') end)) x
 ),
 act_fn as (
-  select p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' sig, md5(p.prosrc) h, p.prosecdef secdef, p.oid
+  -- rindu beigas (Windows CR, ielīmējot SQL Editor) neskaitās — funkcija ir tā pati
+  select p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' sig, md5(replace(p.prosrc, E'\r', '')) h, p.prosecdef secdef, p.oid
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prokind in ('f', 'p')
 ),
 problems(kas, objekts, problema) as (

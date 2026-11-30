@@ -100,6 +100,7 @@ function placeZoneCheck() {
 }
 function placeRigaHm(d) {
   const zone = placeZoneCheck();
+  // Z1: iekšējais HH:MM (24 h) formāts salīdzināšanai — apzināti 'lv-LV', netiek rādīts kā lokāle
   if (!placeHmFmt) placeHmFmt = new Intl.DateTimeFormat('lv-LV', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
   return placeHmFmt.format(d);
 }
@@ -192,7 +193,7 @@ function isGenericName(name, catId) {
 // kategorija · zīmols / operators / tīkls → kategorija. Zīmolus netulko.
 function placeDisplayName(tags, catId) {
   const t = tags || {}, label = placeLabelOne(catId);
-  const lv = String(t['name:lv'] || '').trim();
+  const lv = String(t[typeof czNameKey === 'function' ? czNameKey() : 'name:lv'] || '').trim();   // V1: lietotāja valodā
   if (lv && !isGenericName(lv, catId)) return lv;
   const nm = String(t.name || '').trim();
   if (nm && !isGenericName(nm, catId)) return nm;
@@ -362,7 +363,7 @@ function parseTilePlaces(features, catId, lat, lng) {
     if (catId === 'park' && !p.name) continue;
     const g = f.geometry && f.geometry.type === 'Point' && f.geometry.coordinates;
     if (!g) continue;
-    out.push({ id: 'tile' + out.length, osmType: null, osmId: null, cat: catId, name: placeDisplayName({ name: p.name, 'name:lv': p['name:lv'] }, catId),
+    out.push({ id: 'tile' + out.length, osmType: null, osmId: null, cat: catId, name: placeDisplayName({ name: p.name, 'name:lv': p['name:lv'], [typeof czNameKey === 'function' ? czNameKey() : 'name:lv']: p[typeof czNameKey === 'function' ? czNameKey() : 'name:lv'] }, catId),
       osmName: p.name || '', lat: g[1], lng: g[0], d: placeDistM(lat, lng, g[1], g[0]), addr: '', extra: [], oh: '', open: null,
       ct: placeContacts({}, p.name, catId) });
   }
@@ -377,6 +378,8 @@ function resortPlaces(places, lat, lng) {
 // Bez `lang` Photon izvēlas valodu pēc pārlūka Accept-Language (piem. en-US → „Riga, Latvia”).
 // `lang=lv` publiskais serveris neatbalsta (HTTP 400); `lang=default` atdod OSM `name` — Latvijā tas ir latviski.
 const PHOTON_LANG = 'default';
+// V2: Photon atbalsta 'default' (vietējais nosaukums), 'en', 'de', 'fr' — angļu lietotājam angliski, citiem — vietējais
+function photonLang() { return typeof czLang === 'function' && czLang() === 'en' ? 'en' : PHOTON_LANG; }
 // Drošības tabula: ja kāds lauks tomēr atnāk angliski (vai valsts vietējā valodā ārpus Latvijas)
 const PHOTON_LV_NAMES = { Riga: 'Rīga', Latvia: 'Latvija', Jelgava: 'Jelgava', Liepaja: 'Liepāja', Jurmala: 'Jūrmala', Daugavpils: 'Daugavpils' };
 const PHOTON_LV_COUNTRY = { LV: 'Latvija', EE: 'Igaunija', LT: 'Lietuva', RU: 'Krievija', BY: 'Baltkrievija', PL: 'Polija',
@@ -407,7 +410,7 @@ function buildPhotonPlacesUrl(catId, lat, lng, radiusKm, limit = 25) {
   if (!tags) throw new Error('Nezināma kategorija: ' + catId);
   // Adrese — services.js (pārlūkā jau ielādēts; Node testos — require)
   const svc = typeof CZ_SERVICES !== 'undefined' ? CZ_SERVICES : require('./services.js').CZ_SERVICES;
-  return `${svc.photon}/reverse?lat=${lat.toFixed(5)}&lon=${lng.toFixed(5)}&radius=${radiusKm}&limit=${limit}&lang=${PHOTON_LANG}` +
+  return `${svc.photon}/reverse?lat=${lat.toFixed(5)}&lon=${lng.toFixed(5)}&radius=${radiusKm}&limit=${limit}&lang=${photonLang()}` +
     tags.map(t => '&osm_tag=' + encodeURIComponent(t)).join('');
 }
 const PHOTON_OSM_TYPE = { N: 'node', W: 'way', R: 'relation' };
@@ -464,6 +467,6 @@ function mergePlaceDetails(places, elements, now = new Date(), parse = null) {
 if (typeof module !== 'undefined') {
   module.exports = { PLACE_CATEGORIES, PLACE_PHOTON_TAGS, buildPlacesQuery, parsePlaces, placeOpenNow, placeIconSvg,
     buildPhotonPlacesUrl, parsePhotonPlaces, buildPlaceDetailsQuery, mergePlaceDetails, parseTilePlaces, resortPlaces, PLACE_TILE_SUBCLASS, placeStatus,
-    placeContacts, PLACE_CONTACT_RULES, placePhone, placeWebsite, placeBrand, PLACE_BRANDS, PHOTON_LANG, photonLv, photonSearchItem,
+    placeContacts, PLACE_CONTACT_RULES, placePhone, placeWebsite, placeBrand, PLACE_BRANDS, PHOTON_LANG, photonLang, photonLv, photonSearchItem,
     PLACE_GENERIC_WORDS, isGenericName, placeDisplayName, placeLabelOne, evInfo, placeDedupe };
 }

@@ -1,10 +1,4 @@
 [
-"(CSN 121.2)",
-"(CSN 121.3)",
-"(CSN 121.5)",
-"(CSN 121.6)",
-"(CSN 121.7)",
-"(CSN 122.1)",
 "<span class=\"pm-dot st-",
 "ACTION:DISPLAY",
 "AbortError",
@@ -237,6 +231,7 @@
 "viewBox=\"0 -8 256 264\" width=\"256\" height=\"264\"",
 "viewBox=\"0 0 256 256\" width=\"256\" height=\"256\"",
 "wire {*}",
+"{*} mph",
 "{*}<span class=\"pm-dot st-{*}",
 "{*}Ceļa Zīmes"
 ]

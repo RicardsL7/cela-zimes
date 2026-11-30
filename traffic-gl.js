@@ -228,7 +228,10 @@ async function trRefresh(force) {
   const pad = 0.15 * Math.max(box[2] - box[0], box[3] - box[1]);
   const fbox = [box[0] - pad, box[1] - pad, Math.min(box[2] + pad, box[0] - pad + 0.6), Math.min(box[3] + pad, box[1] - pad + 0.6)];
   try {
-    trJams = await trFetch(fbox);
+    // A6: pāri antimeridiānam — divi pieprasījumi, rezultāti kopā
+    const parts = typeof czBboxSplit === 'function' ? czBboxSplit(fbox) : [fbox];
+    const maps = await Promise.all(parts.map(p => trFetch(p)));
+    trJams = parts.length === 1 ? maps[0] : new Map(maps.flatMap(m => [...m]));
     trFetchBox = fbox; trLastFetch = Date.now();
     trDraw();
   } catch (e) { console.warn('Sastrēgumi netika ielādēti', e); }

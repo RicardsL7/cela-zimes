@@ -16,6 +16,12 @@
 // Vienīgais izņēmums (F17, v113): maksājuma statusa pieraksts rpc/ride_payment_mark — ar Supabase iebūvēto servisa
 // atslēgu (SUPABASE_SERVICE_ROLE_KEY), jo pārlūks šo funkciju izsaukt nedrīkst (supabase/rides-11-paymark.sql).
 // Vai brauciens samaksāts, funkcija vienmēr jautā Stripe.
+//
+// K6 (globālais audits, 29.11.2026): maksājums ar karti — TIKAI, ja paņemšanas vieta ir valstī, kur maksas braucieni atļauti
+// (data/countries.js: status 'verified' + legal.ridePayments; robežas un valūta — pay-regions.ts, ģenerēts ar
+// tools/build-pay-regions.mjs). Citur — 409 „bezmaksas kopbrauciens”. Valūta — no tiem pašiem datiem, nevis kodā.
+
+import { PAY_REGIONS } from './pay-regions.ts';
 
 const SK = (Deno.env.get('STRIPE_SECRET_KEY') ?? '').trim();
 const LIVE_OK = Deno.env.get('PAY_LIVE') === 'yes';
@@ -24,7 +30,7 @@ const SB = (Deno.env.get('SUPABASE_URL') ?? '').replace(/\/$/, '');
 // (rpc/ride_payment_mark, ko pārlūks izsaukt nevar). Nekad netiek atdota atbildē un nenonāk pārlūkā.
 const SRK = (Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '').trim();
 const FEE_PCT = Math.min(30, Math.max(0, Number(Deno.env.get('PAY_FEE_PERCENT') ?? '10') || 0));
-const APP_URLS = ['https://growlab.cc/', 'https://www.growlab.cc/', 'https://ricardsl7.github.io/cela-zimes/', 'http://localhost:', 'http://127.0.0.1:'];   // growlab.cc — galvenā adrese (29.10.)
+const APP_URLS = ['https://growlab.cc/', 'https://www.growlab.cc/', 'https://ricardsl7.github.io/cela-zimes/', 'https://ricardsl7.github.io/cela-zimes-preview/', 'http://localhost:', 'http://127.0.0.1:'];   // growlab.cc — galvenā adrese (29.10.); cela-zimes-preview — testa versija (30.11.)
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // <cors> B22: pieprasījumus no pārlūka pieņem tikai no lietotnes adresēm (agrāk — no jebkuras vietnes, „*”). Android
@@ -49,6 +55,40 @@ function corsFor(origin: string | null): { ok: boolean; headers: Record<string, 
 // </cors>
 const json = (b: unknown, status = 200) =>
   new Response(JSON.stringify(b), { status, headers: { 'content-type': 'application/json' } });
+
+// <pay-region> K6: kurā maksājumu valstī ir punkts (punkts daudzstūrī — tas pats algoritms kā country.js). null — nav atļauts.
+type PayRegions = Record<string, { currency: string; f: { b: number[]; g: number[][][][] }[] }>;
+function payInRing(x: number, y: number, ring: number[][]): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+function payRegionAt(regions: PayRegions, lat: unknown, lng: unknown): { code: string; currency: string } | null {
+  const y = Number(lat), x0 = Number(lng);
+  if (!Number.isFinite(y) || !Number.isFinite(x0) || y < -90 || y > 90) return null;
+  const x = ((((x0 + 180) % 360) + 360) % 360) - 180;
+  for (const [code, r] of Object.entries(regions)) {
+    for (const f of r.f) {
+      if (x < f.b[0] || x > f.b[2] || y < f.b[1] || y > f.b[3]) continue;
+      for (const poly of f.g) {
+        if (!payInRing(x, y, poly[0])) continue;
+        let hole = false;
+        for (let k = 1; k < poly.length && !hole; k++) hole = payInRing(x, y, poly[k]);
+        if (!hole) return { code, currency: r.currency };
+      }
+    }
+  }
+  return null;
+}
+// Stripe konta noklusējuma valūta (pieslēdzot): pirmā atļautā valsts (pašlaik viena — LV, EUR)
+function payDefaultCurrency(regions: PayRegions): string {
+  const first = Object.values(regions)[0];
+  return (first ? first.currency : 'EUR').toLowerCase();
+}
+// </pay-region>
 
 class Fail extends Error {
   stripeStatus?: number; stripeType?: string;
@@ -447,7 +487,7 @@ async function handle(req: Request): Promise<Response> {
             contact_email: email, display_name: (prof?.name || 'Šoferis').slice(0, 40),
             dashboard: 'express',
             identity: { country: 'lv', entity_type: 'individual' },
-            defaults: { currency: 'eur', responsibilities: { fees_collector: 'application', losses_collector: 'application' } },
+            defaults: { currency: payDefaultCurrency(PAY_REGIONS), responsibilities: { fees_collector: 'application', losses_collector: 'application' } },
             configuration: { recipient: { capabilities: { stripe_balance: { stripe_transfers: { requested: true } } } } },
             metadata: { cz_user: uid },
           });
@@ -501,10 +541,13 @@ async function handle(req: Request): Promise<Response> {
         if (!retOk) throw new Fail('Nederīga atgriešanās adrese');
         const oid = String(body.offer_id ?? '');
         if (!UUID.test(oid)) throw new Fail('Nederīgs brauciens');
-        const [o] = await db(`ride_offers?id=eq.${oid}&select=id,status,price_cents,driver_id,fare,request:ride_requests(user_id,from_name,to_name)`);
+        const [o] = await db(`ride_offers?id=eq.${oid}&select=id,status,price_cents,driver_id,fare,request:ride_requests(user_id,from_name,to_name,from_lat,from_lng)`);
         if (!o || !o.request || o.request.user_id !== uid) throw new Fail('Brauciens nav atrasts', 404);
         if (o.status !== 'accepted') throw new Fail('Maksāt var tikai par saskaņotu braucienu');
         if (!(o.price_cents >= 100)) throw new Fail('Šim braucienam nav norādīta cena');
+        // K6: tikai valstīs, kur maksas braucieni atļauti (paņemšanas vieta); valūta — no datiem
+        const region = payRegionAt(PAY_REGIONS, o.request.from_lat, o.request.from_lng);
+        if (!region) throw new Fail('Šajā valstī maksājumi lietotnē nav pieejami — šis brauciens ir bezmaksas kopbrauciens.', 409);
 
         // Šofera konta pārbaude — tikai, ja vajadzēs jaunu sesiju (atvērtu sesiju atdod bez tās, kā līdz šim)
         let acct: string | null = null;
@@ -522,7 +565,7 @@ async function handle(req: Request): Promise<Response> {
         // A04: parametri ir vienādi visiem vienlaicīgajiem pieprasījumiem (citādi Stripe idempotences atslēga tos atraida)
         const params = (destination: string) => ({
           mode: 'payment', locale: 'auto', client_reference_id: oid,
-          line_items: { 0: { quantity: 1, price_data: { currency: 'eur', unit_amount: o.price_cents,
+          line_items: { 0: { quantity: 1, price_data: { currency: region.currency.toLowerCase(), unit_amount: o.price_cents,
             product_data: { name: `${o.fare?.kind === 'tariff' ? 'Brauciens' : 'Kopbrauciens'}: ${short(o.request.from_name)} → ${short(o.request.to_name)}` } } } },   // licencēts pārvadātājs — „Brauciens”
           payment_intent_data: { application_fee_amount: fee, transfer_data: { destination }, metadata: { offer_id: oid } },
           metadata: { offer_id: oid },

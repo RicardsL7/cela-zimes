@@ -154,9 +154,38 @@ function rideParsePrice(text) {
   if (!/^\d{1,3}(\.\d{1,2})?$/.test(t)) return NaN;
   return Math.round(parseFloat(t) * 100);
 }
-function rideMoney(c) { return (c / 100).toFixed(2).replace('.', ',') + ' €'; }
+// cur — ISO 4217 no valstu datiem (data/countries.js money.currency); EUR — tāpat kā līdz šim („4,50 €”)
+function rideMoney(c, cur = 'EUR') {
+  if (cur === 'EUR') return (c / 100).toFixed(2).replace('.', ',') + ' €';
+  try { return new Intl.NumberFormat((typeof czLang === 'function' && czLang()) || 'en', { style: 'currency', currency: cur }).format(c / 100); }
+  catch { return (c / 100).toFixed(2) + ' ' + cur; }
+}
+// K6 (globālais audits): maksas braucieni lietotnē tikai valstīs ar status 'verified' un legal.ridePayments (data/countries.js,
+// īpašnieka lēmums 29.11.2026). Citur „Braukt kopā” — tikai bezmaksas kopbrauciens. Noteicošā — paņemšanas vieta.
+// Valsts nezināma (robežas vēl nav ielādētas, jūra) → bez maksas (droši).
+function ridePaymentsAt(lat, lng) {
+  const c = typeof czCountryAt === 'function' ? czCountryAt(lat, lng) : null;
+  const R = c && c.rules;
+  const ok = !!(R && R.status === 'verified' && R.legal && R.legal.ridePayments === true && R.money && R.money.currency);
+  return { ok, code: c ? c.code : null, currency: ok ? R.money.currency : null };
+}
+// Valstis, kur maksas braucieni pieejami (no datiem, ne no koda)
+function ridePayCountries() {
+  const D = (typeof CZ_COUNTRY_DATA !== 'undefined' && CZ_COUNTRY_DATA) || {};
+  return Object.keys(D).filter(k => k !== '_default' && D[k].status === 'verified' && D[k].legal && D[k].legal.ridePayments === true);
+}
+function rideCountryLabel(code) { return code ? (typeof czCountryName === 'function' ? czCountryName(code) : code) : ''; }
+// Paskaidrojums lietotājam (tulkojas visās valodās — i18n)
+function rideFreeOnlyText(code) {
+  const list = ridePayCountries().map(rideCountryLabel).join(', ') || '—';
+  const where = code ? `Šajā valstī (${rideCountryLabel(code)})` : 'Šajā vietā';
+  return `${where} „Braukt kopā” darbojas tikai kā bezmaksas kopbrauciens — maksājumi lietotnē pieejami tikai valstīs, kuru noteikumi ir pārbaudīti (${list}).`;
+}
 function rideSplit(c, pct = RIDE_FEE_PCT) { const fee = Math.round(c * pct / 100); return { fee, driver: c - fee }; }
-function rideDistText(m) { return m < 1000 ? `${Math.round(m / 50) * 50 || 50} m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0).replace('.', ',')} km`; }
+function rideDistText(m) {
+  if (typeof czDistUnit === 'function' && typeof czDist !== 'undefined' && czDistUnit() === 'mph') return czDist(m, 'mph');   // A2
+  return m < 1000 ? `${Math.round(m / 50) * 50 || 50} m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0).replace('.', ',')} km`;
+}
 const RIDE_OFFER_STATUS = { pending: 'Gaida atbildi', accepted: 'Pieņemts', declined: 'Noraidīts', cancelled: 'Atcelts' };
 // F12: noraidīts piedāvājums šoferim vēl ~10 min redzams ar paskaidrojumu (līdz „Labi”)
 const RIDE_DECLINED_SHOW_MS = 10 * 60000;
@@ -758,6 +787,6 @@ function createRideStore(cfg) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { RIDE_TARIFF_DEFAULT, rideTripEstimate, rideTariffQuote, rideFareText, RIDE_CENTS_PER_KM, rideCoarseToReq, rideOtherDeleted, rideRefundInfo, rideTripCheck, RIDE_TRIP_ORDER, rideFareCapCents, rideParsePrice, rideMoney, rideSplit, RIDE_FEE_PCT, rideDist, rideProject, rideMatchRoute, rideIsLive, rideListForDriver, rideValidate, rideProfileValid,
+  module.exports = { ridePaymentsAt, ridePayCountries, rideFreeOnlyText, RIDE_TARIFF_DEFAULT, rideTripEstimate, rideTariffQuote, rideFareText, RIDE_CENTS_PER_KM, rideCoarseToReq, rideOtherDeleted, rideRefundInfo, rideTripCheck, RIDE_TRIP_ORDER, rideFareCapCents, rideParsePrice, rideMoney, rideSplit, RIDE_FEE_PCT, rideDist, rideProject, rideMatchRoute, rideIsLive, rideListForDriver, rideValidate, rideProfileValid,
     rideTimeText, rideDistText, rideStage, rideFresh, rideEtaMinutes, ridePassengerStatus, rideDriverStatus, rideUnread, rideMsgTime, rideStatsEmpty, rideHistWithdrawn, RIDE_DECLINED_SHOW_MS, rideDeclinedAt, rideDeclinedRecent, rideDeclinedText, RIDE_REPORT_REASONS, rideCountText, rideRatingText, rideStarsText, rideAvg, rideDateText, ridePayText, rideSummaryPending, rideHistoryFromOffer, rideRateErr, rideRpcMissing, rideErrorText, LocalRideStore, SupabaseRideStore, createRideStore, RIDE_OFFER_STATUS };
 }

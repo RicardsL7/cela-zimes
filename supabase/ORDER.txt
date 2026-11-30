@@ -43,3 +43,9 @@
 40 skins-2-fox-mythic.sql
 41 skins-3-mythic-2.sql
 42 skins-4-replace-2.sql
+43 global-1-anywhere.sql
+44 global-2-radar-area-wrap.sql
+45 global-3-radar-area-nearest.sql
+46 global-4-radar-counter.sql
+47 global-5-radar-error-codes.sql
+48 global-6-coin-day-tz.sql

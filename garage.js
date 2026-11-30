@@ -54,7 +54,7 @@ function garageVisible(skins, filter, w) {
 }
 
 function garageApi() { return typeof reportsApi !== 'undefined' && reportsApi ? reportsApi : null; }
-function garageCoins(n) { return Number(n || 0).toLocaleString('lv-LV'); }
+function garageCoins(n) { return Number(n || 0).toLocaleString((typeof czLocale === 'function' ? czLocale() : 'lv-LV')); }   // Z1
 
 // Balance on the button (also called by app-gl.js after a confirmation answer).
 function garageSetBalance(n) {

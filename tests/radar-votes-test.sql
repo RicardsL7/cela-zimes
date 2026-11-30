@@ -32,7 +32,7 @@ select pg_temp.ok('B08: anon cannot call radar_report / radar_bad',
   pg_temp.as_user(null, $q$select radar_report('[{"id":"908000000001","v":"regulatory--speed-camera--g1","lat":56.95,"lng":24.1}]')$q$, 'anon') ~ 'permission denied'
   and pg_temp.as_user(null, $q$select radar_bad(array['908000000001'])$q$, 'anon') ~ 'permission denied');
 select pg_temp.ok('B08: without a user id radar_report is refused',
-  pg_temp.as_user(null, $q$select radar_report('[{"id":"908000000001","v":"regulatory--speed-camera--g1","lat":56.95,"lng":24.1}]')$q$) ~ 'pieteikšanās');
+  pg_temp.as_user(null, $q$select radar_report('[{"id":"908000000001","v":"regulatory--speed-camera--g1","lat":56.95,"lng":24.1}]')$q$) ~ '(pieteikšanās|no_auth)');   -- Nr. 47: kods 'no_auth'
 select pg_temp.ok('B08: anon can still read radar_list',
   pg_temp.as_user(null, 'select count(*) from radar_list()', 'anon') is null);
 select pg_temp.ok('B08: radar_votes table is not readable by the app',

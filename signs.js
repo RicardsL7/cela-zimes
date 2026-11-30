@@ -12,20 +12,24 @@ const SIGN_CATEGORIES = {
   other:    { label: 'Citas zīmes' },
 };
 
-// Latvijas noklusētie ātrumi, ja OSM rakstīts "LV:urban" u.tml.
+// OSM maxspeed / maxspeed:type → km/h. Skaitlis ('50', '30 mph') — visur; valsts tipi ('LV:urban', 'DE:rural' …) — TIKAI
+// no pārbaudītas valsts datiem (data/countries.js speed.osmTypes); nezināmai valstij → null (neminē). 'none' (vācu autobāņi
+// bez ierobežojuma), 'signals', 'variable', 'walk' → null.
 function parseMaxspeed(value) {
   if (!value) return null;
   const v = String(value).toLowerCase().trim();
-  if (v === 'none' || v === 'signals' || v === 'variable') return null;
+  if (v === 'none' || v === 'signals' || v === 'variable' || v === 'walk') return null;
   const num = v.match(/^(\d{1,3})(\s*mph)?/);
   if (num) {
     const n = parseInt(num[1], 10);
-    return num[2] ? Math.round(n * 1.609) : n;
+    return num[2] ? Math.round(n * 1.609344) : n;
   }
-  if (v.includes('living_street') || v === 'walk') return 20;
-  if (v.includes('urban')) return 50;
-  if (v.includes('rural')) return 90;
-  if (v.includes('motorway')) return 110;
+  const cc = /^([a-z]{2}):/.exec(v);
+  if (!cc || typeof czCountryRules !== 'function') return null;
+  const r = czCountryRules(cc[1].toUpperCase());
+  const t = r && r.status === 'verified' && r.speed && r.speed.osmTypes;
+  if (!t) return null;
+  for (const k of Object.keys(t)) if (k.toLowerCase() === v) return t[k];
   return null;
 }
 

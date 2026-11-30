@@ -83,9 +83,8 @@ function czDevInit() {
     return localStorage.getItem('devMode') === '1';
   } catch { return on; }
 }
-function clockIn(sec) {
-  return new Date(Date.now() + sec * 1000).toLocaleTimeString('lv-LV', { hour: '2-digit', minute: '2-digit' });
-}
+// V4: ierašanās laiks lietotāja valodas formātā (angliski — 12 h ar AM/PM, latviski — kā līdz šim), ierīces laikā
+function clockIn(sec) { return czClock(Date.now() + sec * 1000); }
 // Redzamais apgabals, bet sasvērtā skatā ne tālāk par VIEW_LIMIT no centra.
 function viewBox(pad = 0) {
   const b = map.getBounds(), c = map.getCenter();
@@ -95,6 +94,8 @@ function viewBox(pad = 0) {
   return [Math.max(s, c.lat - VIEW_LIMIT), Math.max(w, c.lng - VIEW_LIMIT * 1.8),
           Math.min(n, c.lat + VIEW_LIMIT), Math.min(e, c.lng + VIEW_LIMIT * 1.8)];
 }
+// A6: tas pats apgabals, bet garums −180…180; pāri antimeridiānam (Fidži, Čukotka) — divi apgabali (geo.js czBboxSplit)
+function viewBoxes(pad = 0) { return czBboxSplit(viewBox(pad)); }
 
 // ---------- Ielādes indikators ----------
 // Rāda tikai, ja darbs ilgst ilgāk par ~0,35 s (ātra ielāde nemirgo).
@@ -150,7 +151,10 @@ let signSeq = 0;
 // sign: { cat, kind?, value?, title }; mlyValue: zīmes kods; mlyId: Mapillary objekta ID
 // opts: { source, uid, verifiedDir, verifiedAt, restriction }
 function addSign(lat, lng, sign, mlyValue, mlyId, opts = {}) {
-  const limit = sign.cat === 'speed' ? (Number(sign.value || (String(mlyValue).match(/limit-(\d+)/) || [])[1]) || null) : null;
+  // K1: skaitlis uz zīmes ir valsts vienībā (ASV, Lielbritānijā — mph) → iekšēji km/h (slSignKmh, speedlimit.js)
+  const num = sign.cat === 'speed' ? (Number(sign.value || (String(mlyValue).match(/limit-(\d+)/) || [])[1]) || null) : null;
+  const kmh = num ? slSignKmh(num, lat, lng) : null;
+  const limit = kmh ? kmh.kmh : null;
   if (!mlyValue && (sign.cat === 'rail' || sign.cat === 'signals')) signs.addAnchor(sign.cat, lat, lng);   // īstās pārbrauktuves / luksofori (pirms dublikātu atmešanas)
   const chk = dedupe.check(lat, lng, sign.cat, mlyValue, limit);
   // 29.11.2026: OSM gājēju pāreja paliek arī blakus Mapillary pārejas zīmei — brīdinājumu režīmā pārejas vietu ņem TIKAI
@@ -162,6 +166,7 @@ function addSign(lat, lng, sign, mlyValue, mlyId, opts = {}) {
     ? { icon: 'mly:' + mlyValue, src: MLY_ICON_URL + encodeURIComponent(mlyValue) + '.svg', value: mlyValue }
     : { icon: 'own:' + own.kind + ':' + (own.value || ''), src: svgDataUrl(own) };
   Object.assign(s, { lat, lng, cat: sign.cat, title: sign.title, face: null, limit });
+  if (num) { s.signNum = num; s.unitKnown = kmh.unitKnown; }   // vienību pārrēķina, kad ielādētas robežas (czRecomputeSignUnits)
   s.source = opts.source || (mlyValue ? 'mapillary' : 'osm');
   s.uid = opts.uid || (mlyId ? 'mly:' + mlyId : 'gen:' + (++signSeq));
   if (opts.verifiedDir != null) { s.verifiedDir = opts.verifiedDir; s.face = (opts.verifiedDir + 180) % 360; }
@@ -247,7 +252,11 @@ async function radarRpc(name, body, { account = false } = {}) {
   const headers = { apikey: cfg.anonKey, 'content-type': 'application/json' };
   if (account) headers.Authorization = 'Bearer ' + await radarToken();
   const r = await fetch(cfg.url.replace(/\/$/, '') + '/rest/v1/rpc/' + name, { method: 'POST', headers, body: JSON.stringify(body || {}) });
-  if (!r.ok) throw new Error('HTTP ' + r.status);
+  if (!r.ok) {                                   // Nr. 47: servera kods ('no_auth', 'bad_input' …) → e.code (tulko reportErrorText)
+    let code = ''; try { const j = await r.json(); code = String((j && j.message) || ''); } catch { /* nav JSON */ }
+    if (!/^[a-z_]{2,40}$/.exec(code)) code = '';
+    throw Object.assign(new Error('HTTP ' + r.status + (code ? ' ' + code : '')), { code: code || 'http_' + r.status, status: r.status });
+  }
   return r.json();
 }
 // Mapillary pārbauda līdz 50 zīmēm reizē. Ja kāds numurs neeksistē, tas noraida visu grupu —
@@ -263,9 +272,28 @@ async function mlyVerify(ids, token, bad) {
   }
   throw new Error('Mapillary HTTP ' + r.status);
 }
-async function loadSharedRadars() {
+// K4: kopīgie radari ap braucēju (radar_list_area, ≤ 3° × 8°, jebkur pasaulē); pārbraucot > 100 km no ielādētā centra —
+// vēlreiz. Kamēr serverī nav radar_list_area (pirms supabase/global-1-anywhere.sql) — vecais radar_list() (Latvija).
+const RADAR_AREA_RELOAD_M = 100000;
+function radarAreaAt(lat, lng) {
+  const c = radarShared.center;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || radarShared.areaBusy || Date.now() < (radarShared.retryAt || 0)) return Promise.resolve();
+  if (c && czHaversine(c[0], c[1], lat, lng) < RADAR_AREA_RELOAD_M) return Promise.resolve();
+  radarShared.center = [lat, lng]; radarShared.areaBusy = true;
+  return loadSharedRadars(lat, lng).finally(() => { radarShared.areaBusy = false; });
+}
+async function radarListAround(lat, lng) {
+  if (!radarShared.oldServer) {
+    try {
+      const parts = czBboxSplit([lat - 1.45, lng - 3.95, lat + 1.45, lng + 3.95]);
+      return (await Promise.all(parts.map(([s, w, n, e]) => radarRpc('radar_list_area', { min_lat: s, min_lng: w, max_lat: n, max_lng: e })))).flat();
+    } catch (e) { if (!String(e && e.message).includes('404')) throw e; radarShared.oldServer = true; }
+  }
+  return radarShared.loaded ? [] : radarRpc('radar_list');      // vecais serveris: viss saraksts vienreiz
+}
+async function loadSharedRadars(lat, lng) {
   let list;
-  try { list = await radarRpc('radar_list'); } catch (e) { console.warn('Kopīgie radari nav ielādēti', e); return; }
+  try { list = await radarListAround(lat, lng); } catch (e) { radarShared.center = null; radarShared.retryAt = Date.now() + 60000; console.warn('Kopīgie radari nav ielādēti', e); return; }
   for (const x of list || []) radarShared.ids.add(String(x.mly_id));
   radarShared.loaded = true;
   if (!state.mlyToken) return;
@@ -286,11 +314,13 @@ async function loadSharedRadars() {
     }
     if (added) { signs.refresh(); added = 0; }
   }
-  if (bad.length && czConsentOk()) radarRpc('radar_bad', { ids: bad.slice(0, 50) }, { account: true }).catch(() => {});
+  if (bad.length && czConsentOk() && window.CZ_PREVIEW !== true) radarRpc('radar_bad', { ids: bad.slice(0, 50) }, { account: true }).catch(() => {});
 }
 // Paziņo citiem: jauns radars (vai ilgi nav apstiprināts — reizi nedēļā)
 function radarShare(id, lat, lng, value, reportedAt) {
   if (typeof czConsentOk === 'function' && !czConsentOk()) return;      // bez piekrišanas neko nesūta
+  if (typeof window !== 'undefined' && window.CZ_PREVIEW === true) return;   // PREVIEW / TESTS: kopīgajam sarakstam nesūta
+  if (!alertLegal('camera-fixed', lat, lng)) return;                     // K5: kur brīdinājumi aizliegti — nedalās (CH: publiski brīdinājumi)
   if (!radarShared.loaded) { setTimeout(() => radarShare(id, lat, lng, value, reportedAt), 5000); return; }
   if (radarShared.ids.has(id) && Date.now() - (reportedAt || 0) < 7 * 86400000) return;
   if (radarShared.queue.has(id)) return;
@@ -413,8 +443,11 @@ async function loadMlyTiles(tiles) {
 let mlyLoading = false;
 async function loadMapillaryForView() {
   if (!state.mlyToken || mlyLoading || map.getZoom() < MIN_SIGN_ZOOM) return;
-  const [s, w, n, e] = viewBox(0.2);
-  const tiles = tilesForBounds(s, w, n, e).filter(([x, y]) => !state.mlyTiles.has(x + ':' + y));
+  const seen = new Set(), tiles = [];                                   // A6: arī pāri antimeridiānam
+  for (const [s, w, n, e] of viewBoxes(0.2)) for (const t of tilesForBounds(s, w, n, e)) {
+    const k = t[0] + ':' + t[1];
+    if (!seen.has(k) && !state.mlyTiles.has(k)) { seen.add(k); tiles.push(t); }
+  }
   if (!tiles.length || tiles.length > 16) return;
   mlyLoading = true;
   setBusy('mly', 'Ielādē zīmes…');
@@ -661,6 +694,8 @@ function followCamera(dur = 900) {
 // Viens jauns atrašanās vietas mērījums (no GPS, testa klikšķa vai simulācijas).
 function onFix(lat, lng, speedKmh, gpsHeading, dur = 900, accuracy = null) {
   if (typeof timesSetZone === 'function') timesSetZone(czTzAt(lat, lng));   // zīmju un darba laiki — vietējā laikā (visā pasaulē)
+  if (typeof czCountryOnFix === 'function') czCountryOnFix(lat, lng);      // valsts (noteikumi, vienības, braukšanas puse); robežas šķērsošana → 'cz-country'
+  radarAreaAt(lat, lng);                                                     // K4: kopīgie radari ap braucēju (> 100 km — jauns apgabals)
   const first0 = !state.me;
   // Saullēkta / saulrieta vieta tumšajam režīmam (theme.js noapaļo ~10 km) — ne biežāk kā reizi 10 min
   if (typeof czTheme !== 'undefined' && !(Date.now() - (state.sunLocAt || 0) < 600000)) { state.sunLocAt = Date.now(); czTheme.setLocation(lat, lng); }
@@ -854,15 +889,15 @@ const PIN_ICON = '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2
 
 async function searchPhoton(q) {
   const c = state.me || { lat: map.getCenter().lat, lng: map.getCenter().lng };
-  // F3: lang=default — vietējie (Latvijā latviskie) nosaukumi neatkarīgi no pārlūka valodas
-  const url = `${CZ_SERVICES.photon}/api/?q=${encodeURIComponent(q)}&limit=7&lat=${c.lat.toFixed(2)}&lon=${c.lng.toFixed(2)}&lang=${PHOTON_LANG}`;
+  // F3 / V2: lang=default — vietējie nosaukumi; angļu lietotājam — lang=en (places.js photonLang)
+  const url = `${CZ_SERVICES.photon}/api/?q=${encodeURIComponent(q)}&limit=7&lat=${c.lat.toFixed(2)}&lon=${c.lng.toFixed(2)}&lang=${photonLang()}`;
   // Tas pats teksts ~1 km apkārtnē — no kešatmiņas (1 diena); 'photon-lv' — vecie angliskie rezultāti netiek ņemti
-  const json = await cachedJson('photon-lv', q.toLowerCase() + '@' + c.lat.toFixed(2) + ',' + c.lng.toFixed(2), 24 * 3600 * 1000,
+  const json = await cachedJson(photonLang() === 'en' ? 'photon-en' : 'photon-lv', q.toLowerCase() + '@' + c.lat.toFixed(2) + ',' + c.lng.toFixed(2), 24 * 3600 * 1000,
     () => fetchJson(url, {}, 7000));
   return (json.features || []).map(photonSearchItem);
 }
 async function searchNominatim(q) {
-  const url = CZ_SERVICES.nominatim + '/search?format=jsonv2&limit=6&accept-language=lv&q=' + encodeURIComponent(q);
+  const url = CZ_SERVICES.nominatim + '/search?format=jsonv2&limit=6&accept-language=' + encodeURIComponent((typeof czLang === 'function' && czLang()) || 'lv') + '&q=' + encodeURIComponent(q);   // V2
   const json = await cachedJson('nominatim', q.toLowerCase(), 24 * 3600 * 1000, () => fetchJson(url, {}, 8000));
   return json.map(it => {
     const [name, ...rest] = it.display_name.split(', ');
@@ -1264,45 +1299,6 @@ async function selectDestination(place) {
   await previewRoute();
 }
 
-// 29.11.2026 (īpašnieks): maršruta kartīte aizsedz piedāvātos maršrutus — to var saraut (velkot rokturi uz leju vai
-// pieskaroties), tad kartē redzami visi maršruti; izvēlas, pieskaroties līnijai / laikam, un velk atpakaļ uz augšu.
-function setRouteCardCollapsed(on) {
-  const card = $('routeCard'), grip = $('routeGrip');
-  if (!card) return;
-  card.classList.toggle('collapsed', !!on);
-  if (grip) {
-    grip.setAttribute('aria-expanded', String(!on));
-    grip.title = on ? 'Parādīt maršruta informāciju' : 'Parādīt maršrutus kartē';
-  }
-  state.nav.cardCollapsed = !!on;
-  requestAnimationFrame(() => fitRoute());
-}
-function installRouteCardGrip() {
-  const card = $('routeCard'), grip = $('routeGrip');
-  if (!card || !grip || grip._cz) return;
-  grip._cz = true;
-  let y0 = null, moved = 0;
-  grip.addEventListener('pointerdown', e => { y0 = e.clientY; moved = 0; card.classList.add('dragging'); try { grip.setPointerCapture(e.pointerId); } catch { /* */ } });
-  grip.addEventListener('pointermove', e => {
-    if (y0 == null) return;
-    moved = e.clientY - y0;
-    card.style.transform = moved > 0 && !card.classList.contains('collapsed') ? `translateY(${Math.min(moved, 160)}px)` : '';
-  });
-  const end = () => {
-    if (y0 == null) return;
-    y0 = null; card.classList.remove('dragging'); card.style.transform = '';
-    const col = card.classList.contains('collapsed');
-    if (Math.abs(moved) < 8) setRouteCardCollapsed(!col);          // pieskāriens — pārslēdz
-    else if (moved > 40 && !col) setRouteCardCollapsed(true);        // uz leju — saraut
-    else if (moved < -40 && col) setRouteCardCollapsed(false);       // uz augšu — atvērt
-  };
-  grip.addEventListener('pointerup', end);
-  grip.addEventListener('pointercancel', end);
-  grip.addEventListener('keydown', e => { if (e.key === 'ArrowDown') setRouteCardCollapsed(true); else if (e.key === 'ArrowUp') setRouteCardCollapsed(false); });
-  // Pele / pirksts — pointerup; tastatūra (Enter / atstarpe) — click bez pointer notikuma (detail === 0)
-  grip.addEventListener('click', e => { if (e.detail === 0) setRouteCardCollapsed(!card.classList.contains('collapsed')); });
-}
-
 // Parāda visu maršrutu un manu bultu tā, lai tos neaizsedz augšējā josla un maršruta kartīte.
 function fitRoute() {
   const route = state.nav.route;
@@ -1450,8 +1446,8 @@ function roadNameAt() {
     if (!map || !state.me || !state.vector) return '';
     const p = map.project([state.me.lng, state.me.lat]);
     const fs = map.queryRenderedFeatures([[p.x - 16, p.y - 16], [p.x + 16, p.y + 16]])
-      .filter(f => f.sourceLayer === 'transportation_name' && f.properties && (f.properties['name:lv'] || f.properties.name));
-    return fs.length ? (fs[0].properties['name:lv'] || fs[0].properties.name) : '';
+      .filter(f => f.sourceLayer === 'transportation_name' && f.properties && czPlaceName(f.properties));
+    return fs.length ? czPlaceName(fs[0].properties) : '';   // V1
   } catch { return ''; }
 }
 // v122: karte pabīdīta navigācijā → apakšā „Centrēt” + atlikušais laiks un attālums (kā Waze)
@@ -1526,6 +1522,7 @@ function setCrossingAhead(s) {
 // Zīmes, par kurām brīdina "nākamā zīme" kartītē: ātrums, prioritāte, aizliegumi,
 // brīdinājumi (bez informatīvajām un papildzīmēm).
 function isNoticeSign(x) {
+  if (x.cat === 'camera') return alertLegal('camera-fixed', x.lat, x.lng);   // K5
   if (x.cat !== 'other') return true;
   if (!x.value) return false;
   return /no-entry|no-(left|right|u)-turn|no-overtaking|road-closed|no-motor|no-heavy|maximum-(weight|height|width)|one-way|roundabout|children|school|roadworks|road-works|dangerous|curve|narrow/.test(x.value);
@@ -1587,7 +1584,8 @@ function updateRouteSummary() {
   const n = c => list.filter(x => x.cat === c).length;
   const limits = [...new Set(list.filter(x => x.cat === 'speed' && x.limit >= 20).map(x => x.limit))].sort((a, b) => a - b);
   const parts = [];
-  if (limits.length) parts.push('Ātrums ' + (limits.length > 1 ? `${limits[0]}–${limits[limits.length - 1]}` : limits[0]) + ' km/h');
+  const su = czSpeedUnit(czCountryCurrent()), sv = v => Math.round(czKmhTo(v, su));   // K1: vietējā vienībā
+  if (limits.length) parts.push('Ātrums ' + (limits.length > 1 ? `${sv(limits[0])}–${sv(limits[limits.length - 1])}` : sv(limits[0])) + ' ' + su);
   if (n('camera')) parts.push(`${n('camera')} ātruma kam.`);
   if (n('rail')) parts.push(`${n('rail')} dzelzceļa pārbr.`);
   if (n('calming')) parts.push(`${n('calming')} ātrumvaļņi`);
@@ -1704,7 +1702,8 @@ function applySignVisibility() {
     signs.mergeNear = s => s.cat === 'crossing';   // vienai pārejai — viena ikona (nevis 2–5 zīmes un OSM mezgls)
     signs.onPinsShown = onSignPinsShown;
   } else {
-    signs.setFilter(s => state.cats[s.cat] && !s.dupOfSign && !signs.isNoise(s) && signFitsProfile(s, state.profile));
+    signs.setFilter(s => state.cats[s.cat] && !s.dupOfSign && !signs.isNoise(s) && signFitsProfile(s, state.profile)
+      && (s.cat !== 'camera' || alertLegal('camera-fixed', s.lat, s.lng)));   // K5: radari — pēc valsts likuma
     signs.iconFor = null;
     signs.titleFor = null;
     signs.dotFor = null;
@@ -1960,10 +1959,11 @@ async function init() {
     setStatus('Neizdevās ielādēt karti — pārbaudi internetu un atjauno lapu.', true);
     return;
   }
+  const home0 = typeof czGuessHome === 'function' ? czGuessHome() : { lat: START[0], lng: START[1], zoom: 15 };
   try {
     map = new maplibregl.Map({
       container: 'map', style: bm.style,
-      center: [START[1], START[0]], zoom: 15,
+      center: [home0.lng, home0.lat], zoom: home0.zoom,   // Z2: bez GPS — pēc ierīces laika joslas (Europe/Riga → Rīga, kā līdz šim)
       maxPitch: 65, fadeDuration: 250, renderWorldCopies: false,
       pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
       attributionControl: { compact: true },
@@ -2084,7 +2084,7 @@ async function init() {
   wireUi();
   buildCategoryList();
   loadVerifiedSigns();
-  loadKnownRadars().then(loadSharedRadars);
+  loadKnownRadars().then(() => { const c = map.getCenter(); return radarAreaAt(c.lat, c.lng); });   // K4: ap kartes centru; braucot — onFix
   loadPlateTimes();
   wireAlerts();
   wirePlaces();

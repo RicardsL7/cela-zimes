@@ -53,7 +53,9 @@ demo režīms tikai šajā pārlūkā).
 - Kopbrauciena maksa (`supabase/rides-19-cost-share.sql`, B03): tikai ceļa izdevumu daļa — attālums × 1,3 × 12 c/km,
   vismaz 2 € (datubāze lielāku cenu atsaka). Īsti maksājumi (`PAY_LIVE`) — tikai pēc jurista un grāmatveža apstiprinājuma.
 - Servera funkcijas: `ride-pay`; `stripe-webhook` ar izslēgtu JWT pārbaudi (`--no-verify-jwt`). Pēdējā izvietošana —
-  08.11.2026 (audits B01), kods sakrīt ar šo repozitoriju. Slepenās atslēgas
+  08.11.2026 (audits B01). **Zarā `global-audit` `ride-pay` mainīts (K6: maksājums tikai atļautā valstī, valūta no datiem —
+  `pay-regions.ts`, ģenerē `node tools/build-pay-regions.mjs`) — NAV izvietots; izvieto īpašnieks / ar viņa atļauju:
+  `supabase functions deploy ride-pay`.** Slepenās atslēgas
   (Stripe, `service_role`) — tikai Supabase Secrets, **nekad** šajā repozitorijā vai pārlūkā.
 
 ## Drošība pārlūkā (audits A10)
@@ -78,7 +80,8 @@ demo režīms tikai šajā pārlūkā).
 - bezmaksas serveriem ievēro to noteikumus (rinda: Nominatim ≤ 1/s, OSRM ≤ 1/s, Overpass ≤ 2 vienlaikus) un pēc „par daudz”
   vai kļūmes ieturē pauzi (5 s → 10 s → … ≤ 5 min; Overpass pēc 429 — vismaz 30 s), pauzes laikā serveri netraucē;
 - Overpass jautā vienam serverim (veselākajam), otram — tikai ja pirmais 4 s neatbild vai kļūdās (agrāk — abiem reizē);
-  B05: šobrīd ir tikai viens — overpass-api.de (ES); Krievijā bāzētais maps.mail.ru izņemts, rezervei — savs serveris;
+  B05 / V6: overpass-api.de (FOSSGIS, Vācija) un rezerve overpass.private.coffee (Private.coffee, Austrija, serveri Vācijā) —
+  abi ES, katram ≤ 2 vienlaicīgi, ≥ 1 s, pēc 429 ≥ 30 s; serveri ārpus ES ar nezināmu valsti netiek lietoti; savs — vēlāk;
 - fona cilnē neaptaujā: ziņojumi, sastrēgumi, citi braucēji, laikapstākļi, „Kopā” (bez aktīva brauciena; braucienā vieta
   jāsūta arī fonā). Atgriežoties cilnē — dati atjaunojas uzreiz.
 - Jau agrāk: kešatmiņa (OSM šūnas 3 d., meklēšana 1 d., laikapstākļi 10 min), vienādu pieprasījumu apvienošana, meklēšana
@@ -253,6 +256,33 @@ GitHub tos palaiž automātiski katrai izmaiņai (cilne **Actions** → „Testi
   (izskats nemainās): „Kā ieslēgt?” statusa joslā, kartes atsauču saites.
 - Kartes dūmu tests mēra visus redzamos laukumus galvenajā skatā, kartes atsaucēs, iestatījumos un bez atrašanās vietas
   atļaujas (statusa josla, ziņošanas logs) — mazāks par 24 × 24 → CI sarkans.
+
+## Visā pasaulē (globālais audits, zars `global-audit`)
+
+- **Valsts pēc vietas, bezsaistē:** `country.js` (`czCountryAt`, `czCountryRules`, `czNearSide`, notikums `cz-country`) ar
+  `data/borders.json` (country-coder, ISC; `tools/build-borders.mjs`). Valstu noteikumi — **dati**, ne kods: `data/countries.js`
+  (`status` verified / partial / unknown, avoti ar saitēm un pārbaudes datumu). Jauna valsts = ieraksts + tests, bez koda izmaiņām.
+- **Mērvienības un ģeometrija:** `units.js` (iekšēji SI / km/h, rāda vietējā vienībā), `geo.js` (`czBboxSplit` antimeridiānam,
+  `czHaversine`). Laika josla — `times.js` (`czTzAt`, tz-lookup CC0).
+- **Serveris (Nr. 43, `supabase/global-1-anywhere.sql`):** ziņojumi, radari, braucēju punkti jebkur; `radar_list_area` (≤ 3° × 8°);
+  limiti — sk. `supabase/MIGRATIONS.md` → „Visā pasaulē — Nr. 43” (tur arī rezerves kopija pirms palaišanas un atcelšana).
+- **Radaru / policijas brīdinājumu likumība (K5):** `legal.speedCameraAlerts` / `legal.policeAlerts` valstu datos (`restricted` /
+  `forbidden` → izslēgts); `czEnforcementAllowed` (country.js), `alertLegal` (alerts.js) — zīmes, ziņojumi, ziņošana, dalīšanās.
+- **Maksas braucieni (K6):** tikai valstīs ar `status: 'verified'` un `legal.ridePayments` (`ridePaymentsAt`, `rideFreeOnlyText` —
+  rides.js); citur „Braukt kopā” ir bezmaksas kopbrauciens. Jauna valsts ar maksājumiem = datu ieraksts pēc juridiskas pārbaudes.
+- **Audits, plāns un statuss:** `docs/GLOBAL-AUDIT.md`.
+
+### PREVIEW / TESTS versija (30.11.2026)
+
+Preview ir tā pati lietotne citā adresē (`https://ricardsl7.github.io/cela-zimes-preview/`, repozitorija `gh-pages` zars), kas
+izmanto **produkcijas datubāzi**. Būvē: `git archive <commit> | tar -x -C <mape>`, `node tools/build.mjs <mape> --minify`,
+`node tools/build-preview.mjs <mape> <commit>`. Preview:
+- lapas augšā sarkans uzraksts „PREVIEW / TESTS · <commit>”, nosaukums „PREVIEW · Ceļa Zīmes”, manifestā cits nosaukums un id;
+- ziņojumi dzīvo ≤ 2 min; atbildes uz citu ziņojumiem, radaru dalīšanās, „nav radara” un sava vieta citu kartē serverim
+  **netiek sūtītas** (`czIsPreview` — reports.js, `window.CZ_PREVIEW` — app-gl.js);
+- katrā lapā `<meta name="robots" content="noindex, nofollow">` (robots.txt apakšmapē meklētāji nelasa); CNAME nav (preview nav growlab.cc).
+- **Kopbraucienu pieprasījumi un konti ir īsti** (tā pati datubāze) — tos testē apzināti un pēc tam atceļ.
+- `ride-pay` atļauj atgriešanos uz preview adresi (`APP_URLS`). Turnstile — preview domēnam jābūt atļauto sarakstā.
 
 ## Valodas (B20)
 - **Latviešu (pamata), angļu, krievu.** Pirmajā atvēršanā — izvēles logs (iepriekš atzīmēta pārlūka valoda; pirms

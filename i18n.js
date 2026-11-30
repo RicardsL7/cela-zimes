@@ -13,6 +13,14 @@
   'use strict';
   const LANGS = ['lv', 'en', 'ru'];
   const LOCALE = { lv: 'lv-LV', en: 'en-GB', ru: 'ru-RU' };
+  const RTL = new Set(['ar', 'he', 'fa', 'ur']);   // V5: valodas, ko raksta no labās uz kreiso
+  const czDirFor = lang => RTL.has(lang) ? 'rtl' : 'ltr';
+  // V5: daudzskaitļa forma pēc valodas likumiem (Intl.PluralRules): czPlural(n, { one: 'radars', other: 'radari', zero: 'radaru' })
+  function czPluralFor(locale, n, forms) {
+    let k = 'other';
+    try { k = new Intl.PluralRules(locale).select(n); } catch { /* vecs pārlūks */ }
+    return (forms && (forms[k] || forms.other)) || '';
+  }
   const KEY = 'cz.lang';
   const d = w.document;
 
@@ -194,6 +202,7 @@
     if (p.fromUrl) set(KEY, p.lang);
     CZ.lang = p.lang; CZ.chosen = p.chosen; LEGAL.lang = p.lang;
     d.documentElement.lang = p.lang;
+    d.documentElement.dir = czDirFor(p.lang);   // V5: arābu / ivrita valodām (kad tās pievienos) — no labās uz kreiso
     const show = () => { d.documentElement.style.visibility = ''; };
     const run = () => {
       const dict = ((w.CZ_I18N || {})[p.lang]) || null;
@@ -255,8 +264,14 @@
   // Kodam: czT('latviešu teksts') — tulkojums (piem. paziņojumiem ārpus lapas); czLocale() — skaitļu / datumu formāts
   w.czT = s => CZ.tr(s);
   w.czLang = () => CZ.lang;
-  w.czLocale = () => LOCALE[CZ.lang] || 'lv-LV';
+  w.czPlural = (n, forms) => czPluralFor(w.czLocale(), n, forms);
+  // V4: valodas reģions no ierīces, ja valoda sakrīt (angliski ASV ierīcē → en-US: 12 h, mm/dd); citādi — noklusējums
+  w.czLocale = () => {
+    const nav = String((w.navigator && w.navigator.language) || '');
+    if (CZ.lang !== 'lv' && nav.toLowerCase().startsWith(CZ.lang + '-')) return nav;
+    return LOCALE[CZ.lang] || 'lv-LV';
+  };
   w.czLangSet = czLangSet;
-  w.CZ_I18N_API = { czLangGuess, czLangPick, czI18nMake, czI18nDom, czLangDialog, legalHref, LANGS };
+  w.CZ_I18N_API = { czLangGuess, czLangPick, czI18nMake, czI18nDom, czLangDialog, legalHref, LANGS, czPluralFor, czDirFor };
   if (!w.CZ_I18N_TEST) start();
 })(typeof window !== 'undefined' ? window : globalThis);

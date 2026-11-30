@@ -28,7 +28,12 @@ const CLASSIC_STYLE = {
 
 // F18: kartes nosaukumi latviski. OpenFreeMap stili ņem name_en („Riga”, „Old Riga”, „City Canal”);
 // OSM pamatnosaukums (name) Latvijā ir latviski. name:lv — ja flīzē ir; pārējie tikai rezervei (teksts nepaliek tukšs).
-const LABEL_LV = ['coalesce', ['get', 'name:lv'], ['get', 'name'], ['get', 'name:latin'], ['get', 'name_en']];
+// V1: lietotāja valodā — name:<valoda> → name (vietējais) → name:latin → name_en. Latviešu valodā — kā līdz šim (LABEL_LV).
+function czLabelExpr(lang) {
+  const l = lang || (typeof czLang === 'function' && czLang()) || 'lv';
+  return ['coalesce', ['get', 'name:' + l], ['get', 'name'], ['get', 'name:latin'], ['get', 'name_en']];
+}
+const LABEL_LV = czLabelExpr('lv');
 // Vai text-field ir nosaukums (atsauce uz name / name_en / name:en / name:latin / name_int)? Ceļu numuri (ref)
 // un māju numuri (housenumber) uz šiem laukiem neatsaucas — tie paliek neskarti.
 function isNameLabel(tf) {
@@ -41,7 +46,7 @@ function localizeLabels(style) {
   for (const l of style.layers || []) {
     if (l.type !== 'symbol' || !l.layout || l.layout['text-field'] == null) continue;
     if (!isNameLabel(l.layout['text-field'])) continue;
-    l.layout['text-field'] = LABEL_LV;
+    l.layout['text-field'] = czLabelExpr();
     changed.push(l.id);
   }
   return changed;
@@ -96,4 +101,4 @@ async function loadBasemapStyle(choice) {
   }
 }
 
-if (typeof module !== 'undefined') module.exports = { tuneStyle, localizeLabels, isNameLabel, LABEL_LV, BASEMAP_STYLES, normBasemap };
+if (typeof module !== 'undefined') module.exports = { tuneStyle, localizeLabels, isNameLabel, LABEL_LV, czLabelExpr, BASEMAP_STYLES, normBasemap };

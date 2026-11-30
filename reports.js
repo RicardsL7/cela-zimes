@@ -16,7 +16,10 @@ function reportErrorText(code) {
   switch (String(code || '')) {
     case 'rate_limit':     return 'Pārāk daudz ziņojumu — mēģini vēlāk (līdz 10 stundā).';
     case 'vote_limit':     return 'Pārāk daudz atzīmju — mēģini vēlāk.';
-    case 'outside_latvia': return 'Ziņot var tikai Latvijā.';
+    case 'rate_limit_day': return 'Šodien ziņots pārāk daudz — mēģini rīt (līdz 40 diennaktī).';
+    case 'busy':           return 'Serveris pašlaik ir pārslogots — mēģini pēc brīža.';
+    case 'bad_location':   return 'Atrašanās vieta izskatās nederīga — ziņojumu nevar pievienot.';
+    case 'outside_latvia': return 'Šajā vietā ziņot pagaidām nevar.';     // serveris pirms global-1-anywhere.sql (K4)
     case 'own_report':     return 'Par savu ziņojumu balsot nevar.';
     case 'not_found':      return 'Šis ziņojums vairs nav aktīvs.';
     case 'bad_type':       return 'Šādu notikumu nevar ziņot.';
@@ -38,6 +41,7 @@ function reportErrorText(code) {
     case 'bad_skin':       return 'Šāda tēla nav.';
     case 'not_owned':      return 'Vispirms šo tēlu jānopērk.';
     case 'no_auth':        return 'Vajag pieslēgties.';
+    case 'bad_input':      return 'Nederīgi dati — pieprasījums netika pieņemts.';     // radar_report (Nr. 47)
     default:               return 'Neizdevās — mēģini vēlreiz.';
   }
 }
@@ -78,14 +82,30 @@ function reportInfo(it, now = Date.now()) {
   return parts.join(' · ');
 }
 
-// Kartes apgabals pieprasījumam: nedaudz plašāks par redzamo, bet ne lielāks par Latviju
+// Kartes apgabals pieprasījumam (K4 — jebkur pasaulē): nedaudz plašāks par redzamo, bet ne lielāks par servera robežu
+// (report_list: ≤ 3° × 8°) — tālu attālinot, ap ekrāna centru. Pāri antimeridiānam (Fidži) — divi apgabali.
+// → [{ min_lat, min_lng, max_lat, max_lng }, …] vai null
+const REPORT_BOX_MAX_LAT = 2.98, REPORT_BOX_MAX_LNG = 7.98;
 function reportBBox(b, pad = 0.25) {
-  let { s, w, n, e } = b;
+  let { s, w, n, e } = b || {};
+  if (![s, w, n, e].every(Number.isFinite) || s >= n) return null;
+  if (e < w) e += 360;                                   // jau iet pāri antimeridiānam
   const dy = (n - s) * pad, dx = (e - w) * pad;
-  s = Math.max(55.6, s - dy); n = Math.min(58.1, n + dy);
-  w = Math.max(20.9, w - dx); e = Math.min(28.3, e + dx);
-  if (s >= n || w >= e) return null;
-  return { min_lat: +s.toFixed(4), min_lng: +w.toFixed(4), max_lat: +n.toFixed(4), max_lng: +e.toFixed(4) };
+  s -= dy; n += dy; w -= dx; e += dx;
+  if (n - s > REPORT_BOX_MAX_LAT) { const c = (s + n) / 2; s = c - REPORT_BOX_MAX_LAT / 2; n = c + REPORT_BOX_MAX_LAT / 2; }
+  if (e - w > REPORT_BOX_MAX_LNG) { const c = (w + e) / 2; w = c - REPORT_BOX_MAX_LNG / 2; e = c + REPORT_BOX_MAX_LNG / 2; }
+  s = Math.max(-90, s); n = Math.min(90, n);
+  if (s >= n) return null;
+  const out = czBboxSplit([s, w, n, e])
+    .map(([S, W, N, E]) => ({ min_lat: +S.toFixed(4), min_lng: +W.toFixed(4), max_lat: +N.toFixed(4), max_lng: +E.toFixed(4) }))
+    .filter(x => x.max_lng > x.min_lng);
+  return out.length ? out : null;
+}
+// Vai redzamais apgabals ir ielādētajos (lai braucot nepārprasītu katru sekundi)
+function reportBoxesCover(boxes, b) {
+  if (!boxes || !boxes.length || !b) return false;
+  const parts = czBboxSplit([b.s, b.w, b.n, b.e]);
+  return parts.every(([S, W, N, E]) => boxes.some(x => S >= x.min_lat && N <= x.max_lat && W >= x.min_lng && E <= x.max_lng));
 }
 
 // Agrākie (tikai ierīcē saglabātie) ziņojumi, kurus vēl vērts augšupielādēt: aktīvi, ≥ 5 min atlicis, jaunākie 10
@@ -98,6 +118,10 @@ function reportsToMigrate(list, now = Date.now()) {
     .map(it => ({ type: it.type, lat: it.lat, lng: it.lng, heading: it.heading == null ? null : Math.round(it.heading),
       minutes: Math.round((it.expiresAt - now) / 60000) }));
 }
+
+// PREVIEW / TESTS versija (tools/build-preview.mjs ieliek preview.js, kas uzliek window.CZ_PREVIEW) — tā pati produkcijas
+// datubāze, tāpēc: ziņojumi ≤ 2 min, atbildes uz citu ziņojumiem un sava vieta citu kartē serverim netiek sūtītas.
+function czIsPreview() { return typeof window !== 'undefined' && window.CZ_PREVIEW === true; }
 
 class ReportsApi {
   // auth — CzAuth (auth.js): sesija, url un atslēga
@@ -124,17 +148,19 @@ class ReportsApi {
     return j;
   }
   create(type, lat, lng, heading, minutes = null) {
+    if (czIsPreview()) minutes = Math.min(minutes || 2, 2);   // PREVIEW / TESTS: ziņojums dzīvo ≤ 2 min — netraucē īstiem lietotājiem
     return this._rpc('report_create', { p_type: type, p_lat: lat, p_lng: lng,
       p_heading: heading == null || !isFinite(heading) ? null : Math.round(heading), p_minutes: minutes }, { account: true });
   }
   async list(bbox) { return ((await this._rpc('report_list', bbox)) || []).map(reportFromRow); }
-  vote(rid, vote) { return this._rpc('report_vote', { p_id: rid, p_vote: vote }, { account: true }); }
+  vote(rid, vote) { if (czIsPreview()) return Promise.resolve({ preview: true }); return this._rpc('report_vote', { p_id: rid, p_vote: vote }, { account: true }); }
   remove(rid) { return this._rpc('report_delete', { p_id: rid }, { account: true }); }
 
   // v124: answer the confirmation prompt. ev — evidence the server checks before paying coins:
   // { lat, lng, heading, speedKmh, accuracy, mock }. If the server does not have report_confirm yet
   // (coins SQL not installed → 404), falls back to the legacy vote without coins.
   async confirm(rid, answer, ev = {}) {
+    if (czIsPreview()) return { coins: 0, preview: true };   // PREVIEW: atbildes uz īstiem ziņojumiem serverim nesūta
     const num = v => (v == null || !isFinite(v) ? null : +v);
     try {
       const r = await this._rpc('report_confirm', {
@@ -163,6 +189,7 @@ class ReportsApi {
 
   // ---- Other drivers on the map (supabase/coins-2-presence.sql) ----
   presenceUpdate(lat, lng, heading, speedKmh) {
+    if (czIsPreview()) return Promise.resolve({ stored: false, shown: false });   // PREVIEW: citiem kartē nerāda
     return this._rpc('presence_update', { p_lat: lat, p_lng: lng,
       p_heading: heading == null || !isFinite(heading) ? null : Math.round(heading), p_speed_kmh: speedKmh }, { account: true });
   }
@@ -197,5 +224,5 @@ function reportAskBlock(a, ctx) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { ReportsApi, reportAskBlock, REPORT_ASK_MIN_GAP_M, REPORT_ASK_TURN_M, reportErrorText, reportFromRow, reportInfo, reportBBox, reportsToMigrate, reportAgo, reportDur };
+  module.exports = { ReportsApi, reportAskBlock, REPORT_ASK_MIN_GAP_M, REPORT_ASK_TURN_M, reportErrorText, reportFromRow, reportInfo, reportBBox, reportBoxesCover, reportsToMigrate, reportAgo, reportDur };
 }

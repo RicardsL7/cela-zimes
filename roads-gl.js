@@ -138,7 +138,7 @@ const roadIndex = {
   // Piesaista zīmi ceļa posmam. face — virziens, uz kuru skatās zīmes priekšpuse
   // (null, ja nezināms). value — zīmes kods (vajag "iebraukt aizliegts" gadījumam).
   // Atgriež null (tuvumā nav ceļa) vai:
-  // { lat, lng, segId, roadId, roadBearing, travelDir, dirSource, side, dist, quality, reason }
+  // { lat, lng, segId, roadId, roadBearing, travelDir, dirSource, side (+1 pa labi no braukšanas virziena), near (braucēja pusē), dist, quality, reason }
   snapSign(lat, lng, face, value) {
     const cands = this._candidates(lat, lng);
     if (!cands.length) return null;
@@ -165,6 +165,7 @@ const roadIndex = {
 
     // Braukšanas virziens, uz kuru zīme attiecas.
     const ab = best.bearing, ba = (ab + 180) % 360;
+    const near = typeof czNearSide === 'function' ? czNearSide(lat, lng) : 1;   // K3: braukšanas puse valstī
     let travelDir, dirSource;
     if (hasFace) {
       const t = (face + 180) % 360;       // vadītājs brauc pretī zīmes priekšpusei
@@ -176,7 +177,8 @@ const roadIndex = {
       travelDir = /no-entry/.test(value || '') ? ba : ab;
       dirSource = 'oneway';
     } else {
-      travelDir = best.right ? ab : ba;    // labās puses satiksme: zīme ir braucējam pa labi
+      // K3: zīme stāv braucēja pusē — labās puses satiksmē pa labi, kreisās (GB, JP, AU, IN …) — pa kreisi
+      travelDir = (best.right ? 1 : -1) === near ? ab : ba;
       dirSource = 'side';
     }
     const rightOfTravel = travelDir === ab ? best.right : !best.right;
@@ -190,7 +192,7 @@ const roadIndex = {
     return {
       lat: pos.lat, lng: pos.lng, segId: best.seg.id, roadId: best.seg.roadId, cls: best.seg.cls, roadPoint: best.P,
       roadBearing: ab, oneway: best.seg.oneway, travelDir, dirSource,
-      side: rightOfTravel ? 1 : -1, dist: Math.round(best.d * 10) / 10, quality, reason, edge: best.seg.edge,
+      side: rightOfTravel ? 1 : -1, near: (rightOfTravel ? 1 : -1) === near, dist: Math.round(best.d * 10) / 10, quality, reason, edge: best.seg.edge,
     };
   },
 

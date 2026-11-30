@@ -60,9 +60,71 @@ atkārtoti pilnā datubāzē un salīdzinot visas funkcijas, politikas, trigerus
 | 40 | skins-2-fox-mythic.sql | Garāža: lapsai 2 Mythic tērpi — „Deviņastu lapsa” (1200) un „Ziemeļblāzma” (1500); tagad katram tēlam 10 dizaini | jā |
 | 41 | skins-3-mythic-2.sql | Garāža: otrā Mythic kārta — katram no 8 tēliem vēl 2 tērpi (2000 / 2500): lava, mežs, neons, sakura, zibens, kristāls, okeāns, konfektes, spoki, Jāņi (Jāņu tēmas — nomainītas ar Nr. 42) | jā |
 | 42 | skins-4-replace-2.sql | Garāža: „Jāņu lapsa” → „Saules lapsa”, „Jāņu pūce” → „Mehāniskā pūce” (bez latviskām tēmām); vecie paslēpti (`active = false`, nedzēš), īpašumi un uzvilktie pārcelti | jā |
+| 43 | global-1-anywhere.sql | **Globālais audits K4:** ziņojumi, radari un citu braucēju punkti visā pasaulē (bija tikai Latvijas taisnstūris); `cz_valid_point`, `cz_lng_delta`, `report_dist_m` pāri antimeridiānam; `radar_list_area` (apgabals ≤ 3° × 8°); limiti: ≤ 40 ziņojumi diennaktī no konta, servera aizsardzība (> 600/min → `busy`), radari ≤ 300 000 kopā, ≤ 3000 jauni stundā; RLS pārbaude. Atcelšana — `rollback/global-1-anywhere-rollback.sql` | jā |
+| 44 | global-2-radar-area-wrap.sql | `radar_list_area` pāri antimeridiānam (rietumu mala > austrumu, garums > 180 — normalizē, `cz_lng_norm`); Fidži vairs nav tukšs. Atcelšana — `rollback/global-2-radar-area-wrap-rollback.sql` | jā |
+| 45 | global-3-radar-area-nearest.sql | `radar_list_area` kārto pēc attāluma no apgabala centra (blīvā apgabalā > 5000 — atgriežas tuvākie braucējam). Atcelšana — `rollback/global-3-radar-area-nearest-rollback.sql` | jā |
+| 46 | global-4-radar-counter.sql | `cz_counters` + `radar_signs` trigeri (INSERT / DELETE / TRUNCATE) — `radar_report` vairs neskaita visu tabulu; daļējais indekss `radar_votes_created_at`. Atcelšana — `rollback/global-4-radar-counter-rollback.sql` | jā |
+| 47 | global-5-radar-error-codes.sql | `radar_report` / `radar_bad` kļūdas kā kodi (`no_auth`, `bad_input`) — lietotne tulko. Atcelšana — `rollback/global-5-radar-error-codes-rollback.sql` | jā |
+| 48 | global-6-coin-day-tz.sql | **Z4:** monētu diena pēc lietotāja joslas, ko nosaka serveris pēc ziņojuma vietas (`cz_tz_at`: Latvija + 10 km — vienmēr Europe/Riga; citur 0,5° režģis no tz-lookup); joslas maiņa ≤ reizi 7 dienās, maiņa skaitītāju nenodzēš. Atcelšana — `rollback/global-6-coin-day-tz-rollback.sql` | jā |
 
-**Produkcijā:** palaisti visi 1–42 (22–31 — 08.11.2026, 32–35 — 10.11.2026, 36 — 11.11.2026, 37 — 27.11.2026, 38 — 28.11.2026, 39–42 — 29.11.2026, ar īpašnieka atļauju; pēc tam `status.sql` — VISS KĀRTĪBĀ). Jaunus failus — tikai pēc kārtas no `ORDER.txt`.
+**Produkcijā:** palaisti visi 1–47 — **Nr. 48 vēl NAV palaists (īpašnieka lēmums: pēc preview testa)** (43 — 29.11.2026, palaida īpašnieks pēc rezerves kopijas #21; 44–47 — 30.11.2026 pēc rezerves kopijas #23, pa vienam, pēc katra `status.sql` — VISS KĀRTĪBĀ; 22–31 — 08.11.2026, 32–35 — 10.11.2026, 36 — 11.11.2026, 37 — 27.11.2026, 38 — 28.11.2026, 39–42 — 29.11.2026, ar īpašnieka atļauju; pēc tam `status.sql` — VISS KĀRTĪBĀ). Jaunus failus — tikai pēc kārtas no `ORDER.txt`.
 Faili ar `cz_migration_begin` (27–…) atkārtoti palaižami tikai, kamēr nav palaists jaunāks (tad tie paši atsakās).
+
+## Visā pasaulē — Nr. 43 (globālais audits K4, sagatavots 29.11.2026)
+
+Palaiž **īpašnieks pats** (lēmums 29.11.2026). Lietotnes jaunā versija strādā gan pirms, gan pēc Nr. 43: pirms — ārpus Latvijas
+ziņot nevar („Šajā vietā ziņot pagaidām nevar.”), radari — vecais `radar_list()`; pēc — viss visā pasaulē.
+
+**Kas mainās** (Latvijā — nekas):
+- `report_create`: jebkurš derīgs punkts (kļūda `bad_location` — „0, 0”, NaN, ārpus −90…90 / −180…180). Dublikāti (150 m) pareizi arī
+  augstos platumos (Tromsø) un pāri antimeridiānam (Fidži). Limiti: ≤ 10 stundā (kā līdz šim), **≤ 40 diennaktī** (`rate_limit_day`),
+  **servera aizsardzība** — ja pēdējā minūtē visā pasaulē > 600 jaunu ziņojumu, jaunus uz brīdi neņem (`busy`). Viltus ziņojumi —
+  kā līdz šim: mazas uzticības autoram vajag 1–2 apstiprinājumus (`min_yes`), „vairs nav” balsis, viena balss no konta (B17).
+- `radar_report`: negatīvas koordinātas (rietumu / dienvidu puslode). Uz kontu kā līdz šim (≤ 120 stundā, ≤ 100 jauni diennaktī);
+  kopā ≤ 300 000 (bija 50 000), ≤ 3000 jaunu stundā visā pasaulē.
+- `radar_list_area(min_lat, min_lng, max_lat, max_lng)` — radari apgabalā ≤ 3° × 8°, ≤ 5000 (lietotne prasa ap sevi, pārbraucot
+  100 km — vēlreiz). `radar_list()` vecajām versijām — tikai agrākajā Latvijas taisnstūrī (neielādē visu pasauli).
+- `presence_update / presence_nearby`: jebkur; privātums nemainās — punkts ~150 m arī uz ziemeļiem no 58° (garuma solis aug ar
+  platumu), meklēšana 15 km arī pāri antimeridiānam.
+- Tabulas `reports`, `radar_signs`: Latvijas pārbaudes → `cz_valid_point`. Jauni indeksi `reports_created`, `radar_signs_area`.
+- RLS: fails pārbauda, ka ieslēgts visām 6 skartajām tabulām (citādi apstājas, neko nemainot). Tabulas lietotnei tieši nav
+  rakstāmas (B24) — tikai caur funkcijām.
+
+**Pirms palaišanas — rezerves kopija** (2 min):
+1. GitHub → `RicardsL7/cela-zimes-backup` → **Actions** → „Rezerves kopija” → **Run workflow** (main) → pagaidi zaļo ✓
+   (~2 min). `LAST.md` rāda šodienas datumu. (Ja sarkans — **neturpini**; GitHub atsūta e-pastu ar iemeslu.)
+2. Vēl drošāk (nav obligāti): savā datorā `pg_dump --no-owner -Fc -f cela-zimes-pirms-43.dump "<Session pooler URI>"`
+   (URI — Supabase → Connect → Session pooler; parole ir tava). Failu **neliec** publiskajā repozitorijā.
+
+**Palaišana:** `status.sql` → jābūt tikai Nr. 43 rindām (migrācija 43, `radar_list_area`, `cz_valid_point`, `cz_lng_delta` trūkst; 6 funkcijas „cita versija”) → SQL Editor: viss `global-1-anywhere.sql` → Run →
+faila beigu „PĀRBAUDE PĒC PALAIŠANAS” → `status.sql` → **VISS KĀRTĪBĀ**.
+
+**Ja kaut kas nestrādā — atcelšana:** (ja palaisti arī Nr. 44–47 — vispirms tos, no jaunākā) viss `rollback/global-1-anywhere-rollback.sql` → Run. Atjauno iepriekšējās funkcijas vārdu
+pa vārdam (atkal tikai Latvija), izdzēš `radar_list_area`, `cz_lng_delta`, jaunos indeksus un Nr. 43 ierakstu. **Datus nedzēš**
+(ārpus Latvijas ienākušie ziņojumi paši beidzas; radarus vecais `radar_list()` nerāda). Tabulu pārbaudes paliek `cz_valid_point`
+(Latvijas pārbaudes atpakaļ neliek — ar ārpus Latvijas rindām tad balsis uz tām beigtos ar kļūdu). Pēc atcelšanas pārbaudei —
+`status.sql` no commit pirms K4 (`git show af2289f:supabase/status.sql`). Ja pēc Nr. 43 jau palaisti jaunāki faili, atcelšana
+pati atsakās. Datubāzi no kopijas atjauno tikai, ja dati sabojāti (sadaļa „Datu rezerves kopija un atjaunošana”).
+
+**Pārbaudīts lokāli** (`tests/run-sql.sh`): `tests/global-anywhere-test.sql` (30 — Rīga, Londona, Ņujorka, Tokija, Sidneja,
+Sanpaulu, Tromsø, Fidži; limiti; RLS; tiesības) + vecie ziņojumu / radaru / braucēju / tiesību scenāriji pēc Nr. 43; atcelšana →
+vecās funkcijas (Londona → `outside_latvia`), otrreiz atsakās, Nr. 43 atkal palaižams → VISS KĀRTĪBĀ.
+
+## Radari visā pasaulē — Nr. 44–47 (īpašnieka K4 pārskats, sagatavots 29.11.2026)
+
+Palaiž **īpašnieks pats**, pēc Nr. 43, katru atsevišķi pēc kārtas (katram faila beigās „PĀRBAUDE PĒC PALAIŠANAS”). Rezerves
+kopija — kā Nr. 43 (pietiek ar vienu kopiju pirms visas sērijas). Lietotne strādā ar jebkuru no tiem (arī bez tiem).
+- **Nr. 44** — `radar_list_area` saprot apgabalu pāri antimeridiānam (`min_lng > max_lng` vai garums ārpus ±180). Lietotne turpina
+  to sadalīt divos (geo.js `czBboxSplit`) — strādā arī ar Nr. 43.
+- **Nr. 45** — ≤ 5000 radaru atgriež **tuvākos apgabala centram** (lietotne prasa apgabalu ap braucēju), ne „pirmos pēc numura”.
+- **Nr. 46** — radaru kopskaits no skaitītāja `cz_counters` (uztur trigeri; sākuma vērtību saskaita vienreiz, tabulu uz brīdi
+  bloķējot rakstīšanai), nevis `count(*)` katrā `radar_report`. Tabula lietotnei nav pieejama (RLS, tiesības atņemtas).
+- **Nr. 47** — `radar_report` / `radar_bad` kļūdas: `no_auth`, `bad_input` (bija latviski) — lietotne nolasa kodu un tulko.
+- **Atcelšana:** `rollback/<fails>-rollback.sql` — **no jaunākā uz vecāko** (47 → 46 → 45 → 44 → 43); vecāka atcelšana
+  atsakās, kamēr jaunākais nav atcelts. Katra atjauno iepriekšējo versiju vārdu pa vārdam, datus nedzēš.
+- **Pārbaudīts lokāli** (`tests/run-sql.sh`): `tests/global-radar-test.sql` (20 — Fidži pāri antimeridiānam 3 veidos, > 5000
+  radaru — tieši 5000 tuvākie, secība pēc attāluma, skaitītājs pēc 6000 ievietošanas / dzēšanas / `radar_report`, griesti pēc
+  skaitītāja, kļūdu kodi); visa atcelšanas ķēde 47 → 43 un atkal 43 → 47 → VISS KĀRTĪBĀ.
 
 ## Tarifs licencētiem pārvadātājiem (29.11.2026)
 

@@ -197,7 +197,9 @@ async function parkLoadOsm(lat, lng) {
 // ---------- Konteksts lēmumam ----------
 function parkContext(lat, lng, dirIn, osm, acc, mly) {
   const ctx = { signs: [], near: {}, acc, roadKnown: false, dirKnown: false, mly, osmOk: !!osm, lines: null, osmDate: osm && osm.osm || '' };
-  ctx.zone = typeof czTzAt === 'function' ? czTzAt(lat, lng) : 'Europe/Riga';   // valsts noteikumi un laiks — pēc vietas
+  ctx.zone = typeof czTzAt === 'function' ? czTzAt(lat, lng) : null;                  // laiks — vietējā laika joslā
+  const cc = typeof czCountryAt === 'function' ? czCountryAt(lat, lng) : null;          // valsts noteikumi — pēc valsts
+  ctx.country = cc ? cc.code : null; ctx.driveSide = cc ? cc.driveSide : null;
   const els = osm ? osm.elements : [];
   const area = els.find(el => el.tags && el.tags.amenity === 'parking' && !el.geometry);
   if (area) {
@@ -210,15 +212,18 @@ function parkContext(lat, lng, dirIn, osm, acc, mly) {
   const best = cands[0];
   ctx.roadKnown = true;
   // Braukšanas virziens un ielas puse (+1 — pa labi no braukšanas virziena).
+  // K3: braucēja puse valstī — labās puses satiksmē +1, kreisās (GB, JP, AU, IN …) −1
+  const near = typeof czNearSide === 'function' ? czNearSide(lat, lng) : 1;
   const geo = best.d >= 1.8 ? (best.right ? 1 : -1) : 0;           // pret a→b
   let dir;
   if (dirIn != null) dir = roadAngleDiff(dirIn, best.bearing) <= 90 ? best.bearing : (best.bearing + 180) % 360;
   else if (best.seg.oneway) dir = best.bearing;
-  else if (geo) dir = geo === 1 ? best.bearing : (best.bearing + 180) % 360;   // divvirzienu ielā parasti stāv pa labi
+  else if (geo) dir = geo === near ? best.bearing : (best.bearing + 180) % 360;   // divvirzienu ielā parasti stāv braucēja pusē
   else dir = best.bearing;
   ctx.dirKnown = dirIn != null || best.seg.oneway || !!geo;
   const sameAB = roadAngleDiff(dir, best.bearing) < 1;
-  const side = geo ? (sameAB ? geo : -geo) : (best.seg.oneway ? 0 : 1);
+  const side = geo ? (sameAB ? geo : -geo) : (best.seg.oneway ? 0 : near);
+  ctx.nearSide = near;
   ctx.dir = dir; ctx.side = side;
 
   // Ceļš uz priekšu (līdz krustojumam) un atpakaļ (līdz krustojumam — tik tālu darbojas zīmes aiz mašīnas).
@@ -259,8 +264,8 @@ function parkContext(lat, lng, dirIn, osm, acc, mly) {
     if (side === 0 || L.curb === 0) sure = false;
     let at = L.at;
     if (facing === -1) {
-      // Pretējā virziena zīme manā ielas pusē (stāvot pa kreisi): tās zona iet pretī — uz mani.
-      if (side !== -1 || at < 0) return;
+      // Pretējā virziena zīme manā ielas pusē (stāvot pretējā braukšanas pusē): tās zona iet pretī — uz mani.
+      if (side !== -(ctx.nearSide || 1) || at < 0) return;
       at = -at;                          // pārvērš kā „aiz manis” (zona sniedzas līdz mašīnai)
       sure = false;
     } else if (facing === 0 && kind !== 'parking') sure = false;
@@ -368,6 +373,7 @@ async function parkCheck(lat, lng, opts = {}) {
   const acc = own && state.me && state.me.accuracy ? state.me.accuracy : (own ? 10 : 6);
   openParkSheet();
   parkRenderLoading(own ? 'Pārbaudu vietu, kur tu esi…' : 'Pārbaudu izvēlēto vietu…');
+  if (typeof czCountryReady === 'function') await czCountryReady();   // valsts noteikumi — robežas jābūt ielādētām
   parkShowPin(lat, lng, 'unknown');
   const step = (k, st) => { if (seq === parkSeq) { const li = document.querySelector(`#parkBody [data-step="${k}"]`); if (li) li.className = 'pk-step ' + st; } };
   step('road', 'run');
@@ -594,7 +600,7 @@ function parkRender() {
   body.appendChild(tip);
   const fine = document.createElement('p');
   fine.className = 'pk-fine';
-  fine.textContent = 'Atbilde balstīta uz ielu foto (Mapillary), OpenStreetMap' + (p.ctx.osmDate ? ' (dati no ' + new Date(p.ctx.osmDate).toLocaleDateString('lv-LV') + ')' : '') + ' un Ceļu satiksmes noteikumiem. Dati var būt novecojuši — noteicošās ir zīmes un apzīmējumi uz vietas.';
+  fine.textContent = 'Atbilde balstīta uz ielu foto (Mapillary), OpenStreetMap' + (p.ctx.osmDate ? ' (dati no ' + new Date(p.ctx.osmDate).toLocaleDateString((typeof czLocale === 'function' ? czLocale() : 'lv-LV')) + ')' : '') + ' un Ceļu satiksmes noteikumiem. Dati var būt novecojuši — noteicošās ir zīmes un apzīmējumi uz vietas.';
   body.appendChild(fine);
   parkShowPin(p.lat, p.lng, v.state);
 }
@@ -744,7 +750,8 @@ async function parkWalkToCar(car, label) {
   state.follow = false;
   map.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]],
     { padding: { top: 90, bottom: Math.min($('parkSheet').offsetHeight + 30, window.innerHeight - 220), left: 50, right: 90 }, maxZoom: 18, pitch: 0, duration: 800 });
-  label.textContent = `Kājām ${dist < 1000 ? Math.round(dist / 10) * 10 + ' m' : (dist / 1000).toFixed(1).replace('.', ',') + ' km'} · ~${Math.max(1, Math.round(dur / 60))} min` + (real ? '' : ' (taisnā līnijā)');
+  const dTxt = czDistUnit() === 'mph' ? czDist(dist, 'mph') : dist < 1000 ? Math.round(dist / 10) * 10 + ' m' : (dist / 1000).toFixed(1).replace('.', ',') + ' km';   // A2
+  label.textContent = `Kājām ${dTxt} · ~${Math.max(1, Math.round(dur / 60))} min` + (real ? '' : ' (taisnā līnijā)');
 }
 
 // ---------- Atgādinājums ----------
