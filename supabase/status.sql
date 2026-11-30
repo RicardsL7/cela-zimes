@@ -1532,7 +1532,8 @@ act_mig as (
          then query_to_xml('select seq, name from public.cz_migrations', false, false, '') end)) x
 ),
 act_fn as (
-  select p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' sig, md5(p.prosrc) h, p.prosecdef secdef, p.oid
+  -- rindu beigas (Windows CR, ielīmējot SQL Editor) neskaitās — funkcija ir tā pati
+  select p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' sig, md5(replace(p.prosrc, E'\r', '')) h, p.prosecdef secdef, p.oid
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prokind in ('f', 'p')
 ),
 problems(kas, objekts, problema) as (

@@ -163,6 +163,12 @@ status_check() {   # $1 — gaidītais: ok | <teksts, kam jābūt rezultātā>
 gen=$(bash tests/gen-status.sh 2>&1) && [ "$gen" = "$(cat supabase/status.sql)" ] && ok_ "supabase/status.sql ir aktuāls" \
   || bad_ "supabase/status.sql nav aktuāls — palaid: PGDATABASE=<uzbūvēta datubāze> bash tests/gen-status.sh > supabase/status.sql" "$(diff <(echo "$gen") supabase/status.sql | head -10)"
 out=$(status_check ok) && ok_ "status.sql: VISS KĀRTĪBĀ" || bad_ "status.sql atrada problēmas" "$out"
+# Ielīmējot SQL Editor no Windows, funkciju tekstā nonāk \r (CRLF) — tā pati funkcija, status.sql to neuzskata par citu versiju
+vp=$(sed -n '/^create or replace function public.cz_valid_point/,/false) \$\$;$/p' supabase/global-1-anywhere.sql)
+psql -X -q -v ON_ERROR_STOP=1 -c "$(sed 's/$/\r/' <<<"$vp")" >/dev/null 2>&1
+crs=$(psql -X -q -At -c "select position(E'\\r' in prosrc) > 0 from pg_proc where proname = 'cz_valid_point'")
+out=$(status_check ok) && [ "$crs" = t ] && ok_ "status.sql: funkcija ar Windows rindu beigām (CRLF) — VISS KĀRTĪBĀ" || bad_ "status.sql: CRLF funkcijā" "crs=$crs $out"
+psql -X -q -v ON_ERROR_STOP=1 -c "$vp" >/dev/null 2>&1
 last="${ORDER[${#ORDER[@]}-1]}"
 for f in "${ORDER[@]:21}"; do   # 22–…: drošības labojumi, uzskaite, tīrīšana — drīkst palaist atkārtoti
   # Faili ar cz_migration_begin (27–…) — atkārtoti tikai pēdējais; vecākie atsakās (MIGRATIONS.md: „kamēr nav jaunāku”)
