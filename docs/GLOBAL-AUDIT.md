@@ -152,7 +152,7 @@ Sahāra (maz datu); robežas LV → LT un FR → CH (valsts maiņa pēc 2 mērī
 | V1–V5, V7, V8 | izdarīts |
 | V6 Overpass rezerve | izdarīts: Private.coffee (ES); citos kontinentos — nav pārbaudāma bezmaksas servera (B05) |
 | Z1–Z3, Z5 | izdarīts |
-| Z4 `coin_today` (Europe/Riga) | atstāts — maiņa ietekmētu Latvijas lietotājus; īpašnieka lēmums |
+| Z4 monētu diena lietotāja joslā | Nr. 48 sagatavots (josla serverī pēc vietas; Latvijā nemainās; aizsardzība pret dubultām monētām) |
 | Z6 plāksnīšu laiki tikai LV | atstāts — dati, ne loģika |
 
 **Zināmie ierobežojumi:** valstu noteikumi (ātrumi, stāvēšana, svētki, maksājumi) pārbaudīti tikai Latvijai; citur lietotne

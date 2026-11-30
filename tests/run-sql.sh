@@ -98,6 +98,9 @@ STEPS=(
   s:global-4-radar-counter.sql s:global-4-radar-counter.sql
   s:global-5-radar-error-codes.sql s:global-5-radar-error-codes.sql
   t:global-radar-test.sql t:global-anywhere-test.sql t:radar-votes-test.sql t:grants-test.sql
+  # Z4: monētu diena pēc lietotāja joslas (pēc vietas serverī) + vecie monētu scenāriji
+  s:global-6-coin-day-tz.sql s:global-6-coin-day-tz.sql
+  t:global-coin-tz-test.sql t:grants-test.sql
 )
 
 fail=0; pass=0

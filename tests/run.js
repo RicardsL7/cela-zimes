@@ -1100,6 +1100,14 @@ test('5. posms: robežu šķērsošana LV → LT un FR → CH — valsts nomain�
   ok(!G('czEnforcementAllowed')('police', 46.2044, 6.1432), 'CH — arī policija izslēgta');
   C.cur = null; C.cand = null;
 });
+test('Z4: monētu dienas joslu dati migrācijā Nr. 48 — aktuāli (tz-lookup + robežas), Latvija — Europe/Riga', async () => {
+  const G6 = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'tools', 'build-tz-grid.mjs')).href);
+  const src = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'global-6-coin-day-tz.sql'), 'utf8');
+  eq(G6.czTzMigration(src), src, 'dati aktuāli (node tools/build-tz-grid.mjs)');
+  ok(src.includes("(cz_pt_in_ring(x, lat, ring) or cz_ring_dist_m(lat, x, ring) <= 10000) then return 'Europe/Riga'"), 'Latvija + 10 km — Rīga');
+  ok(src.includes("if w.coin_tz is not null and w.coin_tz_at > now() - interval '7 days' then return; end if;") &&
+     src.includes('greatest(earned_day, coin_day_in(z))') && src.includes('if w.earned_day is null or w.earned_day < d then'), 'aizsardzība pret dubultām monētām');
+});
 test('Globālais audits: katrai migrācijai no Nr. 43 — atcelšanas skripts ar aizsardzību; radaru kļūdu kodi lietotnē', () => {
   const SUP = path.join(__dirname, '..', 'supabase');
   const order = fs.readFileSync(path.join(SUP, 'ORDER.txt'), 'utf8').split('\n').map(l => l.trim().split(/\s+/)).filter(x => /^\d+$/.exec(x[0] || '')).map(([n, f]) => ({ n: +n, f }));

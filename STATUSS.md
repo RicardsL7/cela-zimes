@@ -940,9 +940,10 @@ Uzdevums: „VISS DARBOJAS VISUR” — katra funkcija jebkurā valstī, laika j
   bez tā — pēc UTC nobīdes un puslodes). Tēmas „pēc saules” rezerve — tāpat. Europe/Riga → Rīgas centrs, kā līdz šim.
 - **Z3:** Turnstile pārbaude lietotāja valodā (`czLang`); e-pasta piemērs `tavs@example.com` (bija `@epasts.lv`).
 - **Z5 — saullēkts / saulriets:** vietas saules dienā (pēc garuma), ne ierīces pusnaktī; polārā nakts / diena — kā līdz šim.
-- **Z4 / Z6 — atstāti apzināti:** monētu dienas robeža `coin_today` paliek Europe/Riga (mainīt nozīmētu mainīt Latvijas lietotāju
-  dienu; ja gribi UTC vai lietotāja joslu — tas ir tavs lēmums un atsevišķa migrācija); `data/plate-times.json` — dati par Latvijas
-  zīmēm, citām valstīm vienkārši nav datu.
+- **Z4 — monētu diena lietotāja joslā (Nr. 48, sagatavots, NAV palaists):** josla pēc ziņojuma vietas serverī (`cz_tz_at`:
+  Latvija + 10 km — vienmēr Europe/Riga, citur 0,5° režģis no tz-lookup), maiņa ≤ reizi 7 dienās, maiņa skaitītāju nenodzēš,
+  jauna diena tikai, ja šodiena ir vēlāk — dubultas monētas ar joslas maiņu neiegūst. Testi `global-coin-tz-test.sql` (14).
+- **Z6 — atstāts:** `data/plate-times.json` — dati par Latvijas zīmēm, citām valstīm nav datu.
 - **V6 — Overpass rezerve:** `overpass.private.coffee` (Private.coffee, Austrija, serveri Vācijā; bez limitiem, bet
   „ierobežo vienlaicīgus”, POST) — automātiski, ja `overpass-api.de` 4 s neatbild, kļūdās vai ir pauzē pēc 429. Limiti
   ierīcē (netguard): ≤ 2 vienlaicīgi, ≥ 1 s, pēc 429 ≥ 30 s; šūnu kešs 3 dienas. Pārlūks User-Agent mainīt neļauj —
