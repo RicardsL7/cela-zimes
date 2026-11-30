@@ -48,7 +48,8 @@ grant execute on function public.radar_list_area(float8, float8, float8, float8)
 select public.cz_migration_done(44, 'global-2-radar-area-wrap.sql');
 
 -- PĀRBAUDE PĒC PALAIŠANAS:
---   supabase/status.sql → „VISS KĀRTĪBĀ”
+--   supabase/status.sql (zara global-audit versija, gaida Nr. 47) → pēc šī faila vēl rāda tikai Nr. 45–47 lietas;
+--   „VISS KĀRTĪBĀ” — pēc Nr. 47
 --   select public.cz_lng_norm(181), public.cz_lng_norm(-185);                          -- -179, 175
---   select count(*) from public.radar_list_area(-19, 177, -15, -178);                   -- Fidži: bez kļūdas (0 vai vairāk)
+--   select count(*) from public.radar_list_area(-18.5, 177, -16, -178);                 -- Fidži: bez kļūdas (0 vai vairāk)
 -- ATCELŠANA: supabase/rollback/global-2-radar-area-wrap-rollback.sql.

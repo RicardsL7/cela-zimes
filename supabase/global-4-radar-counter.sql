@@ -127,6 +127,7 @@ grant execute on function public.radar_report(jsonb) to authenticated;
 select public.cz_migration_done(46, 'global-4-radar-counter.sql');
 
 -- PĀRBAUDE PĒC PALAIŠANAS:
---   supabase/status.sql → „VISS KĀRTĪBĀ”
+--   supabase/status.sql (zara global-audit versija, gaida Nr. 47) → pēc šī faila vēl rāda tikai Nr. 47 lietas;
+--   „VISS KĀRTĪBĀ” — pēc Nr. 47
 --   select n = (select count(*) from public.radar_signs) from public.cz_counters where name = 'radar_signs';   -- true
 -- ATCELŠANA: supabase/rollback/global-4-radar-counter-rollback.sql.

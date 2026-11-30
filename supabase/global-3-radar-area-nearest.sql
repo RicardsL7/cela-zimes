@@ -42,6 +42,7 @@ grant execute on function public.radar_list_area(float8, float8, float8, float8)
 select public.cz_migration_done(45, 'global-3-radar-area-nearest.sql');
 
 -- PĀRBAUDE PĒC PALAIŠANAS:
---   supabase/status.sql → „VISS KĀRTĪBĀ”
+--   supabase/status.sql (zara global-audit versija, gaida Nr. 47) → pēc šī faila vēl rāda tikai Nr. 46–47 lietas;
+--   „VISS KĀRTĪBĀ” — pēc Nr. 47
 --   select * from public.radar_list_area(56.45, 22.15, 57.45, 26.05) limit 3;           -- tuvākie Rīgas centram pirmie
 -- ATCELŠANA: supabase/rollback/global-3-radar-area-nearest-rollback.sql.

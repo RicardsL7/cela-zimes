@@ -101,5 +101,5 @@ grant execute on function public.radar_bad(text[]) to authenticated;
 select public.cz_migration_done(47, 'global-5-radar-error-codes.sql');
 
 -- PĀRBAUDE PĒC PALAIŠANAS:
---   supabase/status.sql → „VISS KĀRTĪBĀ”
+--   supabase/status.sql (zara global-audit versija) → „VISS KĀRTĪBĀ”
 -- ATCELŠANA: supabase/rollback/global-5-radar-error-codes-rollback.sql.
