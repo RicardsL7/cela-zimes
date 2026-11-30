@@ -956,6 +956,9 @@ Uzdevums: „VISS DARBOJAS VISUR” — katra funkcija jebkurā valstī, laika j
   (72898c6; tests run-sql.sh). `ride-pay` izvietots (APP_URLS + pay-regions.ts); Stripe — testa režīms (nav PAY_LIVE).
   Nr. 48 — NAV palaists (pēc preview testa). Merge ar main — NĒ.
 - **PREVIEW / TESTS:** `tools/build-preview.mjs` — sk. README „PREVIEW / TESTS versija”.
+  30.11.2026 (ar īpašnieka atļauju): izveidots publisks `RicardsL7/cela-zimes-preview`; Supabase Auth Redirect URLs + 
+  `https://ricardsl7.github.io/cela-zimes-preview/**`. `gh-pages` (ac1c908) uzbūvēts, bet iestumt nevar — Claude GitHub lietotnei
+  nav piekļuves jaunajam repozitorijam (īpašnieks pievieno); Pages un Turnstile — pēc tam / īpašnieks.
 - **Testi:** `run.js` 325/325, `run-sql.sh` 1368, E2E 31/31 (t.sk. `global-anywhere-test.sql` 30 un atcelšana), kartes un bezsaistes dūmu
   testi, E2E 31/31, koda pārbaude 0 kļūdu.
 - **Nākamie:** K5 (radaru brīdinājumu likumība pa valstīm, ar oficiāliem avotiem), K6 (maksas braucieni tikai `verified` valstīs),
