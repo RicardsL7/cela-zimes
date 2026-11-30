@@ -882,7 +882,7 @@
 - **Testi:** `run.js` 299/299 (laika joslas, LV stingri / ārzemēs brīdinājums, zīme visur, vietējais laiks), kartes dūmu tests
   (tz-lookup lapā), bezsaistes tests.
 
-## Globālais audits — zars `global-audit` (29.11.2026; nav vēl main, nav izvietots)
+## Globālais audits — zars `global-audit` (29.11.2026; apvienots ar main un izvietots 30.11.2026 — `4d63e3c`)
 
 Uzdevums: „VISS DARBOJAS VISUR” — katra funkcija jebkurā valstī, laika joslā, valodā. Audits un plāns — `docs/GLOBAL-AUDIT.md`
 (apstiprināts). Latvijā uzvedība nemainās (testi to pārbauda).
@@ -893,7 +893,7 @@ Uzdevums: „VISS DARBOJAS VISUR” — katra funkcija jebkurā valstī, laika j
   spidometrs un ierobežojums vietējā vienībā; kamēr valsts nezināma — aptuveni, bez pārsniegšanas brīdinājuma.
 - **K3 — braukšanas puse:** zīmju piesaiste virzienam, maršruta zīmes un stāvēšanas puse pēc valsts (kreisās puses satiksme GB, JP,
   AU, IN …). Testi Rīgā, Londonā, Tokijā.
-- **K4 — serveris visā pasaulē (sagatavots, NAV palaists produkcijā — palaiž īpašnieks):** `supabase/global-1-anywhere.sql` (Nr. 43)
+- **K4 — serveris visā pasaulē (produkcijā: 43 — 29.11., 44–47 — 30.11.2026):** `supabase/global-1-anywhere.sql` (Nr. 43)
   — ziņojumi, radari, braucēju punkti jebkur; antimeridiāns; limiti pastiprināti (≤ 40 ziņojumi diennaktī, servera aizsardzība,
   radaru griesti); `radar_list_area`; RLS pārbaude. Atcelšana `supabase/rollback/global-1-anywhere-rollback.sql`, rezerves kopijas
   instrukcija — `supabase/MIGRATIONS.md` → „Visā pasaulē — Nr. 43”. Lietotne strādā ar abām servera versijām: ziņojumu apgabals
@@ -940,7 +940,7 @@ Uzdevums: „VISS DARBOJAS VISUR” — katra funkcija jebkurā valstī, laika j
   bez tā — pēc UTC nobīdes un puslodes). Tēmas „pēc saules” rezerve — tāpat. Europe/Riga → Rīgas centrs, kā līdz šim.
 - **Z3:** Turnstile pārbaude lietotāja valodā (`czLang`); e-pasta piemērs `tavs@example.com` (bija `@epasts.lv`).
 - **Z5 — saullēkts / saulriets:** vietas saules dienā (pēc garuma), ne ierīces pusnaktī; polārā nakts / diena — kā līdz šim.
-- **Z4 — monētu diena lietotāja joslā (Nr. 48, sagatavots, NAV palaists):** josla pēc ziņojuma vietas serverī (`cz_tz_at`:
+- **Z4 — monētu diena lietotāja joslā (Nr. 48, produkcijā 30.11.2026):** josla pēc ziņojuma vietas serverī (`cz_tz_at`:
   Latvija + 10 km — vienmēr Europe/Riga, citur 0,5° režģis no tz-lookup), maiņa ≤ reizi 7 dienās, maiņa skaitītāju nenodzēš,
   jauna diena tikai, ja šodiena ir vēlāk — dubultas monētas ar joslas maiņu neiegūst. Testi `global-coin-tz-test.sql` (14).
 - **Z6 — atstāts:** `data/plate-times.json` — dati par Latvijas zīmēm, citām valstīm nav datu.
@@ -954,11 +954,18 @@ Uzdevums: „VISS DARBOJAS VISUR” — katra funkcija jebkurā valstī, laika j
 - **Produkcijā 30.11.2026 (ar īpašnieka atļauju):** rezerves kopija #23 → Nr. 44, 45, 46, 47 pa vienam, pēc katra `status.sql`
   VISS KĀRTĪBĀ. Atrasts: Nr. 43 funkcijām produkcijā bija `\r` (Windows ielīmēšana) — `status.sql` tagad salīdzina bez `\r`
   (72898c6; tests run-sql.sh). `ride-pay` izvietots (APP_URLS + pay-regions.ts); Stripe — testa režīms (nav PAY_LIVE).
-  Nr. 48 — NAV palaists (pēc preview testa). Merge ar main — NĒ.
+  Īpašnieks notestēja preview uz telefona → **apvienots ar main** (`4d63e3c`, iepriekšējais main `9c1d279`; atgriešanās —
+  `git revert -m 1 4d63e3c`), izvietots, growlab.cc pārbaudīts (karte, radari 22, ziņojumi, maršruts, kļūdu žurnāls tukšs).
+- **Nr. 48 produkcijā 30.11.2026:** rezerves kopija #24 (38 tabulas) → Nr. 48 → `status.sql` VISS KĀRTĪBĀ. Latvijā nemainās:
+  Rīga, Liepāja, Daugavpils, Ventspils, Valka, Zilupe un 5 km aiz robežas — Europe/Riga, diena = `coin_today()`; maki 11, šodien
+  nopelnījuši 3 — tāpat kā pirms. Tallina — Europe/Tallinn, Tokija — Asia/Tokyo.
+- **Kartes dūmu tests (lēnā ielāde „Kopā”):** 30.11. CI vienreiz kļūdījās — `rides-ui.js` aizturēja fiksētas 2,5 s, bet lēnā CI
+  klikšķis pats aizņēma ilgāk. Tagad fails atbild tikai, kad tests to atlaiž (pārbaudīts arī ar mākslīgi lēnu klikšķi).
 - **PREVIEW / TESTS:** `tools/build-preview.mjs` — sk. README „PREVIEW / TESTS versija”.
   30.11.2026 (ar īpašnieka atļauju): izveidots publisks `RicardsL7/cela-zimes-preview`; Supabase Auth Redirect URLs + 
   `https://ricardsl7.github.io/cela-zimes-preview/**`. `gh-pages` (ac1c908) uzbūvēts, bet iestumt nevar — Claude GitHub lietotnei
-  nav piekļuves jaunajam repozitorijam (īpašnieks pievieno); Pages un Turnstile — pēc tam / īpašnieks.
+  piekļuvi pievienoja īpašnieks; Pages — gh-pages / root; Turnstile — īpašnieks pievienoja `ricardsl7.github.io`. Preview repozitoriju
+  paturam nākamajiem testiem (`https://ricardsl7.github.io/cela-zimes-preview/`, `noindex`).
 - **Testi:** `run.js` 325/325, `run-sql.sh` 1368, E2E 31/31 (t.sk. `global-anywhere-test.sql` 30 un atcelšana), kartes un bezsaistes dūmu
   testi, E2E 31/31, koda pārbaude 0 kļūdu.
 - **Nākamie:** K5 (radaru brīdinājumu likumība pa valstīm, ar oficiāliem avotiem), K6 (maksas braucieni tikai `verified` valstīs),

@@ -258,8 +258,11 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
     rides: !!(typeof rides !== 'undefined' && rides.store), garage: typeof garage !== 'undefined', presence: typeof presence !== 'undefined' && !!presence.pollTimer }));
   { const ctx3 = await browser.newContext({ timezoneId: 'Europe/Riga', serviceWorkers: 'block', viewport: { width: 420, height: 860 } });
     await ctx3.addInitScript(v => { try { localStorage.setItem('cz.consent', JSON.stringify({ terms: v.terms, privacy: v.privacy, at: 'x' })); localStorage.setItem('cz.lang', 'lv'); } catch (e) {} }, consentV);
+    // lēns tīkls: rides-ui.js atbild tikai tad, kad tests to atlaiž (nevis pēc fiksēta laika) — lēnā CI klikšķis pats
+    // var aizņemt > 2,5 s, un tad „gaida” stāvoklis vairs nebija redzams (30.11.2026 kļūda CI)
+    let release; const gate = new Promise(r => { release = r; });
     await ctx3.route('**/*', async route => {
-      if (/\/rides-ui\.js/.test(route.request().url())) await new Promise(r => setTimeout(r, 2500));   // lēns tīkls
+      if (/\/rides-ui\.js/.test(route.request().url())) await Promise.race([gate, new Promise(r => setTimeout(r, 30000))]);
       return routeAll(route);
     });
     const pg = await ctx3.newPage(); const errs = [];
@@ -269,6 +272,7 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
     const before = await pg.evaluate(() => ({ loaded: CZ_LAZY.done.has('rides-ui.js'), open: !document.getElementById('ridesSheet').hidden }));
     await pg.click('#ridesBtn');
     const pending = await pg.evaluate(() => ({ pending: CZ_LAZY.pending.has('rides-ui.js'), open: !document.getElementById('ridesSheet').hidden }));
+    release();
     await pg.waitForFunction(() => !document.getElementById('ridesSheet').hidden, null, { timeout: 15000 }).catch(() => {});
     const after = await pg.evaluate(() => ({ loaded: CZ_LAZY.done.has('rides-ui.js'), open: !document.getElementById('ridesSheet').hidden }));
     res.lazyEarly = { before, pending, after, errs };
