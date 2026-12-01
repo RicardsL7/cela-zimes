@@ -1120,3 +1120,10 @@ brīžiem atbild 0,1–0,3 s, brīžiem atdod „200” ar kļūdas lapu. Lietot
   **Gemini `eu` galapunktā izmēģinājuma kontā lielākoties atbild 403 „Access requires an eligible paid billing account”** (arī ar
   pauzēm un atkārtojumiem); 5 foto izdevās (c00, c04, c05, c07, c10 — visi pareizi). Palaišana apturēta; lēmums par pilnu kontu —
   īpašniekam.
+- **01.12.2026, pilottests ar Gemini 3.1 Flash-Lite (`eu`, pilns Google konts, 31 Commons foto):** r1 (instrukcija p1) — 0 nepareizu
+  „JĀ”, zīmes 96,6 %, papildzīmes 100 %, „nevar noteikt” 6,5 %, **2 foto ar kļūdainām zīmēm** (c60: tāla „braukt aizliegts” nolasīta
+  kā „stāvēt aizliegts”; c81: P ar maksu nosaukta „paid_zone”) → neatbilst. Instrukcija p2 (balts aplis ≠ aizliegums; P ar maksu =
+  parking; zīmes aizmugure nav papildzīme) → r2: **0 nepareizu „JĀ”, zīmes 100 %, papildzīmes 100 %, „nevar noteikt” 3,2 % (c11),
+  izdomātas 0, p90 1,4 s → atbilst prasībām.** Izmaksas: abas palaišanas ≈ 0,065 USD (149 tūkst. ievades + 15 tūkst. izvades tokenu);
+  ~1,1 USD uz 1000 foto. Rezultāti: `b1-pilot/results/r1-gemini.json`, `r2-gemini.json`. **Piesardzība:** p2 uzlabota pēc tiem pašiem
+  foto — jāpārbauda ar neredzētiem foto (īpašnieka ~10; Commons maz laika papildzīmju).
