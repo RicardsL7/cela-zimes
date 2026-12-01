@@ -548,6 +548,9 @@ function parkRender() {
   }
   if (!p.ctx.area && p.ctx.roadKnown) btn('pk-flip', '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 4v14m0 0-3-3m3 3 3-3M17 20V6m0 0-3 3m3-3 3 3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     'Otrā virzienā', () => parkCheck(p.lat, p.lng, { dir: (p.dir + 180) % 360, own: p.own }), 'Mašīna stāv pretējā virzienā vai otrā ielas pusē');
+  // B1 (PREVIEW): zīmes no foto — sign-read.js
+  if (typeof b1Enabled === 'function' && b1Enabled()) btn('pk-photo', B1_CAM_SVG, p.b1 ? 'Nofotografēt vēlreiz' : 'Nofotografēt zīmes', () => b1Start(p),
+    'AI nolasa zīmes no foto, lēmumu pieņem lietotne');
   if (acts.childNodes.length) body.appendChild(acts);
   // Kāpēc
   const ul = document.createElement('ul');
@@ -600,7 +603,8 @@ function parkRender() {
   body.appendChild(tip);
   const fine = document.createElement('p');
   fine.className = 'pk-fine';
-  fine.textContent = 'Atbilde balstīta uz ielu foto (Mapillary), OpenStreetMap' + (p.ctx.osmDate ? ' (dati no ' + new Date(p.ctx.osmDate).toLocaleDateString((typeof czLocale === 'function' ? czLocale() : 'lv-LV')) + ')' : '') + ' un Ceļu satiksmes noteikumiem. Dati var būt novecojuši — noteicošās ir zīmes un apzīmējumi uz vietas.';
+  fine.textContent = v.b1 ? 'Atbilde balstīta uz zīmēm, ko AI nolasīja no tava foto, un Ceļu satiksmes noteikumiem. Foto netiek saglabāts. Noteicošās ir zīmes un apzīmējumi uz vietas.'
+    : 'Atbilde balstīta uz ielu foto (Mapillary), OpenStreetMap' + (p.ctx.osmDate ? ' (dati no ' + new Date(p.ctx.osmDate).toLocaleDateString((typeof czLocale === 'function' ? czLocale() : 'lv-LV')) + ')' : '') + ' un Ceļu satiksmes noteikumiem. Dati var būt novecojuši — noteicošās ir zīmes un apzīmējumi uz vietas.';
   body.appendChild(fine);
   parkShowPin(p.lat, p.lng, v.state);
 }
@@ -608,7 +612,7 @@ function parkRender() {
 // Ik pēc 30 s: laiks iet — atbilde var mainīties (piem., 19:00 aizliegums beidzas).
 function parkRefreshLive() {
   if (!parkCur || $('parkSheet').hidden) return;
-  const v = parkVerdict(parkCur.ctx, new Date());
+  const v = parkCur.b1 && typeof b1Decide === 'function' ? b1Decide(parkCur.ctx, parkCur.b1, new Date()) : parkVerdict(parkCur.ctx, new Date());
   const changed = v.state !== parkCur.verdict.state;
   parkCur.verdict = v;
   if (changed) { parkRender(); parkDrawZone(); }
