@@ -971,7 +971,7 @@ Uzdevums: „VISS DARBOJAS VISUR” — katra funkcija jebkurā valstī, laika j
 - **Nākamie:** K5 (radaru brīdinājumu likumība pa valstīm, ar oficiāliem avotiem), K6 (maksas braucieni tikai `verified` valstīs),
   A2/A3/A6, V1–V8, Z1–Z6, 5. posms (testi visām vietām un robežām), 6. posms (atskaite).
 
-## features-v2 — uzlabojumi un jaunas funkcijas (zars `features-v2`, no 01.12.2026; nav main)
+## features-v2 — uzlabojumi un jaunas funkcijas (A1, A2, B4, A4 apvienoti ar main 01.12.2026 — `2fb9570`; B3 — zars `signs-b3`)
 
 Plāns (1. posms) un īpašnieka lēmumi: Claude Docs „Ceļa Zīmes — features-v2: 1. posms”. Secība: A1+A2 → B4 → A3 → A4 (1–3,
 bezmaksas) → B3 (SQL Nr. 49) → B1 (SQL Nr. 50, AI pēc pilottesta) → B2. Merge ar main — tikai pēc preview testa uz telefona.
@@ -1016,4 +1016,16 @@ bezmaksas) → B3 (SQL Nr. 49) → B1 (SQL Nr. 50, AI pēc pilottesta) → B2. M
 - **Ātruma apļa paskaidrojums krieviski / angliski** (atrasts ar īstiem `data/osm-signs` datiem — kartes tests): salikts teksts
   „Ātrums nav zināms · atļauts 20 km/h” vārdnīcā neatbilda un palika daļēji latviski. Tagad tulko pa daļām („Tavs ātrums {*}”,
   „atļauts {*}”, „atļauts aptuveni {*}”, „{*} km/h”). Pirmā nakts datu palaišana zarā: 76 471 elements, 2400 faili, ~30 MB.
+- **Apvienots ar main (01.12.2026, `2fb9570`, iepriekšējais `d7ad937`):** A1, A2, B4, A4 (A3 noraidīts). growlab.cc pārbaudīts
+  (karte, ātrums, meklēšana, maršruts, errlog tukšs); nakts datu darbplūsma uz main izdodas (Geofabrik, 2400 faili).
+- **B3 — kopienas zīmju pārbaude (zars `signs-b3`, SQL Nr. 49 — NAV palaists produkcijā):** tikai ar stāvošu mašīnu.
+  Lietotne (`sign-check.js`): stāv ≥ 10 s (≤ 3 km/h, GPS ≤ 50 m, nav navigācijas, nav cita jautājuma / atvērta paneļa) →
+  kartīte par tuvāko zīmi ≤ 50 m „Vai šī zīme te ir un ir pareiza?” Pareiza / Nepareiza / Nav zīmes / ×; sakustoties —
+  pazūd uzreiz; ≤ reizi 2 min, ≤ 20 dienā, viena zīme ≤ reizi 30 d. Serveris (`signs-1-checks.sql`) pārbauda to pašu vēlreiz
+  (stāv, ≤ 80 m, GPS, GPS lēciens, limiti); monētas (2) — tikai, kad vēl ≥ 2 citi atbild tāpat; trust ±. Zīmes statuss:
+  `hidden` (≥ 3 pret, ≥ 70 % svara) — kartē nezīmē (atgriezeniski); `community` (≥ 5 ✅ no trust ≥ 0,8) — ātruma zīmei B4 ✓
+  (nevis „pārbaudīta”). OSM zīmēm tagad saglabā OSM id (`s.oid`). Preview — atbildes serverim nesūta. Ja Nr. 49 serverī nav —
+  funkcija klusi izslēdzas (404). **Pirms Nr. 49 produkcijā — privātuma politikas papildinājums (jauns apstrādes mērķis) un
+  jauna piekrišana (B23)** — teksts īpašniekam apstiprināšanai. Testi: SQL 22 scenāriji (sign-checks-test.sql) + rollback
+  ķēde, run.js (B3), kartes tests (B3), E2E 31/31.
 
