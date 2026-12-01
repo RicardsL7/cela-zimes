@@ -253,6 +253,24 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
     await pg.click('#consentGate [data-act="back"]'); await pg.waitForTimeout(200);
     await pg.click('#consentGate [data-act="accept"]'); await pg.waitForTimeout(300); c.accepted = await g(); c.errs = errs;
     res.a11y.consent = c; await ctx2.close(); }
+  // B4: ātruma zīmes uzticamība — aptuvenam „≈” + svītrota mala, pārbaudītai „✓”; skaidrojums pieskaroties (tikai stāvot)
+  res.b4 = await page.evaluate(() => {
+    try {
+      const sign = document.getElementById('limitSign'), after = () => getComputedStyle(sign, '::after').content;
+      renderSpeedo(40, { limit: 50, source: 'default', approx: true, basis: 'urban' }, false);
+      const a = { cls: sign.className, after: after(), border: getComputedStyle(sign).borderTopStyle };
+      renderSpeedo(40, { limit: 50, source: 'sign', approx: false, basis: 'sign', verified: true }, false);
+      const v = { cls: sign.className, after: after() };
+      renderSpeedo(40, { limit: 50, source: 'sign', approx: false, basis: 'sign' }, false);
+      const n = { cls: sign.className, after: after() };
+      const me0 = state.me; state.me = Object.assign({}, me0 || { lat: 56.95, lng: 24.1 }, { speedKmh: 0 });
+      lastLimitRes = { limit: 50, source: 'default', approx: true, basis: 'urban' };
+      const tapStop = speedLimitTap();
+      state.me.speedKmh = 60; const tapDrive = speedLimitTap();
+      state.me = me0;
+      return { a, v, n, tapStop, tapDrive };
+    } catch (e) { return 'ERR ' + e.message; }
+  });
   // B15: vēlā ielāde — visi faili ielādēti, init izsaukti; „Kopā” uzspiests, kamēr rides-ui.js vēl ielādējas (lēns tīkls)
   res.lazy = await page.evaluate(() => ({ done: [...CZ_LAZY.done], failed: [...CZ_LAZY.failed], queue: CZ_LAZY.queue,
     rides: !!(typeof rides !== 'undefined' && rides.store), garage: typeof garage !== 'undefined', presence: typeof presence !== 'undefined' && !!presence.pollTimer }));
@@ -534,6 +552,12 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
   // B23
   { const P = res.policyUpd || {};   // sarakstā tik izmaiņu, cik kopš tās versijas (līdz 6)
     if (!P.gate || !P.upd || !P.list || P.want < 3 || P.list.length !== P.want || !P.list.every(t => t.length > 10)) bad.push('piekrišanas logs pēc politikas izmaiņām (kas mainījies): ' + JSON.stringify(P)); }
+  // B4
+  { const B = res.b4 || {};
+    if (typeof B === 'string' || !B.a || !/approx/.test(B.a.cls) || !/≈/.test(B.a.after) || B.a.border !== 'dashed'
+      || !/verified/.test(B.v.cls) || !/✓/.test(B.v.after) || /approx|verified/.test(B.n.cls) || !/^(none|normal)$/.test(B.n.after)
+      || typeof B.tapStop !== 'string' || !/^≈ 50 km\/h — Aptuveni: apdzīvotā vietā — likumā noteiktais \(CSN 101\); zīme nav zināma$/.test(B.tapStop) || B.tapDrive !== false)
+      bad.push('B4 ātruma zīmes uzticamība: ' + JSON.stringify(B)); }
   // A2
   { const A = res.a2 || {};
     if (A.lang || A.h > A.vh - 32 || A.short !== 3 || A.closed !== true || A.full !== 3 || A.links !== 2 || A.pressed !== 'lv' || !A.openFull

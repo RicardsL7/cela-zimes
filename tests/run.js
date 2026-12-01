@@ -1933,6 +1933,27 @@ test('W. Kopbraucienu cena: griesti — ceļa izdevumu daļa (B03), ievade, komi
     eq(G('slDefaultsAt')(52.52, 13.405), null, 'Berlīne — nav pārbaudīta'); eq(G('slDefaultsAt')(40, -40), null, 'okeāns');
     eq(decideSpeedLimit({ urban: true, cls: 'minor', defaults: null }), null, 'nezināma valsts — 50 neminē');
     eq(decideSpeedLimit({ osm: { limit: 100 }, defaults: null }).limit, 100, 'OSM tiešā vērtība — visur');
+  });
+  test('B4: uzticamības atzīme — uz kā balstīts ātruma ierobežojums (basis, verified, skaidrojums)', () => {
+    const LVD = G('slDefaultsAt')(56.95, 24.1), X = G('speedLimitExplain'), K = G('speedLimitKey');
+    const b = o => { const r = decideSpeedLimit(o); return r && r.basis; };
+    eq(b({ sign: 50 }), 'sign'); eq(b({ osm: { limit: 70 } }), 'osm'); eq(b({ osm: { limit: 50, implicit: true } }), 'osm-type');
+    eq(b({ living: true, defaults: LVD }), 'living'); eq(b({ urban: true, defaults: LVD }), 'urban'); eq(b({ urban: false, defaults: LVD }), 'rural');
+    eq(b({ cls: 'minor', defaults: LVD }), 'class');
+    eq(decideSpeedLimit({ sign: 50, signVerified: true }).verified, true, 'pārbaudīta zīme');
+    eq(decideSpeedLimit({ sign: 50, signVerified: true, signApprox: true }).verified, undefined, 'aptuvena nekad nav „pārbaudīta”');
+    eq(decideSpeedLimit({ sign: 50 }).verified, undefined, 'parasta zīme — bez ķekša');
+    eq(X(decideSpeedLimit({ urban: true, defaults: LVD }), 'CSN 101'), 'Aptuveni: apdzīvotā vietā — likumā noteiktais (CSN 101); zīme nav zināma');
+    eq(X(decideSpeedLimit({ sign: 50, signVerified: true })), 'Pārbaudīta zīme');
+    eq(X(decideSpeedLimit({ osm: { limit: 70 } })), 'Pēc ceļa datiem (OpenStreetMap)');
+    ok(X(decideSpeedLimit({ sign: 50, signApprox: true })).includes('aptuveni'), 'nedroša vienība — aptuveni');
+    eq(X(null), '');
+    ok(K(decideSpeedLimit({ urban: true, defaults: LVD })) !== K(decideSpeedLimit({ urban: false, defaults: { urban: 50, rural: 50 } })), 'atslēga mainās ar pamatu');
+    // Skaidrojums parādās tikai stāvot; aptuvenam — „≈” un svītrota mala; pārbaudītai — ķeksis
+    const app = czAppSrc(), css = fs.readFileSync(path.join(__dirname, '..', 'style-gl.css'), 'utf8');
+    ok(/function speedLimitTap\(\) \{[\s\S]{0,200}kmh >= 3\) return false;/.exec(app), 'skaidrojums tikai stāvot');
+    ok(css.includes(".speedo-limit.approx::after { content: '≈'") && css.includes(".speedo-limit.verified::after { content: '✓'") && /\.speedo-limit\.approx \{[^}]*dashed/.exec(css), 'CSS: ≈, ✓, svītrota mala');
+    ok(/id="limitBadge"[^>]*role="button" tabindex="0"/.exec(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8')), 'ātruma aplis — pieejams ar tastatūru / ekrāna lasītāju');
     // K2: OSM valstu tipi tikai no pārbaudītas valsts datiem
     const pm = G('parseMaxspeed');
     eq(pm('LV:urban'), 50); eq(pm('LV:rural'), 90); eq(pm('LV:living_street'), 20);

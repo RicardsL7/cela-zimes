@@ -184,7 +184,12 @@ h2[tabindex="-1"]:focus, .gr-dlg-t[tabindex="-1"]:focus { outline: none; }
   background: #fff; border: 4.5px solid #e5383b; box-shadow: 0 2px 6px rgba(0, 0, 0, .3);
   display: grid; place-items: center; color: #111; font: 700 17px/1 var(--font-sign);
 }
-.speedo-limit.approx { border-color: #9aa6b5; color: #5b6878; }
+.speedo-limit.approx { border-color: #9aa6b5; border-style: dashed; color: #5b6878; }
+/* B4: uzticamība ar vienu skatienu — „≈” aptuvenam (noklusējums / nav zīmes), zaļš ķeksis pārbaudītai zīmei */
+.speedo-limit.approx::after, .speedo-limit.verified::after { position: absolute; right: -7px; bottom: -7px; width: 17px; height: 17px;
+  border-radius: 50%; display: grid; place-items: center; font: 800 12px/1 var(--font-body); box-shadow: 0 1px 3px rgba(0, 0, 0, .35); }
+.speedo-limit.approx::after { content: '≈'; background: #5b6878; color: #fff; }
+.speedo-limit.verified::after { content: '✓'; background: #2fb35a; color: #fff; }
 .limit-badge.over .speedo-limit { animation: speedo-warn 1s ease-out infinite; }
 /* v130: stāvot ~3 s — atļautā ātruma zīme un iedaļas maigi izgaist (tīrs aplis ar 0) */
 .speedo-limit, .speedo-ring { transition: opacity .6s ease, transform .6s ease; }

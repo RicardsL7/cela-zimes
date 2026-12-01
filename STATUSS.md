@@ -985,3 +985,10 @@ bezmaksas) → B3 (SQL Nr. 49) → B1 (SQL Nr. 50, AI pēc pilottesta) → B2. M
   agrākais teksts vārds vārdā — zem „Lasīt vairāk” (`<details>`). Piekrišanas loģika un versijas nemainās (jauna piekrišana
   nav vajadzīga). Valodas pogas kartītes augšā (atsevišķais valodas logs vairs neatveras virs piekrišanas). Testi: kartes
   tests (telefonā bez ritināšanas, „Lasīt vairāk” aizvērts ar pilnu tekstu, valoda saglabājas; krievu valodas plūsma), E2E 31/31.
+- **B4 — uzticamības atzīme:** `decideSpeedLimit` atgriež arī `basis` (zīme / OSM / OSM tips / dzīvojamā zona / apdzīvota
+  vieta / ārpus / pilsētas iela) un `verified` (zīme no `data/verified-signs.geojson`; vēlāk — kopienas apstiprinātas, B3).
+  Ātruma zīme: aptuvenam — svītrota pelēka mala + „≈”, pārbaudītai — zaļš „✓”, parastai — kā līdz šim. Pieskaroties ātruma
+  aplim STĀVOT (vai Enter) — viena rinda „≈ 50 km/h — Aptuveni: apdzīvotā vietā — likumā noteiktais (CSN 101); zīme nav
+  zināma” (braucot nekas neparādās). „Nākamā zīme” kartītē nedrošai piesaistei ceļam — „(aptuveni — piesaiste ceļam nav
+  droša)”. Aptuvens ierobežojums joprojām nebrīdina par pārsniegšanu. Testi: run.js (B4), kartes tests (klases, ≈ / ✓, pieskāriens).
+

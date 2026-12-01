@@ -1571,6 +1571,7 @@ function updateNextSign() {
   const r = next.s.restriction;
   $('nextSignTitle').textContent = describeRestriction(next.s.title, r) +
     (ti && ti.off ? ' (tagad nav spēkā)' : '') + (next.s.conflict ? ' (pretrunīgi dati)' : '') +
+    (next.s._m && next.s._m.quality === 'uncertain' ? ' (aptuveni — piesaiste ceļam nav droša)' : '') +   // B4
     (next.status === 'probable' ? (next.reason === 'after-junction' ? ' (ja brauksi taisni)' : ' (virziens nav apstiprināts)') : '') +
     (next.reason === 'lane-maybe' ? ' (var attiekties uz joslu)' : '');
   card.hidden = false;

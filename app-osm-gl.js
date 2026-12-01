@@ -282,7 +282,7 @@ function resolveSpeedLimit() {
   const pos = signs.pos && !signs.pos.uncertain ? signs.pos : null;
   const osm = nearestLimit(state.me.lat, state.me.lng, state.heading, pos);
   const explicitOsm = osm && osm.limit && !osm.implicit ? osm : null;
-  let sign = null, signApprox = false;
+  let sign = null, signApprox = false, signVerified = false;
   if (state.nav.active) {
     if (!explicitOsm && state.nav.along != null) {
       const last = signs.lastRouteSignBefore(state.nav.along + 10, 2000, x => x.cat === 'speed' && x.limit);
@@ -294,7 +294,7 @@ function resolveSpeedLimit() {
       // v128: remember what OSM said where the sign was passed. If OSM later shows a DIFFERENT explicit limit
       // on my road (e.g. 50 → 70 where the 70 sign is missing from the sign data), the zone has changed — OSM wins.
       if (speedMemoOsm.s !== mem.s) { speedMemoOsm.s = mem.s; speedMemoOsm.limit = explicitOsm ? explicitOsm.limit : null; }
-      if (!(explicitOsm && explicitOsm.limit !== speedMemoOsm.limit)) { sign = mem.limit; signApprox = !!mem.approx; }
+      if (!(explicitOsm && explicitOsm.limit !== speedMemoOsm.limit)) { sign = mem.limit; signApprox = !!mem.approx; signVerified = !!(mem.s && mem.s.source === 'verified'); }
     }
   }
   if (state.nav.active && explicitOsm) return { limit: explicitOsm.limit, source: 'osm', approx: false };
@@ -308,7 +308,7 @@ function resolveSpeedLimit() {
     else if (osm && (osm.zone || osm.zoneNear)) urban = (osm.zone || osm.zoneNear) === 'urban';
     else urban = placeUrban(state.me.lat, state.me.lng);
   }
-  return decideSpeedLimit({ sign, signApprox, osm: osm && osm.limit ? osm : null, urban, cls: pos ? pos.cls : null, defaults });
+  return decideSpeedLimit({ sign, signApprox, signVerified, osm: osm && osm.limit ? osm : null, urban, cls: pos ? pos.cls : null, defaults });
 }
 // K1: zīmes, kas ielādētas, pirms bija zināmas valstu robežas (vienība nezināma) — pārrēķina km/h, kad robežas ielādētas.
 function czRecomputeSignUnits() {
@@ -326,7 +326,7 @@ const speedHold = new SpeedLimitHold();
 // Robežas šķērsošana (country.js 'cz-country'): vienības (mph / km/h) un noklusējumi mainās uzreiz
 if (typeof window !== 'undefined') window.addEventListener('cz-country', () => { if (state.me) updateLimit(); });
 if (typeof window !== 'undefined') window.addEventListener('cz-units', () => { if (state.me) updateLimit(); });   // A2: iestatījumos mainītas vienības
-let limitKey = '', overNow = false;
+let limitKey = '', overNow = false, lastLimitRes = null;
 function updateLimit() {
   // v122: apaļais rādītājs rāda MANU ātrumu; atļauto izmanto tikai brīdinājumam (sarkans + pulsē)
   const badge = $('limitBadge');
@@ -338,7 +338,8 @@ function updateLimit() {
   const sp = state.me.speedKmh == null ? null : show(state.me.speedKmh);
   const over = isOverspeed(state.me.speedKmh, res, state.warn);
   const label = (sp == null ? 'Ātrums nav zināms' : `Tavs ātrums ${sp} ${U}`) +
-    (res ? ` · atļauts ${res.approx ? 'aptuveni ' : ''}${show(res.limit)} ${U}` : '') + (over ? ' — pārsniegts!' : '');
+    (res ? ` · atļauts ${res.approx ? 'aptuveni ' : ''}${show(res.limit)} ${U}` + (res.verified ? ' (pārbaudīta zīme)' : '') : '') + (over ? ' — pārsniegts!' : '');
+  lastLimitRes = res;
   badge.title = label;
   badge.setAttribute('aria-label', label);
   badge.classList.toggle('over', over);
@@ -384,8 +385,27 @@ function renderSpeedo(kmh, res, over) {
   if (lim) {
     $('limitSignValue').textContent = String(show(lim));
     sign.classList.toggle('approx', !!res.approx);
+    sign.classList.toggle('verified', !!res.verified);              // B4: pārbaudīta zīme — mazs ķeksis
     sign.title = res.approx ? `Aptuveni ${show(lim)} ${U} (zīme nav zināma)` : `Atļauts ${show(lim)} ${U}`;
-  }
+  } else sign.classList.remove('approx', 'verified');
+}
+
+// B4: pieskaroties ātruma aplim STĀVOT — viena rinda, uz kā balstīts ierobežojums (braucot nekas neparādās)
+function speedLimitTap() {
+  const kmh = state.me ? state.me.speedKmh : null;
+  if (kmh != null && !isNaN(kmh) && kmh >= 3) return false;
+  const res = lastLimitRes;
+  const U = czSpeedUnit(czCountryCurrent()), show = v => Math.round(czKmhTo(v, U));
+  const c = state.me && typeof czCountryAt === 'function' ? czCountryAt(state.me.lat, state.me.lng) : null;
+  const cite = c && c.rules && c.rules.speed && c.rules.speed.cite ? c.rules.speed.cite : '';
+  const tr = typeof czT === 'function' ? czT : (x => x);
+  const txt = res ? `${res.approx ? '≈ ' : ''}${show(res.limit)} ${U} — ${tr(speedLimitExplain(res, cite))}` : tr('Ātruma ierobežojums šeit nav zināms');
+  if (typeof czToast === 'function') czToast(txt);
+  return txt;
+}
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', ev => { if (ev.target && ev.target.closest && ev.target.closest('#limitBadge')) speedLimitTap(); });
+  document.addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target && ev.target.id === 'limitBadge') { ev.preventDefault(); speedLimitTap(); } });
 }
 
 // ---------- Laika ierobežojumi ----------
