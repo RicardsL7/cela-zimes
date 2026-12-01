@@ -3484,16 +3484,16 @@ test('29.11.2026: balta pagrieziena bulta uz maršruta (kā Waze) — tikai tuvu
   eq(geo(route, turn, 700, 0), null, '700 m līdz pagriezienam — vēl nerāda');
   const g = geo(route, turn, 200, 300);
   ok(g && g.line.length >= 3, 'tuvu — posms ar pagrieziena punktu');
-  ok(Math.abs(g.line[0][1] - (56.95 + (470 / 111320))) < 1e-6, 'sākas 30 m pirms pagrieziena');
+  ok(Math.abs(g.line[0][1] - (56.95 + (465 / 111320))) < 1e-6, 'sākas 35 m pirms pagrieziena (02.12: skaidrāka bulta)');
   ok(Math.abs(g.tip.bearing - 90) < 2, 'bultas gals rāda uz austrumiem (jaunā iela)');
-  ok(Math.abs((g.tip.lng - 24.1) * 111320 * Math.cos(56.95 * Math.PI / 180) - 25) < 1, 'beidzas 25 m pēc pagrieziena');
+  ok(Math.abs((g.tip.lng - 24.1) * 111320 * Math.cos(56.95 * Math.PI / 180) - 30) < 1, 'beidzas 30 m pēc pagrieziena');
   const g2 = geo(route, turn, 10, 490);
   ok(g2 && Math.abs(g2.line[0][1] - (56.95 + 490 / 111320)) < 1e-6, 'neiet atpakaļ aiz mašīnas');
   eq(geo(route, { maneuver: { type: 'new name', modifier: 'straight' }, _start: 2 }, 100, 300), null, 'taisni — nerāda');
   eq(geo(route, { maneuver: { type: 'arrive' }, _start: 4 }, 100, 700), null, 'galamērķis — nerāda');
   ok(geo(route, { maneuver: { type: 'roundabout', modifier: 'straight' }, _start: 2 }, 100, 300), 'aplis taisni — rāda');
   const app = fs.readFileSync(path.join(__dirname, '..', 'app-gl.js'), 'utf8');
-  ok(app.includes("setTurnArrow(turnArrowGeom(route, p.next, p.toNext,"), 'navigācijā atjauno katrā solī');
+  ok(fs.readFileSync(path.join(__dirname, '..', 'nav-guide.js'), 'utf8').includes("setTurnArrow(phase === 'turnIn' || phase === 'now' ? turnArrowGeom(route, n.step,") && app.includes('if (!navG.raf) navRenderCard(p.loc.along);'), 'navigācijā atjauno (02.12: no 2. brīdinājuma, nav-guide.js)');
   ok(app.includes("id: 'turn-arrow-line'") && app.includes("id: 'turn-arrow-head'"), 'balta līnija + bultas gals kartē');
 });
 test('29.11.2026: meklējot spidometrs un sānu pogas paslēpti; maršruta kartīti var saraut (rokturis)', () => {
@@ -5510,7 +5510,10 @@ exit 0
     eq(JSON.stringify(czLangPick('?lang=xx', 'de', ['ru'])), JSON.stringify({ lang: 'ru', chosen: false }), 'nederīgas vērtības ignorē; nav izvēlēts → logs');
   });
   test('29.11.2026: tulkotājs — salikti teksti (stāvvieta galamērķī, „·” saraksti, emocijzīmes, mazais burts) angliski bez latviešu', () => {
-    const { czI18nMake } = api20().CZ_I18N_API;
+    const vmN = require('vm'), rdN = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+    const wN = { CZ_I18N_TEST: true }; vmN.runInNewContext(rdN('i18n.js'), { window: wN, globalThis: wN });
+    const { czI18nMake } = wN.CZ_I18N_API;
+    const dict20 = lang => { const w = {}; vmN.runInNewContext(rdN('i18n-' + lang + '.js'), { window: w }); return w.CZ_I18N[lang]; };
     const en = czI18nMake(dict20('en')).tr, ru = czI18nMake(dict20('ru')).tr;
     const LV = /[āčēģīķļņšūž]|\b(bez|tuvu|iela|līdz|galamērķa|pārbaudi|luksofors)\b/i;
     const cases = ['Drīkst stāvēt 70 m no galamērķa', 'Iela bez nosaukuma · bez laika ierobežojuma', '70 m līdz galamērķim · bez laika ierobežojuma',
@@ -5905,7 +5908,7 @@ exit 0
     ok(rdM('theme.js').includes('setInterval(() => api.refresh(), 60000)'), 'saulrietā pārslēdzas pats (reizi minūtē)');
   });
   test('Kartes skats: 3D / Auto / 2D, ziemeļi augšā, automātiska tālummaiņa (followCamera)', () => {
-    const app = czAppSrc(), fc = app.slice(app.indexOf('function followCamera('), app.indexOf('\n}\n', app.indexOf('function followCamera(')));
+    const app = czAppSrc(), fc = app.slice(app.indexOf('function camOpts('), app.indexOf('\n}\n', app.indexOf('function followCamera(')));   // 02.12: kameras iestatījumi — camOpts (arī navigācijas kadriem)
     ok(fc.includes("const tilt = cam.view === '3d' || (cam.view === 'auto' && driving);") && fc.includes('pitch: tilt ? 55 : 0'), '3D vienmēr, Auto — braucot, 2D — nekad');
     ok(fc.includes('bearing: cam.northUp ? 0 :'), 'ziemeļi augšā');
     ok(fc.includes('zoom: driving && cam.autoZoom ?'), 'automātiska tālummaiņa izslēdzama');
@@ -5924,6 +5927,92 @@ exit 0
     ok(sh.includes("[opener, fallback, document.getElementById('menuBtn')]"), 'aizverot iestatījumus fokuss uz ☰ (poga izvēlnē ir paslēpta)');
     ok(m.includes("new MutationObserver(() => { if (sh.hidden) czSetPage('main'); })"), 'iestatījumi vienmēr atveras galvenajā lapā');
     ok(m.includes('new MutationObserver(copy).observe(bal'), 'monētas izvēlnē = Garāžas pogā');
+  });
+}
+// ---------- Navigācija 02.12.2026: manevru veids (teksts = bulta), valodas, pakāpeniski brīdinājumi, paredzēšana ----------
+{
+  const NV = require('../nav.js'), NG = require('../nav-guide.js');
+  const TYPES = ['turn', 'continue', 'new name', 'fork', 'merge', 'on ramp', 'off ramp', 'end of road', 'roundabout', 'rotary', 'exit roundabout', 'notification', 'depart', 'arrive'];
+  const MODS = ['', 'straight', 'slight left', 'left', 'sharp left', 'uturn', 'sharp right', 'right', 'slight right'];
+  const steps = [];
+  for (const type of TYPES) for (const modifier of MODS) for (const name of ['', 'Anniņmuižas bulvāris']) steps.push({ maneuver: { type, modifier, exit: /round|rotary/.test(type) ? 2 : undefined }, name });
+  test('Navigācija 02.12: teksts un bulta no viena manevra veida — visas OSRM kombinācijas (arī continue + uturn)', () => {
+    const want = { uturn: /^Apgriezies/, straight: /^(Turpini|Turies) taisni/, arrive: /^Galamērķis$/, depart: /^(Sāc braucienu|Dodies ceļā)/, roundabout: /^(Aplī|Brauc pa apli)/ };
+    for (const st of steps) {
+      const k = NV.navManeuverKind(st), t = NV.maneuverText(st), ic = NV.maneuverIcon(st);
+      if (want[k]) ok(want[k].test(t), `${st.maneuver.type}/${st.maneuver.modifier}: ${k} → ${t}`);
+      else ok(k.endsWith('left') ? / pa kreisi/.test(t) : / pa labi/.test(t), `${st.maneuver.type}/${st.maneuver.modifier}: puse ${k} → ${t}`);
+      const dk = (ic.match(/data-kind="([^"]+)"/) || [])[1];
+      if (dk) eq(dk, k, 'bulta = teksts: ' + st.maneuver.type + '/' + st.maneuver.modifier);
+      else ok(['uturn', 'roundabout', 'arrive'].includes(k), 'īpašā bulta tikai U / aplis / galamērķis: ' + k);
+    }
+    // Īsts OSRM gadījums (Rīga, Kurzemes prospekts, 02.12.2026): continue + uturn
+    const ku = { maneuver: { type: 'continue', modifier: 'uturn', bearing_before: 85, bearing_after: 268 }, name: 'Kurzemes prospekts' };
+    eq(NV.maneuverText(ku), 'Apgriezies: Kurzemes prospekts'); ok(!/data-kind/.test(NV.maneuverIcon(ku)) && /M30 44V20a10/.test(NV.maneuverIcon(ku)), 'U bulta');
+    // Modifikators pret ģeometriju: „taisni”, bet ceļš griežas 110° pa kreisi → pa kreisi
+    eq(NV.navManeuverKind({ maneuver: { type: 'new name', modifier: 'straight', bearing_before: 270, bearing_after: 160 } }), 'left');
+    eq(NV.navManeuverKind({ maneuver: { type: 'turn', modifier: 'right', bearing_before: 0, bearing_after: 85 } }), 'right', 'saskan — nemaina');
+    eq(NV.navManeuverKind({ maneuver: { type: 'fork', modifier: 'slight left', bearing_before: 0, bearing_after: 5 } }), 'slight-left', 'atzarojumam ģeometrija nemaina');
+  });
+  test('Navigācija 02.12: visi navigācijas teksti angliski un krieviski — bez latviešu vārdiem (izņemot ielu)', () => {
+    const vmN = require('vm'), rdN = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+    const wN = { CZ_I18N_TEST: true }; vmN.runInNewContext(rdN('i18n.js'), { window: wN, globalThis: wN });
+    const { czI18nMake } = wN.CZ_I18N_API;
+    const dict20 = lang => { const w = {}; vmN.runInNewContext(rdN('i18n-' + lang + '.js'), { window: w }); return w.CZ_I18N[lang]; };
+    const LV = /[āčēģīķļņšūžĀČĒĢĪĶĻŅŠŪŽ]|\b(pa kreisi|pa labi|taisni|Pagriezies|Turpini|Apgriezies|Tagad|Pēc)\b/;
+    const texts = new Set(['Turpini taisni', 'Pēc tam', 'Tagad', 'Esi klāt!', 'Galamērķis sasniegts', 'Galamērķis']);
+    for (const st of steps) texts.add(NV.maneuverText(st));
+    const al = fs.readFileSync(path.join(__dirname, '..', 'alerts.js'), 'utf8');
+    for (const m of al.matchAll(/label: '([^']+)'/g)) texts.add(m[1]);
+    for (const lang of ['en', 'ru']) {
+      const tr = czI18nMake(dict20(lang)).tr, bad = [];
+      for (const t of texts) {
+        const out = tr(t), core = out.replace(/: Anniņmuižas bulvāris$/, '');
+        if (LV.test(core)) bad.push(t + ' → ' + out);
+      }
+      eq(bad.join(' | '), '', lang + ': netulkoti navigācijas teksti');
+      ok(tr('Pēc 80 m') !== 'Pēc 80 m', lang + ': „Pēc {*}” (brīdinājumu kartīte)');
+    }
+  });
+  test('Navigācija 02.12: brīdinājumu robežas no data/nav-cues.json — pilsēta / ārpus / šoseja, laiks × ātrums, jūdzes, histerēze', () => {
+    const raw = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'nav-cues.json'), 'utf8'));
+    const cfg = NG.navCuesPrepare(raw, false), imp = NG.navCuesPrepare(raw, true);
+    for (const [n, p] of Object.entries(cfg.profiles)) {
+      ok(p.prepare.m > p.turnIn.m && p.turnIn.m > p.now.m && p.now.m >= raw.minNowM && p.prepare.s > p.turnIn.s && p.turnIn.s > p.now.s, n + ': robežas dilst');
+      ok(p.zoomTurn >= 16 && p.zoomTurn <= 18.5, n + ': auto-zoom');
+      ok(imp.profiles[n].prepare.m > imp.profiles[n].turnIn.m && imp.profiles[n].turnIn.m > imp.profiles[n].now.m, n + ': jūdzēs arī dilst');
+    }
+    ok(cfg.profiles.urban.prepare.m < cfg.profiles.rural.prepare.m && cfg.profiles.rural.prepare.m < cfg.profiles.highway.prepare.m, 'ātrākā ceļā — agrāk');
+    eq(Math.round(imp.profiles.urban.turnIn.m), 183, '600 ft'); eq(Math.round(imp.profiles.highway.prepare.m), 2012, '1,25 mi');
+    eq(NG.navCueProfile(cfg, { limitKmh: 50, speedKmh: 45 }), 'urban'); eq(NG.navCueProfile(cfg, { limitKmh: 90, speedKmh: 80 }), 'rural');
+    eq(NG.navCueProfile(cfg, { limitKmh: 110 }), 'highway'); eq(NG.navCueProfile(cfg, { classes: ['motorway'] }), 'highway'); eq(NG.navCueProfile(cfg, { speedKmh: 100 }), 'highway', 'ātrums bez zīmes');
+    let th = NG.navCueThresholds(cfg, 'urban', 50 / 3.6);
+    eq(th.prepare, 600); eq(th.turnIn, 180); ok(Math.abs(th.now - 4 * 50 / 3.6) < 1e-9, 'tagad: 4 s pie 50 km/h (56 m) > 40 m');
+    th = NG.navCueThresholds(cfg, 'urban', 70 / 3.6);
+    ok(Math.abs(th.prepare - 35 * 70 / 3.6) < 1e-9, 'ātrāk par tipisko — pēc laika (35 s)');
+    th = NG.navCueThresholds(cfg, 'urban', 50 / 3.6);
+    const seq = [1600, 900, 600, 400, 180, 100, 40, 10].map(d => NG.navCuePhase(d, th, 'far'));
+    eq(seq.join(), 'far,far,prepare,prepare,turnIn,turnIn,now,now', 'tālu → 1. → 2. → tagad');
+    eq(NG.navCuePhase(195, th, 'turnIn', 0.1), 'turnIn', 'histerēze: GPS svārstība +15 m neatgriež');
+    eq(NG.navCuePhase(260, th, 'turnIn', 0.1), 'prepare', 'pēc pārrēķina — atgriežas');
+  });
+  test('Navigācija 02.12: nākamais nozīmīgais manevrs (taisni izlaiž) un paredzētā vieta pēc ātruma un laika', () => {
+    const mk = (at, type, modifier) => ({ maneuver: { type, modifier }, _start: at, name: '' });
+    const route = { cum: Array.from({ length: 3001 }, (_, i) => i), steps: [mk(0, 'depart'), mk(500, 'new name', 'straight'), mk(1600, 'turn', 'left'), mk(2200, 'continue', 'uturn'), mk(3000, 'arrive')] };
+    let n = NG.navNextSignificant(route, 100);
+    eq(NV.navDist(180), '180 m'); eq(NV.navDist(130), '130 m'); eq(NV.navDist(260), '250 m');
+    eq(n.toNext, 1500, 'ielas nosaukuma maiņa (taisni) izlaista'); eq(n.step.maneuver.modifier, 'left'); eq(n.then.maneuver.modifier, 'uturn');
+    n = NG.navNextSignificant(route, 2500); eq(n.step.maneuver.type, 'arrive');
+    const cfg = { predict: { maxAheadS: 2.5, minSpeedMs: 0.8 } };
+    eq(NG.navPredictAlong({ along: 100, t: 1000, v: 14 }, 2000, cfg), 114, '1 s pēc punkta — +14 m');
+    eq(NG.navPredictAlong({ along: 100, t: 1000, v: 14 }, 9000, cfg), 135, 'ne vairāk par 2,5 s');
+    eq(NG.navPredictAlong({ along: 100, t: 1000, v: 0.3 }, 3000, cfg), 100, 'stāvot — neparedz');
+    const ng = fs.readFileSync(path.join(__dirname, '..', 'nav-guide.js'), 'utf8'), app = czAppSrc();
+    ok(app.includes('maximumAge: 0') && !app.includes('maximumAge: 1000'), 'GPS: nekad vecs punkts');
+    ok(app.includes('pos.coords.accuracy, pos.timestamp);') && app.includes('navGuideFix(loc.along, fixTime, speedKmh, accuracy);'), 'punkta laiks → paredzēšana');
+    ok(!app.includes('function navShow('), 'vecā 0,9 s animācija no vecās vietas — noņemta');
+    ok(ng.includes("$('navDist').textContent = phase === 'now' && !arrive ? 'Tagad' : navDist(n.toNext);") && ng.includes("far ? 'Turpini taisni' : maneuverText(n.step)"), 'kartīte: tālu „Turpini taisni”, tuvu „Tagad”');
+    ok(ng.includes("window.CZ_PREVIEW !== true"), 'aizkaves rādītājs — tikai preview');
   });
 }
 Promise.all(pending).then(() => {
