@@ -1108,10 +1108,77 @@ test('Z4: monētu dienas joslu dati migrācijā Nr. 48 — aktuāli (tz-lookup +
   ok(src.includes("if w.coin_tz is not null and w.coin_tz_at > now() - interval '7 days' then return; end if;") &&
      src.includes('greatest(earned_day, coin_day_in(z))') && src.includes('if w.earned_day is null or w.earned_day < d then'), 'aizsardzība pret dubultām monētām');
 });
+test('A4: Latvijas zīmju dati bez Overpass — tools/build-osm-signs.mjs (tas pats saturs kā buildQuery, OSM XML → Overpass elementi)', async () => {
+  const T = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'tools', 'build-osm-signs.mjs')).href);
+  const osm = fs.readFileSync(path.join(__dirname, '..', 'app-osm-gl.js'), 'utf8');
+  const q = osm.slice(osm.indexOf('function buildQuery'), osm.indexOf('out body geom;'));
+  // Katrs buildQuery atslēgas vārds ir arī osmium filtrā un czSignMatch (ja maina vienu — jāmaina otrs)
+  for (const m of q.matchAll(/(node|way|relation)\["([^"\]]+)"/g)) {
+    const pre = m[1][0];
+    ok(T.CZ_SIGN_FILTERS.some(f => f.startsWith(pre + '/') && f.slice(2).split('=')[0] === m[2]) || (m[2] === 'highway' && pre === 'w') || (m[2] === 'type' && pre === 'r'), 'filtrs: ' + m[1] + ' ' + m[2]);
+  }
+  ok(T.czSignMatch('node', { traffic_sign: 'LV:323' }) && T.czSignMatch('node', { highway: 'give_way' }) && !T.czSignMatch('node', { highway: 'bus_stop' }), 'punkti kā buildQuery');
+  ok(T.czSignMatch('way', { highway: 'residential', maxspeed: '30' }) && !T.czSignMatch('way', { maxspeed: '30' }) && !T.czSignMatch('way', { highway: 'residential' }) && T.czSignMatch('way', { highway: 'living_street' }), 'ceļi kā buildQuery (tikai ar highway)');
+  ok(T.czSignMatch('relation', { type: 'restriction', hour_on: '7:00' }) && !T.czSignMatch('relation', { type: 'restriction', restriction: 'no_left_turn' }), 'relācijas kā buildQuery');
+  const xml = `<?xml version='1.0' encoding='UTF-8'?>
+<osm version="0.6" generator="osmium/1.16.0">
+  <node id="1" version="1" lat="56.9500012" lon="24.1000049"/>
+  <node id="2" version="1" lat="56.9510000" lon="24.1010000"/>
+  <node id="3" version="2" lat="56.9520000" lon="24.1020000">
+    <tag k="traffic_sign" v="LV:327"/>
+    <tag k="name:ru" v="x"/>
+    <tag k="direction" v="90"/>
+  </node>
+  <node id="4" version="1" lat="56.9530000" lon="24.1030000">
+    <tag k="amenity" v="bench"/>
+  </node>
+  <way id="10" version="1">
+    <nd ref="1"/>
+    <nd ref="2"/>
+    <tag k="highway" v="residential"/>
+    <tag k="maxspeed" v="30"/>
+    <tag k="name" v="Brīvības &amp; Co"/>
+  </way>
+  <way id="11" version="1">
+    <nd ref="2"/>
+    <nd ref="1"/>
+    <tag k="highway" v="service"/>
+  </way>
+  <relation id="20" version="1">
+    <member type="way" ref="10" role="from"/>
+    <member type="node" ref="2" role="via"/>
+    <member type="way" ref="11" role="to"/>
+    <tag k="type" v="restriction"/>
+    <tag k="restriction:conditional" v="no_left_turn @ (Mo-Fr 07:00-09:00)"/>
+  </relation>
+</osm>`.split('\n');
+  const els = await T.czReadOsmXml(xml);
+  eq(els.map(e => e.type + e.id).join(), 'node3,way10,relation20', 'tikai atbilstošie (bez soliņa, bez ceļa bez ātruma)');
+  const n3 = els[0], w10 = els[1], r20 = els[2];
+  eq(JSON.stringify(n3.tags), JSON.stringify({ traffic_sign: 'LV:327', direction: '90' }), 'nevajadzīgie tagi (name:ru) izmesti');
+  eq(w10.geometry.length, 2); eq(w10.geometry[0].lat, 56.95, 'koordinātas — 5 zīmes aiz komata'); eq(w10.tags.name, 'Brīvības & Co', 'XML atšifrēts');
+  ok(r20.members[0].geometry && r20.members[0].geometry.length === 2 && r20.members[1].lat === 56.951, 'relācijas dalībniekiem ģeometrija (kā Overpass out body geom)');
+  const files = T.czSplitFiles(els);
+  eq([...files.keys()].join(), Math.floor(56.95 / 0.05) + '_' + Math.floor(24.1 / 0.05), 'faili pa 0,05°');
+  ok(T.MIN_SIGNS.nodes >= 1000 && T.MIN_SIGNS.ways >= 1000, 'nepilnīgi dati vecos nepārraksta');
+  const wf = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'osm-data.yml'), 'utf8');
+  ok(wf.includes('node tools/build-osm-signs.mjs signs.osm') && wf.includes('git add data/osm data/osm-signs'), 'nakts darbplūsma būvē un saglabā data/osm-signs');
+  // Lietotne: vispirms nakts dati (Latvijā), Overpass — ārpus tiem; Overpass kļūda → saglabātie (14 d.) + paziņojums
+  const loc = fs.readFileSync(path.join(__dirname, '..', 'osm-local.js'), 'utf8');
+  ok(osm.indexOf('const lf = await osmLoadFiles(missing);') > 0 && osm.indexOf('const lf = await osmLoadFiles(missing);') < osm.indexOf('const data = await fetchOverpass(buildQuery('), 'nakts dati pirms Overpass');
+  ok(osm.includes('try { await osmStaleFallback(missing); } catch'), 'Overpass kļūda → saglabātie');
+  ok(loc.includes('OSM_STALE_MAX_AGE = 14 * 24 * 3600 * 1000') && czAppSrc().includes('cachePrune(14 * 24 * 3600 * 1000)'), 'saglabātie — 14 dienas (arī tīrīšana)');
+  ok(czAppSrc().includes('osmPrefetchRoute(route);'), 'maršruta koridors iepriekš');
+});
+test('A3 noraidīts (īpašnieks, 01.12.2026): kartē zīmes ap lietotāju nerāda — tikai brīdinājumi (v145)', () => {
+  const sg = fs.readFileSync(path.join(__dirname, '..', 'signs-gl.js'), 'utf8'), app = czAppSrc();
+  ok(!/nearbyFor|_addNearby|SIGNS_NEAR_|signsNearRef/.test(sg + app), '„zīmes ap mani” kods nav atgriezts');
+  ok(/mapMode: 'alerts', \/\/ kartē vienmēr tikai brīdinājumi/.test(app) && app.includes("signs.hideOnMap = s => alertTypeForSign(s) === 'restriction';"), 'kartē tikai brīdinājumi; ierobežojumi kartē netiek zīmēti');
+});
 test('PREVIEW / TESTS: uzraksts, un ar produkcijas datubāzi — ziņojumi ≤ 2 min, atbildes / radari / sava vieta netiek sūtīti', async () => {
   const P = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'tools', 'build-preview.mjs')).href);
-  const h = P.czPreviewHtml('<html><head>\n<title>Ceļa Zīmes</title></head><body></body></html>');
-  ok(h.indexOf('<script src="preview.js"></script>') < h.indexOf('<title>') && h.includes('<title>PREVIEW · Ceļa Zīmes</title>'), 'preview.js pirmais, nosaukums');
+  const h = P.czPreviewHtml('<html><head>\n<title>Ceļa Zīmes</title></head><body></body></html>', 'abc1234');
+  ok(h.indexOf('<script src="preview.js?v=abc1234"></script>') < h.indexOf('<title>') && h.includes('<title>PREVIEW · Ceļa Zīmes</title>'), 'preview.js pirmais, nosaukums');
   ok(h.includes('<meta name="robots" content="noindex, nofollow">'), 'noindex');
   const js = P.PREVIEW_JS('abc1234');
   ok(js.includes('window.CZ_PREVIEW = true;') && js.includes('PREVIEW / TESTS · abc1234'), 'uzraksts ar commit');
@@ -1933,6 +2000,27 @@ test('W. Kopbraucienu cena: griesti — ceļa izdevumu daļa (B03), ievade, komi
     eq(G('slDefaultsAt')(52.52, 13.405), null, 'Berlīne — nav pārbaudīta'); eq(G('slDefaultsAt')(40, -40), null, 'okeāns');
     eq(decideSpeedLimit({ urban: true, cls: 'minor', defaults: null }), null, 'nezināma valsts — 50 neminē');
     eq(decideSpeedLimit({ osm: { limit: 100 }, defaults: null }).limit, 100, 'OSM tiešā vērtība — visur');
+  });
+  test('B4: uzticamības atzīme — uz kā balstīts ātruma ierobežojums (basis, verified, skaidrojums)', () => {
+    const LVD = G('slDefaultsAt')(56.95, 24.1), X = G('speedLimitExplain'), K = G('speedLimitKey');
+    const b = o => { const r = decideSpeedLimit(o); return r && r.basis; };
+    eq(b({ sign: 50 }), 'sign'); eq(b({ osm: { limit: 70 } }), 'osm'); eq(b({ osm: { limit: 50, implicit: true } }), 'osm-type');
+    eq(b({ living: true, defaults: LVD }), 'living'); eq(b({ urban: true, defaults: LVD }), 'urban'); eq(b({ urban: false, defaults: LVD }), 'rural');
+    eq(b({ cls: 'minor', defaults: LVD }), 'class');
+    eq(decideSpeedLimit({ sign: 50, signVerified: true }).verified, true, 'pārbaudīta zīme');
+    eq(decideSpeedLimit({ sign: 50, signVerified: true, signApprox: true }).verified, undefined, 'aptuvena nekad nav „pārbaudīta”');
+    eq(decideSpeedLimit({ sign: 50 }).verified, undefined, 'parasta zīme — bez ķekša');
+    eq(X(decideSpeedLimit({ urban: true, defaults: LVD }), 'CSN 101'), 'Aptuveni: apdzīvotā vietā — likumā noteiktais (CSN 101); zīme nav zināma');
+    eq(X(decideSpeedLimit({ sign: 50, signVerified: true })), 'Pārbaudīta zīme');
+    eq(X(decideSpeedLimit({ osm: { limit: 70 } })), 'Pēc ceļa datiem (OpenStreetMap)');
+    ok(X(decideSpeedLimit({ sign: 50, signApprox: true })).includes('aptuveni'), 'nedroša vienība — aptuveni');
+    eq(X(null), '');
+    ok(K(decideSpeedLimit({ urban: true, defaults: LVD })) !== K(decideSpeedLimit({ urban: false, defaults: { urban: 50, rural: 50 } })), 'atslēga mainās ar pamatu');
+    // Skaidrojums parādās tikai stāvot; aptuvenam — „≈” un svītrota mala; pārbaudītai — ķeksis
+    const app = czAppSrc(), css = fs.readFileSync(path.join(__dirname, '..', 'style-gl.css'), 'utf8');
+    ok(/function speedLimitTap\(\) \{[\s\S]{0,200}kmh >= 3\) return false;/.exec(app), 'skaidrojums tikai stāvot');
+    ok(css.includes(".speedo-limit.approx::after { content: '≈'") && css.includes(".speedo-limit.verified::after { content: '✓'") && /\.speedo-limit\.approx \{[^}]*dashed/.exec(css), 'CSS: ≈, ✓, svītrota mala');
+    ok(/id="limitBadge"[^>]*role="button" tabindex="0"/.exec(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8')), 'ātruma aplis — pieejams ar tastatūru / ekrāna lasītāju');
     // K2: OSM valstu tipi tikai no pārbaudītas valsts datiem
     const pm = G('parseMaxspeed');
     eq(pm('LV:urban'), 50); eq(pm('LV:rural'), 90); eq(pm('LV:living_street'), 20);
@@ -2020,7 +2108,7 @@ test('W. Kopbraucienu cena: griesti — ceļa izdevumu daļa (B03), ievade, komi
   test('F9: testa slēdzis, Mapillary atslēga (vienreiz), maršruts neatrasts — czToast', () => {
     ok(/czToast\(state\.testMode \?/.test(app) && !/setStatus\(state\.testMode/.test(app), 'testa slēdzis');
     ok(/if \(!state\.mlyBadShown\) \{ state\.mlyBadShown = true; czToast\('Mapillary atslēga nav derīga/.test(app) && !/setStatus\('Mapillary atslēga/.test(app), 'Mapillary — vienreiz');
-    ok(/czToast\('Maršrutu neizdevās atrast\. Pamēģini vēlreiz\.', true\)/.test(app) && !/setStatus\('Maršrutu neizdevās/.test(app));
+    ok(/czToast\(down \? 'Maršruta serveri šobrīd neatbild — pamēģini pēc brīža\.' : 'Maršrutu neizdevās atrast\. Pamēģini vēlreiz\.', true\)/.test(app) && !/setStatus\('Maršrutu neizdevās/.test(app), 'maršruts — czToast; A4: serveris neatbild ≠ maršruta nav');
     // F2: onGpsError un startGps ziņas tagad iet caur vienu gpsShow() izsaukumu (5 → 4)
     const left = (app.match(/setStatus\([^)]*\)/g) || []).filter(x => !/^setStatus\(text(, force = false)?\)$/.test(x));
     // A07: +2 — kartes ielādes kļūdas (MapLibre modulis neielādējās / nav WebGL2) arī ir kartes statuss
@@ -4628,7 +4716,9 @@ test('A08: datubāzes testos ir VISI supabase/*.sql faili un visi SQL scenāriji
   test('B11: robotu darbplūsmas pēc push palaiž testus (gh workflow run, actions: write)', () => {
     for (const f of ['osm-data.yml', 'vendor.yml', 'android-lock.yml', 'android.yml']) {
       const y = rd('.github/workflows/' + f);
-      ok(/          git push\n          # B11:[^\n]*\n          gh workflow run tests\.yml --ref main\n/.test(y), f + ': gh workflow run pēc push');
+      // A4: osm-data.yml var palaist arī citā zarā (dati preview testam) — tad testē TO zaru; pēc grafika (main) — main
+      const ref = f === 'osm-data.yml' ? '--ref "\\$GITHUB_REF_NAME"[^\\n]*' : '--ref main';
+      ok(new RegExp('          git push\\n          # B11:[^\\n]*\\n          gh workflow run tests\\.yml ' + ref + '\\n').test(y), f + ': gh workflow run pēc push');
       ok(/permissions:\n  contents: write\n  actions: write/.test(y), f + ': actions: write');
       const step = y.slice(0, y.lastIndexOf('gh workflow run tests.yml'));
       ok(/GH_TOKEN: \$\{\{ github\.token \}\}/.test(step.slice(step.lastIndexOf('- name:'))), f + ': GH_TOKEN tajā pašā solī');
@@ -5639,7 +5729,14 @@ exit 0
     eq(since({ terms: A23.CZ_TERMS_VERSION, privacy: A23.CZ_PRIVACY_VERSION }).length, 0, 'jau piekritis jaunākajai');
     eq(since({ terms: '2026-11-08', privacy: '2026-11-10' }).map(c => c.doc + ' ' + c.v).join(), 'terms 2026-11-29,privacy 2026-11-29,privacy 2026-11-10c,privacy 2026-11-10b,terms 2026-11-08b', 'kopš 08 / 10');
     eq(since({ terms: '2026-11-29', privacy: '2026-11-10c' }).map(c => c.doc + ' ' + c.v).join(), 'privacy 2026-11-29', 'tikai viena jaunāka');
-    eq(since({}).length, A23.CZ_POLICY_CHANGES.length, 'bez versijām — visas');
+    // A1: bojāts / svešs / tukšs ieraksts → kā jauns lietotājs (parasts sveiciens, bez „ir mainīti”)
+    eq(since({}).length, 0, 'bez versijām — kā jauns');
+    eq(since({ terms: 'x', privacy: 'y' }).length, 0, 'svešas vērtības — kā jauns');
+    eq(since({ terms: '2099-01-01', privacy: '2099-01-01' }).length, 0, 'nākotnes versija — kā jauns');
+    eq(since('2026-11-08').length, 0, 'nav objekts — kā jauns');
+    ok(since({ terms: '2026-11-01', privacy: '2026-11-01' }).length === A23.CZ_POLICY_CHANGES.length, 'ļoti veca (nezināma, bet derīga) versija — visas izmaiņas');
+    ok(A23.czConsentPrevValid({ terms: '2026-11-08b', privacy: '2026-11-10c' }) && !A23.czConsentPrevValid(null), 'czConsentPrevValid');
+    ok(/CZ_PREVIEW === true\) \? 'cz\.preview\.consent' : 'cz\.consent'/.exec(rd23('auth.js')), 'preview glabā piekrišanu ar savu atslēgu');
     const h = rd23('index.html');
     ok(h.includes('<ul id="consentChanges" class="consent-changes"') && h.indexOf('id="consentUpdated"') < h.indexOf('id="consentChanges"'), 'index.html — saraksts zem paziņojuma');
   });

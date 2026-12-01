@@ -50,18 +50,38 @@ function speedSignKind(s) {
 // Galīgais ierobežojums. sign — garām pabrauktās zīmes ierobežojums km/h (signApprox — zīmes vienība nav zināma);
 // osm — { limit, implicit } no OSM ceļa (km/h); urban — true / false / null (nav zināms); cls — ceļa klase;
 // living — dzīvojamā zona; defaults — valsts noklusējumi { urban, rural, living } (tikai pārbaudītām valstīm) vai null.
-// Atgriež { limit, source: 'sign' | 'osm' | 'default', approx } vai null (nerāda neko).
-function decideSpeedLimit({ sign = null, signApprox = false, osm = null, urban = null, cls = null, living = false, defaults = null } = {}) {
-  if (sign) return { limit: sign, source: 'sign', approx: !!signApprox };
-  if (osm && osm.limit && !osm.implicit) return { limit: osm.limit, source: 'osm', approx: false };
-  if (osm && osm.limit) return { limit: osm.limit, source: 'default', approx: true };   // OSM maxspeed:type (piem. LV:urban) — no valsts datiem
+// Atgriež { limit, source: 'sign' | 'osm' | 'default', approx, basis, verified? } vai null (nerāda neko).
+// B4: basis — uz kā balstīts (skaidrojumam): 'sign' | 'osm' | 'osm-type' | 'living' | 'urban' | 'rural' | 'class';
+// verified — zīme no pārbaudīto zīmju datiem (signVerified; vēlāk arī kopienas apstiprinātas, B3).
+function decideSpeedLimit({ sign = null, signApprox = false, signVerified = false, osm = null, urban = null, cls = null, living = false, defaults = null } = {}) {
+  if (sign) return Object.assign({ limit: sign, source: 'sign', approx: !!signApprox, basis: 'sign' }, signVerified && !signApprox ? { verified: true } : null);
+  if (osm && osm.limit && !osm.implicit) return { limit: osm.limit, source: 'osm', approx: false, basis: 'osm' };
+  if (osm && osm.limit) return { limit: osm.limit, source: 'default', approx: true, basis: 'osm-type' };   // OSM maxspeed:type (piem. LV:urban) — no valsts datiem
   const d = defaults;
   if (!d) return null;                                                                  // nezināma valsts — neminē
-  if (living && d.living) return { limit: d.living, source: 'default', approx: true };
-  if (urban === true && d.urban) return { limit: d.urban, source: 'default', approx: true };
-  if (urban === false && d.rural) return { limit: d.rural, source: 'default', approx: true };
-  if (cls && SL_TOWN_CLASSES.has(cls) && d.urban) return { limit: d.urban, source: 'default', approx: true };
+  if (living && d.living) return { limit: d.living, source: 'default', approx: true, basis: 'living' };
+  if (urban === true && d.urban) return { limit: d.urban, source: 'default', approx: true, basis: 'urban' };
+  if (urban === false && d.rural) return { limit: d.rural, source: 'default', approx: true, basis: 'rural' };
+  if (cls && SL_TOWN_CLASSES.has(cls) && d.urban) return { limit: d.urban, source: 'default', approx: true, basis: 'class' };
   return null;
+}
+
+// B4: vienas rindas skaidrojums (pieskaroties ātruma zīmei, stāvot). cite — valsts likuma atsauce (LV: 'CSN 101').
+// „Aptuveni” → par pārsniegšanu nebrīdina (isOverspeed) — to pasaka arī teksts.
+function speedLimitExplain(res, cite = '') {
+  if (!res) return '';
+  const c = cite ? ' (' + cite + ')' : '';
+  if (res.verified) return 'Pārbaudīta zīme';
+  switch (res.basis) {
+    case 'sign': return res.approx ? 'Pēc ceļa zīmes, bet vienība nav droša — aptuveni' : 'Pēc ceļa zīmes (zīmju dati)';
+    case 'osm': return 'Pēc ceļa datiem (OpenStreetMap)';
+    case 'osm-type': return 'Aptuveni: ceļa tips OpenStreetMap; zīme nav zināma';
+    case 'living': return `Aptuveni: dzīvojamā zona — likumā noteiktais${c}; zīme nav zināma`;
+    case 'urban': return `Aptuveni: apdzīvotā vietā — likumā noteiktais${c}; zīme nav zināma`;
+    case 'rural': return `Aptuveni: ārpus apdzīvotām vietām — likumā noteiktais${c}; zīme nav zināma`;
+    case 'class': return `Aptuveni: pilsētas iela — likumā noteiktais${c}; zīme nav zināma`;
+    default: return res.approx ? 'Aptuveni; zīme nav zināma' : '';
+  }
 }
 
 // v128: only a KNOWN limit (passed sign or OSM maxspeed) turns the dial red. A guessed default
@@ -88,6 +108,6 @@ function slDist(lat1, lng1, lat2, lng2) {
   return Math.hypot(x, y);
 }
 // Vai rezultāts mainījies (notikumam 'speedlimitchange')
-function speedLimitKey(res) { return res ? res.limit + '|' + res.source + '|' + (res.approx ? 1 : 0) : ''; }
+function speedLimitKey(res) { return res ? res.limit + '|' + res.source + '|' + (res.approx ? 1 : 0) + '|' + (res.basis || '') + '|' + (res.verified ? 1 : 0) : ''; }
 
-if (typeof module !== 'undefined') module.exports = { slSignKmh, slDefaultsAt, speedSignKind, decideSpeedLimit, isOverspeed, SpeedLimitHold, speedLimitKey };
+if (typeof module !== 'undefined') module.exports = { slSignKmh, slDefaultsAt, speedSignKind, decideSpeedLimit, speedLimitExplain, isOverspeed, SpeedLimitHold, speedLimitKey };

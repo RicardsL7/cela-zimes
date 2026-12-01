@@ -28,12 +28,21 @@ const CZ_POLICY_CHANGES = [
   { doc: 'terms', v: '2026-11-08', text: 'Konta dzēšana — kas paliek otram dalībniekam un kad kontu uz laiku nevar dzēst.' },
 ];
 // Kas mainījies kopš agrāk apstiprinātās versijas (versijas salīdzina kā tekstu: 2026-11-08 < 2026-11-08b < 2026-11-10)
+// A1 (01.12.2026): „ir mainīti” un saraksts — tikai, ja saglabātā piekrišana ir īsta (abas versijas „GGGG-MM-DD[burts]”,
+// ne jaunākas par pašreizējo). Bojāts, tukšs vai svešs ieraksts (piem. cita lietotne tajā pašā adresē) → kā jaunam lietotājam.
+const CZ_VER_RE = /^\d{4}-\d{2}-\d{2}[a-z]?$/;
+function czConsentPrevValid(prev) {
+  if (!prev || typeof prev !== 'object') return false;
+  const ok = (v, cur) => typeof v === 'string' && CZ_VER_RE.test(v) && v <= cur;
+  return ok(prev.terms, CZ_TERMS_VERSION) && ok(prev.privacy, CZ_PRIVACY_VERSION);
+}
 function czPolicyChangesSince(prev) {
-  if (!prev) return [];
+  if (!czConsentPrevValid(prev)) return [];
   return CZ_POLICY_CHANGES.filter(c => c.v > String((c.doc === 'terms' ? prev.terms : prev.privacy) || ''));
 }
 const CZ_AUTH_KEY = 'cz.auth.session';
-const CZ_CONSENT_KEY = 'cz.consent';
+// A1: preview (ricardsl7.github.io) glabā savu piekrišanu — nesajaucas ar veco vietni tajā pašā adresē
+const CZ_CONSENT_KEY = (typeof window !== 'undefined' && window.CZ_PREVIEW === true) ? 'cz.preview.consent' : 'cz.consent';
 const CZ_TRANSFER_KEY = 'cz.auth.transfer';
 
 // ---------- Piekrišana noteikumiem ----------
@@ -308,29 +317,48 @@ function czWhenConsent(fn) {
   if (czConsentOk()) { fn(); return; }
   czConsentWaiters.push(fn);
 }
+// A2: valoda piekrišanas logā. Cita valoda → saglabā un pārlādē (logs atveras atkal jau tajā valodā); tā pati → tikai atzīmē.
+function czConsentLangPick(gate, l) {
+  const set = v => { if (typeof window.czLangSet === 'function') window.czLangSet(v); };
+  const cur = typeof window.czLang === 'function' ? window.czLang() : 'lv';
+  if (l === 'other') {
+    const h = gate.querySelector('.consent-lang-hint'); if (h) h.hidden = false;
+    if (cur !== 'en') window.setTimeout(() => set('en'), 2600); else set('en');
+    return;
+  }
+  set(l);
+  for (const b of gate.querySelectorAll('.consent-lang-opt')) b.setAttribute('aria-pressed', String(b.dataset.lang === l));
+}
 function czConsentGate() {
   const gate = document.getElementById('consentGate');
   if (!gate) return;
   if (czConsentOk()) { gate.hidden = true; return; }
   const prev = czConsentGet(localStorage);
+  const ch = czPolicyChangesSince(prev).slice(0, 6);
   const upd = document.getElementById('consentUpdated');
-  if (upd) upd.hidden = !prev;                      // agrāk piekrita vecākai versijai
+  if (upd) upd.hidden = !ch.length;                 // A1: tikai, ja agrāk piekrita vecākai versijai un ir, kas mainījies
   // B23: ko tieši mainīja (ne vairāk par 6; pārējais — saitēs uz dokumentiem)
   const list = document.getElementById('consentChanges');
   if (list) {
-    const ch = czPolicyChangesSince(prev).slice(0, 6);
     list.replaceChildren(...ch.map(c => { const li = document.createElement('li'); li.textContent = c.text; return li; }));
     list.hidden = !ch.length;
   }
+  // A2: valodas izvēle tajā pašā logā — atsevišķo valodas logu (ja jau atvērts) aizver
+  const lg = document.getElementById('langGate'); if (lg) lg.remove();
+  const cur = typeof window.czLang === 'function' ? window.czLang() : 'lv';
+  for (const b of gate.querySelectorAll('.consent-lang-opt')) b.setAttribute('aria-pressed', String(b.dataset.lang === cur));
   gate.hidden = false;
   document.documentElement.classList.add('consent-open');
   const show = which => { for (const el of gate.querySelectorAll('[data-step]')) el.hidden = el.dataset.step !== which; };
   show('ask');
   gate.addEventListener('click', ev => {
+    const lb = ev.target.closest('button[data-lang]');
+    if (lb) { czConsentLangPick(gate, lb.dataset.lang); return; }
     const b = ev.target.closest('button[data-act]');
     if (!b) return;
     if (b.dataset.act === 'accept') {
       czConsentSave(localStorage);
+      try { if (!localStorage.getItem('cz.lang') && typeof window.czLang === 'function') localStorage.setItem('cz.lang', window.czLang()); } catch { /* */ }
       gate.hidden = true;
       document.documentElement.classList.remove('consent-open');
       const a = czAuthGet();
@@ -354,5 +382,5 @@ function czAuthGet() {
 function czReturnUrl() { return location.origin + location.pathname; }
 
 if (typeof module !== 'undefined') {
-  module.exports = { CzAuth, czParseAuthReturn, czAuthErrorText, czConsentOk, czConsentSave, czJwt, czEmailOk, CZ_TERMS_VERSION, CZ_PRIVACY_VERSION, CZ_POLICY_CHANGES, czPolicyChangesSince };
+  module.exports = { CzAuth, czParseAuthReturn, czAuthErrorText, czConsentOk, czConsentSave, czJwt, czEmailOk, CZ_TERMS_VERSION, CZ_PRIVACY_VERSION, CZ_POLICY_CHANGES, czPolicyChangesSince, czConsentPrevValid };
 }

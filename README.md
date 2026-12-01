@@ -93,7 +93,7 @@ demo režīms tikai šajā pārlūkā).
 | Serviss | Pieprasījumi stundā | No kā atkarīgs |
 |---|---|---|
 | Supabase (mūsu) | ~280; ar „Palīdzēt citiem” ~580; aktīvā kopbraucienā vadītājam +~1400 | citi braucēji ik 20 s, ziņojumi ik 60 s, sastrēgumi ik 90 s, mērījumi ik 30 s, kopbrauciens ik 5 s |
-| Overpass (zīmes, vietas, stāvēšana) | 0 pazīstamā vietā; līdz ~60 braucot pa jaunām vietām | jaunas ~1 km šūnas (kešs 3 d.) |
+| Overpass (zīmes, vietas, stāvēšana) | Latvijā ~0 (A4: nakts dati `data/osm-signs`); ārzemēs 0 pazīstamā vietā, līdz ~60 braucot pa jaunām vietām | jaunas ~1 km šūnas ārpus Latvijas (kešs 3 d.; Overpass kļūmē — saglabātie līdz 14 d.) |
 | Photon / Nominatim (meklēšana) | dažas | tikai meklējot; Nominatim — tikai ja Photon neatbild |
 | OSRM (maršruts) | dažas | maršruts un pārrēķins, nobraucot no tā |
 | Open-Meteo | ≤ 6 | ik 10 min vai pēc 15 km |
@@ -101,8 +101,9 @@ demo režīms tikai šajā pārlūkā).
 
 **Kur ir robeža** (publisko serveru noteikumi — `STATUSS.md` A13 avoti; lietotāju skaiti — orientējoši):
 - **Overpass** (overpass-api.de): lietotnei visu lietotāju kopsummā regulāri ~100 vaicājumi dienā; komerciālai lietošanai —
-  savs vai maksas serveris. **Jau dažiem desmitiem aktīvu lietotāju dienā** jāplāno: zīmju un ātrumu dati iepriekš sagatavoti
-  (kā `data/osm/cameras.json` — GitHub Actions katru nakti) vai savs Overpass serveris.
+  savs vai maksas serveris. **Latvijā** (A4, 01.12.2026) zīmju, ātrumu un laika ierobežojumu dati ir iepriekš sagatavoti:
+  `data/osm-signs` (GitHub Actions katru nakti no Geofabrik, `tools/build-osm-signs.mjs`; tas pats saturs kā lietotnes
+  `buildQuery`). Ārzemēm — Overpass; plašākai lietošanai tur — savs vai maksas serveris.
 - **Nominatim**: absolūti ≤ 1 pieprasījums sekundē visai lietotnei, meklēšana rakstīšanas laikā aizliegta — lietojam tikai
   kā rezervi Photon, tikai nospiežot „Meklēt”, ar rindu.
 - **Photon** (komoot): „saprātīgā apjomā”, lielu lietošanu ierobežo — virs dažiem simtiem lietotāju — savs Photon.
@@ -285,8 +286,9 @@ izmanto **produkcijas datubāzi**. Būvē: `git archive <commit> | tar -x -C <ma
 - `ride-pay` atļauj atgriešanos uz preview adresi (`APP_URLS`). Turnstile — preview domēnam jābūt atļauto sarakstā.
 
 ## Valodas (B20)
-- **Latviešu (pamata), angļu, krievu.** Pirmajā atvēršanā — izvēles logs (iepriekš atzīmēta pārlūka valoda; pirms
-  noteikumu piekrišanas); vēlāk — Iestatījumi → Valoda; saite ar `?lang=en` / `?lang=ru`. Citām valodām — „Cita valoda”:
+- **Latviešu (pamata), angļu, krievu.** Pirmajā atvēršanā — valodas pogas pašā noteikumu piekrišanas logā (A2, viens logs;
+  iepriekš atzīmēta pārlūka valoda; cita valoda → lapa pārlādējas tajā valodā; „Piekrītu” saglabā arī atzīmēto valodu).
+  Atsevišķais valodas logs atveras tikai, ja piekrišana jau ir, bet valoda nav izvēlēta; vēlāk — Iestatījumi → Valoda; saite ar `?lang=en` / `?lang=ru`. Citām valodām — „Cita valoda”:
   lietotne angliski, un pārlūka tulkotājs (Chrome, Safari) to pārtulko no angļu valodas.
 - **Kā strādā:** kods raksta latviski kā līdz šim. `i18n.js` (pirmais `<head>`) ielādē vārdnīcu `i18n-en.js` / `i18n-ru.js`
   („latviešu teksts” → tulkojums; `{*}` — mainīgais) un tulko lapā redzamo tekstu un atribūtus, arī visu, ko kods pievieno

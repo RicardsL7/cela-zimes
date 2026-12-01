@@ -906,21 +906,21 @@ async function searchNominatim(q) {
 }
 async function runSearch(q, enter) {
   const seq = ++searchSeq;
-  let items = [];
+  let items = [], down = null;   // A4: 'typing' / 'all' — serveris neatbild (nevis „nekas netika atrasts”)
   try { items = await searchPhoton(q); }
   catch {
     // A13: Nominatim noteikumi aizliedz meklēšanu rakstīšanas laikā (autocomplete) — rezerve tikai, nospiežot „Meklēt”
-    if (enter) { try { items = await searchNominatim(q); } catch { items = []; } }
+    down = 'typing'; if (enter) { try { items = await searchNominatim(q); down = null; } catch { items = []; down = 'all'; } }
   }
   if (seq !== searchSeq) return; // jau ir jaunāks meklējums
   lastResults = items;
   if (enter && items.length) return selectDestination(items[0]);
-  showResults(items);
+  showResults(items, down);
 }
-function showResults(items) {
+function showResults(items, down = null) {
   const ul = $('results');
   ul.innerHTML = '';
-  if (!items.length) ul.innerHTML = '<li class="empty">Nekas netika atrasts. Pamēģini citu adresi.</li>';
+  if (!items.length) ul.innerHTML = '<li class="empty">' + (down === 'typing' ? 'Meklēšanas serveris šobrīd neatbild — nospied tastatūrā „Meklēt” (Enter), lai jautātu rezerves serverim.' : down === 'all' ? 'Meklēšanas serveri šobrīd neatbild — pamēģini pēc brīža.' : 'Nekas netika atrasts. Pamēģini citu adresi.') + '</li>';
   for (const it of items) {
     const li = document.createElement('li');
     const btn = document.createElement('button');
@@ -1323,7 +1323,7 @@ async function previewRoute() {
   try {
     const routes = await cachedRoutes(from, dest);
     if (state.nav.dest !== dest) return;           // kamēr meklēja, izvēlēts cits galamērķis
-    const route = routes[0];
+    const route = routes[0]; osmPrefetchRoute(route);   // A4: zīmju dati gar maršrutu iepriekš
     state.nav.routes = routes;
     state.nav.altPicked = false;
     state.nav.barrierEls = null;
@@ -1354,7 +1354,8 @@ async function previewRoute() {
     setTimeout(fitRoute, 350);
   } catch (err) {
     console.error(err);
-    czToast('Maršrutu neizdevās atrast. Pamēģini vēlreiz.', true);   // F9: statusa joslu aizsedz maršruta kartīte / meklēšana / tastatūra
+    const down = err && (err.name === 'TypeError' || err.name === 'AbortError' || err.status >= 500);   // A4: serveris neatbild ≠ maršruta nav
+    czToast(down ? 'Maršruta serveri šobrīd neatbild — pamēģini pēc brīža.' : 'Maršrutu neizdevās atrast. Pamēģini vēlreiz.', true);   // F9: statusa joslu aizsedz maršruta kartīte / meklēšana / tastatūra
   } finally {
     setBusy('route', null);
   }
@@ -1571,6 +1572,7 @@ function updateNextSign() {
   const r = next.s.restriction;
   $('nextSignTitle').textContent = describeRestriction(next.s.title, r) +
     (ti && ti.off ? ' (tagad nav spēkā)' : '') + (next.s.conflict ? ' (pretrunīgi dati)' : '') +
+    (next.s._m && next.s._m.quality === 'uncertain' ? ' (aptuveni — piesaiste ceļam nav droša)' : '') +   // B4
     (next.status === 'probable' ? (next.reason === 'after-junction' ? ' (ja brauksi taisni)' : ' (virziens nav apstiprināts)') : '') +
     (next.reason === 'lane-maybe' ? ' (var attiekties uz joslu)' : '');
   card.hidden = false;
@@ -1950,7 +1952,7 @@ function cancelPreview() {
 
 // ---------- Starts ----------
 async function init() {
-  setTimeout(() => cachePrune(), 20000);   // izmet > 7 dienas vecus kešatmiņas ierakstus
+  setTimeout(() => cachePrune(14 * 24 * 3600 * 1000), 20000);   // A4: izmet > 14 dienas vecus (Overpass kļūmei — saglabātie)
   const bm = await loadBasemapStyle(state.basemap);
   state.vector = bm.vector;
   setAlertTheme(bm.theme === 'dark' ? 'dark' : 'light');

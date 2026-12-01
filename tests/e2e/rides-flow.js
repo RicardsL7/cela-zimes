@@ -75,16 +75,17 @@ function step(name, ok, detail = '') {
   const ok = async (name, fn) => { try { const r = await fn(); step(name, r !== false, r === false ? 'false' : ''); return true; } catch (e) { step(name, false, e && e.message || e); return false; } };
   const userId = p => p.evaluate(() => rides.store.id);
   // B20: pirmajā atvēršanā — valodas izvēle (pārlūks latviski → „Latviešu” jau atzīmēta)
+  // A2: valoda ir piekrišanas logā — „Latviešu” jau atzīmēta; atsevišķa valodas loga nav
   const pickLv = async p => {
-    await p.locator('#langGate .lang-opt[data-lang="lv"][aria-pressed="true"]').click({ timeout: T });
-    await p.locator('#langGate').waitFor({ state: 'detached', timeout: T });
+    await p.locator('#consentGate .consent-lang-opt[data-lang="lv"][aria-pressed="true"]').click({ timeout: T });
+    if (await p.locator('#langGate').count()) throw new Error('atsevišķs valodas logs joprojām atveras');
   };
   const q = s => st.sql(s).trim();
 
   try {
     // ---------- Pasažieris ----------
     const P = await person('pasažieris', 56.9500, 24.1100);
-    await ok('valodas izvēle pirmajā atvēršanā → „Latviešu”, tad piekrišanas ekrāns → „Piekrītu”', async () => {
+    await ok('valodas izvēle piekrišanas logā → „Latviešu” → „Piekrītu”', async () => {
       await pickLv(P);
       await P.locator('#consentGate').waitFor({ state: 'visible', timeout: T });
       await P.locator('#consentGate button[data-act="accept"]').click();

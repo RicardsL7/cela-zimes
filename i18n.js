@@ -228,6 +228,8 @@
     if (!p.chosen) {
       const open = () => {
         if (d.getElementById('langGate')) return;
+        // A2: piekrišanas logā jau ir valodas izvēle — atsevišķu logu nerāda
+        if (d.documentElement.classList.contains('consent-open')) return;
         const box = czLangDialog(p.lang, (l, el) => { el.remove(); if (l === p.lang) set(KEY, l); else czLangSet(l); });
         d.body.appendChild(box);
         // Drošībai: ja kāds cits kods (pārklājuma fons) padara logu „inert” / paslēptu — uzreiz atpakaļ (citādi pogas nestrādā)

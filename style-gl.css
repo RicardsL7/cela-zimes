@@ -184,7 +184,12 @@ h2[tabindex="-1"]:focus, .gr-dlg-t[tabindex="-1"]:focus { outline: none; }
   background: #fff; border: 4.5px solid #e5383b; box-shadow: 0 2px 6px rgba(0, 0, 0, .3);
   display: grid; place-items: center; color: #111; font: 700 17px/1 var(--font-sign);
 }
-.speedo-limit.approx { border-color: #9aa6b5; color: #5b6878; }
+.speedo-limit.approx { border-color: #9aa6b5; border-style: dashed; color: #5b6878; }
+/* B4: uzticamība ar vienu skatienu — „≈” aptuvenam (noklusējums / nav zīmes), zaļš ķeksis pārbaudītai zīmei */
+.speedo-limit.approx::after, .speedo-limit.verified::after { position: absolute; right: -7px; bottom: -7px; width: 17px; height: 17px;
+  border-radius: 50%; display: grid; place-items: center; font: 800 12px/1 var(--font-body); box-shadow: 0 1px 3px rgba(0, 0, 0, .35); }
+.speedo-limit.approx::after { content: '≈'; background: #5b6878; color: #fff; }
+.speedo-limit.verified::after { content: '✓'; background: #2fb35a; color: #fff; }
 .limit-badge.over .speedo-limit { animation: speedo-warn 1s ease-out infinite; }
 /* v130: stāvot ~3 s — atļautā ātruma zīme un iedaļas maigi izgaist (tīrs aplis ar 0) */
 .speedo-limit, .speedo-ring { transition: opacity .6s ease, transform .6s ease; }
@@ -780,6 +785,18 @@ html.navigating .alt-bubble { display: none; }
 .consent-upd { padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, #f07800 14%, transparent); color: #b35600; font-weight: 700 !important; }
 .consent-changes { margin: -4px 0 12px; padding-left: 20px; font-size: 14px; line-height: 1.4; }   /* B23: kas mainījies */
 .consent-changes li + li { margin-top: 4px; }
+.consent-lang { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }   /* A2: valoda tajā pašā logā */
+.consent-lang-opt, .consent-lang-other { min-height: 44px; padding: 0 12px; border-radius: 12px; border: 2px solid var(--line); background: var(--panel);
+  color: var(--fg); font: 700 14px/1 var(--font-body); cursor: pointer; }
+.consent-lang-other { border-style: dashed; color: var(--muted); font-weight: 600; }
+.consent-lang-opt[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
+.consent-lang-opt:focus-visible, .consent-lang-other:focus-visible, .consent-more summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.consent-lang-hint { font-size: 13px !important; color: var(--muted); }
+.consent-short { margin: 0 0 10px; padding-left: 20px; font: 500 15px/1.45 var(--font-body); }
+.consent-short li { margin: 0 0 4px; }
+.consent-more { margin: 0 0 10px; }
+.consent-more summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--accent); font: 700 14px/1.2 var(--font-body); }
+.consent-more[open] summary { margin-bottom: 6px; }
 .consent-list { margin: 0 0 12px; padding-left: 20px; font: 500 14px/1.45 var(--font-body); color: var(--muted); }
 .consent-list li { margin: 0 0 6px; }
 .consent-links { font-weight: 700 !important; }
