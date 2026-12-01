@@ -6,13 +6,17 @@
 //     lietotne tad (reports.js czIsPreview, app-gl.js): ziņojumi dzīvo ≤ 2 min, atbildes uz citu ziņojumiem, radaru
 //     dalīšanās, „nav radara” un sava vieta citu kartē serverim netiek sūtītas.
 //   • lapas nosaukums „PREVIEW · Ceļa Zīmes”; manifestā — cits nosaukums un id, lai to nevar sajaukt ar īsto lietotni;
+//   • B1: window.CZ_B1_URL + CSP connect-src testa projektam cela-zimes-test (zīmju nolasīšana no foto) — tikai šeit;
 //   • <meta name="robots" content="noindex, nofollow"> katrā lapā + robots.txt — neindeksēt; CNAME netiek kopēts (preview nav growlab.cc).
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// B1 (01.12.2026): zīmju nolasīšana no foto — tikai preview, caur atsevišķo testa projektu cela-zimes-test (ne produkciju)
+export const B1_TEST_HOST = 'https://imhewfxwxkxfdxxenugz.supabase.co';
 export const PREVIEW_JS = commit => `// PREVIEW / TESTS — ģenerēts ar tools/build-preview.mjs
 window.CZ_PREVIEW = true;
+window.CZ_B1_URL = '${B1_TEST_HOST}/functions/v1/b1-read';
 (function () {
   var add = function () {
     if (document.getElementById('czPreviewBadge')) return;
@@ -37,6 +41,8 @@ export function czPreviewHtml(html, commit = 'dev') {
   const robots = html.includes('name="robots"') ? '' : '\n  <meta name="robots" content="noindex, nofollow">';
   let out = html.replace('<head>', '<head>\n  <script src="preview.js?v=' + commit + '"></script>' + robots);
   out = out.replace(/<title>([^<]*)<\/title>/, (m, t) => '<title>PREVIEW · ' + t + '</title>');
+  // B1: testa projekta funkcija atļauta tikai preview lapās (produkcijas CSP nemainās)
+  out = out.replace(/(connect-src 'self')/, '$1 ' + B1_TEST_HOST);
   return out;
 }
 
