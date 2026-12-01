@@ -513,6 +513,8 @@ function parkRender() {
   if (!p) return;
   const v = p.verdict, body = $('parkBody');
   body.textContent = '';
+  // B1 (PREVIEW): „Nofotografē zīmi” — pirmais un lielākais elements (sign-read.js)
+  if (typeof b1Enabled === 'function' && b1Enabled()) body.appendChild(b1Button(p));
   // Galvenā atbilde
   const card = document.createElement('div');
   card.className = 'pk-verdict pk-' + v.state;
@@ -548,9 +550,6 @@ function parkRender() {
   }
   if (!p.ctx.area && p.ctx.roadKnown) btn('pk-flip', '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 4v14m0 0-3-3m3 3 3-3M17 20V6m0 0-3 3m3-3 3 3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     'Otrā virzienā', () => parkCheck(p.lat, p.lng, { dir: (p.dir + 180) % 360, own: p.own }), 'Mašīna stāv pretējā virzienā vai otrā ielas pusē');
-  // B1 (PREVIEW): zīmes no foto — sign-read.js
-  if (typeof b1Enabled === 'function' && b1Enabled()) btn('pk-photo', B1_CAM_SVG, p.b1 ? 'Nofotografēt vēlreiz' : 'Nofotografēt zīmes', () => b1Start(p),
-    'AI nolasa zīmes no foto, lēmumu pieņem lietotne');
   if (acts.childNodes.length) body.appendChild(acts);
   // Kāpēc
   const ul = document.createElement('ul');
