@@ -29,10 +29,11 @@ window.CZ_PREVIEW = true;
 })();
 `;
 
-export function czPreviewHtml(html) {
+export function czPreviewHtml(html, commit = 'dev') {
   if (!html.includes('<head>')) throw new Error('nav <head>');
+  // ?v=<commit> — citādi pārlūka / sw.js kešs rāda iepriekšējā preview uzrakstu (01.12.2026)
   // noindex — robots.txt apakšmapē meklētāji nelasa (tikai domēna saknē), tāpēc katrā lapā atzīme
-  let out = html.replace('<head>', '<head>\n  <script src="preview.js"></script>\n  <meta name="robots" content="noindex, nofollow">');
+  let out = html.replace('<head>', '<head>\n  <script src="preview.js?v=' + commit + '"></script>\n  <meta name="robots" content="noindex, nofollow">');
   out = out.replace(/<title>([^<]*)<\/title>/, (m, t) => '<title>PREVIEW · ' + t + '</title>');
   return out;
 }
@@ -42,7 +43,7 @@ export function czPreview(dir, commit) {
   fs.writeFileSync(path.join(dir, 'preview.js'), PREVIEW_JS(c));
   for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.html'))) {
     const p = path.join(dir, f), h = fs.readFileSync(p, 'utf8');
-    if (h.includes('<head>')) fs.writeFileSync(p, czPreviewHtml(h));
+    if (h.includes('<head>')) fs.writeFileSync(p, czPreviewHtml(h, c));
   }
   const mp = path.join(dir, 'manifest.webmanifest');
   if (fs.existsSync(mp)) {
@@ -55,7 +56,7 @@ export function czPreview(dir, commit) {
   if (fs.existsSync(sp)) {
     const sw = fs.readFileSync(sp, 'utf8');
     if (!sw.includes("const CZ_SW_PAGES = ['./', './index.html',")) throw new Error('sw.js: CZ_SW_PAGES nav atrasts');
-    fs.writeFileSync(sp, sw.replace("const CZ_SW_PAGES = ['./', './index.html',", "const CZ_SW_PAGES = ['./', './index.html', './preview.js',"));
+    fs.writeFileSync(sp, sw.replace("const CZ_SW_PAGES = ['./', './index.html',", "const CZ_SW_PAGES = ['./', './index.html', './preview.js?v=" + c + "',"));
   }
   fs.writeFileSync(path.join(dir, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
   for (const f of ['CNAME']) fs.rmSync(path.join(dir, f), { force: true });

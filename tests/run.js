@@ -1110,8 +1110,8 @@ test('Z4: monētu dienas joslu dati migrācijā Nr. 48 — aktuāli (tz-lookup +
 });
 test('PREVIEW / TESTS: uzraksts, un ar produkcijas datubāzi — ziņojumi ≤ 2 min, atbildes / radari / sava vieta netiek sūtīti', async () => {
   const P = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'tools', 'build-preview.mjs')).href);
-  const h = P.czPreviewHtml('<html><head>\n<title>Ceļa Zīmes</title></head><body></body></html>');
-  ok(h.indexOf('<script src="preview.js"></script>') < h.indexOf('<title>') && h.includes('<title>PREVIEW · Ceļa Zīmes</title>'), 'preview.js pirmais, nosaukums');
+  const h = P.czPreviewHtml('<html><head>\n<title>Ceļa Zīmes</title></head><body></body></html>', 'abc1234');
+  ok(h.indexOf('<script src="preview.js?v=abc1234"></script>') < h.indexOf('<title>') && h.includes('<title>PREVIEW · Ceļa Zīmes</title>'), 'preview.js pirmais, nosaukums');
   ok(h.includes('<meta name="robots" content="noindex, nofollow">'), 'noindex');
   const js = P.PREVIEW_JS('abc1234');
   ok(js.includes('window.CZ_PREVIEW = true;') && js.includes('PREVIEW / TESTS · abc1234'), 'uzraksts ar commit');
