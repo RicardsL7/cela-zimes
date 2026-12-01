@@ -104,7 +104,8 @@ function processOsmElements(elements) {
       if (state.seenNodes.has(el.id)) continue;
       state.seenNodes.add(el.id);
       const sign = classifyNode(el.tags);
-      if (sign && addSign(el.lat, el.lon, sign)) added++;
+      const s1 = sign && addSign(el.lat, el.lon, sign);
+      if (s1) { if (el.id) s1.oid = el.id; added++; }   // B3: OSM punkta id — zīmes pārbaudes atslēga 'o:<id>'
     } else if (el.type === 'way' && el.geometry && !state.ways.has(el.id)) {
       // F7: arī ceļi bez maxspeed, bet ar valsts noklusējumu (maxspeed:type / source:maxspeed = LV:urban/rural — tikai
       // pārbaudītām valstīm, data/countries.js) vai dzīvojamā zona — tiem ātrums ir aptuvens (implicit), un zīmi kartē neliek.
@@ -301,7 +302,7 @@ function resolveSpeedLimit() {
       // v128: remember what OSM said where the sign was passed. If OSM later shows a DIFFERENT explicit limit
       // on my road (e.g. 50 → 70 where the 70 sign is missing from the sign data), the zone has changed — OSM wins.
       if (speedMemoOsm.s !== mem.s) { speedMemoOsm.s = mem.s; speedMemoOsm.limit = explicitOsm ? explicitOsm.limit : null; }
-      if (!(explicitOsm && explicitOsm.limit !== speedMemoOsm.limit)) { sign = mem.limit; signApprox = !!mem.approx; signVerified = !!(mem.s && mem.s.source === 'verified'); }
+      if (!(explicitOsm && explicitOsm.limit !== speedMemoOsm.limit)) { sign = mem.limit; signApprox = !!mem.approx; signVerified = !!(mem.s && (mem.s.source === 'verified' || mem.s.ccOk)); }   // B3: kopienas apstiprināta → ✓
     }
   }
   if (state.nav.active && explicitOsm) return { limit: explicitOsm.limit, source: 'osm', approx: false };
