@@ -6089,10 +6089,10 @@ exit 0
     const lazy = [...html.matchAll(/<script type="text\/x-cz-lazy" src="([^"?]+)/g)].map(m => m[1]);
     ok(lazy.indexOf('parking.js') < lazy.indexOf('b1-core.js') && lazy.indexOf('park-gl.js') < lazy.indexOf('sign-read.js') && lazy.indexOf('b1-core.js') < lazy.indexOf('sign-read.js'), 'secība: parking.js → park-gl.js → b1-core.js → sign-read.js');
     const pg = fs.readFileSync(path.join(__dirname, '..', 'park-gl.js'), 'utf8');
-    ok(pg.includes("if (typeof b1Enabled === 'function' && b1Enabled()) btn('pk-photo'"), 'poga tikai, ja b1Enabled');
+    ok(pg.includes("body.textContent = '';\n  // B1 (PREVIEW): „Nofotografē zīmi” — pirmais un lielākais elements (sign-read.js)\n  if (typeof b1Enabled === 'function' && b1Enabled()) body.appendChild(b1Button(p));"), 'poga tikai, ja b1Enabled — pirmā stāvēšanas logā');
     ok(pg.includes("const v = parkCur.b1 && typeof b1Decide === 'function' ? b1Decide(parkCur.ctx, parkCur.b1, new Date()) : parkVerdict(parkCur.ctx, new Date());"), 'laika gaitā atbilde paliek no foto');
     ok(src.includes("cv.toBlob(res, 'image/jpeg', q)") && src.includes("imageOrientation: 'from-image'") && src.includes('JSON.stringify({ image: await b1Base64(blob) })'), 'pārkodēts JPEG (bez EXIF), sūta tikai attēlu');
-    ok((src.match(/localStorage\.setItem\(/g) || []).length === 1 && src.includes('localStorage.setItem(B1_NOTICE_KEY') && !src.includes('indexedDB') && !src.includes('caches.open'), 'foto netiek saglabāts telefonā');
+    ok((src.match(/localStorage\.setItem\(/g) || []).length === 2 && src.includes("localStorage.setItem(B1_NOTICE_KEY, '1')") && src.includes("localStorage.setItem(B1_NEW_KEY, '1')") && !src.includes('indexedDB') && !src.includes('caches.open'), 'foto netiek saglabāts telefonā');
   });
   test('B1 serveris: b1-read — p2 + Gemini eu, Origin, kvota ar SHA-256 (bez IP), nekas netiek saglabāts; deploy.ts aktuāls', async () => {
     const F = path.join(__dirname, '..', 'supabase', 'functions');
