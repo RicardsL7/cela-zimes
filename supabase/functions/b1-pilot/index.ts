@@ -10,7 +10,7 @@
 // šeit NEpieņem — to dara tools/b1-score.mjs ar parking.js (tas pats kods, kas lietotnē).
 //
 // DROŠĪBA:
-//   • palaist var tikai ar service_role (Supabase panelis → Edge Functions → b1-pilot → Test, loma service_role);
+//   • palaist var tikai ar servera atslēgu (service_role vai sb_secret_…), Verify JWT izslēgts (pārbaude kodā);
 //   • Google atslēga — tikai Supabase Secrets (B1_GOOGLE_SA_JSON); nekad atbildē, žurnālā vai repozitorijā;
 //   • viens izsaukums apstrādā ≤ 8 foto (partijas) — izmaksas un laiks paredzami; {"dry": true} — bez AI (0 USD).
 // Iestatījumi (Secrets): B1_GOOGLE_SA_JSON (obligāts); B1_LOCATION (noklusējums 'eu'); B1_GEMINI_MODEL; B1_HAIKU_MODEL.
@@ -18,7 +18,16 @@ import PROMPT from './prompt.json' with { type: 'json' };
 
 const BUCKET = 'b1-pilot';
 const SB_URL = (Deno.env.get('SUPABASE_URL') ?? '').replace(/\/$/, '');
-const SB_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+// Servera atslēgas: vecā service_role (JWT) un/vai jaunās sb_secret_… (SUPABASE_SECRET_KEYS — JSON {nosaukums: atslēga})
+function secretKeys(): string[] {
+  const out: string[] = [];
+  const legacy = (Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '').trim();
+  if (legacy) out.push(legacy);
+  try { for (const v of Object.values(JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}'))) if (typeof v === 'string' && v) out.push(v); } catch { /* nav */ }
+  return out;
+}
+const SB_KEYS = secretKeys();
+const SB_KEY = SB_KEYS[0] ?? '';
 // CORS — tikai Supabase panelim (Edge Functions → Test); citur (curl) CORS nav vajadzīgs
 const STUDIO = ['https://supabase.com', 'https://app.supabase.com'];
 const corsFor = (o: string | null) => ({ 'Access-Control-Allow-Origin': o && STUDIO.includes(o) ? o : STUDIO[0], 'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Vary': 'Origin' });
@@ -207,11 +216,18 @@ async function callModel(model: B1Model, cfg: { project: string; location: strin
   }
 }
 
+// Palaist var tikai ar servera atslēgu (service_role vai sb_secret_…) — salīdzina ar projekta atslēgām, nevis tic JWT saturam.
+// Izvieto ar „Verify JWT” IZSLĒGTU (jaunās sb_secret_ atslēgas nav JWT); šī pārbaude to aizstāj.
+function sameStr(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
 function isServiceRole(req: Request): boolean {
-  const a = req.headers.get('authorization') || '';
-  const m = /^Bearer\s+([\w-]+)\.([\w-]+)\.([\w-]+)$/.exec(a);
-  if (!m) return false;
-  try { return JSON.parse(atob(m[2].replace(/-/g, '+').replace(/_/g, '/'))).role === 'service_role'; } catch { return false; }
+  const bearer = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '').trim();
+  const apikey = (req.headers.get('apikey') || '').trim();
+  return SB_KEYS.length > 0 && SB_KEYS.some(k => (bearer && sameStr(bearer, k)) || (apikey && sameStr(apikey, k)));
 }
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o, null, 1), { status, headers: { ...CORS, 'content-type': 'application/json' } });
 
@@ -219,8 +235,7 @@ Deno.serve(async req => {
   CORS = corsFor(req.headers.get('origin'));
   if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
   if (req.method !== 'POST') return json({ error: 'tikai POST' }, 405);
-  // Paraksts pārbaudīts Supabase vārtejā (Verify JWT ieslēgts); šeit — tikai loma
-  if (!isServiceRole(req)) return json({ error: 'tikai service_role (Supabase panelis → Test)' }, 403);
+  if (!isServiceRole(req)) return json({ error: 'tikai ar servera atslēgu (service_role / secret)' }, 403);
   // deno-lint-ignore no-explicit-any
   const body: any = await req.json().catch(() => ({}));
   const run = String(body.run || 'r1');
