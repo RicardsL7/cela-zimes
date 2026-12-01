@@ -1,0 +1,524 @@
+{
+ "v": 1,
+ "note": "B1 pilottests: atvērtie foto (Wikimedia Commons). crop = [x0,y0,x1,y1] daļās no attēla; null = viss attēls. Sagatavo tools/b1-prepare.js (pārlūkā) → krātuve b1-pilot/in/<id>.jpg.",
+ "photos": [
+  {
+   "id": "c00",
+   "source": "commons",
+   "title": "Riga (13.08.2011) 062.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File:Riga_(13.08.2011)_062.JPG",
+   "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/72/Riga_(13.08.2011)_062.JPG/1920px-Riga_(13.08.2011)_062.JPG",
+   "width": 3456,
+   "height": 2304,
+   "crop": [
+    0.68,
+    0.2,
+    0.86,
+    0.55
+   ],
+   "author": "Anastasiya Lvova",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  {
+   "id": "c04",
+   "source": "commons",
+   "title": "Institūta iela, Jelgava.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File:Instit%C5%ABta_iela%2C_Jelgava.JPG",
+   "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c7/Instit%C5%ABta_iela%2C_Jelgava.JPG/1920px-Instit%C5%ABta_iela%2C_Jelgava.JPG",
+   "width": 2592,
+   "height": 1944,
+   "crop": [
+    0.72,
+    0.62,
+    0.9,
+    0.86
+   ],
+   "author": "Андрей Романенко",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "id": "c05",
+   "source": "commons",
+   "title": "Ausekļa iela, Jelgava 01.JPG",
+   "page": "https://commons.wikimedia.org/wiki/File:Ausek%C4%BCa_iela%2C_Jelgava_01.JPG",
+   "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/92/Ausek%C4%BCa_iela%2C_Jelgava_01.JPG/1920px-Ausek%C4%BCa_iela%2C_Jelgava_01.JPG",
+   "width": 2592,
+   "height": 1944,
+   "crop": [
+    0.5,
+    0.5,
+    0.65,
+    0.75
+   ],
+   "author": "Андрей Романенко",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "id": "c06",
+   "source": "commons",
+   "title": "Aspazijas iela (Jelgava).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Aspazijas_iela_(Jelgava).jpg",
+   "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/Aspazijas_iela_(Jelgava).jpg/1920px-Aspazijas_iela_(Jelgava).jpg",
+   "width": 2816,
+   "height": 1880,
+   "crop": [
+    0.74,
+    0.36,
+    0.92,
+    0.8
+   ],
+   "author": "Андрей Романенко",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "id": "c07",
+   "source": "commons",
+   "title": "Building in Riga - panoramio.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Building_in_Riga_-_panoramio.jpg",
+   "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d6/Building_in_Riga_-_panoramio.jpg/1920px-Building_in_Riga_-_panoramio.jpg",
+   "width": 2100,
+   "height": 1400,
+   "crop": null,
+   "author": "dirktxl",
+   "license": "CC BY-SA 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+  },
+  {
+   "id": "c09",
+   "source": "commons",
+   "title": "Lenču iela 5, Cēsis.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Len%C4%8Du_iela_5%2C_C%C4%93sis.jpg",
+   "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Len%C4%8Du_iela_5%2C_C%C4%93sis.jpg/1920px-Len%C4%8Du_iela_5%2C_C%C4%93sis.jpg",
+   "width": 2592,
+   "height": 1944,
+   "crop": [
+    0.55,
+    0.33,
+    1,
+    0.75
+   ],
+   "author": "Андрей Романенко",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "id": "c10",
+   "source": "commons",
+   "title": "Liepaja dom Palmu 2.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Liepaja_dom_Palmu_2.jpg",
+   "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b8/Liepaja_dom_Palmu_2.jpg/1920px-Liepaja_dom_Palmu_2.jpg",
+   "width": 4578,
+   "height": 3456,
+   "crop": [
+    0,
+    0.2,
+    0.55,
+    0.95
+   ],
+   "author": "Andrzej Otrębski",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "id": "c11",
+   "source": "commons",
+   "title": "Crossing of Mātera and Raiņa streets in Jelgava.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Crossing_of_M%C4%81tera_and_Rai%C5%86a_streets_in_Jelgava.jpg",
+   "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0d/Crossing_of_M%C4%81tera_and_Rai%C5%86a_streets_in_Jelgava.jpg/1920px-Crossing_of_M%C4%81tera_and_Rai%C5%86a_streets_in_Jelgava.jpg",
+   "width": 2592,
+   "height": 1944,
+   "crop": [
+    0.13,
+    0.38,
+    0.32,
+    0.68
+   ],
+   "author": "Андрей Романенко",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "id": "c12",
+   "source": "commons",
+   "title": "Daudzeses iela (Riga) 01.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Daudzeses_iela_(Riga)_01.jpg",
+   "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/76/Daudzeses_iela_(Riga)_01.jpg/1920px-Daudzeses_iela_(Riga)_01.jpg",
+   "width": 2592,
+   "height": 1944,
+   "crop": null,
+   "author": "Андрей Романенко",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "id": "c13",
+   "source": "commons",
+   "title": "Hugo Celmiņa iela 12.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Hugo_Celmi%C5%86a_iela_12.jpg",
+   "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/Hugo_Celmi%C5%86a_iela_12.jpg/1920px-Hugo_Celmi%C5%86a_iela_12.jpg",
+   "width": 2972,
+   "height": 2229,
+   "crop": [
+    0,
+    0.25,
+    0.45,
+    0.85
+   ],
+   "author": "Olgerts V",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "id": "c17",
+   "source": "commons",
+   "title": "Krustabaznīcas iela (2023).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Krustabazn%C4%ABcas_iela_(2023).jpg",
+   "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b9/Krustabazn%C4%ABcas_iela_(2023).jpg/1920px-Krustabazn%C4%ABcas_iela_(2023).jpg",
+   "width": 4000,
+   "height": 3000,
+   "crop": [
+    0.85,
+    0.15,
+    1,
+    0.6
+   ],
+   "author": "Olgerts V",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "id": "c19",
+   "source": "commons",
+   "title": "Corner of Meliorācijas and Iecavas streets in Ozolnieki.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Corner_of_Melior%C4%81cijas_and_Iecavas_streets_in_Ozolnieki.jpg",
+   "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b1/Corner_of_Melior%C4%81cijas_and_Iecavas_streets_in_Ozolnieki.jpg/1920px-Corner_of_Melior%C4%81cijas_and_Iecavas_streets_in_Ozolnieki.jpg",
+   "width": 4080,
+   "height": 3072,
+   "crop": [
+    0.1,
+    0.35,
+    0.75,
+    0.8
+   ],
+   "author": "Андрей Романенко",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "id": "c20",
+   "source": "commons",
+   "title": "Kvēles iela 9 (Murjāņu iela).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Kv%C4%93les_iela_9_(Murj%C4%81%C5%86u_iela).jpg",
+   "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/5e/Kv%C4%93les_iela_9_(Murj%C4%81%C5%86u_iela).jpg/1920px-Kv%C4%93les_iela_9_(Murj%C4%81%C5%86u_iela).jpg",
+   "width": 2955,
+   "height": 2217,
+   "crop": [
+    0.35,
+    0.3,
+    1,
+    0.75
+   ],
+   "author": "Olgerts V",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "id": "c23",
+   "source": "commons",
+   "title": "Jelgavas iela 88 (2).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Jelgavas_iela_88_(2).jpg",
+   "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/87/Jelgavas_iela_88_(2).jpg/1920px-Jelgavas_iela_88_(2).jpg",
+   "width": 3790,
+   "height": 2842,
+   "crop": [
+    0.55,
+    0.4,
+    1,
+    0.95
+   ],
+   "author": "Olgerts V",
+   "license": "CC BY 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/4.0"
+  },
+  {
+   "id": "c24",
+   "source": "commons",
+   "title": "Lībiešu iela (Jūrmala).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:L%C4%ABbie%C5%A1u_iela_(J%C5%ABrmala).jpg",
+   "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/L%C4%ABbie%C5%A1u_iela_(J%C5%ABrmala).jpg/1920px-L%C4%ABbie%C5%A1u_iela_(J%C5%ABrmala).jpg",
+   "width": 4080,
+   "height": 3072,
+   "crop": [
+    0,
+    0.1,
+    0.35,
+    0.6
+   ],
+   "author": "Андрей Романенко",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "id": "c26",
+   "source": "commons",
+   "title": "Kaugurciema iela (2).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Kaugurciema_iela_(2).jpg",
+   "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fb/Kaugurciema_iela_(2).jpg/1920px-Kaugurciema_iela_(2).jpg",
+   "width": 4080,
+   "height": 3072,
+   "crop": [
+    0.2,
+    0.3,
+    0.95,
+    0.75
+   ],
+   "author": "Андрей Романенко",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "id": "c27",
+   "source": "commons",
+   "title": "Kaugurciema iela (1).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Kaugurciema_iela_(1).jpg",
+   "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/9c/Kaugurciema_iela_(1).jpg/1920px-Kaugurciema_iela_(1).jpg",
+   "width": 3072,
+   "height": 4080,
+   "crop": [
+    0,
+    0.6,
+    0.8,
+    1
+   ],
+   "author": "Андрей Романенко",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "id": "c34",
+   "source": "commons",
+   "title": "Lāču iela (1).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:L%C4%81%C4%8Du_iela_(1).jpg",
+   "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a9/L%C4%81%C4%8Du_iela_(1).jpg/1920px-L%C4%81%C4%8Du_iela_(1).jpg",
+   "width": 3072,
+   "height": 4080,
+   "crop": [
+    0.55,
+    0.3,
+    0.95,
+    0.8
+   ],
+   "author": "Андрей Романенко",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "id": "c35",
+   "source": "commons",
+   "title": "1. tramvajs Krišjāņa Barona ielā.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:1._tramvajs_Kri%C5%A1j%C4%81%C5%86a_Barona_iel%C4%81.jpg",
+   "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/26/1._tramvajs_Kri%C5%A1j%C4%81%C5%86a_Barona_iel%C4%81.jpg/1920px-1._tramvajs_Kri%C5%A1j%C4%81%C5%86a_Barona_iel%C4%81.jpg",
+   "width": 4080,
+   "height": 3072,
+   "crop": [
+    0.7,
+    0.15,
+    1,
+    0.75
+   ],
+   "author": "Андрей Романенко",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "id": "c42",
+   "source": "commons",
+   "title": "Латвия (Latvija), Рига (Rīga), ул.Авоту (Avotu iela), 15-47 10.07.2006 - panoramio.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:%D0%9B%D0%B0%D1%82%D0%B2%D0%B8%D1%8F_(Latvija)%2C_%D0%A0%D0%B8%D0%B3%D0%B0_(R%C4%ABga)%2C_%D1%83%D0%BB.%D0%90%D0%B2%D0%BE%D1%82%D1%83_(Avotu_iela)%2C_15-47_10.07.2006_-_panoramio.jpg",
+   "src": "https://upload.wikimedia.org/wikipedia/commons/8/81/%D0%9B%D0%B0%D1%82%D0%B2%D0%B8%D1%8F_(Latvija)%2C_%D0%A0%D0%B8%D0%B3%D0%B0_(R%C4%ABga)%2C_%D1%83%D0%BB.%D0%90%D0%B2%D0%BE%D1%82%D1%83_(Avotu_iela)%2C_15-47_10.07.2006_-_panoramio.jpg",
+   "width": 1280,
+   "height": 960,
+   "crop": [
+    0.3,
+    0,
+    0.6,
+    0.6
+   ],
+   "author": "Vadim Zhivotovsky",
+   "license": "CC BY 3.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by/3.0"
+  },
+  {
+   "id": "c45",
+   "source": "commons",
+   "title": "Road signs (4787255672).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Road_signs_(4787255672).jpg",
+   "src": "https://upload.wikimedia.org/wikipedia/commons/3/34/Road_signs_(4787255672).jpg",
+   "width": 675,
+   "height": 1200,
+   "crop": null,
+   "author": "Helmuts Rudzītis from Rīga, Latvia",
+   "license": "CC BY-SA 2.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0"
+  },
+  {
+   "id": "c50",
+   "source": "commons",
+   "title": "Sarkandaugavas iela.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Sarkandaugavas_iela.jpg",
+   "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/32/Sarkandaugavas_iela.jpg/1920px-Sarkandaugavas_iela.jpg",
+   "width": 2592,
+   "height": 1944,
+   "crop": null,
+   "author": "Андрей Романенко",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "id": "c58",
+   "source": "commons",
+   "title": "Electric vehicle charging station in Salacgrīva.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Electric_vehicle_charging_station_in_Salacgr%C4%ABva.jpg",
+   "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d1/Electric_vehicle_charging_station_in_Salacgr%C4%ABva.jpg/1920px-Electric_vehicle_charging_station_in_Salacgr%C4%ABva.jpg",
+   "width": 4080,
+   "height": 3072,
+   "crop": [
+    0.1,
+    0.25,
+    0.6,
+    0.8
+   ],
+   "author": "Андрей Романенко",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "id": "c60",
+   "source": "commons",
+   "title": "Uzvaras iela (Jelgava) 02.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Uzvaras_iela_(Jelgava)_02.jpg",
+   "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/2/2a/Uzvaras_iela_(Jelgava)_02.jpg/1920px-Uzvaras_iela_(Jelgava)_02.jpg",
+   "width": 4080,
+   "height": 3072,
+   "crop": null,
+   "author": "Андрей Романенко",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "id": "c68",
+   "source": "commons",
+   "title": "Mazā Nometņu iela (Riga).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Maz%C4%81_Nomet%C5%86u_iela_(Riga).jpg",
+   "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/19/Maz%C4%81_Nomet%C5%86u_iela_(Riga).jpg/1920px-Maz%C4%81_Nomet%C5%86u_iela_(Riga).jpg",
+   "width": 3072,
+   "height": 4080,
+   "crop": [
+    0.6,
+    0.3,
+    1,
+    0.75
+   ],
+   "author": "Андрей Романенко",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "id": "c78",
+   "source": "commons",
+   "title": "Jura Alunāna iela (Riga).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Jura_Alun%C4%81na_iela_(Riga).jpg",
+   "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/Jura_Alun%C4%81na_iela_(Riga).jpg/1920px-Jura_Alun%C4%81na_iela_(Riga).jpg",
+   "width": 3072,
+   "height": 4080,
+   "crop": null,
+   "author": "Андрей Романенко",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "id": "c80",
+   "source": "commons",
+   "title": "Parking street sign at Klijānu street.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Parking_street_sign_at_Klij%C4%81nu_street.jpg",
+   "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ad/Parking_street_sign_at_Klij%C4%81nu_street.jpg/1920px-Parking_street_sign_at_Klij%C4%81nu_street.jpg",
+   "width": 1944,
+   "height": 2592,
+   "crop": null,
+   "author": "Андрей Романенко",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "id": "c81",
+   "source": "commons",
+   "title": "Parking road sign in Europe.jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Parking_road_sign_in_Europe.jpg",
+   "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a7/Parking_road_sign_in_Europe.jpg/1920px-Parking_road_sign_in_Europe.jpg",
+   "width": 2250,
+   "height": 3408,
+   "crop": null,
+   "author": "Antonio Kless",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "id": "c82",
+   "source": "commons",
+   "title": "Pūpolu iela (3).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:P%C5%ABpolu_iela_(3).jpg",
+   "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/0/0b/P%C5%ABpolu_iela_(3).jpg/1920px-P%C5%ABpolu_iela_(3).jpg",
+   "width": 3012,
+   "height": 2259,
+   "crop": [
+    0.75,
+    0.05,
+    1,
+    0.55
+   ],
+   "author": "Olgerts V",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "id": "c85",
+   "source": "commons",
+   "title": "Skrudalienas iela (2).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Skrudalienas_iela_(2).jpg",
+   "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/82/Skrudalienas_iela_(2).jpg/1920px-Skrudalienas_iela_(2).jpg",
+   "width": 3072,
+   "height": 2304,
+   "crop": [
+    0,
+    0.15,
+    0.35,
+    0.6
+   ],
+   "author": "Olgerts V",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  },
+  {
+   "id": "c87",
+   "source": "commons",
+   "title": "Nometņu iela (Jūrmala).jpg",
+   "page": "https://commons.wikimedia.org/wiki/File:Nomet%C5%86u_iela_(J%C5%ABrmala).jpg",
+   "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/8/84/Nomet%C5%86u_iela_(J%C5%ABrmala).jpg/1920px-Nomet%C5%86u_iela_(J%C5%ABrmala).jpg",
+   "width": 4080,
+   "height": 3072,
+   "crop": [
+    0.5,
+    0.45,
+    0.8,
+    0.85
+   ],
+   "author": "Андрей Романенко",
+   "license": "CC BY-SA 4.0",
+   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+  }
+ ]
+}
