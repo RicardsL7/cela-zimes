@@ -5926,6 +5926,113 @@ exit 0
     ok(m.includes('new MutationObserver(copy).observe(bal'), 'monētas izvēlnē = Garāžas pogā');
   });
 }
+
+// ---------- B1 pilottests (01.12.2026): tikai testa vide; lēmumu pieņem kods (parking.js), nevis AI ----------
+{
+  const b1lib = () => import(require('url').pathToFileURL(path.join(__dirname, '..', 'tools', 'b1-pilot-lib.mjs')).href);
+  const B1D = path.join(__dirname, '..', 'b1-pilot'), B1F = path.join(__dirname, '..', 'supabase', 'functions', 'b1-pilot');
+  const b1json = f => JSON.parse(fs.readFileSync(f, 'utf8'));
+  test('B1: testa foto — licences, autori, izgriezumi, pareizās atbildes katram foto', async () => {
+    const { B1_KINDS, b1Validate, b1Norm } = await b1lib();
+    const ph = b1json(path.join(B1D, 'photos.json')).photos, tr = b1json(path.join(B1D, 'truth.json'));
+    ok(ph.length >= 25, '≥ 25 atvērtie foto'); eq(new Set(ph.map(p => p.id)).size, ph.length, 'id unikāli');
+    eq(JSON.stringify(ph.map(p => p.id).sort()), JSON.stringify(Object.keys(tr.photos).filter(k => k.startsWith('c')).sort()), 'katram foto ir pareizā atbilde (un otrādi)');
+    for (const p of ph) {
+      ok(/^CC BY(-SA)? [234]\.0$/.test(p.license) && /^https:\/\/creativecommons\.org\/licenses\/by(-sa)?\/[234]\.0$/.test(p.licenseUrl), p.id + ' licence');
+      ok(p.author && p.page.startsWith('https://commons.wikimedia.org/wiki/File:') && p.src.startsWith('https://upload.wikimedia.org/wikipedia/commons/'), p.id + ' autors un avots');
+      ok(p.crop === null || (p.crop.length === 4 && p.crop.every(v => v >= 0 && v <= 1) && p.crop[0] < p.crop[2] && p.crop[1] < p.crop[3]), p.id + ' crop');
+    }
+    const md = fs.readFileSync(path.join(B1D, 'SOURCES.md'), 'utf8');
+    for (const p of ph) ok(md.includes(p.page) && md.includes(p.author), p.id + ' SOURCES.md');
+    ok(Object.values(tr.photos).filter(t => !t.signs.length).length >= 2, '≥ 2 foto bez zīmēm (izdomātu zīmju pārbaude)');
+    for (const [id, t] of Object.entries(tr.photos)) {
+      eq(b1Validate({ unreadable: false, signs: t.signs.map(s => { const n = b1Norm(s); delete n.optional; return n; }) }).join(), '', id + ' atbilst shēmai');
+      ok(t.signs.every(s => B1_KINDS.includes(s.kind)), id + ' tikai stāvēšanas zīmes');
+    }
+    eq(tr.scenarios.length, 3, '3 laiki (darbdiena, svētdiena vakarā, nepāra datums)');
+  });
+  test('B1: lēmums — aizliegumi caur parking.js, „tikai ar atļaujām”, laiki, nedrošs → NEVAR NOTEIKT', async () => {
+    const { b1Verdict } = await b1lib();
+    const tue = new Date('2026-12-08T10:00:00+02:00'), sun = new Date('2026-12-06T20:00:00+02:00'), wed = new Date('2026-12-09T08:30:00+02:00');
+    const V = (signs, at, x = {}) => b1Verdict(Object.assign({ unreadable: false, signs }, x), at).v;
+    eq(V([{ kind: 'no_stopping' }], tue), 'no'); eq(V([], tue), 'yes', 'nav zīmju — drīkst');
+    eq(V([{ kind: 'no_parking', when: 'Mo-Fr 08:00-18:00' }], tue), 'no'); eq(V([{ kind: 'no_parking', when: 'Mo-Fr 08:00-18:00' }], sun), 'yes', 'ārpus laika — drīkst');
+    eq(V([{ kind: 'parking', when: 'Mo-Fr 07:00-18:00', only_for: ['permit'] }], tue), 'no', 'tikai ar atļaujām — nē');
+    eq(V([{ kind: 'parking', when: 'Mo-Fr 07:00-18:00', only_for: ['permit'] }], sun), 'yes');
+    eq(V([{ kind: 'parking', only_for: ['ev'] }], sun), 'no', 'tikai elektroauto — nē');
+    const pd = b1Verdict({ unreadable: false, signs: [{ kind: 'parking', when: '06:00-24:00', paid: true }] }, sun); eq(pd.v, 'yes'); ok(pd.paid, 'maksas');
+    eq(V([{ kind: 'no_stopping', only_for: ['truck'] }], tue), 'yes', 'aizliegums tikai kravas auto — mums drīkst');
+    eq(V([{ kind: 'no_parking_odd' }], wed), 'no', 'nepāra datums'); eq(V([{ kind: 'no_parking_odd' }], tue), 'yes'); eq(V([{ kind: 'no_parking_even' }], tue), 'no');
+    eq(V([{ kind: 'no_stopping', confidence: 0.6 }], tue), 'unsure', 'confidence < 0,8'); eq(V([{ kind: 'parking', confidence: 0.79 }], tue), 'unsure', 'arī „drīkst” nedrošs → nevar noteikt');
+    eq(V([{ kind: 'parking', plates_unreadable: true }], tue), 'unsure', 'nenolasāma papildzīme'); eq(V([{ kind: 'no_parking', when: 'darba dienās' }], tue), 'unsure', 'nesaprotams laiks');
+    eq(V([{ kind: 'no_stopping' }], tue, { unreadable: true }), 'unsure'); eq(V([{ kind: 'other', name: 'speed limit', confidence: 0.1 }], tue), 'yes', 'citas zīmes neietekmē');
+  });
+  test('B1: vērtējums — perfekts modelis iztur, „drīkst” nepareizi = neiztur, shēmas kļūda = nevar noteikt', async () => {
+    const { b1Score, b1Norm, b1Table } = await b1lib();
+    const tr = b1json(path.join(B1D, 'truth.json'));
+    const perfect = Object.entries(tr.photos).map(([id, t]) => ({ id, model: 'haiku', ok: true, ms: 1500, usage: { in: 1200, out: 300 },
+      out: { unreadable: false, signs: t.signs.filter(s => !s.optional).map(s => { const n = b1Norm(s); delete n.optional; return n; }) } }));
+    let r = b1Score(perfect, tr).haiku;
+    eq(r.falseYes, 0); eq(r.signRecallPct, 100); eq(r.plateOkPct, 100); eq(r.hallucinatedPhotos, 0); eq(r.unsureWhenClearPct, 0); ok(r.pass, 'iztur');
+    eq(r.costPer1000Usd, Math.round((1200 * 0.11 + 300 * 0.55) / 1e6 * 1000 * 100) / 100, 'izmaksas no tokeniem (ES cenas)');
+    const bad = perfect.map(x => x.id === 'c04' ? Object.assign({}, x, { out: { unreadable: false, signs: [] } }) : x.id === 'c10' ? Object.assign({}, x, { out: { unreadable: false, signs: [b1Norm({ kind: 'no_parking' })] } }) : x);
+    r = b1Score(bad, tr).haiku;
+    eq(r.falseYes, 3, 'c04 neredz aizliegumu → 3 nepareizi „JĀ”'); eq(r.hallucinatedPhotos, 1, 'c10 — izdomāta zīme'); ok(!r.pass, 'neiztur');
+    const broken = perfect.map(x => x.id === 'c81' ? Object.assign({}, x, { out: { signs: 'x' } }) : x);
+    r = b1Score(broken, tr).haiku; eq(r.schemaErrors, 1); eq(r.falseYes, 0, 'nederīga atbilde nekad nav „drīkst”');
+    ok(b1Table({ haiku: r }).includes('| Nepareizs „JĀ, drīkst” | 0 | 0 |'), 'tabula');
+    const { b1LoadResults } = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'tools', 'b1-score.mjs')).href);
+    const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'b1-'));
+    fs.writeFileSync(path.join(tmp, 'a.json'), JSON.stringify({ results: perfect.slice(0, 3) }));
+    fs.writeFileSync(path.join(tmp, 'b.json'), JSON.stringify(Object.assign({}, perfect[0], { ms: 9 })));
+    const L = b1LoadResults([tmp]); eq(L.length, 3, 'dublikāts → pēdējais'); eq(L.find(x => x.id === perfect[0].id).ms, 9);
+    fs.rmSync(tmp, { recursive: true });
+  });
+  test('B1: Edge Function — tā pati instrukcija abiem, EXIF noņemts, ES galapunkts, tikai service_role, ≤ 8 foto', () => {
+    const ts = fs.readFileSync(path.join(B1F, 'index.ts'), 'utf8'), PROMPT = b1json(path.join(B1F, 'prompt.json'));
+    const m = ts.match(/\/\/ <b1-core>[^\n]*\n([\s\S]*?)\/\/ <\/b1-core>/);
+    const warn = process.emitWarning; process.emitWarning = () => {};
+    let js; try { js = require('module').stripTypeScriptTypes(m[1]); } finally { process.emitWarning = warn; }
+    const C = new Function('PROMPT', js + '\nreturn { vertexHost, vertexUrl, stripExif, hasExif, b64, mimeOf, toGeminiSchema, geminiBody, geminiParse, claudeBody, claudeParse, pickBatch, RUN_RE };')(PROMPT);
+    eq(C.vertexHost('eu'), 'aiplatform.eu.rep.googleapis.com', 'ES multi-region'); eq(C.vertexHost('europe-west4'), 'europe-west4-aiplatform.googleapis.com');
+    eq(C.vertexUrl('eu', 'p1', 'anthropic', 'claude-haiku-5-5', 'rawPredict'), 'https://aiplatform.eu.rep.googleapis.com/v1/projects/p1/locations/eu/publishers/anthropic/models/claude-haiku-5-5:rawPredict');
+    ok(ts.includes("(Deno.env.get('B1_LOCATION') || 'eu')"), 'noklusējums — ES');
+    // JPEG ar EXIF (APP1 ar GPS) → bez tā; pārējais nemainās
+    const seg = (mk, body) => [0xff, mk, (body.length + 2) >> 8, (body.length + 2) & 255, ...body];
+    const jpg = Uint8Array.from([0xff, 0xd8, ...seg(0xe0, [74, 70, 73, 70, 0]), ...seg(0xe1, [...Buffer.from('Exif\0\0GPS 56.95 24.10')]), ...seg(0xdb, [1, 2, 3]), 0xff, 0xda, 0, 2, 9, 9, 0xff, 0xd9]);
+    ok(C.hasExif(jpg), 'ir EXIF'); const s = C.stripExif(jpg);
+    ok(!C.hasExif(s) && !Buffer.from(s).includes('GPS') && Buffer.from(s).includes(Buffer.from([0xff, 0xdb, 0, 5, 1, 2, 3])) && s.length === jpg.length - 4 - Buffer.from('Exif\0\0GPS 56.95 24.10').length, 'EXIF noņemts, pārējais vietā');
+    eq(C.mimeOf(s), 'image/jpeg'); eq(C.b64(Uint8Array.from([1, 2, 3])), 'AQID');
+    const g = C.geminiBody('image/jpeg', 'QQ'), c = C.claudeBody('image/jpeg', 'QQ');
+    eq(g.systemInstruction.parts[0].text, PROMPT.system); eq(c.system, PROMPT.system, 'tā pati sistēmas instrukcija');
+    eq(g.contents[0].parts[1].text, PROMPT.user); eq(c.messages[0].content[1].text, PROMPT.user, 'tā pati uzdevuma instrukcija');
+    eq(JSON.stringify(c.tools[0].input_schema), JSON.stringify(PROMPT.schema), 'Claude — tā pati shēma (tool_use)'); eq(c.tool_choice.name, 'report_signs');
+    const gs = g.generationConfig.responseSchema;
+    eq(gs.type, 'OBJECT'); eq(gs.properties.signs.items.properties.when.type, 'STRING'); ok(gs.properties.signs.items.properties.when.nullable, 'null → nullable');
+    eq(JSON.stringify(gs.properties.signs.items.properties.kind.enum), JSON.stringify(PROMPT.schema.properties.signs.items.properties.kind.enum), 'Gemini — tie paši zīmju veidi');
+    eq(g.generationConfig.temperature, 0);
+    const gp = C.geminiParse({ candidates: [{ content: { parts: [{ text: 'domā', thought: true }, { text: '{"signs":[],"unreadable":false}' }] } }], usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 5, thoughtsTokenCount: 7 } });
+    eq(JSON.stringify(gp.out), '{"signs":[],"unreadable":false}'); eq(gp.usage.out, 12, 'domāšanas tokeni skaitās izvadē');
+    const cp = C.claudeParse({ content: [{ type: 'tool_use', name: 'report_signs', input: { signs: [], unreadable: true } }], usage: { input_tokens: 9, output_tokens: 3 } });
+    ok(cp.out.unreadable); eq(cp.usage.in, 9);
+    let thrown = null; try { C.claudeParse({ content: [{ type: 'text', text: 'x' }], stop_reason: 'end_turn' }); } catch (e) { thrown = e; } ok(thrown && thrown.usage, 'bez tool_use — kļūda (ar tokeniem)');
+    const all = Array.from({ length: 20 }, (_, i) => 'c' + String(i).padStart(2, '0'));
+    eq(C.pickBatch(all, {}).length, 5); eq(C.pickBatch(all, { count: 50 }).length, 8, '≤ 8'); eq(C.pickBatch(all, { from: 18, count: 5 }).join(), 'c18,c19');
+    eq(C.pickBatch(all, { ids: ['c03', 'zz', 'c01'] }).join(), 'c03,c01', 'tikai esošie');
+    ok(C.RUN_RE.test('r1') && !C.RUN_RE.test('../x'), 'run nosaukums drošs');
+    ok(ts.includes("if (!isServiceRole(req)) return json(") && /role === 'service_role'/.test(ts), 'tikai service_role');
+    ok(!/console\.(log|error|warn)/.test(ts), 'nekas netiek rakstīts žurnālā');
+    ok(ts.includes("Deno.env.get('B1_GOOGLE_SA_JSON')") && !/private_key"\s*:/.test(ts), 'atslēga tikai no Secrets');
+    ok(ts.includes('if (!mime || hasExif(img))'), 'ja EXIF palicis — foto netiek sūtīts');
+    ok(ts.includes('NEKAD neizvieto produkcijas projektā'), 'brīdinājums failā');
+  });
+  test('B1: foto sagatavošana pārlūkā — izgriezums un ≤ 1280 px', () => {
+    const { b1CropRect } = require('../tools/b1-prepare.js');
+    eq(JSON.stringify(b1CropRect(1920, 1440, [0.5, 0.5, 0.75, 1])), JSON.stringify({ sx: 960, sy: 720, sw: 480, sh: 720, dw: 480, dh: 720 }), 'mazs izgriezums — bez palielināšanas');
+    eq(JSON.stringify(b1CropRect(1920, 1440, null)), JSON.stringify({ sx: 0, sy: 0, sw: 1920, sh: 1440, dw: 1280, dh: 960 }), 'viss foto → 1280 px');
+    eq(b1CropRect(675, 1200, null).dh, 1200, 'mazāks par 1280 — nemaina');
+  });
+}
 Promise.all(pending).then(() => {
   console.log(results.join('\n'));
   console.log(`\n${pass} izdevās, ${fail} neizdevās`);
