@@ -145,6 +145,12 @@ function pickBatch(all: string[], body: { ids?: unknown; from?: unknown; count?:
   return sorted.slice(from, from + count);
 }
 const RUN_RE = /^[a-z0-9][a-z0-9-]{0,39}$/;
+// Google izmēģinājuma konts: ātri pēc kārtas sūtīti pieprasījumi dažkārt saņem 403 („eligible paid billing account”) vai 429 —
+// tas ir ātruma ierobežojums. Atkārto (≤ 2 reizes, ar pauzi); citas kļūdas neatkārto.
+const B1_PACE_MS = 2500, B1_RETRY_MS = 4000, B1_RETRIES = 2;
+function shouldRetry(status: number, msg: string): boolean {
+  return status === 429 || status === 503 || (status === 403 && /eligible paid billing|quota|rate/i.test(msg));
+}
 const ID_RE = /^[a-z0-9][a-z0-9_-]{0,39}$/;
 // </b1-core>
 
@@ -204,12 +210,20 @@ async function callModel(model: B1Model, cfg: { project: string; location: strin
   const isG = model === 'gemini';
   const url = vertexUrl(cfg.location, cfg.project, isG ? 'google' : 'anthropic', isG ? cfg.gemini : cfg.haiku, isG ? 'generateContent' : 'rawPredict');
   try {
-    const r = await fetch(url, { method: 'POST', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
-      body: JSON.stringify(isG ? geminiBody(mime, data) : claudeBody(mime, data)), signal: AbortSignal.timeout(60000) });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) return { ok: false, error: `HTTP ${r.status}: ${String(j?.error?.message || j?.message || '').slice(0, 300)}`, ms: Date.now() - t0, usage: { in: 0, out: 0 } };
+    const body = JSON.stringify(isG ? geminiBody(mime, data) : claudeBody(mime, data));
+    // deno-lint-ignore no-explicit-any
+    let r: Response, j: any, tries = 0, t1 = Date.now();
+    for (;;) {
+      t1 = Date.now();
+      r = await fetch(url, { method: 'POST', headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' }, body, signal: AbortSignal.timeout(60000) });
+      j = await r.json().catch(() => ({}));
+      if (r.ok || tries >= B1_RETRIES || !shouldRetry(r.status, String(j?.error?.message || j?.message || ''))) break;
+      tries++;
+      await new Promise(res => setTimeout(res, B1_RETRY_MS));
+    }
+    if (!r.ok) return { ok: false, error: `HTTP ${r.status}: ${String(j?.error?.message || j?.message || '').slice(0, 300)}`, ms: Date.now() - t1, tries, usage: { in: 0, out: 0 } };
     const p = isG ? geminiParse(j) : claudeParse(j);
-    return { ok: true, out: p.out, ms: Date.now() - t0, usage: p.usage };
+    return { ok: true, out: p.out, ms: Date.now() - t1, tries, usage: p.usage };   // ms — tikai veiksmīgais pieprasījums
   } catch (e) {
     // deno-lint-ignore no-explicit-any
     return { ok: false, error: String((e as any)?.message || e).slice(0, 300), ms: Date.now() - t0, usage: (e as any)?.usage || { in: 0, out: 0 } };
@@ -260,7 +274,8 @@ Deno.serve(async req => {
   let token: string;
   try { token = await googleToken(sa); } catch (e) { return json({ error: String((e as Error).message) }, 502); }
   const results = [];
-  for (const id of ids) {
+  for (const [n, id] of ids.entries()) {
+    if (n) await new Promise(res => setTimeout(res, B1_PACE_MS));
     let img: Uint8Array;
     try { img = stripExif(await getInput(id, names)); } catch (e) { results.push({ id, error: String((e as Error).message) }); continue; }
     const mime = mimeOf(img);
