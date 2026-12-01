@@ -114,6 +114,9 @@ STEPS=(
   # V6: kļūdu žurnāla aizsardzība (Nr. 52; palaižama atkārtoti): Origin, retāko aizvieto, pārpilde redzama
   s:client-errors-2-guard.sql s:client-errors-2-guard.sql
   t:client-errors-guard-test.sql t:grants-test.sql
+  # B3: kopienas zīmju pārbaude (tikai stāvot) — Nr. 51; palaižama atkārtoti; pēc tā — veikala sērija un atmaksa (K4)
+  s:signs-1-checks.sql s:signs-1-checks.sql
+  t:sign-checks-test.sql t:global-coin-tz-test.sql t:grants-test.sql
 )
 
 fail=0; pass=0
