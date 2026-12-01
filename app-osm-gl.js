@@ -150,6 +150,11 @@ async function loadOsmForView() {
     if (added || cached.some(Boolean)) osmApplied(added);
     missing = missing.filter((c, i) => !cached[i]);
     if (!missing.length) { state.osmRetryMs = 0; setTimeout(loadOsmForView, 100); return; }
+    // 1b) A4: Latvijas nakts dati (bez Overpass)
+    const lf = await osmLoadFiles(missing);
+    if (lf.done.size) osmApplied(lf.added);
+    missing = missing.filter(c => !lf.done.has(c));
+    if (!missing.length) { state.osmRetryMs = 0; setTimeout(loadOsmForView, 100); return; }
 
     // 2) Pārējās šūnas no Overpass
     const las = missing.map(c => +c.split(':')[0]), los = missing.map(c => +c.split(':')[1]);
@@ -164,6 +169,7 @@ async function loadOsmForView() {
     setTimeout(loadOsmForView, 100);
   } catch (err) {
     console.warn('OSM zīmes nav ielādētas', err);
+    try { await osmStaleFallback(missing); } catch { /* */ }
     state.osmRetryMs = Math.min(120000, (state.osmRetryMs || 5000) * 2);
     setTimeout(loadOsmForView, state.osmRetryMs);
   } finally {

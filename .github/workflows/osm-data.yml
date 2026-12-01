@@ -36,16 +36,21 @@ jobs:
           osmium export f.osm.pbf -f geojsonseq --add-unique-id=type_id -o f.geojsonseq --overwrite
       - name: Sagatavo datus pa šūnām
         run: node tools/build-osm.mjs --geojsonseq f.geojsonseq
+      # A4: zīmes, ātrumi un laika ierobežojumi Latvijā bez Overpass (tas pats saturs kā lietotnes buildQuery)
+      - name: Sagatavo zīmju datus (bez Overpass)
+        run: |
+          osmium tags-filter lv.osm.pbf $(node -e "import('./tools/build-osm-signs.mjs').then(m => console.log(m.CZ_SIGN_FILTERS.join(' ')))") -o signs.osm --overwrite
+          node tools/build-osm-signs.mjs signs.osm
       - name: Saglabā izmaiņas
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/osm
+          git add data/osm data/osm-signs
           if git diff --cached --quiet; then echo "Izmaiņu nav"; exit 0; fi
           git commit -m "OSM dati: $(date -u +%Y-%m-%d)"
           git pull --rebase --autostash
           git push
           # B11: robota (GITHUB_TOKEN) push testus nepalaiž — palaiž tos; pēc zaļiem testiem tiek izvietota vietne
-          gh workflow run tests.yml --ref main
+          gh workflow run tests.yml --ref "$GITHUB_REF_NAME"   # A4: palaists citā zarā — testē to zaru (vietne tiek izvietota tikai no main)

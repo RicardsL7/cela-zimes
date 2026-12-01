@@ -253,6 +253,32 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
     await pg.click('#consentGate [data-act="back"]'); await pg.waitForTimeout(200);
     await pg.click('#consentGate [data-act="accept"]'); await pg.waitForTimeout(300); c.accepted = await g(); c.errs = errs;
     res.a11y.consent = c; await ctx2.close(); }
+  // A4: Latvijas nakts dati bez Overpass, saglabātie Overpass kļūmē (paziņojums), meklēšana / maršruts — „serveris neatbild”
+  res.a4 = await page.evaluate(async () => {
+    try {
+      const r = {};
+      const cell = '5695:2410', k = osmFileOf(cell);          // Rīga
+      r.file = k;
+      osmSignIdx = { v: 1, cell: 0.05, files: [k], set: new Set([k]) };
+      osmSignFiles.set(k, Promise.resolve({ v: 1, elements: [{ type: 'node', id: 990000001, lat: 56.95052, lon: 24.10049, tags: { highway: 'give_way' } },
+        { type: 'way', id: 990000002, tags: { highway: 'residential', maxspeed: '30' }, geometry: [{ lat: 56.9501, lon: 24.1001 }, { lat: 56.9509, lon: 24.1009 }] }] }));
+      state.loadedCells.delete(cell);
+      const lf = await osmLoadFiles([cell, '5695:2411']);
+      r.done = [...lf.done].sort().join(); r.added = lf.added; r.loaded = state.loadedCells.has(cell); r.way = state.ways.has(990000002);
+      r.cached = !!(await cacheGet('osm', cell, 60000));
+      // Saglabātie: Overpass kļūme → paziņojums
+      await cachePut('osm', '1:1', [{ type: 'node', id: 990000003, lat: 0.015, lon: 0.015, tags: { highway: 'stop' } }]);
+      osmNoticeAt = 0; statusLock = false;
+      r.stale = await osmStaleFallback(['1:1']); r.staleMsg = $('statusText').textContent;
+      osmNoticeAt = 0; r.none = await osmStaleFallback(['2:2']); r.noneMsg = $('statusText').textContent;
+      osmSignIdx = undefined; osmSignFiles.delete(k);
+      // Meklēšana: serveris neatbild ≠ nekas netika atrasts
+      showResults([], 'typing'); r.typing = $('results').textContent;
+      showResults([], 'all'); r.all = $('results').textContent;
+      showResults([], null); r.empty = $('results').textContent; $('results').innerHTML = '';
+      return r;
+    } catch (e) { return 'ERR ' + e.message; }
+  });
   // B4: ātruma zīmes uzticamība — aptuvenam „≈” + svītrota mala, pārbaudītai „✓”; skaidrojums pieskaroties (tikai stāvot)
   res.b4 = await page.evaluate(() => {
     try {
@@ -558,6 +584,11 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
       || !/verified/.test(B.v.cls) || !/✓/.test(B.v.after) || /approx|verified/.test(B.n.cls) || !/^(none|normal)$/.test(B.n.after)
       || typeof B.tapStop !== 'string' || !/^≈ 50 km\/h — Aptuveni: apdzīvotā vietā — likumā noteiktais \(CSN 101\); zīme nav zināma$/.test(B.tapStop) || B.tapDrive !== false)
       bad.push('B4 ātruma zīmes uzticamība: ' + JSON.stringify(B)); }
+  // A4
+  { const A = res.a4 || {};
+    if (typeof A === 'string' || A.done !== '5695:2410,5695:2411' || !(A.added >= 1) || !A.loaded || !A.way || !A.cached || A.stale !== true || !/rādu saglabātās/.test(A.staleMsg)
+      || A.none !== false || !/pagaidām nav/.test(A.noneMsg) || !/rezerves serverim/.test(A.typing) || !/pamēģini pēc brīža/.test(A.all) || !/Nekas netika atrasts/.test(A.empty))
+      bad.push('A4 bez Overpass: ' + JSON.stringify(A)); }
   // A2
   { const A = res.a2 || {};
     if (A.lang || A.h > A.vh - 32 || A.short !== 3 || A.closed !== true || A.full !== 3 || A.links !== 2 || A.pressed !== 'lv' || !A.openFull

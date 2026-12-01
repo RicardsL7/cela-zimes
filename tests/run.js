@@ -1108,6 +1108,68 @@ test('Z4: monētu dienas joslu dati migrācijā Nr. 48 — aktuāli (tz-lookup +
   ok(src.includes("if w.coin_tz is not null and w.coin_tz_at > now() - interval '7 days' then return; end if;") &&
      src.includes('greatest(earned_day, coin_day_in(z))') && src.includes('if w.earned_day is null or w.earned_day < d then'), 'aizsardzība pret dubultām monētām');
 });
+test('A4: Latvijas zīmju dati bez Overpass — tools/build-osm-signs.mjs (tas pats saturs kā buildQuery, OSM XML → Overpass elementi)', async () => {
+  const T = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'tools', 'build-osm-signs.mjs')).href);
+  const osm = fs.readFileSync(path.join(__dirname, '..', 'app-osm-gl.js'), 'utf8');
+  const q = osm.slice(osm.indexOf('function buildQuery'), osm.indexOf('out body geom;'));
+  // Katrs buildQuery atslēgas vārds ir arī osmium filtrā un czSignMatch (ja maina vienu — jāmaina otrs)
+  for (const m of q.matchAll(/(node|way|relation)\["([^"\]]+)"/g)) {
+    const pre = m[1][0];
+    ok(T.CZ_SIGN_FILTERS.some(f => f.startsWith(pre + '/') && f.slice(2).split('=')[0] === m[2]) || (m[2] === 'highway' && pre === 'w') || (m[2] === 'type' && pre === 'r'), 'filtrs: ' + m[1] + ' ' + m[2]);
+  }
+  ok(T.czSignMatch('node', { traffic_sign: 'LV:323' }) && T.czSignMatch('node', { highway: 'give_way' }) && !T.czSignMatch('node', { highway: 'bus_stop' }), 'punkti kā buildQuery');
+  ok(T.czSignMatch('way', { highway: 'residential', maxspeed: '30' }) && !T.czSignMatch('way', { maxspeed: '30' }) && !T.czSignMatch('way', { highway: 'residential' }) && T.czSignMatch('way', { highway: 'living_street' }), 'ceļi kā buildQuery (tikai ar highway)');
+  ok(T.czSignMatch('relation', { type: 'restriction', hour_on: '7:00' }) && !T.czSignMatch('relation', { type: 'restriction', restriction: 'no_left_turn' }), 'relācijas kā buildQuery');
+  const xml = `<?xml version='1.0' encoding='UTF-8'?>
+<osm version="0.6" generator="osmium/1.16.0">
+  <node id="1" version="1" lat="56.9500012" lon="24.1000049"/>
+  <node id="2" version="1" lat="56.9510000" lon="24.1010000"/>
+  <node id="3" version="2" lat="56.9520000" lon="24.1020000">
+    <tag k="traffic_sign" v="LV:327"/>
+    <tag k="name:ru" v="x"/>
+    <tag k="direction" v="90"/>
+  </node>
+  <node id="4" version="1" lat="56.9530000" lon="24.1030000">
+    <tag k="amenity" v="bench"/>
+  </node>
+  <way id="10" version="1">
+    <nd ref="1"/>
+    <nd ref="2"/>
+    <tag k="highway" v="residential"/>
+    <tag k="maxspeed" v="30"/>
+    <tag k="name" v="Brīvības &amp; Co"/>
+  </way>
+  <way id="11" version="1">
+    <nd ref="2"/>
+    <nd ref="1"/>
+    <tag k="highway" v="service"/>
+  </way>
+  <relation id="20" version="1">
+    <member type="way" ref="10" role="from"/>
+    <member type="node" ref="2" role="via"/>
+    <member type="way" ref="11" role="to"/>
+    <tag k="type" v="restriction"/>
+    <tag k="restriction:conditional" v="no_left_turn @ (Mo-Fr 07:00-09:00)"/>
+  </relation>
+</osm>`.split('\n');
+  const els = await T.czReadOsmXml(xml);
+  eq(els.map(e => e.type + e.id).join(), 'node3,way10,relation20', 'tikai atbilstošie (bez soliņa, bez ceļa bez ātruma)');
+  const n3 = els[0], w10 = els[1], r20 = els[2];
+  eq(JSON.stringify(n3.tags), JSON.stringify({ traffic_sign: 'LV:327', direction: '90' }), 'nevajadzīgie tagi (name:ru) izmesti');
+  eq(w10.geometry.length, 2); eq(w10.geometry[0].lat, 56.95, 'koordinātas — 5 zīmes aiz komata'); eq(w10.tags.name, 'Brīvības & Co', 'XML atšifrēts');
+  ok(r20.members[0].geometry && r20.members[0].geometry.length === 2 && r20.members[1].lat === 56.951, 'relācijas dalībniekiem ģeometrija (kā Overpass out body geom)');
+  const files = T.czSplitFiles(els);
+  eq([...files.keys()].join(), Math.floor(56.95 / 0.05) + '_' + Math.floor(24.1 / 0.05), 'faili pa 0,05°');
+  ok(T.MIN_SIGNS.nodes >= 1000 && T.MIN_SIGNS.ways >= 1000, 'nepilnīgi dati vecos nepārraksta');
+  const wf = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'osm-data.yml'), 'utf8');
+  ok(wf.includes('node tools/build-osm-signs.mjs signs.osm') && wf.includes('git add data/osm data/osm-signs'), 'nakts darbplūsma būvē un saglabā data/osm-signs');
+  // Lietotne: vispirms nakts dati (Latvijā), Overpass — ārpus tiem; Overpass kļūda → saglabātie (14 d.) + paziņojums
+  const loc = fs.readFileSync(path.join(__dirname, '..', 'osm-local.js'), 'utf8');
+  ok(osm.indexOf('const lf = await osmLoadFiles(missing);') > 0 && osm.indexOf('const lf = await osmLoadFiles(missing);') < osm.indexOf('const data = await fetchOverpass(buildQuery('), 'nakts dati pirms Overpass');
+  ok(osm.includes('try { await osmStaleFallback(missing); } catch'), 'Overpass kļūda → saglabātie');
+  ok(loc.includes('OSM_STALE_MAX_AGE = 14 * 24 * 3600 * 1000') && czAppSrc().includes('cachePrune(14 * 24 * 3600 * 1000)'), 'saglabātie — 14 dienas (arī tīrīšana)');
+  ok(czAppSrc().includes('osmPrefetchRoute(route);'), 'maršruta koridors iepriekš');
+});
 test('A3 noraidīts (īpašnieks, 01.12.2026): kartē zīmes ap lietotāju nerāda — tikai brīdinājumi (v145)', () => {
   const sg = fs.readFileSync(path.join(__dirname, '..', 'signs-gl.js'), 'utf8'), app = czAppSrc();
   ok(!/nearbyFor|_addNearby|SIGNS_NEAR_|signsNearRef/.test(sg + app), '„zīmes ap mani” kods nav atgriezts');
@@ -2046,7 +2108,7 @@ test('W. Kopbraucienu cena: griesti — ceļa izdevumu daļa (B03), ievade, komi
   test('F9: testa slēdzis, Mapillary atslēga (vienreiz), maršruts neatrasts — czToast', () => {
     ok(/czToast\(state\.testMode \?/.test(app) && !/setStatus\(state\.testMode/.test(app), 'testa slēdzis');
     ok(/if \(!state\.mlyBadShown\) \{ state\.mlyBadShown = true; czToast\('Mapillary atslēga nav derīga/.test(app) && !/setStatus\('Mapillary atslēga/.test(app), 'Mapillary — vienreiz');
-    ok(/czToast\('Maršrutu neizdevās atrast\. Pamēģini vēlreiz\.', true\)/.test(app) && !/setStatus\('Maršrutu neizdevās/.test(app));
+    ok(/czToast\(down \? 'Maršruta serveri šobrīd neatbild — pamēģini pēc brīža\.' : 'Maršrutu neizdevās atrast\. Pamēģini vēlreiz\.', true\)/.test(app) && !/setStatus\('Maršrutu neizdevās/.test(app), 'maršruts — czToast; A4: serveris neatbild ≠ maršruta nav');
     // F2: onGpsError un startGps ziņas tagad iet caur vienu gpsShow() izsaukumu (5 → 4)
     const left = (app.match(/setStatus\([^)]*\)/g) || []).filter(x => !/^setStatus\(text(, force = false)?\)$/.test(x));
     // A07: +2 — kartes ielādes kļūdas (MapLibre modulis neielādējās / nav WebGL2) arī ir kartes statuss
@@ -4654,7 +4716,9 @@ test('A08: datubāzes testos ir VISI supabase/*.sql faili un visi SQL scenāriji
   test('B11: robotu darbplūsmas pēc push palaiž testus (gh workflow run, actions: write)', () => {
     for (const f of ['osm-data.yml', 'vendor.yml', 'android-lock.yml', 'android.yml']) {
       const y = rd('.github/workflows/' + f);
-      ok(/          git push\n          # B11:[^\n]*\n          gh workflow run tests\.yml --ref main\n/.test(y), f + ': gh workflow run pēc push');
+      // A4: osm-data.yml var palaist arī citā zarā (dati preview testam) — tad testē TO zaru; pēc grafika (main) — main
+      const ref = f === 'osm-data.yml' ? '--ref "\\$GITHUB_REF_NAME"[^\\n]*' : '--ref main';
+      ok(new RegExp('          git push\\n          # B11:[^\\n]*\\n          gh workflow run tests\\.yml ' + ref + '\\n').test(y), f + ': gh workflow run pēc push');
       ok(/permissions:\n  contents: write\n  actions: write/.test(y), f + ': actions: write');
       const step = y.slice(0, y.lastIndexOf('gh workflow run tests.yml'));
       ok(/GH_TOKEN: \$\{\{ github\.token \}\}/.test(step.slice(step.lastIndexOf('- name:'))), f + ': GH_TOKEN tajā pašā solī');
