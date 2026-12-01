@@ -78,6 +78,12 @@ function jpegInfo(b) {
   // 2) Preview
   const { ctx, page } = await run(true);
   res.steps.previewButton = await page.evaluate(() => !!document.querySelector('#parkBody .pk-photo'));
+  // Dizains: pirmais elements, pilna platuma, dzeltens, liels skāriena laukums, „Jauns” līdz pirmajai izmantošanai
+  res.steps.design = await page.evaluate(() => {
+    const b = document.querySelector('#parkBody .b1-big'), body = document.getElementById('parkBody'), cs = getComputedStyle(b), r = b.getBoundingClientRect();
+    return { first: body.firstElementChild === b, bg: cs.backgroundColor, color: cs.color, h: Math.round(r.height), wide: r.width >= body.clientWidth - 40,
+      text: b.textContent, isNew: !!b.querySelector('.b1-new'), weight: +cs.fontWeight, size: parseFloat(cs.fontSize) };
+  });
   // Testa foto: 2400×1800 JPEG ar EXIF (GPS)
   const jpg = Buffer.from(await page.evaluate(async () => {
     const c = document.createElement('canvas'); c.width = 2400; c.height = 1800;
@@ -114,6 +120,7 @@ function jpegInfo(b) {
   res.steps.reasonFromPhoto = await page.evaluate(() => [...document.querySelectorAll('#parkBody .pk-rs')].some(e => /tavs foto/.test(e.textContent)));
   res.steps.fineB1 = await page.evaluate(() => /AI nolasīja no tava foto/.test(document.querySelector('#parkBody .pk-fine').textContent));
   res.steps.noticeOnce = await page.evaluate(() => localStorage.getItem('cz.b1.notice') === '1');
+  res.steps.newGone = await page.evaluate(() => !document.querySelector('#parkBody .b1-new') && /Nofotografē vēlreiz/.test(document.querySelector('#parkBody .b1-big').textContent));
   // b) Stāvvieta tikai ar atļauju darbdienās 7–18; pārbaude pirmdien 06:00 → JĀ līdz 07:00 + atgādinājums
   await page.evaluate(() => { const D = Date; const t = new D('2026-12-07T06:00:00+02:00').getTime(); window.Date = class extends D { constructor(...a) { super(...(a.length ? a : [t])); } static now() { return t; } }; });
   reply = { body: { ok: true, prompt: 'p2', read: { unreadable: false, signs: [S({ kind: 'parking', when: 'Mo-Fr 07:00-18:00', only_for: ['permit'], plate_texts: ['7.00-18.00', 'Tikai ar atļaujām'] })] } } };
@@ -141,7 +148,9 @@ function jpegInfo(b) {
   await browser.close();
   fs.writeFileSync(OUT + '.json', JSON.stringify(res, null, 1));
   const s = res.steps;
-  const ok = s.prodNoButton && !s.prodCsp && s.previewButton && s.notice && s.photoHasExif && s.sentJpeg && s.sentNoExif && s.sentMax1280 && s.onlyImageSent
+  const d = s.design || {};
+  const designOk = d.first && d.bg === 'rgb(255, 198, 26)' && d.color === 'rgb(42, 31, 0)' && d.h >= 56 && d.wide && /Nofotografē zīmi/.test(d.text) && d.isNew && d.weight >= 700 && d.size >= 18;
+  const ok = designOk && s.newGone && s.prodNoButton && !s.prodCsp && s.previewButton && s.notice && s.photoHasExif && s.sentJpeg && s.sentNoExif && s.sentMax1280 && s.onlyImageSent
     && s.reasonFromPhoto && s.fineB1 && s.noticeOnce && s.yesUntil && s.reminder && s.carSaved && s.liveKeepsB1 && s.unsure && s.limitToast && s.calls === 4
     && !s.previewCsp.length && !res.errors.length;
   console.log(ok ? 'B1 tests: viss kārtībā' : 'B1 tests: KĻŪDA ' + JSON.stringify(res));
