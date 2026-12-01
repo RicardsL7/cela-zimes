@@ -26,10 +26,13 @@ lietotāju dati netiek izmantoti; lietotnē nekas nemainās.
 2. **Claude** (ar īpašnieka atļauju, pārlūkā, tikai testa projektā):
    - SQL: privāta krātuve `insert into storage.buckets (id, name, public) values ('b1-pilot', 'b1-pilot', false);`
    - Edge Functions → izvieto `b1-pilot` (`index.ts` + `prompt.json`), „Verify JWT” ieslēgts;
-   - Storage → `b1-pilot` → mape `in/` → `await b1Prepare()` (no `tools/b1-prepare.js`) augšupielādē 31 atvērto foto.
+   - Storage → `b1-pilot` → mape `in/` → `await b1Prepare({ proxy })` (no `tools/b1-prepare.js`) augšupielādē 31 atvērto foto.
+     Paneļa CSP neļauj ielādēt upload.wikimedia.org, tāpēc uz šo brīdi izvieto `supabase/functions/b1-img` (atdod tikai Commons
+     attēlus, Verify JWT izslēgts) un uzreiz pēc augšupielādes to izdzēš.
 3. **Īpašnieka foto** (~10): pievieno čatā → Claude samazina līdz ≤ 1280 px, noņem EXIF (arī GPS) un atdod failus `own01.jpg`…;
    īpašnieks tos ievelk mapē `in/`. Pareizās atbildes Claude pieliek `truth.json` (bez vietas un laika datiem).
-4. Pārbaude bez AI (0 USD): Edge Functions → `b1-pilot` → Test, loma `service_role`, ķermenis `{"dry": true}`.
+4. Pārbaude bez AI (0 USD): Edge Functions → `b1-pilot` → Test → Add header ▾ → „Add secret key”, ķermenis `{"dry": true}`.
+   Funkcija izvietota ar „Verify JWT” izslēgtu — piekļuvi pārbauda kods (tikai projekta servera atslēga).
 5. Palaišana pa partijām (≤ 8 foto): `{"run": "r1", "from": 0, "count": 8}`, tad `"from": 8`, … (atbildē `next`).
    Rezultāti — atbildē un krātuvē `results/r1/`.
 6. Vērtējums: `node tools/b1-score.mjs <atbilžu JSON faili vai mape>` → tabula. Tad uzlabo instrukciju vienu reizi
