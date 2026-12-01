@@ -136,7 +136,7 @@ async function scLoadList() {
     const rows = await reportsApi.signCheckList(box);
     for (const r of rows || []) scState.status.set(r.sign_key, r.status);
     scApply();
-  } catch (e) { if (e && e.status === 404) scState.off = true; }
+  } catch (e) { if (e && e.status === 404 && !(typeof czIsPreview === 'function' && czIsPreview())) scState.off = true; }   // preview: kartīti rāda (atbildes nesūta)
 }
 function signCheckInit() {
   // Kopienas „nav / nepareiza” zīmes kartē nezīmē (papildus esošajam v145 nosacījumam)
