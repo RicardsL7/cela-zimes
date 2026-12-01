@@ -343,8 +343,11 @@ function updateLimit() {
   const U = czSpeedUnit(czCountryCurrent()), show = v => Math.round(czKmhTo(v, U));   // K1: vietējā vienībā (mph / km/h)
   const sp = state.me.speedKmh == null ? null : show(state.me.speedKmh);
   const over = isOverspeed(state.me.speedKmh, res, state.warn);
-  const label = (sp == null ? 'Ātrums nav zināms' : `Tavs ātrums ${sp} ${U}`) +
-    (res ? ` · atļauts ${res.approx ? 'aptuveni ' : ''}${show(res.limit)} ${U}` + (res.verified ? ' (pārbaudīta zīme)' : '') : '') + (over ? ' — pārsniegts!' : '');
+  // Tulko pa daļām (salikts teksts vārdnīcā neatbilst — krieviski palika latviski, atrasts ar īstiem OSM datiem 01.12.2026)
+  const tr = typeof czT === 'function' ? czT : (x => x), num = v => tr(`${v} ${U}`), n = res ? num(show(res.limit)) : null;   // „{*} km/h” → „{*} км/ч”
+  const label = [tr(sp == null ? 'Ātrums nav zināms' : `Tavs ātrums ${num(sp)}`),
+    res ? tr(res.approx ? `atļauts aptuveni ${n}` : `atļauts ${n}`) + (res.verified ? ' ' + tr('(pārbaudīta zīme)') : '') : ''].filter(Boolean).join(' · ') +
+    (over ? ' — ' + tr('pārsniegts!') : '');
   lastLimitRes = res;
   badge.title = label;
   badge.setAttribute('aria-label', label);

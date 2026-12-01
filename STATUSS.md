@@ -1013,4 +1013,7 @@ bezmaksas) → B3 (SQL Nr. 49) → B1 (SQL Nr. 50, AI pēc pilottesta) → B2. M
 - **OSM nakts dati — rezerves avots (atrasts A4 laikā):** `osm-data.yml` main zarā neizdevās 29. un 30.11. (Geofabrik no
   GitHub serveriem nav sasniedzams, curl 7) — Latvijas `data/osm` nav atjaunoti kopš 28.11. Tagad: Geofabrik (ar atkārtojumiem
   arī savienojuma kļūdām), tad OpenStreetMap France ikdienas izgriezums; derīgumu pārbauda `osmium fileinfo`.
+- **Ātruma apļa paskaidrojums krieviski / angliski** (atrasts ar īstiem `data/osm-signs` datiem — kartes tests): salikts teksts
+  „Ātrums nav zināms · atļauts 20 km/h” vārdnīcā neatbilda un palika daļēji latviski. Tagad tulko pa daļām („Tavs ātrums {*}”,
+  „atļauts {*}”, „atļauts aptuveni {*}”, „{*} km/h”). Pirmā nakts datu palaišana zarā: 76 471 elements, 2400 faili, ~30 MB.
 
