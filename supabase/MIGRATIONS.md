@@ -67,7 +67,7 @@ atkārtoti pilnā datubāzē un salīdzinot visas funkcijas, politikas, trigerus
 | 47 | global-5-radar-error-codes.sql | `radar_report` / `radar_bad` kļūdas kā kodi (`no_auth`, `bad_input`) — lietotne tulko. Atcelšana — `rollback/global-5-radar-error-codes-rollback.sql` | jā |
 | 48 | global-6-coin-day-tz.sql | **Z4:** monētu diena pēc lietotāja joslas, ko nosaka serveris pēc ziņojuma vietas (`cz_tz_at`: Latvija + 10 km — vienmēr Europe/Riga; citur 0,5° režģis no tz-lookup); joslas maiņa ≤ reizi 7 dienās, maiņa skaitītāju nenodzēš. Atcelšana — `rollback/global-6-coin-day-tz-rollback.sql` | jā |
 
-**Produkcijā:** palaisti visi 1–47 — **Nr. 48 vēl NAV palaists (īpašnieka lēmums: pēc preview testa)** (43 — 29.11.2026, palaida īpašnieks pēc rezerves kopijas #21; 44–47 — 30.11.2026 pēc rezerves kopijas #23, pa vienam, pēc katra `status.sql` — VISS KĀRTĪBĀ; 22–31 — 08.11.2026, 32–35 — 10.11.2026, 36 — 11.11.2026, 37 — 27.11.2026, 38 — 28.11.2026, 39–42 — 29.11.2026, ar īpašnieka atļauju; pēc tam `status.sql` — VISS KĀRTĪBĀ). Jaunus failus — tikai pēc kārtas no `ORDER.txt`.
+**Produkcijā:** palaisti visi 1–48 (48 — 30.11.2026 pēc rezerves kopijas #24, `status.sql` — VISS KĀRTĪBĀ; 43 — 29.11.2026, palaida īpašnieks pēc rezerves kopijas #21; 44–47 — 30.11.2026 pēc rezerves kopijas #23, pa vienam, pēc katra `status.sql` — VISS KĀRTĪBĀ; 22–31 — 08.11.2026, 32–35 — 10.11.2026, 36 — 11.11.2026, 37 — 27.11.2026, 38 — 28.11.2026, 39–42 — 29.11.2026, ar īpašnieka atļauju; pēc tam `status.sql` — VISS KĀRTĪBĀ). Jaunus failus — tikai pēc kārtas no `ORDER.txt`.
 Faili ar `cz_migration_begin` (27–…) atkārtoti palaižami tikai, kamēr nav palaists jaunāks (tad tie paši atsakās).
 
 ## Visā pasaulē — Nr. 43 (globālais audits K4, sagatavots 29.11.2026)
