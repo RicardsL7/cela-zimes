@@ -974,7 +974,7 @@ Uzdevums: „VISS DARBOJAS VISUR” — katra funkcija jebkurā valstī, laika j
 ## features-v2 — uzlabojumi un jaunas funkcijas (zars `features-v2`, no 01.12.2026; nav main)
 
 Plāns (1. posms) un īpašnieka lēmumi: Claude Docs „Ceļa Zīmes — features-v2: 1. posms”. Secība: A1+A2 → B4 → A3 → A4 (1–3,
-bezmaksas) → B3 (SQL Nr. 49) → B1 (SQL Nr. 50, AI pēc pilottesta) → B2. Merge ar main — tikai pēc preview testa uz telefona.
+bezmaksas) → B3 (SQL Nr. 51) → B1 (SQL Nr. 52, AI pēc pilottesta) → B2. Merge ar main — tikai pēc preview testa uz telefona.
 
 - **A1 — „noteikumi ir mainīti” tikai tiem, kas tiešām piekrita vecākai versijai:** `czConsentPrevValid` — saglabātajai
   piekrišanai abām versijām jābūt „GGGG-MM-DD[burts]” un ne jaunākām par pašreizējo; bojāts / svešs / tukšs ieraksts →
