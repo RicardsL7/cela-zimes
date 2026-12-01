@@ -945,6 +945,8 @@
   "Nogriezies pa labi{*}": "Bear right{*}",
   "Nofotografēt vēlreiz": "Take photo again",
   "Nofotografēt zīmes": "Photograph the signs",
+  "Nofotografē vēlreiz": "Take another photo",
+  "Nofotografē zīmi": "Photograph the sign",
   "Nogriezies": "Turn",
   "Nolasu zīmes no foto…": "Reading the signs from the photo…",
   "Noņemt": "Remove",

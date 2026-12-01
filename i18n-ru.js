@@ -945,6 +945,8 @@
   "Nogriezies pa labi{*}": "Держитесь правее{*}",
   "Nofotografēt vēlreiz": "Сфотографировать ещё раз",
   "Nofotografēt zīmes": "Сфотографировать знаки",
+  "Nofotografē vēlreiz": "Сфотографируйте ещё раз",
+  "Nofotografē zīmi": "Сфотографируйте знак",
   "Nogriezies": "Поверните",
   "Nolasu zīmes no foto…": "Распознаю знаки на фото…",
   "Noņemt": "Убрать",

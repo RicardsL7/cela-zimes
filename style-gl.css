@@ -634,7 +634,18 @@ html:not(.navigating):not(.previewing) .loader { top: calc(env(safe-area-inset-t
 .pk-btn:active { transform: scale(.96); }
 .pk-remind.on { background: color-mix(in srgb, var(--go) 14%, var(--panel)); border-color: var(--go); }
 .pk-remind.on svg { color: var(--go); }
-.pk-photo { border-color: var(--accent); }
+/* B1 (preview): „Nofotografē zīmi” — pilna platuma, spilgti dzeltena, pirmā stāvēšanas logā. Kontrasts #2a1f00 uz #ffc61a ≈ 12:1 */
+.b1-big { position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 64px;
+  margin: 6px 0 14px; padding: 14px 18px; border: 0; border-radius: 18px; background: #ffc61a; color: #2a1f00;
+  font: inherit; font-size: 20px; font-weight: 800; letter-spacing: .01em; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, .28);
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation; text-align: center; line-height: 1.2; }
+.b1-big svg { flex: none; color: #2a1f00; }
+.b1-big:active { transform: scale(.98); background: #f2b600; }
+.b1-big:focus-visible { outline: 3px solid #2a1f00; outline-offset: 3px; box-shadow: 0 0 0 6px #ffc61a; }
+.b1-new { position: absolute; top: -9px; right: 14px; border: 2px solid #ffc61a; padding: 2px 8px; border-radius: 999px; background: #2a1f00; color: #ffc61a;
+  font-size: 12px; font-weight: 800; line-height: 1.5; letter-spacing: .02em; }
+@media (max-width: 360px) { .b1-big { font-size: 18px; gap: 10px; padding: 14px 12px; } }
+@media (prefers-reduced-motion: reduce) { .b1-big:active { transform: none; } }
 /* B1 (preview): zīmes no foto — paziņojums pirmajā reizē un gaidīšana */
 .b1-notice { margin: 0 0 10px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--panel)); }
 .b1-notice p { margin: 6px 0; font-size: 14px; line-height: 1.4; }

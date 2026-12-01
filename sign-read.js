@@ -90,6 +90,24 @@ function b1Notice(p) {
   body.prepend(box);
   ok.focus();
 }
+// Liela dzeltena poga stāvēšanas loga augšā; „Jauns” — līdz pirmajai izmantošanai
+const B1_NEW_KEY = 'cz.b1.used';
+function b1Button(p) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'pk-photo b1-big';
+  b.title = 'AI nolasa zīmes no foto, lēmumu pieņem lietotne';
+  b.innerHTML = B1_CAM_SVG.replace(/width="18" height="18"/, 'width="28" height="28"') + '<span class="b1-big-t"></span>';
+  b.querySelector('.b1-big-t').textContent = p && p.b1 ? 'Nofotografē vēlreiz' : 'Nofotografē zīmi';
+  let used = true;
+  try { used = localStorage.getItem(B1_NEW_KEY) === '1'; } catch { /* */ }
+  if (!used) { const n = document.createElement('span'); n.className = 'b1-new'; n.textContent = 'Jauns'; b.appendChild(n); }
+  b.addEventListener('click', () => {
+    try { localStorage.setItem(B1_NEW_KEY, '1'); } catch { /* */ }
+    const n = b.querySelector('.b1-new'); if (n) n.remove();
+    b1Start(p);
+  });
+  return b;
+}
 function b1Start(p) {
   if (!b1Enabled() || !p) return;
   let seen = false;
