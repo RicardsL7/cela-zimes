@@ -6026,6 +6026,17 @@ exit 0
     ok(ts.includes('if (!mime || hasExif(img))'), 'ja EXIF palicis — foto netiek sūtīts');
     ok(ts.includes('NEKAD neizvieto produkcijas projektā'), 'brīdinājums failā');
   });
+  test('B1: b1-img — tikai Wikimedia Commons attēli (visi testa foto der, citi nē)', () => {
+    const ts = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'functions', 'b1-img', 'index.ts'), 'utf8');
+    const re = new Function('return ' + ts.match(/const OK = (\/.*\/i);/)[1])();
+    const fnSrc = ts.match(/function b1ImgAllowed[\s\S]*?\n}/)[0];
+    const allowed = new Function('OK', require('module').stripTypeScriptTypes(fnSrc) + '; return b1ImgAllowed;')(re);
+    for (const p of b1json(path.join(B1D, 'photos.json')).photos) ok(allowed(p.src), p.id + ' der');
+    for (const u of [null, 'https://evil.example/x.jpg', 'https://upload.wikimedia.org/wikipedia/commons/a/ab/x.svg', 'https://upload.wikimedia.org/wikipedia/en/a/ab/x.jpg',
+      'https://upload.wikimedia.org/wikipedia/commons/a/ab/../../x.jpg', 'https://upload.wikimedia.org/wikipedia/commons/a/ab/x.jpg?u=https://evil', 'http://upload.wikimedia.org/wikipedia/commons/a/ab/x.jpg'])
+      ok(!allowed(u), 'aizliegts: ' + u);
+    ok(ts.includes("redirect: 'error'") && ts.includes("GET only"), 'bez pāradresācijām, tikai GET');
+  });
   test('B1: foto sagatavošana pārlūkā — izgriezums un ≤ 1280 px', () => {
     const { b1CropRect } = require('../tools/b1-prepare.js');
     eq(JSON.stringify(b1CropRect(1920, 1440, [0.5, 0.5, 0.75, 1])), JSON.stringify({ sx: 960, sy: 720, sw: 480, sh: 720, dw: 480, dh: 720 }), 'mazs izgriezums — bez palielināšanas');
