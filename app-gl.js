@@ -643,7 +643,6 @@ function moveMeMarker(lng, lat, dur) {
   if (!meMarker) return createMeMarker(lng, lat);
   const from = meMarker.getLngLat();
   cancelAnimationFrame(meTween);
-  cancelAnimationFrame(navAnim);
   if (distM(from.lat, from.lng, lat, lng) > 400 || !dur) { meMarker.setLngLat([lng, lat]); return; }
   const t0 = performance.now();
   const step = () => {
@@ -671,28 +670,24 @@ function updateHeading(lat, lng, gpsHeading, speedKmh) {
 
 // Kamera seko braucējam: braucot karte griežas braukšanas virzienā un sasveras,
 // bulta ir ekrāna lejasdaļā, lai priekšā redzams ceļš.
-function followCamera(dur = 900) {
-  if (!state.follow || !state.me) return;
+function camOpts(center, bearing) {
   const driving = state.nav.active || (state.heading != null && (state.me.speedKmh ?? 0) > 5);
   const h = map.getContainer().clientHeight;
   const v = state.me.speedKmh ?? 0;
   // Iestatījumi → Kartes attēlojums (menu.js): 3D / Auto / 2D, ziemeļi augšā, automātiska tālummaiņa
   const cam = typeof czCamPrefs === 'function' ? czCamPrefs() : { view: 'auto', northUp: false, autoZoom: true };
   const tilt = cam.view === '3d' || (cam.view === 'auto' && driving);
-  // Navigācijā kamera seko bultai uz maršruta (tur, kur tā būs pēc animācijas).
-  const c = state.nav.active && state.nav.onRoute && state.nav.target != null ? routePointAt(state.nav.route, state.nav.target) : null;
-  map.easeTo({
-    center: c ? [c.lng, c.lat] : [state.me.lng, state.me.lat],
-    bearing: cam.northUp ? 0 : driving && state.heading != null ? state.heading : map.getBearing(),
-    pitch: tilt ? 55 : 0,
+  return { center, bearing: cam.northUp ? 0 : driving && bearing != null ? bearing : map.getBearing(), pitch: tilt ? 55 : 0,
     zoom: driving && cam.autoZoom ? (v > 80 ? 15.8 : v > 50 ? 16.4 : 17) : Math.max(map.getZoom(), 15),
-    padding: driving && tilt ? { top: h * 0.42, bottom: 0, left: 0, right: 0 } : { top: 0, bottom: 0, left: 0, right: 0 },
-    duration: dur, easing: t => t, essential: true,
-  });
+    padding: driving && tilt ? { top: h * 0.42, bottom: 0, left: 0, right: 0 } : { top: 0, bottom: 0, left: 0, right: 0 } };
+}
+function followCamera(dur = 900) {
+  if (!state.follow || !state.me || navGuideOwnsCamera()) return;   // navigācijā uz maršruta kameru vada nav-guide.js katrā kadrā
+  map.easeTo(Object.assign(camOpts([state.me.lng, state.me.lat], state.heading), { duration: dur, easing: t => t, essential: true }));
 }
 
 // Viens jauns atrašanās vietas mērījums (no GPS, testa klikšķa vai simulācijas).
-function onFix(lat, lng, speedKmh, gpsHeading, dur = 900, accuracy = null) {
+function onFix(lat, lng, speedKmh, gpsHeading, dur = 900, accuracy = null, fixTime = Date.now()) {
   if (typeof timesSetZone === 'function') timesSetZone(czTzAt(lat, lng));   // zīmju un darba laiki — vietējā laikā (visā pasaulē)
   if (typeof czCountryOnFix === 'function') czCountryOnFix(lat, lng);      // valsts (noteikumi, vienības, braukšanas puse); robežas šķērsošana → 'cz-country'
   radarAreaAt(lat, lng);                                                     // K4: kopīgie radari ap braucēju (> 100 km — jauns apgabals)
@@ -711,9 +706,8 @@ function onFix(lat, lng, speedKmh, gpsHeading, dur = 900, accuracy = null) {
   if (state.nav.active && state.nav.route && state.gpsQuality !== 'poor') {
     const loc = locateOnRoute(state.nav.route, lat, lng);
     if (loc.off <= ROUTE_SNAP_M) {
-      state.nav.target = smoothProgress(state.nav.target, loc.along);
-      navShow(state.nav.target, state.follow ? dur : 300);
       onRoute = true;
+      navGuideFix(loc.along, fixTime, speedKmh, accuracy);   // nav-guide.js: paredzēšana + plūstoša bulta katrā kadrā
     }
   }
   state.nav.onRoute = onRoute;
@@ -789,7 +783,7 @@ function onPosition(pos) {
   const first = !state.me, wasOff = !!gpsState;
   gpsTimeouts = 0;
   gpsClear();                                                  // F2: vieta ir — ziņa un poga pazūd
-  onFix(pos.coords.latitude, pos.coords.longitude, sp == null || sp < 0 ? null : sp * 3.6, pos.coords.heading, first ? 0 : 900, pos.coords.accuracy);
+  onFix(pos.coords.latitude, pos.coords.longitude, sp == null || sp < 0 ? null : sp * 3.6, pos.coords.heading, first ? 0 : 900, pos.coords.accuracy, pos.timestamp);
   if (first && state.nav.dest && !state.nav.active) previewRoute(); // maršruts no manas īstās vietas
   else if (first) { map.jumpTo({ center: [pos.coords.longitude, pos.coords.latitude], zoom: Math.max(map.getZoom(), 15.5) }); loadAllForView(); }
   gpsProblem = null;
@@ -859,7 +853,7 @@ function startGps(onDenied) {
   navigator.geolocation.getCurrentPosition(onPosition, err => { if (err.code === 1) { gpsShow('denied'); if (onDenied) onDenied(); } },
     { enableHighAccuracy: false, maximumAge: 60000, timeout: 10000 });
   if (watchId != null) navigator.geolocation.clearWatch(watchId);
-  watchId = navigator.geolocation.watchPosition(onPosition, onGpsError, { enableHighAccuracy: true, maximumAge: 1000, timeout: 30000 });
+  watchId = navigator.geolocation.watchPosition(onPosition, onGpsError, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });   // 02.12: nekad vecs punkts
 }
 // „Kā ieslēgt?” — instrukcijas; ierīcei atbilstošā pirmā un atvērta
 function gpsDevice() {
@@ -970,14 +964,14 @@ function installRouteLayers() {
   if (!map.hasImage('turn-arrow-head')) map.addImage('turn-arrow-head', turnArrowHeadImage(), { pixelRatio: 2 });
   map.addLayer({ id: 'turn-arrow-casing', type: 'line', source: 'turn-arrow', minzoom: 13, filter: ['==', ['geometry-type'], 'LineString'],
     layout: { 'line-join': 'round', 'line-cap': 'butt' },
-    paint: { 'line-color': '#16324f', 'line-width': ['interpolate', ['exponential', 1.5], ['zoom'], 13, 5, 15, 11, 18, 26] } });
+    paint: { 'line-color': '#16324f', 'line-width': ['interpolate', ['exponential', 1.5], ['zoom'], 13, 6, 15, 13, 18, 32] } });
   map.addLayer({ id: 'turn-arrow-line', type: 'line', source: 'turn-arrow', minzoom: 13, filter: ['==', ['geometry-type'], 'LineString'],
     layout: { 'line-join': 'round', 'line-cap': 'butt' },
-    paint: { 'line-color': '#ffffff', 'line-width': ['interpolate', ['exponential', 1.5], ['zoom'], 13, 3, 15, 7, 18, 18] } });
+    paint: { 'line-color': '#ffffff', 'line-width': ['interpolate', ['exponential', 1.5], ['zoom'], 13, 4, 15, 9, 18, 23] } });
   map.addLayer({ id: 'turn-arrow-head', type: 'symbol', source: 'turn-arrow', minzoom: 13, filter: ['==', ['geometry-type'], 'Point'],
     layout: { 'icon-image': 'turn-arrow-head', 'icon-rotate': ['get', 'bearing'], 'icon-rotation-alignment': 'map',
       'icon-pitch-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true,
-      'icon-size': ['interpolate', ['exponential', 1.5], ['zoom'], 13, 0.45, 15, 0.95, 18, 2.2] } });
+      'icon-size': ['interpolate', ['exponential', 1.5], ['zoom'], 13, 0.55, 15, 1.15, 18, 2.7] } });
 }
 // Bultas gals: balts trijstūris ar tumšu apmali, smaile uz augšu (pagriež pēc maršruta virziena)
 function turnArrowHeadImage() {
@@ -1016,31 +1010,8 @@ function drawRoute(route, along = null) {
 // neņem vērā (smoothProgress), tāpēc līnija nelēkā un nobrauktā daļa neatgriežas.
 const ROUTE_CUT_M = 70;      // v134: cut the line at the arrow's projection up to this far from the route
 const ROUTE_SNAP_M = 30;     // tālāk par šo no maršruta — bulta rāda GPS vietu, līnija netiek griezta
-let navAnim = 0, lastRouteDraw = 0;
-function navShow(target, dur) {
-  const route = state.nav.route;
-  if (!route) return;
-  cancelAnimationFrame(navAnim);
-  cancelAnimationFrame(meTween);
-  const from = state.nav.shown == null ? target : state.nav.shown;
-  const place = (a, force) => {
-    state.nav.shown = a;
-    const p = routePointAt(route, a);
-    if (meMarker) meMarker.setLngLat([p.lng, p.lat]); else createMeMarker(p.lng, p.lat);
-    const now = performance.now();
-    if (force || now - lastRouteDraw > 200) { lastRouteDraw = now; drawRoute(route, a); }   // ~5 reizes sekundē (vieglāk telefonam)
-  };
-  if (!dur || Math.abs(target - from) > 400) return place(target, true);
-  const t0 = performance.now();
-  const step = () => {
-    const k = Math.min(1, (performance.now() - t0) / dur);
-    place(from + (target - from) * k, k === 1);
-    if (k < 1) navAnim = requestAnimationFrame(step);
-  };
-  step();
-}
 function resetNavProgress() {
-  cancelAnimationFrame(navAnim);
+  navGuideReset();
   state.nav.target = null;
   state.nav.shown = null;
 }
@@ -1387,6 +1358,7 @@ try { if (window.caches) for (const c of ['cz-voice-v1', 'cz-voice-rec-v1']) cac
 function startNav() {
   if (!state.nav.route) return;
   screenAwake.on();                  // ekrāns neizslēdzas, kamēr navigē
+  navCuesLoad();                     // data/nav-cues.json — brīdinājumu robežas (nav-guide.js)
   state.nav.active = true;
   state.nav.offCount = 0;
   clearAltRoutes();
@@ -1486,11 +1458,7 @@ function updateNav() {
     updateNav._end = setTimeout(endNav, 6000);
     return;
   }
-  $('navIcon').innerHTML = maneuverIcon(p.next);
-  $('navDist').textContent = navDist(p.toNext);
-  setTurnArrow(turnArrowGeom(route, p.next, p.toNext, p.loc.off < 50 ? p.loc.along : null));
-  state.nav.toNext = p.toNext;                     // v124: no confirmation prompt right before a turn
-  $('navInstr').textContent = maneuverText(p.next);
+  if (!navG.raf) navRenderCard(p.loc.along);       // kartīte, bulta un attālums — nav-guide.js (kadros — no paredzētās vietas)
   $('etaTime').textContent = clockIn(p.timeLeft);
   $('etaMeta').textContent = `${navTime(p.timeLeft)} · ${navDist(p.remaining)}`;
   $('recenterMeta').textContent = $('etaMeta').textContent;

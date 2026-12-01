@@ -152,6 +152,8 @@ GitHub tos palaiž automātiski katrai izmaiņai (cilne **Actions** → „Testi
   palaiž drošības scenārijus, pārbauda `supabase/status.sql` un veco failu aizsardzību.
 - **Karte un lapu drošības politika** (Playwright + Chromium): `node tests/map-smoke.js . /tmp/karte` — sk. faila sākumu.
 - **Bezsaistes režīms** (Playwright + Chromium): `node tests/offline-smoke.js . /tmp/bezsaiste` — sk. faila sākumu.
+- **Navigācijas aizkave** (Playwright + Chromium): `node tests/nav-lag.js . /tmp/aizkave --max-mean-m=15` — sintētisks brauciens
+  50 un 90 km/h ar novēlotiem GPS punktiem; mēra bultas nobīdi no patiesās vietas un kartītes attāluma kļūdu.
 - **E2E — kopbrauciens caur lietotni** (Playwright + Chromium + lokāls PostgreSQL + Supabase Auth un PostgREST programmas):
   `PGHOST=localhost PGUSER=postgres PGPASSWORD=… CZ_E2E_BIN=<mape ar auth, postgrest> node tests/e2e/rides-flow.js` — sk. „Uzvedības testi (B17)”.
 
@@ -172,8 +174,24 @@ GitHub tos palaiž automātiski katrai izmaiņai (cilne **Actions** → „Testi
 
 ## Navigācija: balta pagrieziena bulta (29.11.2026)
 
-- Kā Waze: ≤ 600 m pirms pagrieziena uz maršruta līnijas balta bulta (30 m pirms → 25 m pēc pagrieziena, ar bultas galu).
+- Kā Waze: no 2. brīdinājuma uz maršruta līnijas balta bulta (35 m pirms → 30 m pēc pagrieziena, ar bultas galu).
   Kods — `turnArrowGeom` (`nav.js`), `setTurnArrow` un slāņi `turn-arrow-*` (`app-gl.js`).
+
+## Navigācija: pakāpeniski brīdinājumi, bez aizkaves (02.12.2026)
+
+- **Brīdinājumi pa posmiem** (`nav-guide.js`): tālu — „Turpini taisni X km” + „Pēc tam: …”; 1. brīdinājums (sagatavoties);
+  2. brīdinājums (bulta uz maršruta, auto-zoom uz krustojumu); „Tagad” (zaļa kartīte). Attālumi — `data/nav-cues.json`
+  (pilsēta / ārpus pilsētas / šoseja pēc ātruma ierobežojuma vai ātruma; katram posmam metri **un** sekundes — ņem lielāko;
+  jūdžu valstīs — savas vērtības pēdās / jūdzēs). Maināms bez koda; ja failu nevar ielādēt — iebūvētās vērtības.
+- **Bez aizkaves:** GPS punkts ar savu laiku (`pos.timestamp`, `maximumAge: 0`) → vieta uz maršruta → paredzēšana pēc ātruma
+  (≤ 2,5 s uz priekšu) → plūstoša bulta katrā kadrā (`navGuideFrame`), nevis 0,9 s animācija no vecās vietas.
+  Mērījums (`tests/nav-lag.js`): bultas vidējā nobīde 27,6 → 4,3 m (50 km/h), 49,6 → 7,3 m (90 km/h).
+- **Teksts = bulta:** abi no viena manevra veida (`navManeuverKind` — `nav.js`); OSRM `continue` + `uturn` → „Apgriezies”
+  un U bulta; ja OSRM modifikators neatbilst ceļa ģeometrijai, noteicošā ir ģeometrija.
+- **Valodas:** pilni teikumi („Pagriezies pa kreisi: …”), nevis no gabaliem salikti; `tests/run.js` pārbauda, ka visi
+  navigācijas un brīdinājumu teksti angliski / krieviski nesatur latviešu vārdus.
+- Tuvu pagriezienam (< 200 m) attālums pa 10 m. Pozīcijas bulta 66 px; kamera to tur zem krustojuma.
+- **Preview:** kartītes apakšā GPS aizkaves rādītājs (`GPS 0,8 s · +11 m · ±5 m · turnIn`) — produkcijā nav.
 
 ## Garāža: lapsai Mythic tērpi (29.11.2026)
 
