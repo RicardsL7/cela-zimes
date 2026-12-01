@@ -1768,3 +1768,21 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
 
 - Apvienots ar main pa vienam pēc zaļa CI: #60 (serveris), #61 (lietotne), #62 (teksti). Nr. 58 produkcijā 19:02 UTC
   (rezerves kopija #51; `status.sql` pirms un pēc — VISS KĀRTĪBĀ). Īpašnieks growlab.cc pārbaudīja — strādā.
+## B1 pilottests — AI zīmju nolasīšana, tikai testa vide (01.12.2026, zars `b1-pilot`, NAV apvienots)
+
+- **Īpašnieka lēmumi:** sākam tikai ar Google Cloud — Gemini 3.1 Flash-Lite un Claude Haiku 5.5, abi Vertex AI ES galapunktā
+  `eu` (`aiplatform.eu.rep.googleapis.com`); Mistral izlaižam, pievienosim tikai, ja abi neatbildīs prasībām. Testa funkcija
+  un skripts — tikai testa vidē; produkcijā nekas netiek izvietots un SQL nav.
+- **Testa vide:** atsevišķs bezmaksas Supabase projekts `cela-zimes-test` (izveido īpašnieks; preview izmanto produkcijas
+  projektu, abi GitHub repozitoriji ir publiski — tur testa rezultātiem un īpašnieka foto nav vietas).
+- **Kas izdarīts:** `supabase/functions/b1-pilot/` (Edge Function: tikai `service_role`, ≤ 8 foto izsaukumā, EXIF noņemts,
+  `{"dry": true}` bez AI, rezultāti privātā krātuvē; `prompt.json` — viena instrukcija un JSON shēma abiem modeļiem;
+  Claude — `tool_use` ar to pašu shēmu, Gemini — `responseSchema`); `tools/b1-pilot-lib.mjs` + `tools/b1-score.mjs` (lēmums
+  ar `parking.js` — tas pats kods, kas lietotnē — un mērījumi); `tools/b1-prepare.js` (foto izgriešana pārlūkā);
+  `b1-pilot/` — 31 Wikimedia Commons foto ar licencēm (`SOURCES.md`), pareizās atbildes un 3 laiki (`truth.json`), README.
+- **Panoramax:** Rīgā ~1000 publisku bilžu, bet pie 157 pārbaudītajām OSM stāvvietu zīmēm (≤ 25 m) — neviena; pilotā 0.
+- **Izmaksas:** pilottests ≈ 0,10–0,15 USD (Google), Supabase testa projekts — 0.
+- **Nākamie soļi:** īpašnieks — testa projekts, Google atslēga (Secrets `B1_GOOGLE_SA_JSON`), ~10 foto čatā; Claude — krātuve,
+  funkcijas izvietošana testa projektā, foto augšupielāde, palaišana, vērtējums (`b1-pilot/README.md`).
+- Testi: `run.js` +5 (B1: foto un licences, lēmums, vērtējums, funkcija, izgriešana). `i18n-extract` izlaiž `b1-pilot`
+  (lietotāji tās tekstus neredz).
