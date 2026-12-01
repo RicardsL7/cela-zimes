@@ -1010,4 +1010,7 @@ bezmaksas) → B3 (SQL Nr. 49) → B1 (SQL Nr. 50, AI pēc pilottesta) → B2. M
   `data/osm`); 1. posma plānā rakstītais „ceļu līnijas nāk tikai no Overpass” bija kļūda. Bez Overpass trūka OSM zīmju un
   `maxspeed` — to tagad sedz `data/osm-signs`. Osm-data.yml palaists citā zarā → testi tajā zarā (`--ref "$GITHUB_REF_NAME"`).
   Testi: run.js (A4: filtri = buildQuery, XML → elementi, faili), kartes tests (nakts dati, saglabātie, paziņojumi), E2E 31/31.
+- **OSM nakts dati — rezerves avots (atrasts A4 laikā):** `osm-data.yml` main zarā neizdevās 29. un 30.11. (Geofabrik no
+  GitHub serveriem nav sasniedzams, curl 7) — Latvijas `data/osm` nav atjaunoti kopš 28.11. Tagad: Geofabrik (ar atkārtojumiem
+  arī savienojuma kļūdām), tad OpenStreetMap France ikdienas izgriezums; derīgumu pārbauda `osmium fileinfo`.
 
