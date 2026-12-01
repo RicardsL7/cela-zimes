@@ -1036,3 +1036,10 @@ bezmaksas) → B3 (SQL Nr. 49) → B1 (SQL Nr. 50, AI pēc pilottesta) → B2. M
   funkcijas izvietošana testa projektā, foto augšupielāde, palaišana, vērtējums (`b1-pilot/README.md`).
 - Testi: `run.js` +5 (B1: foto un licences, lēmums, vērtējums, funkcija, izgriešana). `i18n-extract` izlaiž `b1-pilot`
   (lietotāji tās tekstus neredz).
+- **01.12.2026, testa projekts `cela-zimes-test` (imhewfxwxkxfdxxenugz; īpašnieks izveidoja):** krātuve `b1-pilot` (privāta),
+  funkcija `b1-pilot` izvietota (Verify JWT izslēgts — piekļuvi pārbauda kods ar servera atslēgu; bez atslēgas → 403, pārbaudīts),
+  31 Commons foto augšupielādēti `in/` (caur pagaidu `b1-img` — paneļa CSP neļauj upload.wikimedia.org; pēc tam izdzēsta).
+  Pārbaudes režīms: 31 foto, atslēga ir. **Haiku nav** (Google izmēģinājuma konts neatļauj Marketplace modeļus) — tests tikai ar Gemini.
+  **Gemini `eu` galapunktā izmēģinājuma kontā lielākoties atbild 403 „Access requires an eligible paid billing account”** (arī ar
+  pauzēm un atkārtojumiem); 5 foto izdevās (c00, c04, c05, c07, c10 — visi pareizi). Palaišana apturēta; lēmums par pilnu kontu —
+  īpašniekam.
