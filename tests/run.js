@@ -6020,7 +6020,7 @@ exit 0
     eq(C.pickBatch(all, {}).length, 5); eq(C.pickBatch(all, { count: 50 }).length, 8, '≤ 8'); eq(C.pickBatch(all, { from: 18, count: 5 }).join(), 'c18,c19');
     eq(C.pickBatch(all, { ids: ['c03', 'zz', 'c01'] }).join(), 'c03,c01', 'tikai esošie');
     ok(C.RUN_RE.test('r1') && !C.RUN_RE.test('../x'), 'run nosaukums drošs');
-    ok(ts.includes("if (!isServiceRole(req)) return json(") && /role === 'service_role'/.test(ts), 'tikai service_role');
+    ok(ts.includes("if (!isServiceRole(req)) return json(") && ts.includes('SB_KEYS.some(k => (bearer && sameStr(bearer, k)) || (apikey && sameStr(apikey, k)))') && !/\.role === 'service_role'/.test(ts), 'tikai ar servera atslēgu (salīdzina, netic JWT saturam)');
     ok(!/console\.(log|error|warn)/.test(ts), 'nekas netiek rakstīts žurnālā');
     ok(ts.includes("Deno.env.get('B1_GOOGLE_SA_JSON')") && !/private_key"\s*:/.test(ts), 'atslēga tikai no Secrets');
     ok(ts.includes('if (!mime || hasExif(img))'), 'ja EXIF palicis — foto netiek sūtīts');
