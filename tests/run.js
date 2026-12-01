@@ -6390,7 +6390,7 @@ test('09.12: nakts OSM dati — rezerve bez Geofabrik (iepriekšējais + OSM ikd
     const m = ts.match(/\/\/ <b1-core>[^\n]*\n([\s\S]*?)\/\/ <\/b1-core>/);
     const warn = process.emitWarning; process.emitWarning = () => {};
     let js; try { js = require('module').stripTypeScriptTypes(m[1]); } finally { process.emitWarning = warn; }
-    const C = new Function('PROMPT', js + '\nreturn { vertexHost, vertexUrl, stripExif, hasExif, b64, mimeOf, toGeminiSchema, geminiBody, geminiParse, claudeBody, claudeParse, pickBatch, RUN_RE };')(PROMPT);
+    const C = new Function('PROMPT', js + '\nreturn { vertexHost, vertexUrl, stripExif, hasExif, b64, mimeOf, toGeminiSchema, geminiBody, geminiParse, claudeBody, claudeParse, pickBatch, RUN_RE, shouldRetry };')(PROMPT);
     eq(C.vertexHost('eu'), 'aiplatform.eu.rep.googleapis.com', 'ES multi-region'); eq(C.vertexHost('europe-west4'), 'europe-west4-aiplatform.googleapis.com');
     eq(C.vertexUrl('eu', 'p1', 'anthropic', 'claude-haiku-5-5', 'rawPredict'), 'https://aiplatform.eu.rep.googleapis.com/v1/projects/p1/locations/eu/publishers/anthropic/models/claude-haiku-5-5:rawPredict');
     ok(ts.includes("(Deno.env.get('B1_LOCATION') || 'eu')"), 'noklusējums — ES');
@@ -6417,6 +6417,8 @@ test('09.12: nakts OSM dati — rezerve bez Geofabrik (iepriekšējais + OSM ikd
     eq(C.pickBatch(all, {}).length, 5); eq(C.pickBatch(all, { count: 50 }).length, 8, '≤ 8'); eq(C.pickBatch(all, { from: 18, count: 5 }).join(), 'c18,c19');
     eq(C.pickBatch(all, { ids: ['c03', 'zz', 'c01'] }).join(), 'c03,c01', 'tikai esošie');
     ok(C.RUN_RE.test('r1') && !C.RUN_RE.test('../x'), 'run nosaukums drošs');
+    ok(C.shouldRetry(403, 'Access requires an eligible paid billing account in a supported region') && C.shouldRetry(429, '') && !C.shouldRetry(403, 'Permission denied') && !C.shouldRetry(400, 'bad'), 'atkārto tikai ātruma ierobežojumu (izmēģinājuma konts)');
+    ok(ts.includes('if (n) await new Promise(res => setTimeout(res, B1_PACE_MS));'), 'pauze starp foto');
     ok(ts.includes("if (!isServiceRole(req)) return json(") && ts.includes('SB_KEYS.some(k => (bearer && sameStr(bearer, k)) || (apikey && sameStr(apikey, k)))') && !/\.role === 'service_role'/.test(ts), 'tikai ar servera atslēgu (salīdzina, netic JWT saturam)');
     ok(!/console\.(log|error|warn)/.test(ts), 'nekas netiek rakstīts žurnālā');
     ok(ts.includes("Deno.env.get('B1_GOOGLE_SA_JSON')") && !/private_key"\s*:/.test(ts), 'atslēga tikai no Secrets');
