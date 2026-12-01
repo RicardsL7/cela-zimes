@@ -80,6 +80,8 @@ class SignStore {
     this.enabled = true;
     this.decorate = null;    // s → { time, off, unk, info } (laika ierobežojumi)
     this.dotFor = null;      // s → marķiera kods (brīdinājumu režīmā; null — zīmju režīmā)
+    // A3: „zīmes ap mani” — () → { lat, lng } (atskaites punkts) vai null (izslēgts, piem. braucot); nearbyFilter(s) — kuras zīmes
+    this.nearbyFor = null; this.nearbyFilter = null; this.nearbyMs = 0; this.nearbyN = 0;
     this.onDots = null;      // (features) → punkti attālinātā kartē / pārejai (atsevišķā avotā)
     this.onPinsShown = null; // izsauc, kad marķieri parādās no jauna (pēc tuvināšanas)
     this.pinScale = 1; this.pinOpacity = 1;   // marķieru pārejas animācijai
@@ -789,6 +791,29 @@ class SignStore {
     return m;
   }
 
+  // A3: tuvākās īstās zīmes ap atskaites punktu (sk. nearbyFor). Bez jauniem pieprasījumiem — tikai režģis (eachInBox).
+  _addNearby(list) {
+    this.nearbyN = 0;
+    const ref = this.nearbyFor && this.map.getZoom() >= SIGNS_NEAR_MIN_ZOOM ? this.nearbyFor() : null;
+    if (!ref || !this.nearbyFilter) return;
+    const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const have = new Set(list.map(it => it.s));
+    const dLat = SIGNS_NEAR_M / 111320, dLng = dLat / Math.max(0.2, Math.cos(ref.lat * Math.PI / 180));
+    const cand = [];
+    this.eachInBox(ref.lat - dLat, ref.lng - dLng, ref.lat + dLat, ref.lng + dLng, s => {
+      if (have.has(s) || !this.nearbyFilter(s)) return;
+      const pos = this._place(s);
+      if (!pos) return;
+      const d = Math.hypot((pos.lat - ref.lat) * 111320, (pos.lng - ref.lng) * 111320 * Math.cos(ref.lat * Math.PI / 180));
+      if (d <= SIGNS_NEAR_M) cand.push({ s, pos, rel: 'unknown', near: true, d });
+    });
+    cand.sort((a, b) => a.d - b.d);
+    if (cand.length > SIGNS_NEAR_MAX) cand.length = SIGNS_NEAR_MAX;
+    for (const it of cand) list.push(it);
+    this.nearbyN = cand.length;
+    this.nearbyMs = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0;
+  }
+
   _update() {
     const map = this.map, src = map.getSource && map.getSource('signs');
     if (!src) return;
@@ -850,6 +875,8 @@ class SignStore {
     }
     // v145: some signs are not drawn on the map at all, but stay in the data (e.g. the "next ahead" card still sees them).
     if (this.hideOnMap) for (let i = list.length - 1; i >= 0; i--) if (this.hideOnMap(list[i].s)) list.splice(i, 1);
+    // A3: „zīmes ap mani” — īstās zīmes (ne marķieri) tuvāk par 300 m atskaites punktam, ≤ 40, tikai no jau ielādētiem datiem
+    if (!this.route) this._addNearby(list);
     if (this.mergeNear) this._mergeClose(list);
     // Ja zīmju ir ļoti daudz, ņem tās, kas tuvāk centram.
     if (list.length > 5000) {
@@ -860,21 +887,22 @@ class SignStore {
     const rank = { mine: 0, unknown: 10, other: 20 };
     src.setData({
       type: 'FeatureCollection',
-      features: list.map(({ s, pos, rel }) => ({
+      features: list.map(({ s, pos, rel, near }) => ({
         type: 'Feature',
         geometry: { type: 'Point', coordinates: [pos.lng, pos.lat] },
-        properties: Object.assign({ icon: this.iconFor ? this.iconFor(s) : s.icon, title: this.titleFor ? this.titleFor(s) : s.title, rel, prio: rank[rel] + SIGN_PRIORITY[s.cat] - (s.restriction && s.restriction.known ? 8 : 0) },
+        properties: Object.assign({ icon: this.iconFor && !near ? this.iconFor(s) : s.icon, title: this.titleFor && !near ? this.titleFor(s) : s.title, rel, prio: rank[rel] + SIGN_PRIORITY[s.cat] - (s.restriction && s.restriction.known ? 8 : 0) },
           s.mid ? { mid: s.mid } : null,
           s._m && s._m.quality === 'uncertain' ? { unsure: s._m.reason || 'piesaiste nav droša' } : null,
           s.conflict ? { conflict: true } : null,
           this.decorate ? this.decorate(s) : null,
-          this.dotFor ? { code: this.dotFor(s), pin: 1 } : null),
+          this.dotFor && !near ? { code: this.dotFor(s), pin: 1 } : null,
+          near ? { near: 1 } : null),
       })),
     });
     // Punkti tieši marķieru vietās (pārejai punkts ↔ ikona bez pozīcijas lēcieniem).
-    this._dots(this.dotFor ? list.map(({ s, pos, rel }) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [pos.lng, pos.lat] }, properties: { code: this.dotFor(s), rel } })) : []);
+    this._dots(this.dotFor ? list.filter(it => !it.near).map(({ s, pos, rel }) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [pos.lng, pos.lat] }, properties: { code: this.dotFor(s), rel } })) : []);
     // Marķieri parādījās (pēc tuvināšanas no punktiem) — pāreja var sākties.
-    const pinsNow = !!this.dotFor && list.length > 0;
+    const pinsNow = !!this.dotFor && list.some(it => !it.near);
     if (pinsNow && !this._pinsShown && this.onPinsShown) this.onPinsShown();
     this._pinsShown = pinsNow;
   }
@@ -895,6 +923,8 @@ const RAIL_SIGN_NEAR_M = 320;   // dzelzceļa brīdinājuma zīme stāv 50–300
 // Brīdinājumi bez spraudas (luksofors, pārbrauktuve, gājēju pāreja) — enkurs centrā; alerts.js ielādējas vēlāk, tāpēc funkcija
 function SIGN_STANDALONE_ICONS() { return typeof ALERT_STANDALONE_ICONS !== 'undefined' ? ALERT_STANDALONE_ICONS : ['alert:traffic-light', 'alert:rail', 'alert:crossing']; }
 const SIGN_DOTS_MIN_ZOOM = 9;   // no šī tuvinājuma brīdinājumi redzami kā punkti
+// A3 (01.12.2026, īpašnieka lēmums „zīmes ap mani”): stāvot / pārlūkojot karti — īstās zīmes ap mani; braucot — kā līdz šim
+const SIGNS_NEAR_M = 300, SIGNS_NEAR_MAX = 40, SIGNS_NEAR_MIN_ZOOM = 14;
 function signsIconOpacity(op) {
   const rel = ['match', ['get', 'rel'], 'mine', 1, 'other', 0.4, 1];
   return ['case', ['has', 'pin'], op, ['boolean', ['get', 'off'], false], 0.45, rel];

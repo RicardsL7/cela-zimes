@@ -706,6 +706,7 @@ function onFix(lat, lng, speedKmh, gpsHeading, dur = 900, accuracy = null) {
   }
   state.me = { lat, lng, speedKmh, accuracy };
   state.gpsQuality = gpsFixQuality(accuracy);
+  signsDrivingCheck();   // A3: sāku braukt / apstājos → „zīmes ap mani” pazūd / parādās
   // Navigācijā bulta brauc pa maršruta līniju, nobrauktā daļa aiz tās pazūd.
   let onRoute = false;
   if (state.nav.active && state.nav.route && state.gpsQuality !== 'poor') {
@@ -1570,8 +1571,7 @@ function updateNextSign() {
   const ti = signTimeInfo(next.s);
   const r = next.s.restriction;
   $('nextSignTitle').textContent = describeRestriction(next.s.title, r) +
-    (ti && ti.off ? ' (tagad nav spēkā)' : '') + (next.s.conflict ? ' (pretrunīgi dati)' : '') +
-    (next.s._m && next.s._m.quality === 'uncertain' ? ' (aptuveni — piesaiste ceļam nav droša)' : '') +   // B4
+    (ti && ti.off ? ' (tagad nav spēkā)' : '') + (next.s.conflict ? ' (pretrunīgi dati)' : '') + (next.s._m && next.s._m.quality === 'uncertain' ? ' (aptuveni — piesaiste ceļam nav droša)' : '') +   // B4
     (next.status === 'probable' ? (next.reason === 'after-junction' ? ' (ja brauksi taisni)' : ' (virziens nav apstiprināts)') : '') +
     (next.reason === 'lane-maybe' ? ' (var attiekties uz joslu)' : '');
   card.hidden = false;
@@ -1702,6 +1702,7 @@ function applySignVisibility() {
     signs.cameraMerge = true;
     signs.mergeNear = s => s.cat === 'crossing';   // vienai pārejai — viena ikona (nevis 2–5 zīmes un OSM mezgls)
     signs.onPinsShown = onSignPinsShown;
+    signs.nearbyFor = signsNearRef; signs.nearbyFilter = signsNearFilter;   // A3 (app-alerts-gl.js)
   } else {
     signs.setFilter(s => state.cats[s.cat] && !s.dupOfSign && !signs.isNoise(s) && signFitsProfile(s, state.profile)
       && (s.cat !== 'camera' || alertLegal('camera-fixed', s.lat, s.lng)));   // K5: radari — pēc valsts likuma
@@ -1711,7 +1712,7 @@ function applySignVisibility() {
     signs.hideOnMap = null;
     signs.mergeNear = null;
     signs.cameraMerge = false;
-    signs.onPinsShown = null;
+    signs.onPinsShown = null; signs.nearbyFor = null; signs.nearbyFilter = null;
   }
   signs.refresh();
   refreshAlerts();

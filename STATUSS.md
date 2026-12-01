@@ -991,4 +991,11 @@ bezmaksas) → B3 (SQL Nr. 49) → B1 (SQL Nr. 50, AI pēc pilottesta) → B2. M
   aplim STĀVOT (vai Enter) — viena rinda „≈ 50 km/h — Aptuveni: apdzīvotā vietā — likumā noteiktais (CSN 101); zīme nav
   zināma” (braucot nekas neparādās). „Nākamā zīme” kartītē nedrošai piesaistei ceļam — „(aptuveni — piesaiste ceļam nav
   droša)”. Aptuvens ierobežojums joprojām nebrīdina par pārsniegšanu. Testi: run.js (B4), kartes tests (klases, ≈ / ✓, pieskāriens).
+- **A3 — „zīmes ap mani” (īpašnieka variants A):** stāvot vai pārlūkojot karti (nav navigācijas, ātrums ≤ 5 km/h) kartē
+  papildus brīdinājumu marķieriem — īstās zīmes (ātrums, aizliegumi, stāvēšana, priorītāte; arī v145 kartē slēptie
+  ierobežojumi) ≤ 300 m ap mani (ja esmu redzamajā kartē) vai ap kartes centru. Aizsardzība: ≤ 40 zīmes, no tuvinājuma 14,
+  tikai no jau ielādētiem datiem (`signs.eachInBox`, bez jauniem pieprasījumiem; kartes testā ~0,2 ms). Braucot / navigācijā —
+  kā līdz šim; sākot braukt zīmes pazūd, apstājoties parādās (`signsDrivingCheck`). Kods: `signs-gl.js` (`_addNearby`),
+  `app-alerts-gl.js` (`signsNearRef`, `signsNearFilter`). Testi: kartes tests (40 zīmes, ne tālāk par 300 m, z13 — nav,
+  braucot — nav, apstājoties — atkal).
 
