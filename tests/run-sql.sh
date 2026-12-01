@@ -163,6 +163,8 @@ STEPS=(
   # Nr. 67 (audits 21.12 Nr. 7, lēmums 23.12): šoferis nevar dzēst kontu, kamēr atcelts samaksāts brauciens nav atmaksāts / izskatīts; palaižama atkārtoti
   s:account-4-refund-review.sql s:account-4-refund-review.sql
   t:refund-review-test.sql t:refund-rule-test.sql t:account-delete-test.sql t:grants-test.sql
+  # B1: b1-read kvotas (tikai testa projektam; nav ORDER.txt) — transakcijā, rollback
+  t:b1-quota-test.sql
 )
 
 fail=0; pass=0
