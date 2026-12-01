@@ -155,6 +155,12 @@ GitHub tos palaiž automātiski katrai izmaiņai (cilne **Actions** → „Testi
 - **E2E — kopbrauciens caur lietotni** (Playwright + Chromium + lokāls PostgreSQL + Supabase Auth un PostgREST programmas):
   `PGHOST=localhost PGUSER=postgres PGPASSWORD=… CZ_E2E_BIN=<mape ar auth, postgrest> node tests/e2e/rides-flow.js` — sk. „Uzvedības testi (B17)”.
 
+## B1 pilottests: AI zīmju nolasīšana (01.12.2026, tikai testa vide)
+
+Mape `b1-pilot/` (sk. tās README): 31 atvērtais foto ar licencēm, pareizās atbildes, Edge Function
+`supabase/functions/b1-pilot` (izvieto **tikai** atsevišķā testa projektā `cela-zimes-test`, nekad produkcijā) un vērtējums
+`node tools/b1-score.mjs <rezultāti>`. Lēmumu „drīkst / nedrīkst” pieņem `parking.js`, nevis AI. Lietotnē nekas nemainās.
+
 ## Visa pasaule: laika joslas un valstu noteikumi (29.11.2026)
 
 - Laiku vērtē vietējā laika joslā (`vendor/tz-lookup-11.8.0.js`, `czTzAt`, `timesSetZone` — `times.js`), nevis vienmēr Latvijā.
