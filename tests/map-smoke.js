@@ -271,31 +271,6 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
       return { a, v, n, tapStop, tapDrive };
     } catch (e) { return 'ERR ' + e.message; }
   });
-  // A3: „zīmes ap mani” — stāvot / pārlūkojot: īstās zīmes ≤ 300 m (≤ 40, no tuvinājuma 14), brīdinājumi paliek; braucot — nav
-  res.a3 = await page.evaluate(async () => {
-    try {
-      const c = [24.1052, 56.9496], at = (dx, dy) => [c[1] + dy / 111320, c[0] + dx / (111320 * Math.cos(c[1] * Math.PI / 180))];
-      map.jumpTo({ center: c, zoom: 16 });
-      const me0 = state.me, h0 = state.heading; state.me = null;
-      const mk = [];
-      for (let i = 0; i < 60; i++) { const p = at((i % 10) * 25 - 110, Math.floor(i / 10) * 25 - 60); mk.push(addSign(p[0], p[1], { cat: 'speed', kind: 'speed', value: String(20 + (i % 6) * 10), title: 'Ātruma ierobežojums' })); }
-      const far = at(900, 900); addSign(far[0], far[1], { cat: 'speed', kind: 'speed', value: '70', title: 'Ātruma ierobežojums' });
-      const cr = at(5, 5); addSign(cr[0], cr[1], { cat: 'stop', kind: 'stop', title: 'STOP' });
-      signs.refresh(); await new Promise(r => setTimeout(r, 1500));   // zīmju attēli ielādējas asinhroni
-      const feats = () => map.queryRenderedFeatures({ layers: ['signs'] });
-      const near = feats().filter(f => f.properties.near);
-      const r = { n: signs.nearbyN, ms: Math.round(signs.nearbyMs * 10) / 10, near: near.length, alertIcon: near.some(f => /^alert:/.test(f.properties.icon)),
-        far: near.some(f => Math.abs(f.geometry.coordinates[0] - far[1]) < 1e-5 && Math.abs(f.geometry.coordinates[1] - far[0]) < 1e-5) };   // (pārklājošās zīmes MapLibre paslēpj — rādīto skaits < 40)
-      map.jumpTo({ center: c, zoom: 13 }); signs.refresh(); await new Promise(r => setTimeout(r, 300)); r.z13 = signs.nearbyN;
-      map.jumpTo({ center: c, zoom: 16 }); state.me = { lat: c[1], lng: c[0], speedKmh: 50, accuracy: 5 }; state.heading = 90; signsDrivingCheck();
-      await new Promise(r => setTimeout(r, 300)); r.driving = signs.nearbyN; r.drivingNear = feats().filter(f => f.properties.near).length;
-      state.me.speedKmh = 0; signsDrivingCheck(); await new Promise(r => setTimeout(r, 300)); r.stopped = signs.nearbyN;
-      state.me = me0; state.heading = h0;
-      for (const s of mk) if (s) signs.remove ? signs.remove(s) : null;
-      signs.refresh();
-      return r;
-    } catch (e) { return 'ERR ' + e.message; }
-  });
   // B15: vēlā ielāde — visi faili ielādēti, init izsaukti; „Kopā” uzspiests, kamēr rides-ui.js vēl ielādējas (lēns tīkls)
   res.lazy = await page.evaluate(() => ({ done: [...CZ_LAZY.done], failed: [...CZ_LAZY.failed], queue: CZ_LAZY.queue,
     rides: !!(typeof rides !== 'undefined' && rides.store), garage: typeof garage !== 'undefined', presence: typeof presence !== 'undefined' && !!presence.pollTimer }));
@@ -577,10 +552,6 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
   // B23
   { const P = res.policyUpd || {};   // sarakstā tik izmaiņu, cik kopš tās versijas (līdz 6)
     if (!P.gate || !P.upd || !P.list || P.want < 3 || P.list.length !== P.want || !P.list.every(t => t.length > 10)) bad.push('piekrišanas logs pēc politikas izmaiņām (kas mainījies): ' + JSON.stringify(P)); }
-  // A3
-  { const A = res.a3 || {};
-    if (typeof A === 'string' || A.n !== 40 || !(A.near >= 5) || A.alertIcon || A.far || A.z13 !== 0 || A.driving !== 0 || A.drivingNear !== 0 || A.stopped !== 40 || !(A.ms < 30))
-      bad.push('A3 „zīmes ap mani”: ' + JSON.stringify(A)); }
   // B4
   { const B = res.b4 || {};
     if (typeof B === 'string' || !B.a || !/approx/.test(B.a.cls) || !/≈/.test(B.a.after) || B.a.border !== 'dashed'

@@ -555,23 +555,3 @@ function updateRouteAlertSummary() {
     .map(t => `${counts[t]} × ${ALERT_TYPES[t].label.toLowerCase()}`);
   $('routeSigns').textContent = parts.length ? 'Pa ceļam: ' + parts.join(' · ') : (state.mlyToken ? 'Meklē brīdinājumus pa ceļam…' : '');
 }
-
-// A3 (01.12.2026, īpašnieka lēmums „zīmes ap mani”): stāvot vai pārlūkojot karti — īstās zīmes (ātrums, aizliegumi, stāvēšana,
-// priorītāte) ≤ 300 m ap mani (ja esmu redzamajā kartē) vai ap kartes centru. Braucot / navigācijā — kā līdz šim (tikai brīdinājumi).
-// A3: atskaites punkts „zīmēm ap mani” vai null (braucot — izslēgts)
-function signsDriving() { return !!(state.nav.active || (state.me && state.heading != null && (state.me.speedKmh ?? 0) > 5)); }
-function signsNearRef() {
-  if (signsDriving()) return null;
-  if (state.me && map) {
-    const b = map.getBounds();
-    if (b.contains([state.me.lng, state.me.lat])) return { lat: state.me.lat, lng: state.me.lng };
-  }
-  const c = map && map.getCenter();
-  return c ? { lat: c.lat, lng: c.lng } : null;
-}
-let signsDrivingWas = false;
-function signsDrivingCheck() { if (signsDriving() !== signsDrivingWas) { signsDrivingWas = signsDriving(); signs.refresh(); } }
-function signsNearFilter(s) {
-  const t = alertTypeForSign(s);
-  return (!t || t === 'restriction') && state.cats[s.cat] !== false && !s.dupOfSign && !mlyCrossing(s) && !signs.isNoise(s) && signFitsProfile(s, state.profile);
-}
