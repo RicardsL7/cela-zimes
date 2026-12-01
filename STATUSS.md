@@ -991,4 +991,8 @@ bezmaksas) → B3 (SQL Nr. 49) → B1 (SQL Nr. 50, AI pēc pilottesta) → B2. M
   aplim STĀVOT (vai Enter) — viena rinda „≈ 50 km/h — Aptuveni: apdzīvotā vietā — likumā noteiktais (CSN 101); zīme nav
   zināma” (braucot nekas neparādās). „Nākamā zīme” kartītē nedrošai piesaistei ceļam — „(aptuveni — piesaiste ceļam nav
   droša)”. Aptuvens ierobežojums joprojām nebrīdina par pārsniegšanu. Testi: run.js (B4), kartes tests (klases, ≈ / ✓, pieskāriens).
+- **A3 — NORAIDĪTS (īpašnieks, 01.12.2026):** „zīmes ap mani” (commit `8f11bae`) atcelts ar `git revert` (`9901f68`).
+  **Kartē ātruma, aizlieguma un stāvēšanas zīmes ap lietotāju NERĀDA** — paliek v145 lēmums: kartē tikai brīdinājumi
+  (pārejas, luksofori, skolas, radari u.c.), pārējās zīmes — tikai kartītē „nākamā zīme”. Nepievienot no jauna; `tests/run.js`
+  tests „A3 noraidīts” to sargā.
 

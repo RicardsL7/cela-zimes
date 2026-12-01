@@ -1108,6 +1108,11 @@ test('Z4: monētu dienas joslu dati migrācijā Nr. 48 — aktuāli (tz-lookup +
   ok(src.includes("if w.coin_tz is not null and w.coin_tz_at > now() - interval '7 days' then return; end if;") &&
      src.includes('greatest(earned_day, coin_day_in(z))') && src.includes('if w.earned_day is null or w.earned_day < d then'), 'aizsardzība pret dubultām monētām');
 });
+test('A3 noraidīts (īpašnieks, 01.12.2026): kartē zīmes ap lietotāju nerāda — tikai brīdinājumi (v145)', () => {
+  const sg = fs.readFileSync(path.join(__dirname, '..', 'signs-gl.js'), 'utf8'), app = czAppSrc();
+  ok(!/nearbyFor|_addNearby|SIGNS_NEAR_|signsNearRef/.test(sg + app), '„zīmes ap mani” kods nav atgriezts');
+  ok(/mapMode: 'alerts', \/\/ kartē vienmēr tikai brīdinājumi/.test(app) && app.includes("signs.hideOnMap = s => alertTypeForSign(s) === 'restriction';"), 'kartē tikai brīdinājumi; ierobežojumi kartē netiek zīmēti');
+});
 test('PREVIEW / TESTS: uzraksts, un ar produkcijas datubāzi — ziņojumi ≤ 2 min, atbildes / radari / sava vieta netiek sūtīti', async () => {
   const P = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'tools', 'build-preview.mjs')).href);
   const h = P.czPreviewHtml('<html><head>\n<title>Ceļa Zīmes</title></head><body></body></html>', 'abc1234');
