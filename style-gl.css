@@ -634,6 +634,13 @@ html:not(.navigating):not(.previewing) .loader { top: calc(env(safe-area-inset-t
 .pk-btn:active { transform: scale(.96); }
 .pk-remind.on { background: color-mix(in srgb, var(--go) 14%, var(--panel)); border-color: var(--go); }
 .pk-remind.on svg { color: var(--go); }
+.pk-photo { border-color: var(--accent); }
+/* B1 (preview): zīmes no foto — paziņojums pirmajā reizē un gaidīšana */
+.b1-notice { margin: 0 0 10px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--panel)); }
+.b1-notice p { margin: 6px 0; font-size: 14px; line-height: 1.4; }
+.b1-notice .b1-draft { font-size: 12px; opacity: .75; }
+.b1-row { display: flex; gap: 12px; align-items: center; margin-top: 8px; }
+.b1-wait { margin: 0 0 10px; padding: 12px 14px; border-radius: 14px; background: var(--panel); border: 1px dashed var(--accent); font-weight: 600; }
 
 .pk-reasons { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 2px; }
 .pk-r { display: flex; gap: 11px; align-items: flex-start; padding: 9px 4px; border-bottom: 1px solid var(--line); }

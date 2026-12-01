@@ -1127,3 +1127,25 @@ brīžiem atbild 0,1–0,3 s, brīžiem atdod „200” ar kļūdas lapu. Lietot
   izdomātas 0, p90 1,4 s → atbilst prasībām.** Izmaksas: abas palaišanas ≈ 0,065 USD (149 tūkst. ievades + 15 tūkst. izvades tokenu);
   ~1,1 USD uz 1000 foto. Rezultāti: `b1-pilot/results/r1-gemini.json`, `r2-gemini.json`. **Piesardzība:** p2 uzlabota pēc tiem pašiem
   foto — jāpārbauda ar neredzētiem foto (īpašnieka ~10; Commons maz laika papildzīmju).
+
+## B1 funkcija — zīmes no foto (01.12.2026, zars `b1-feature`, NAV apvienots; tikai PREVIEW + testa projekts)
+
+- **Kas:** stāvēšanas kartītē poga „Nofotografēt zīmes” → telefona kamera → foto pagriež pēc EXIF orientācijas, samazina līdz
+  ≤ 1280 px, pārkodē JPEG (EXIF, arī GPS, nepaliek) → `b1-read` (testa projektā) → Gemini 3.1 Flash-Lite (`eu`, instrukcija p2)
+  nolasa zīmes → lēmumu pieņem `b1-core.js` ar `parking.js parkVerdict` (foto zīmes = ctx.signs; „tikai ar atļauju / invalīdiem /
+  elektroauto” stāvvieta mums = stāvēt aizliegts tajā laikā; maksa un ilgums kā OSM; vietas noteikumi — pārejas, krustojumi — paliek).
+  Kartīte: „JĀ līdz … / JĀ, par maksu / NĒ — apstāties aizliegts / NĒ — stāvēt nedrīkst / NEVAR DROŠI NOTEIKT”; nolasītās zīmes
+  sarakstā („tavs foto · AI nolasīja”); atgādinājums 15 min pirms, kalendārs un „Te noliku mašīnu” — esošie (park-gl.js); laika
+  gaitā atbilde pārrēķinās no tā paša foto nolasījuma. Foto netiek saglabāts ne telefonā, ne serverī.
+- **Tikai preview:** poga redzama tikai, ja `window.CZ_PREVIEW` un `window.CZ_B1_URL` (tools/build-preview.mjs; arī CSP
+  connect-src testa projektam tikai preview lapās). Produkcijas lietotnē un CSP nekas nemainās; testa projekta adrese nav lietotnes kodā.
+- **Pirmajā reizē** — īss paziņojums (Google Gemini ES, foto netiek saglabāts) ar atzīmi „Melnraksts — galīgo tekstu apstiprinās
+  jurists”. Juridiskie teksti nav mainīti.
+- **Serveris:** `supabase/functions/b1-read` (+ `_shared/b1-gemini.ts`; izvietošanai `deploy.ts` — `node tools/b1-bundle.mjs`):
+  tikai Origin `ricardsl7.github.io` (un localhost), JPEG ≤ 1,2 MB bez EXIF, kvotas — 30 dienā no IP (glabā tikai SHA-256(IP+datums))
+  un 300 dienā kopā (`b1-pilot/sql/b1-read-quota.sql`, tikai testa projektam; tests `tests/b1-quota-test.sql`). Produkcijai vēlāk
+  vajadzēs: pieteikšanās pārbaudi, piekrišanu serverī, kvotas uz kontu, jurista tekstus.
+- **Testi:** run.js +3 (lēmums = pilottesta lēmums visiem 31 foto × 3 laiki un r2 atbildēm; tikai preview; serveris), SQL +6
+  (kvotas), jauns pārlūka tests `tests/b1-smoke.js` (avots un būvētā vietne; CI): kamera → uz serveri aiziet JPEG 1280×960 bez EXIF/GPS,
+  kartītes, atgādinājums, „Te noliku mašīnu”, limits, nav CSP pārkāpumu; produkcijā pogas nav.
+- **Tulkojumi:** 48 jauni teksti (EN, RU). Piezīme: B3 zara (`signs-b3`) tulkojumi nav šajā zarā — apvienojot jābūvē no abiem.
