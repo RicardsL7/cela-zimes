@@ -1170,6 +1170,28 @@ test('A4: Latvijas zīmju dati bez Overpass — tools/build-osm-signs.mjs (tas p
   ok(loc.includes('OSM_STALE_MAX_AGE = 14 * 24 * 3600 * 1000') && czAppSrc().includes('cachePrune(14 * 24 * 3600 * 1000)'), 'saglabātie — 14 dienas (arī tīrīšana)');
   ok(czAppSrc().includes('osmPrefetchRoute(route);'), 'maršruta koridors iepriekš');
 });
+test('B3: kopienas zīmju pārbaude — tikai stāvot (klients: kad jautāt, atslēga; serveris: Nr. 49 pārbauda vēlreiz)', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'sign-check.js'), 'utf8');
+  const c2 = vm.createContext({ Math, Date, JSON, Object, isNaN, console });
+  vm.runInContext(src.replace(/\nif \(typeof window[\s\S]*$/, '\n') + ';globalThis.X = { scCanAsk, scKey, SC_STOP_MS, SC_DAY_MAX };', c2);
+  const X = vm.runInContext('X', c2), now = 1e12;
+  const o = (p = {}) => Object.assign({ consent: true, off: false, me: { speedKmh: 0, accuracy: 8 }, nav: false, busy: false, since: now - 11000, now, shownAt: 0, today: 0 }, p);
+  ok(X.scCanAsk(o()), 'stāv ≥ 10 s — jautā');
+  ok(!X.scCanAsk(o({ me: { speedKmh: 4, accuracy: 8 } })), 'brauc (> 3 km/h) — nejautā');
+  ok(!X.scCanAsk(o({ me: { speedKmh: null, accuracy: 8 } })), 'ātrums nezināms — nejautā');
+  ok(!X.scCanAsk(o({ me: { speedKmh: 0, accuracy: 80 } })), 'slikts GPS — nejautā');
+  ok(!X.scCanAsk(o({ since: now - 5000 })), 'stāv < 10 s — vēl nejautā');
+  ok(!X.scCanAsk(o({ nav: true })), 'navigācijā (piem. pie luksofora) — nejautā');
+  ok(!X.scCanAsk(o({ busy: true })) && !X.scCanAsk(o({ consent: false })) && !X.scCanAsk(o({ off: true })), 'cits jautājums / bez piekrišanas / serverī nav Nr. 49 — nejautā');
+  ok(!X.scCanAsk(o({ shownAt: now - 60000 })) && !X.scCanAsk(o({ today: X.SC_DAY_MAX })), '≤ reizi 2 min, ≤ 20 dienā');
+  eq(X.scKey({ mid: '123456' }), 'm:123456'); eq(X.scKey({ oid: 987 }), 'o:987'); eq(X.scKey({ mid: 'abc' }), null); eq(X.scKey({}), null);
+  ok(/if \(!stopped\) \{ scState\.since = 0; if \(scState\.cur\) scHide\(\); return; \}/.test(src), 'sakustoties — kartīte pazūd uzreiz');
+  // Serveris pārbauda to pašu; preview — nesūta
+  const sql = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'signs-1-checks.sql'), 'utf8'), rep = fs.readFileSync(path.join(__dirname, '..', 'reports.js'), 'utf8');
+  ok(sql.includes("if p_speed_kmh is null or p_speed_kmh > 3 then raise exception 'not_stopped'; end if;") && sql.includes("if same >= 3 then"), 'serveris: tikai stāvot; monētas pēc 2 citiem');
+  ok(/async signCheck\(key, verdict, ev = \{\}\) \{\n    if \(czIsPreview\(\)\) return \{ coins: 0, preview: true \};/.test(rep), 'PREVIEW — atbildes serverim nesūta');
+  ok(/<script defer src="sign-check\.js\?v=\d+"><\/script>/.test(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8')), 'sign-check.js lapā');
+});
 test('A3 noraidīts (īpašnieks, 01.12.2026): kartē zīmes ap lietotāju nerāda — tikai brīdinājumi (v145)', () => {
   const sg = fs.readFileSync(path.join(__dirname, '..', 'signs-gl.js'), 'utf8'), app = czAppSrc();
   ok(!/nearbyFor|_addNearby|SIGNS_NEAR_|signsNearRef/.test(sg + app), '„zīmes ap mani” kods nav atgriezts');
