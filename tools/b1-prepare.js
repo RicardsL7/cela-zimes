@@ -20,9 +20,9 @@ function b1CropRect(w, h, crop, max = B1_MAX) {
 // proxy — Supabase panelī (CSP neļauj upload.wikimedia.org): testa projekta funkcija b1-img, piem.
 //   'https://<testa-projekts>.supabase.co/functions/v1/b1-img?u='
 async function b1PhotoFile(p, proxy) {
-  const r = await fetch(proxy ? proxy + encodeURIComponent(p.src) : p.src);
-  if (!r.ok) throw new Error('HTTP ' + r.status);
-  const url = URL.createObjectURL(await r.blob());
+  const res = await fetch(proxy ? proxy + encodeURIComponent(p.src) : p.src);
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const url = URL.createObjectURL(await res.blob());
   const im = new Image();
   im.src = url;
   try { await im.decode(); } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
