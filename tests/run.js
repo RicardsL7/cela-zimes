@@ -5639,7 +5639,14 @@ exit 0
     eq(since({ terms: A23.CZ_TERMS_VERSION, privacy: A23.CZ_PRIVACY_VERSION }).length, 0, 'jau piekritis jaunākajai');
     eq(since({ terms: '2026-11-08', privacy: '2026-11-10' }).map(c => c.doc + ' ' + c.v).join(), 'terms 2026-11-29,privacy 2026-11-29,privacy 2026-11-10c,privacy 2026-11-10b,terms 2026-11-08b', 'kopš 08 / 10');
     eq(since({ terms: '2026-11-29', privacy: '2026-11-10c' }).map(c => c.doc + ' ' + c.v).join(), 'privacy 2026-11-29', 'tikai viena jaunāka');
-    eq(since({}).length, A23.CZ_POLICY_CHANGES.length, 'bez versijām — visas');
+    // A1: bojāts / svešs / tukšs ieraksts → kā jauns lietotājs (parasts sveiciens, bez „ir mainīti”)
+    eq(since({}).length, 0, 'bez versijām — kā jauns');
+    eq(since({ terms: 'x', privacy: 'y' }).length, 0, 'svešas vērtības — kā jauns');
+    eq(since({ terms: '2099-01-01', privacy: '2099-01-01' }).length, 0, 'nākotnes versija — kā jauns');
+    eq(since('2026-11-08').length, 0, 'nav objekts — kā jauns');
+    ok(since({ terms: '2026-11-01', privacy: '2026-11-01' }).length === A23.CZ_POLICY_CHANGES.length, 'ļoti veca (nezināma, bet derīga) versija — visas izmaiņas');
+    ok(A23.czConsentPrevValid({ terms: '2026-11-08b', privacy: '2026-11-10c' }) && !A23.czConsentPrevValid(null), 'czConsentPrevValid');
+    ok(/CZ_PREVIEW === true\) \? 'cz\.preview\.consent' : 'cz\.consent'/.exec(rd23('auth.js')), 'preview glabā piekrišanu ar savu atslēgu');
     const h = rd23('index.html');
     ok(h.includes('<ul id="consentChanges" class="consent-changes"') && h.indexOf('id="consentUpdated"') < h.indexOf('id="consentChanges"'), 'index.html — saraksts zem paziņojuma');
   });

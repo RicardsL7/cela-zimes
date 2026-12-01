@@ -366,6 +366,19 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
       list: document.getElementById('consentChanges').hidden ? null : [...document.querySelectorAll('#consentChanges li')].map(li => li.textContent),
       want: typeof czPolicyChangesSince === 'function' ? Math.min(6, czPolicyChangesSince({ terms: '2026-11-08', privacy: '2026-11-10' }).length) : -1 }));
     await ctx6.close(); }
+  // A1: bojāts / svešs piekrišanas ieraksts (piem. cita lietotne tajā pašā adresē) un jauns lietotājs → parasts sveiciens
+  res.a1 = {};
+  for (const [k, v] of [['jauns', null], ['bojāts', '{"x":1}'], ['svešs', '"ok"'], ['nav JSON', 'yes']]) {
+    const c = await browser.newContext({ timezoneId: 'Europe/Riga', serviceWorkers: 'block', viewport: { width: 390, height: 844 } });
+    await c.addInitScript(v => { try { if (v != null) localStorage.setItem('cz.consent', v); localStorage.setItem('cz.lang', 'lv'); } catch (e) {} }, v);
+    await c.route('**/*', routeAll);
+    const pg = await c.newPage();
+    await pg.goto('https://app.test/index.html');
+    await pg.waitForSelector('#consentGate:not([hidden])', { timeout: 15000 }).catch(() => {});
+    res.a1[k] = await pg.evaluate(() => ({ gate: !document.getElementById('consentGate').hidden, upd: !document.getElementById('consentUpdated').hidden,
+      list: !document.getElementById('consentChanges').hidden }));
+    await c.close();
+  }
   // B20: valodas — jauns lietotājs ar angļu pārlūku: izvēles logs (virs piekrišanas, iepriekš atzīmēta „English”);
   // „Русский” → lapa pārlādējas krieviski; piekrišana, iestatījumi, „Kopā”, „Garāža” — bez latviešu teksta; ?lang=en.
   { const ctx4 = await browser.newContext({ timezoneId: 'Europe/Riga', serviceWorkers: 'block', viewport: { width: 420, height: 860 }, locale: 'en-US',
@@ -509,6 +522,9 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
   // B23
   { const P = res.policyUpd || {};   // sarakstā tik izmaiņu, cik kopš tās versijas (līdz 6)
     if (!P.gate || !P.upd || !P.list || P.want < 3 || P.list.length !== P.want || !P.list.every(t => t.length > 10)) bad.push('piekrišanas logs pēc politikas izmaiņām (kas mainījies): ' + JSON.stringify(P)); }
+  // A1
+  for (const [k, v] of Object.entries(res.a1 || {})) if (!v || !v.gate || v.upd || v.list) bad.push('A1 piekrišanas logs (' + k + '): jāredz parasts sveiciens ' + JSON.stringify(v));
+  if (!res.a1 || Object.keys(res.a1).length !== 4) bad.push('A1: nav pārbaudīts');
   // B20
   const I = res.i18n || {};
   if (!I.first || !I.first.gate || I.first.pressed !== 'en' || I.first.lang !== 'en' || I.first.focus !== 'en' || !I.first.above || I.first.consentTitle !== 'Welcome to Ceļa Zīmes')

@@ -970,3 +970,13 @@ Uzdevums: „VISS DARBOJAS VISUR” — katra funkcija jebkurā valstī, laika j
   testi, E2E 31/31, koda pārbaude 0 kļūdu.
 - **Nākamie:** K5 (radaru brīdinājumu likumība pa valstīm, ar oficiāliem avotiem), K6 (maksas braucieni tikai `verified` valstīs),
   A2/A3/A6, V1–V8, Z1–Z6, 5. posms (testi visām vietām un robežām), 6. posms (atskaite).
+
+## features-v2 — uzlabojumi un jaunas funkcijas (zars `features-v2`, no 01.12.2026; nav main)
+
+Plāns (1. posms) un īpašnieka lēmumi: Claude Docs „Ceļa Zīmes — features-v2: 1. posms”. Secība: A1+A2 → B4 → A3 → A4 (1–3,
+bezmaksas) → B3 (SQL Nr. 49) → B1 (SQL Nr. 50, AI pēc pilottesta) → B2. Merge ar main — tikai pēc preview testa uz telefona.
+
+- **A1 — „noteikumi ir mainīti” tikai tiem, kas tiešām piekrita vecākai versijai:** `czConsentPrevValid` — saglabātajai
+  piekrišanai abām versijām jābūt „GGGG-MM-DD[burts]” un ne jaunākām par pašreizējo; bojāts / svešs / tukšs ieraksts →
+  parasts sveiciens (piekrišana joprojām obligāta). Preview glabā piekrišanu ar `cz.preview.consent` (ricardsl7.github.io
+  agrāk bija vecā vietne — tās piekrišana parādīja „ir mainīti”). Testi: run.js (B23 + 6 jauni), kartes tests (4 scenāriji).
