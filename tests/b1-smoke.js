@@ -1,0 +1,149 @@
+// B1 (01.12.2026): „Nofotografē zīmes” pārlūkā (Playwright, Chromium), bez īsta servera un AI.
+// Atver lietotni kā PREVIEW (index.html caur tools/build-preview.mjs czPreviewHtml + preview.js), b1-read atbildi aizstāj.
+// Pārbauda: poga ir tikai preview; pirmajā reizē paziņojums; kamera (faila izvēle) → uz serveri aiziet JPEG ≤ 1280 px BEZ EXIF
+// (arī GPS); kartīte „NĒ — apstāties aizliegts” / „JĀ līdz …” ar atgādinājumu / „NEVAR DROŠI NOTEIKT”; limita kļūda;
+// „Te noliku mašīnu” saglabā B1 atbildi; nav CSP pārkāpumu un lapas kļūdu. Produkcijas režīmā poga neparādās.
+// Lietošana: node tests/b1-smoke.js <repo mape> <izvades prefikss>   (vendor/ jābūt — bash tools/vendor.sh)
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path');
+const [ROOT, OUT] = process.argv.slice(2);
+const STYLE = { version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf', sources: {},
+  layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#dde' } }] };
+const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : f.endsWith('.css') ? 'text/css' : f.endsWith('.html') ? 'text/html'
+  : f.endsWith('.json') ? 'application/json' : f.endsWith('.svg') ? 'image/svg+xml' : f.endsWith('.png') ? 'image/png' : 'application/octet-stream';
+const DEF = { name: '', when: null, only_for: [], except_for: [], max_stay_min: null, paid: false, tow: false, distance_m: null, plate_texts: [], plates_unreadable: false, confidence: 1 };
+const S = o => Object.assign({}, DEF, o);
+// JPEG: SOF0 platums/augstums un vai ir APP1 (EXIF)
+function jpegInfo(b) {
+  const r = { jpeg: b[0] === 0xff && b[1] === 0xd8, exif: false, w: 0, h: 0 };
+  let i = 2;
+  while (i + 4 < b.length && b[i] === 0xff) {
+    const m = b[i + 1], len = b.readUInt16BE(i + 2);
+    if (m === 0xe1) r.exif = true;
+    if (m >= 0xc0 && m <= 0xc2) { r.h = b.readUInt16BE(i + 5); r.w = b.readUInt16BE(i + 7); }
+    if (m === 0xda) break;
+    i += 2 + len;
+  }
+  return r;
+}
+
+(async () => {
+  const { czPreviewHtml, PREVIEW_JS } = await import(require('url').pathToFileURL(path.join(ROOT, 'tools', 'build-preview.mjs')).href);
+  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const res = { steps: {}, errors: [] };
+  const authSrc = fs.readFileSync(path.join(__dirname, '..', 'auth.js'), 'utf8');   // avots (būvētajā vietnē saspiests)
+  const consentV = { terms: (authSrc.match(/CZ_TERMS_VERSION = '([^']+)'/) || [])[1], privacy: (authSrc.match(/CZ_PRIVACY_VERSION = '([^']+)'/) || [])[1] };
+  let reply = null, lastBody = null, calls = 0;
+  const run = async preview => {
+    const ctx = await browser.newContext({ timezoneId: 'Europe/Riga', serviceWorkers: 'block', viewport: { width: 420, height: 860 },
+      geolocation: { latitude: 56.95, longitude: 24.11 }, permissions: ['geolocation'] });
+    await ctx.addInitScript(v => { try { for (const k of ['cz.consent', 'cz.preview.consent']) localStorage.setItem(k, JSON.stringify({ terms: v.terms, privacy: v.privacy, at: 'x' })); localStorage.setItem('cz.lang', 'lv'); } catch (e) {} }, consentV);
+    await ctx.addInitScript(() => { window.__csp = []; document.addEventListener('securitypolicyviolation', e => window.__csp.push(e.effectiveDirective + ' ' + (e.blockedURI || ''))); });
+    await ctx.route('**/*', async route => {
+      const u = new URL(route.request().url());
+      if (u.hostname === 'app.test') {
+        if (preview && u.pathname === '/preview.js') return route.fulfill({ status: 200, body: PREVIEW_JS('smoke'), headers: { 'content-type': 'text/javascript' } });
+        const f = path.join(ROOT, decodeURIComponent(u.pathname === '/' ? '/index.html' : u.pathname));
+        if (!fs.existsSync(f) || !fs.statSync(f).isFile()) return route.fulfill({ status: 404, body: 'nf' });
+        let body = fs.readFileSync(f);
+        if (preview && u.pathname === '/index.html') body = czPreviewHtml(body.toString('utf8'), 'smoke');
+        return route.fulfill({ status: 200, body, headers: { 'content-type': mime(f) } });
+      }
+      if (u.hostname === 'tiles.openfreemap.org' && u.pathname.startsWith('/styles/')) return route.fulfill({ status: 200, body: JSON.stringify(STYLE), headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' } });
+      if (u.hostname === 'imhewfxwxkxfdxxenugz.supabase.co' && u.pathname === '/functions/v1/b1-read') {
+        const h = { 'access-control-allow-origin': 'https://app.test', 'access-control-allow-headers': 'content-type', 'content-type': 'application/json' };
+        if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: h });
+        calls++; lastBody = JSON.parse(route.request().postData() || '{}');
+        return route.fulfill({ status: reply.status || 200, body: JSON.stringify(reply.body), headers: h });
+      }
+      return route.fulfill({ status: 503, body: '', headers: { 'access-control-allow-origin': '*' } });
+    });
+    const page = await ctx.newPage();
+    page.on('pageerror', e => res.errors.push((preview ? 'P ' : 'N ') + String(e && e.message || e).slice(0, 300)));
+    await page.goto('https://app.test/index.html');
+    await page.waitForFunction(() => typeof parkCheck === 'function' && typeof b1Decide === 'function' && typeof b1Start === 'function', null, { timeout: 40000 });
+    await page.evaluate(() => { roadIndex.covers = () => true; parkEnsureView = async () => true; parkLoadSigns = async () => true; parkLoadOsm = async () => null; });
+    await page.evaluate(() => parkCheck(56.95, 24.11, { own: false }));
+    await page.waitForSelector('#parkBody .pk-verdict', { timeout: 20000 });
+    return { ctx, page };
+  };
+
+  // 1) Produkcija — pogas nav
+  {
+    const { ctx, page } = await run(false);
+    res.steps.prodNoButton = await page.evaluate(() => !document.querySelector('#parkBody .pk-photo') && !b1Enabled());
+    res.steps.prodCsp = await page.evaluate(() => window.__csp.length);
+    await ctx.close();
+  }
+  // 2) Preview
+  const { ctx, page } = await run(true);
+  res.steps.previewButton = await page.evaluate(() => !!document.querySelector('#parkBody .pk-photo'));
+  // Testa foto: 2400×1800 JPEG ar EXIF (GPS)
+  const jpg = Buffer.from(await page.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = 2400; c.height = 1800;
+    const g = c.getContext('2d'); g.fillStyle = '#2a6'; g.fillRect(0, 0, 2400, 1800); g.fillStyle = '#c00'; g.beginPath(); g.arc(1200, 900, 400, 0, 7); g.fill();
+    const b = new Uint8Array(await (await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9))).arrayBuffer());
+    return Array.from(b);
+  }));
+  const app1 = Buffer.concat([Buffer.from([0xff, 0xe1, 0, 0]), Buffer.from('Exif\0\0GPS 56.950000 24.110000 iPhone')]);
+  app1.writeUInt16BE(app1.length - 2, 2);
+  const photo = Buffer.concat([jpg.subarray(0, 2), app1, jpg.subarray(2)]);
+  res.steps.photoHasExif = jpegInfo(photo).exif;
+  const shoot = async () => {
+    const fc = page.waitForEvent('filechooser', { timeout: 10000 }).catch(() => null);
+    await page.click('#parkBody .pk-photo');
+    let chooser;
+    if (await page.$('#parkBody .b1-notice')) {
+      res.steps.notice = true;
+      const fc2 = page.waitForEvent('filechooser', { timeout: 10000 });
+      await page.click('#parkBody .b1-go');
+      chooser = await fc2;
+    } else chooser = await fc;
+    if (!chooser) throw new Error('kamera neatvērās: ' + JSON.stringify(await page.evaluate(() => [document.querySelector('#parkBody').innerText.slice(0, 300), typeof b1Start, typeof b1Pick])));
+    await chooser.setFiles({ name: 'zime.jpg', mimeType: 'image/jpeg', buffer: photo });
+  };
+  // a) Apstāties aizliegts
+  reply = { body: { ok: true, prompt: 'p2', read: { unreadable: false, signs: [S({ kind: 'no_stopping' }), S({ kind: 'other', name: 'speed limit 30' })] } } };
+  await shoot();
+  await page.waitForFunction(() => /NĒ — apstāties aizliegts/.test(document.querySelector('#parkBody .pk-head').textContent), null, { timeout: 15000 })
+    .catch(async e => { console.error('DEBUG', calls, res.errors, await page.evaluate(() => [document.querySelector('#parkBody .pk-head').textContent, (document.getElementById('parkToast') || {}).textContent, window.__csp, !!document.querySelector('.b1-notice'), !!document.querySelector('.b1-wait')])); throw e; });
+  const sent = Buffer.from(lastBody.image, 'base64'), info = jpegInfo(sent);
+  res.steps.sentJpeg = info.jpeg; res.steps.sentNoExif = !info.exif && !sent.includes(Buffer.from('GPS 56.95'));
+  res.steps.sentSize = [info.w, info.h]; res.steps.sentMax1280 = Math.max(info.w, info.h) <= 1280 && info.w > 0;
+  res.steps.onlyImageSent = JSON.stringify(Object.keys(lastBody)) === '["image"]';
+  res.steps.reasonFromPhoto = await page.evaluate(() => [...document.querySelectorAll('#parkBody .pk-rs')].some(e => /tavs foto/.test(e.textContent)));
+  res.steps.fineB1 = await page.evaluate(() => /AI nolasīja no tava foto/.test(document.querySelector('#parkBody .pk-fine').textContent));
+  res.steps.noticeOnce = await page.evaluate(() => localStorage.getItem('cz.b1.notice') === '1');
+  // b) Stāvvieta tikai ar atļauju darbdienās 7–18; pārbaude pirmdien 06:00 → JĀ līdz 07:00 + atgādinājums
+  await page.evaluate(() => { const D = Date; const t = new D('2026-12-07T06:00:00+02:00').getTime(); window.Date = class extends D { constructor(...a) { super(...(a.length ? a : [t])); } static now() { return t; } }; });
+  reply = { body: { ok: true, prompt: 'p2', read: { unreadable: false, signs: [S({ kind: 'parking', when: 'Mo-Fr 07:00-18:00', only_for: ['permit'], plate_texts: ['7.00-18.00', 'Tikai ar atļaujām'] })] } } };
+  await shoot();
+  await page.waitForFunction(() => /JĀ līdz 07:00/.test(document.querySelector('#parkBody .pk-head').textContent), null, { timeout: 15000 });
+  res.steps.yesUntil = true;
+  res.steps.reminder = await page.evaluate(() => !!document.querySelector('#parkBody .pk-remind') && !!document.querySelector('#parkBody .pk-cal'));
+  await page.click('#parkBody .pk-savecar');
+  res.steps.carSaved = await page.evaluate(() => { const c = parkLoadCar(); return !!c && /JĀ līdz 07:00/.test(c.headline) && c.until === new Date('2026-12-07T07:00:00+02:00').getTime(); });
+  res.steps.liveKeepsB1 = await page.evaluate(() => { parkRefreshLive(); return /JĀ līdz 07:00/.test(document.querySelector('#parkBody .pk-head').textContent); });
+  // c) Nedroša nolasīšana
+  reply = { body: { ok: true, prompt: 'p2', read: { unreadable: false, signs: [S({ kind: 'no_parking', confidence: 0.6 })] } } };
+  await shoot();
+  await page.waitForFunction(() => /NEVAR DROŠI NOTEIKT/.test(document.querySelector('#parkBody .pk-head').textContent), null, { timeout: 15000 });
+  res.steps.unsure = true;
+  // d) Dienas limits — kartīte nemainās, paziņojums
+  reply = { status: 429, body: { error: 'daily_limit' } };
+  await shoot();
+  await page.waitForFunction(() => /limits ir sasniegts/.test((document.getElementById('parkToast') || {}).textContent || ''), null, { timeout: 15000 });
+  res.steps.limitToast = true;
+  res.steps.calls = calls;
+  res.steps.previewCsp = await page.evaluate(() => window.__csp);
+  await page.screenshot({ path: OUT + '.png' });
+  await ctx.close();
+  await browser.close();
+  fs.writeFileSync(OUT + '.json', JSON.stringify(res, null, 1));
+  const s = res.steps;
+  const ok = s.prodNoButton && !s.prodCsp && s.previewButton && s.notice && s.photoHasExif && s.sentJpeg && s.sentNoExif && s.sentMax1280 && s.onlyImageSent
+    && s.reasonFromPhoto && s.fineB1 && s.noticeOnce && s.yesUntil && s.reminder && s.carSaved && s.liveKeepsB1 && s.unsure && s.limitToast && s.calls === 4
+    && !s.previewCsp.length && !res.errors.length;
+  console.log(ok ? 'B1 tests: viss kārtībā' : 'B1 tests: KĻŪDA ' + JSON.stringify(res));
+  process.exit(ok ? 0 : 1);
+})().catch(e => { console.error(e); process.exit(1); });

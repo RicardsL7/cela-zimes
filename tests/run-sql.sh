@@ -134,6 +134,8 @@ STEPS=(
   # Nr. 58 („Braucieni”): „Pa ceļam” / „Taksis” nesajaucas; „Taksis” tikai valstīs ar licenču pārbaudi (LV); palaižama atkārtoti
   s:rides-22-kind.sql s:rides-22-kind.sql
   t:rides-kind-test.sql t:grants-test.sql
+  # B1: b1-read kvotas (tikai testa projektam; nav ORDER.txt) — transakcijā, rollback
+  t:b1-quota-test.sql
 )
 
 fail=0; pass=0
