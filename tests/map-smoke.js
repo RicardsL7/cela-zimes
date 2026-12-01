@@ -366,6 +366,22 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
       list: document.getElementById('consentChanges').hidden ? null : [...document.querySelectorAll('#consentChanges li')].map(li => li.textContent),
       want: typeof czPolicyChangesSince === 'function' ? Math.min(6, czPolicyChangesSince({ terms: '2026-11-08', privacy: '2026-11-10' }).length) : -1 }));
     await ctx6.close(); }
+  // A2: īsā kartīte — telefonā (390×844) bez ritināšanas; pilnais teksts zem „Lasīt vairāk” (aizvērts); viens logs, nevis divi
+  { const c = await browser.newContext({ timezoneId: 'Europe/Riga', serviceWorkers: 'block', viewport: { width: 390, height: 844 }, locale: 'lv-LV' });
+    await c.route('**/*', routeAll);
+    const pg = await c.newPage();
+    await pg.goto('https://app.test/index.html');
+    await pg.waitForSelector('#consentGate:not([hidden])', { timeout: 15000 }).catch(() => {});
+    await pg.waitForTimeout(800);
+    res.a2 = await pg.evaluate(() => { const card = document.querySelector('#consentGate [data-step="ask"]'), d = card.querySelector('details.consent-more');
+      return { lang: !!document.getElementById('langGate'), h: Math.round(card.getBoundingClientRect().height), vh: window.innerHeight,
+        short: card.querySelectorAll('.consent-short li').length, closed: d ? !d.open : null, full: d ? d.querySelectorAll('.consent-list li').length : 0,
+        links: card.querySelectorAll('.consent-links a').length, pressed: (card.querySelector('.consent-lang-opt[aria-pressed="true"]') || {}).dataset?.lang || null }; });
+    await pg.click('#consentGate details.consent-more summary').catch(() => {});
+    res.a2.openFull = await pg.evaluate(() => document.querySelector('#consentGate details.consent-more').open);
+    await pg.click('#consentGate [data-act="accept"]').catch(() => {}); await pg.waitForTimeout(300);
+    res.a2.after = await pg.evaluate(() => ({ lang: localStorage.getItem('cz.lang'), langGate: !!document.getElementById('langGate'), consent: !!localStorage.getItem('cz.consent') }));
+    await c.close(); }
   // A1: bojāts / svešs piekrišanas ieraksts (piem. cita lietotne tajā pašā adresē) un jauns lietotājs → parasts sveiciens
   res.a1 = {};
   for (const [k, v] of [['jauns', null], ['bojāts', '{"x":1}'], ['svešs', '"ok"'], ['nav JSON', 'yes']]) {
@@ -388,22 +404,18 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
     pg.on('pageerror', e => errs.push(String(e && e.message || e).slice(0, 200)));
     const L = { errs };
     await pg.goto('https://app.test/index.html');
-    await pg.waitForSelector('#langGate', { timeout: 15000 }).catch(() => {});
-    L.first = await pg.evaluate(() => { const g = document.getElementById('langGate'), p = g && g.querySelector('[aria-pressed="true"]');
-      return { gate: !!g, pressed: p && p.dataset.lang, lang: document.documentElement.lang, focus: document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.lang : null,
-        consentTitle: document.getElementById('consentTitle').textContent, above: g ? +getComputedStyle(g).zIndex > +getComputedStyle(document.getElementById('consentGate')).zIndex : false }; });
-    // iPhone kļūda (29.11.2026): piekrišanas logs atvērās PĒC valodas loga → sheets.js padarīja valodas logu „inert”,
-    // pogas nereaģēja. Atkārto šo secību (piekrišana aizveras un atveras, kamēr valodas logs ir atvērts) un pārbauda,
-    // ka valodas logs joprojām saņem pieskārienus.
-    L.reopen = await pg.evaluate(async () => {
-      const c = document.getElementById('consentGate'), g = document.getElementById('langGate');
-      c.hidden = true; await new Promise(r => setTimeout(r, 60)); c.hidden = false; await new Promise(r => setTimeout(r, 60));
-      if (g) g.inert = true; await new Promise(r => setTimeout(r, 30));   // arī ja kāds cits kods to izdarītu
-      const b = g && g.querySelector('[data-lang="ru"]'), r = b && b.getBoundingClientRect();
+    // A2: valodas izvēle ir piekrišanas logā (atsevišķa valodas loga vairs nav)
+    await pg.waitForSelector('#consentGate:not([hidden])', { timeout: 15000 }).catch(() => {});
+    L.first = await pg.evaluate(() => { const c = document.getElementById('consentGate'), p = c.querySelector('.consent-lang-opt[aria-pressed="true"]');
+      return { gate: !!document.getElementById('langGate'), consent: !c.hidden, pressed: p && p.dataset.lang, lang: document.documentElement.lang,
+        consentTitle: document.getElementById('consentTitle').textContent }; });
+    // Valodas pogas saņem pieskārienus (nekas tās neaizsedz, nav „inert”)
+    L.reopen = await pg.evaluate(() => {
+      const b = document.querySelector('#consentGate .consent-lang-opt[data-lang="ru"]'), r = b && b.getBoundingClientRect();
       const top = r && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-      return { inert: g ? g.inert : null, hidden: g ? g.getAttribute('aria-hidden') : null, hit: !!(top && b.contains(top)) };
+      return { inert: b ? !!b.closest('[inert]') : null, hidden: null, hit: !!(top && b.contains(top)), h: r ? Math.round(r.height) : 0 };
     });
-    await Promise.all([pg.waitForEvent('load', { timeout: 15000 }).catch(() => {}), pg.click('#langGate [data-lang="ru"]', { timeout: 5000 }).catch(() => {})]);
+    await Promise.all([pg.waitForEvent('load', { timeout: 15000 }).catch(() => {}), pg.click('#consentGate .consent-lang-opt[data-lang="ru"]', { timeout: 5000 }).catch(() => {})]);
     await pg.waitForFunction(() => document.documentElement.lang === 'ru' && document.documentElement.style.visibility !== 'hidden' && !document.getElementById('consentGate').hidden, null, { timeout: 15000 }).catch(() => {});
     L.ru = await pg.evaluate(() => ({ gate: !!document.getElementById('langGate'), lang: document.documentElement.lang, saved: localStorage.getItem('cz.lang'),
       consentTitle: document.getElementById('consentTitle').textContent, privacy: document.querySelector('#consentGate a[href*="privacy"]').getAttribute('href'),
@@ -522,14 +534,18 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
   // B23
   { const P = res.policyUpd || {};   // sarakstā tik izmaiņu, cik kopš tās versijas (līdz 6)
     if (!P.gate || !P.upd || !P.list || P.want < 3 || P.list.length !== P.want || !P.list.every(t => t.length > 10)) bad.push('piekrišanas logs pēc politikas izmaiņām (kas mainījies): ' + JSON.stringify(P)); }
+  // A2
+  { const A = res.a2 || {};
+    if (A.lang || A.h > A.vh - 32 || A.short !== 3 || A.closed !== true || A.full !== 3 || A.links !== 2 || A.pressed !== 'lv' || !A.openFull
+      || !A.after || A.after.lang !== 'lv' || A.after.langGate || !A.after.consent) bad.push('A2 īsā piekrišanas kartīte: ' + JSON.stringify(A)); }
   // A1
   for (const [k, v] of Object.entries(res.a1 || {})) if (!v || !v.gate || v.upd || v.list) bad.push('A1 piekrišanas logs (' + k + '): jāredz parasts sveiciens ' + JSON.stringify(v));
   if (!res.a1 || Object.keys(res.a1).length !== 4) bad.push('A1: nav pārbaudīts');
   // B20
   const I = res.i18n || {};
-  if (!I.first || !I.first.gate || I.first.pressed !== 'en' || I.first.lang !== 'en' || I.first.focus !== 'en' || !I.first.above || I.first.consentTitle !== 'Welcome to Ceļa Zīmes')
+  if (!I.first || I.first.gate || !I.first.consent || I.first.pressed !== 'en' || I.first.lang !== 'en' || I.first.consentTitle !== 'Welcome to Ceļa Zīmes')
     bad.push('valodas izvēle (pirmā atvēršana): ' + JSON.stringify(I.first));
-  if (!I.reopen || I.reopen.inert !== false || I.reopen.hidden !== null || !I.reopen.hit) bad.push('valodas logs pēc piekrišanas atvēršanas nereaģē (inert): ' + JSON.stringify(I.reopen));
+  if (!I.reopen || I.reopen.inert !== false || !I.reopen.hit || I.reopen.h < 44) bad.push('valodas pogas piekrišanas logā nereaģē / par mazām: ' + JSON.stringify(I.reopen));
   if (!I.ru || I.ru.gate || I.ru.lang !== 'ru' || I.ru.saved !== 'ru' || I.ru.sel !== 'ru' || I.ru.consentTitle !== 'Добро пожаловать в Ceļa Zīmes' || I.ru.privacy !== 'privacy-ru.html')
     bad.push('„Русский”: ' + JSON.stringify(I.ru));
   for (const [k, v] of Object.entries(I.left || {})) if (v.length) bad.push('krieviski, bet latviešu teksts (' + k + '): ' + v.slice(0, 6).join(' | '));

@@ -980,3 +980,8 @@ bezmaksas) → B3 (SQL Nr. 49) → B1 (SQL Nr. 50, AI pēc pilottesta) → B2. M
   piekrišanai abām versijām jābūt „GGGG-MM-DD[burts]” un ne jaunākām par pašreizējo; bojāts / svešs / tukšs ieraksts →
   parasts sveiciens (piekrišana joprojām obligāta). Preview glabā piekrišanu ar `cz.preview.consent` (ricardsl7.github.io
   agrāk bija vecā vietne — tās piekrišana parādīja „ir mainīti”). Testi: run.js (B23 + 6 jauni), kartes tests (4 scenāriji).
+- **A2 — īsā piekrišanas kartīte + valoda tajā pašā logā:** pirmajā ekrānā 3 rindas (ko dara; atrašanās vieta un karšu
+  pakalpojumi; konts tikai „Kopā” / ziņošanai / ātruma dalīšanai), saites uz noteikumiem un privātuma politiku; pilnais
+  agrākais teksts vārds vārdā — zem „Lasīt vairāk” (`<details>`). Piekrišanas loģika un versijas nemainās (jauna piekrišana
+  nav vajadzīga). Valodas pogas kartītes augšā (atsevišķais valodas logs vairs neatveras virs piekrišanas). Testi: kartes
+  tests (telefonā bez ritināšanas, „Lasīt vairāk” aizvērts ar pilnu tekstu, valoda saglabājas; krievu valodas plūsma), E2E 31/31.

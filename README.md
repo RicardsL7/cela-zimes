@@ -285,8 +285,9 @@ izmanto **produkcijas datubāzi**. Būvē: `git archive <commit> | tar -x -C <ma
 - `ride-pay` atļauj atgriešanos uz preview adresi (`APP_URLS`). Turnstile — preview domēnam jābūt atļauto sarakstā.
 
 ## Valodas (B20)
-- **Latviešu (pamata), angļu, krievu.** Pirmajā atvēršanā — izvēles logs (iepriekš atzīmēta pārlūka valoda; pirms
-  noteikumu piekrišanas); vēlāk — Iestatījumi → Valoda; saite ar `?lang=en` / `?lang=ru`. Citām valodām — „Cita valoda”:
+- **Latviešu (pamata), angļu, krievu.** Pirmajā atvēršanā — valodas pogas pašā noteikumu piekrišanas logā (A2, viens logs;
+  iepriekš atzīmēta pārlūka valoda; cita valoda → lapa pārlādējas tajā valodā; „Piekrītu” saglabā arī atzīmēto valodu).
+  Atsevišķais valodas logs atveras tikai, ja piekrišana jau ir, bet valoda nav izvēlēta; vēlāk — Iestatījumi → Valoda; saite ar `?lang=en` / `?lang=ru`. Citām valodām — „Cita valoda”:
   lietotne angliski, un pārlūka tulkotājs (Chrome, Safari) to pārtulko no angļu valodas.
 - **Kā strādā:** kods raksta latviski kā līdz šim. `i18n.js` (pirmais `<head>`) ielādē vārdnīcu `i18n-en.js` / `i18n-ru.js`
   („latviešu teksts” → tulkojums; `{*}` — mainīgais) un tulko lapā redzamo tekstu un atribūtus, arī visu, ko kods pievieno
