@@ -100,6 +100,8 @@ jobs:
       - run: node tests/map-smoke.js . "$RUNNER_TEMP/smoke"
       - name: Bezsaistes režīms (B14)
         run: node tests/offline-smoke.js . "$RUNNER_TEMP/offline"
+      - name: B1 zīmes no foto (preview)
+        run: node tests/b1-smoke.js . "$RUNNER_TEMP/b1"
       # B15: vietne, kas tiks izvietota — tīra kopija, saspiesti faili, versijas pēc satura; tie paši testi būvētajai vietnei
       - name: Vietnes būvēšana (B15)
         run: |
@@ -110,6 +112,7 @@ jobs:
         run: |
           node tests/map-smoke.js "$RUNNER_TEMP/site" "$RUNNER_TEMP/smoke-site"
           node tests/offline-smoke.js "$RUNNER_TEMP/site" "$RUNNER_TEMP/offline-site"
+          node tests/b1-smoke.js "$RUNNER_TEMP/site" "$RUNNER_TEMP/b1-site"
       - uses: actions/upload-artifact@v4
         with:
           name: vietne

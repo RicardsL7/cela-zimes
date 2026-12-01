@@ -101,6 +101,8 @@ STEPS=(
   # Z4: monētu diena pēc lietotāja joslas (pēc vietas serverī) + vecie monētu scenāriji
   s:global-6-coin-day-tz.sql s:global-6-coin-day-tz.sql
   t:global-coin-tz-test.sql t:grants-test.sql
+  # B1: b1-read kvotas (tikai testa projektam; nav ORDER.txt) — transakcijā, rollback
+  t:b1-quota-test.sql
 )
 
 fail=0; pass=0
