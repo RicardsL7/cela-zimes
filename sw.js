@@ -16,7 +16,7 @@ const CZ_SW_MAX = { [CZ_SW_DATA]: 600, [CZ_SW_TILES]: 4000 };
 const CZ_SW_DAY = 24 * 3600 * 1000;
 // Lapas, kuras sagatavo uzreiz (pārējais — kad pirmo reizi ielādēts)
 const CZ_SW_PAGES = ['./', './index.html', './vendor/maplibre-gl-6.15.0/maplibre-gl-worker.mjs',
-  './data/osm/cameras.json', './data/osm/index.json', './data/borders.json', './manifest.webmanifest', './icons/icon-192.png'];
+  './data/osm/cameras.json', './data/osm/index.json', './data/borders.json', './data/nav-cues.json', './manifest.webmanifest', './icons/icon-192.png'];
 // Nekad neaiztikt (vienmēr tikai tīkls)
 const CZ_SW_SKIP = /^\/(admin\.(html|js|css)|sw\.js|\.well-known\/)/;
 

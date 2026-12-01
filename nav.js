@@ -5,7 +5,7 @@
 function navDist(m) {
   if (typeof czDistUnit === 'function' && czDistUnit() === 'mph') return czDist(m, 'mph');   // A2: ASV, Lielbritānija — ft / mi
   if (m >= 975) return (m / 1000).toLocaleString((typeof czLocale === 'function' ? czLocale() : 'lv-LV'), { maximumFractionDigits: m >= 10000 ? 0 : 1 }) + ' km';
-  if (m >= 100) return Math.round(m / 50) * 50 + ' m';
+  if (m >= 200) return Math.round(m / 50) * 50 + ' m';   // tuvu pagriezienam — 10 m soļi (data/nav-cues.json display.fineBelowM)
   return Math.max(10, Math.round(m / 10) * 10) + ' m';
 }
 function navTime(sec) {
@@ -409,47 +409,76 @@ function locateOnRoute(route, lat, lng) {
   return best;
 }
 
-// Teksts nākamajam manevram latviski.
-function maneuverText(step) {
-  const m = step.maneuver || {}, type = m.type, mod = m.modifier || '';
-  const name = step.name || step.ref || '';
-  const onto = name ? `: ${name}` : '';   // iela pēc kola — bez locījuma problēmām
-  const side = /left/.test(mod) ? 'pa kreisi' : /right/.test(mod) ? 'pa labi' : '';
-  const turn = mod.startsWith('slight') ? 'Nogriezies ' : mod.startsWith('sharp') ? 'Strauji pagriezies ' : 'Pagriezies ';
-  switch (type) {
-    case 'depart': return name ? `Sāc braucienu: ${name}` : 'Dodies ceļā';
-    case 'arrive': return 'Galamērķis';
-    case 'roundabout': case 'rotary': case 'exit roundabout': case 'exit rotary':
-      return m.exit ? `Aplī izbrauc ${m.exit}. izbrauktuvē${onto}` : `Brauc pa apli${onto}`;
-    case 'merge': return `Iekļaujies satiksmē ${side}`.trim() + onto;
-    case 'on ramp': return `Brauc uzbrauktuvē ${side}`.trim() + onto;
-    case 'off ramp': return `Nobrauc ${side}`.trim() + onto;
-    case 'fork': return `Turies ${side || 'taisni'}${onto}`;
-    case 'end of road': return `Ceļa galā pagriezies ${side}${onto}`;
-    case 'continue': case 'new name':
-      if (mod === 'straight' || !side) return `Turpini taisni${onto}`;
-      return turn + side + onto;
-    case 'turn': default:
-      if (mod === 'uturn') return 'Apgriezies';
-      if (mod === 'straight' || !side) return `Turpini taisni${onto}`;
-      return turn + side + onto;
+// Manevra veids — VIENS avots gan tekstam, gan bultai (02.12.2026: OSRM „continue” + „uturn” rādīja „Turpini taisni”
+// ar U bultu). Atgriež: arrive | depart | roundabout | uturn | sharp-left | left | slight-left | straight | slight-right | right | sharp-right.
+// OSRM modifikatoru pārbauda pret ģeometriju (bearing_before → bearing_after): ja tas saka „taisni”, bet ceļš griežas > 60°,
+// vai saka otru pusi par > 45°, ticam ģeometrijai.
+const NAV_ROUNDABOUT = ['roundabout', 'rotary', 'exit roundabout', 'exit rotary', 'roundabout turn'];
+function navTurnAngle(m) {
+  if (m.bearing_before == null || m.bearing_after == null) return null;
+  return ((m.bearing_after - m.bearing_before + 540) % 360) - 180;          // −180…180, + = pa labi
+}
+function navKindFromAngle(a) {
+  const x = Math.abs(a), side = a < 0 ? 'left' : 'right';
+  if (x < 25) return 'straight';
+  if (x < 60) return 'slight-' + side;
+  if (x < 135) return side;
+  if (x < 165) return 'sharp-' + side;
+  return 'uturn';
+}
+function navManeuverKind(step) {
+  const m = (step && step.maneuver) || {}, type = m.type || '', mod = m.modifier || '';
+  if (type === 'arrive') return 'arrive';
+  if (type === 'depart') return 'depart';
+  if (NAV_ROUNDABOUT.includes(type)) return 'roundabout';
+  let kind = mod === 'uturn' ? 'uturn' : /left|right/.test(mod) ? (mod.startsWith('slight') ? 'slight-' : mod.startsWith('sharp') ? 'sharp-' : '') + (/left/.test(mod) ? 'left' : 'right') : 'straight';
+  const a = navTurnAngle(m);
+  if (a != null && type !== 'fork' && type !== 'merge' && type !== 'on ramp' && type !== 'off ramp') {
+    const g = navKindFromAngle(a);
+    if (kind === 'straight' && Math.abs(a) > 60) kind = g;
+    else if (kind !== 'straight' && kind !== 'uturn' && g !== 'straight' && g !== 'uturn' && g.endsWith('left') !== kind.endsWith('left') && Math.abs(a) > 45) kind = g;
   }
+  return kind;
 }
 
-// Bultas ikona manevram (SVG).
+// Teksts manevram — pilni teikumi (ne salikti no gabaliem), lai tulkojums (i18n.js) tos atrod visās valodās.
+function maneuverText(step) {
+  const m = step.maneuver || {}, type = m.type || '', kind = navManeuverKind(step);
+  const name = step.name || step.ref || '';
+  const onto = name ? `: ${name}` : '';   // iela pēc kola — bez locījuma problēmām
+  if (kind === 'arrive') return 'Galamērķis';
+  if (kind === 'depart') return name ? `Sāc braucienu: ${name}` : 'Dodies ceļā';
+  if (kind === 'roundabout') return m.exit ? `Aplī izbrauc ${m.exit}. izbrauktuvē${onto}` : `Brauc pa apli${onto}`;
+  if (kind === 'uturn') return `Apgriezies${onto}`;
+  if (kind === 'straight') return type === 'fork' ? `Turies taisni${onto}` : `Turpini taisni${onto}`;
+  const left = kind.endsWith('left');
+  switch (type) {
+    case 'merge': return left ? `Iekļaujies satiksmē pa kreisi${onto}` : `Iekļaujies satiksmē pa labi${onto}`;
+    case 'on ramp': return left ? `Brauc uzbrauktuvē pa kreisi${onto}` : `Brauc uzbrauktuvē pa labi${onto}`;
+    case 'off ramp': return left ? `Nobrauc pa kreisi${onto}` : `Nobrauc pa labi${onto}`;
+    case 'fork': return left ? `Turies pa kreisi${onto}` : `Turies pa labi${onto}`;
+    case 'end of road': return left ? `Ceļa galā pagriezies pa kreisi${onto}` : `Ceļa galā pagriezies pa labi${onto}`;
+  }
+  if (kind.startsWith('slight')) return left ? `Nogriezies pa kreisi${onto}` : `Nogriezies pa labi${onto}`;
+  if (kind.startsWith('sharp')) return left ? `Strauji pagriezies pa kreisi${onto}` : `Strauji pagriezies pa labi${onto}`;
+  return left ? `Pagriezies pa kreisi${onto}` : `Pagriezies pa labi${onto}`;
+}
+
+// Bultas ikona manevram (SVG) — no tā paša navManeuverKind kā teksts.
+const NAV_ROT = { straight: 0, 'slight-right': 35, right: 90, 'sharp-right': 135, 'slight-left': -35, left: -90, 'sharp-left': -135 };
 function maneuverIcon(step) {
-  const m = step.maneuver || {}, mod = m.modifier || 'straight', type = m.type;
-  let rot = { 'straight': 0, 'slight right': 35, 'right': 90, 'sharp right': 135, 'slight left': -35, 'left': -90, 'sharp left': -135, 'uturn': 180 }[mod] ?? 0;
-  if (type === 'arrive') {
+  const kind = navManeuverKind(step);
+  if (kind === 'arrive') {
     return '<svg viewBox="0 0 48 48"><path d="M24 4c-7.7 0-14 6-14 13.6C10 28 24 44 24 44s14-16 14-26.4C38 10 31.7 4 24 4Z" fill="currentColor"/><circle cx="24" cy="17.5" r="5.5" fill="var(--nav-bg)"/></svg>';
   }
-  if (type === 'roundabout' || type === 'rotary') {
+  if (kind === 'roundabout') {
     return '<svg viewBox="0 0 48 48"><circle cx="24" cy="26" r="9" fill="none" stroke="currentColor" stroke-width="5"/><path d="M24 17V4m-7 7 7-7 7 7" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 35v10" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>';
   }
-  if (mod === 'uturn') {
+  if (kind === 'uturn') {
     return '<svg viewBox="0 0 48 48"><path d="M30 44V20a10 10 0 0 0-20 0v6" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="m3 20 7 8 7-8" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   }
-  return `<svg viewBox="0 0 48 48"><g transform="rotate(${rot} 24 26)"><path d="M24 44V10" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/><path d="m13 20 11-12 11 12" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
+  const rot = NAV_ROT[kind] ?? 0;
+  return `<svg viewBox="0 0 48 48" data-kind="${kind}"><g transform="rotate(${rot} 24 26)"><path d="M24 44V10" stroke="currentColor" stroke-width="5.5" stroke-linecap="round"/><path d="m13 20 11-12 11 12" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
 }
 
 // Progress: nākamais manevrs, attālums līdz tam, atlikušais ceļš un laiks.
@@ -514,12 +543,11 @@ function routeRemaining(route, along) {
 // Balta pagrieziena bulta uz maršruta (kā Waze, 29.11.2026): tuvojoties pagriezienam (≤ TURN_ARROW_SHOW_M) uz maršruta
 // līnijas zīmē īsu baltu posmu ap pagrieziena vietu — TURN_ARROW_BEFORE_M pirms un TURN_ARROW_AFTER_M pēc — ar bultas galu.
 // Atgriež { line: [[lng,lat]…], tip: { lng, lat, bearing } } vai null (taisni, ierašanās, tālu, jau garām).
-const TURN_ARROW_SHOW_M = 600, TURN_ARROW_BEFORE_M = 30, TURN_ARROW_AFTER_M = 25;
+const TURN_ARROW_SHOW_M = 600, TURN_ARROW_BEFORE_M = 35, TURN_ARROW_AFTER_M = 30;
 function turnArrowGeom(route, step, toNext, along) {
   if (!route || !step || !step.maneuver || toNext == null || toNext > TURN_ARROW_SHOW_M) return null;
-  const t = step.maneuver.type, mod = step.maneuver.modifier || 'straight';
-  if (t === 'arrive' || t === 'depart') return null;
-  if (mod === 'straight' && !['roundabout', 'rotary', 'exit roundabout', 'exit rotary'].includes(t)) return null;   // taisni — bultu nevajag
+  const kind = navManeuverKind(step);
+  if (kind === 'arrive' || kind === 'depart' || kind === 'straight') return null;   // taisni — bultu nevajag
   const { coords, cum } = route, total = cum[cum.length - 1], at = cum[step._start];
   const a0 = Math.max(at - TURN_ARROW_BEFORE_M, along || 0, 0), a1 = Math.min(at + TURN_ARROW_AFTER_M, total);
   if (a1 - at < 4 || a1 - a0 < 8) return null;
@@ -539,5 +567,5 @@ function smoothProgress(prev, next, maxBack = 30) {
   return prev - next <= maxBack ? prev : next;
 }
 
-if (typeof module !== 'undefined') module.exports = { turnArrowGeom, TURN_ARROW_SHOW_M, isOffRoute, routeBearingAt, requestRoute, routeBarriers, barrierNodeBlocks, barrierWayBlocks, barrierQuery, routeAroundLine, routeCheckParts,
+if (typeof module !== 'undefined') module.exports = { navDist, navManeuverKind, maneuverText, maneuverIcon, navTurnAngle, turnArrowGeom, TURN_ARROW_SHOW_M, isOffRoute, routeBearingAt, requestRoute, routeBarriers, barrierNodeBlocks, barrierWayBlocks, barrierQuery, routeAroundLine, routeCheckParts,
   barrierDetourPoints, barrierAtDestination, barrierEntryPoint, routeTruncate, nearestOnRoute, routeEta, labelRoutes, routeLabelPoint, parseOsrmRoute, pickAlternatives, routeOverlap, detourPoints, routePointAt, routeRemaining, routeDone, smoothProgress, locateOnRoute, routeProgress };

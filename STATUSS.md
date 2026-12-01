@@ -1035,4 +1035,17 @@ bezmaksas) → B3 (SQL Nr. 49) → B1 (SQL Nr. 50, AI pēc pilottesta) → B2. M
 - Lietotne: `shop.js` (cilne „Veikals”, taimeris, sērija, pirkšana, slēgšana braucot, „Jauns”), `garage.js` (cilnes, „Šodien veikalā” /
   „Gaidi veikalā”), `skins.js` (4 līmeņi), `admin.js` („Pirkumi” → „Atsaukt”), EN / RU teksti.
 - Testi: SQL 1492/1492 (t. sk. `shop-test.sql` 47, `shop-buy-parallel.sh` 4), run.js 331/331, karte, bezsaiste, E2E 31/31, koda pārbaude 0 kļūdas.
+## Navigācijas labojumi (zars `nav-fixes`, 02.12.2026) — preview, produkcijā vēl nav
+
+Pēc īpašnieka brauciena (Jūrmalas gatve → Anniņmuižas bulvāris) atrastās 4 problēmas + papildinājumi:
+1. **Pakāpeniski brīdinājumi** — tālu „Turpini taisni X km” / „Pēc tam”; 1. un 2. brīdinājums; „Tagad”. Robežas `data/nav-cues.json`
+   (pilsēta / ārpus / šoseja, metri un sekundes, jūdzes). Pirms tam kartīte vienmēr rādīja nākamo manevru, attālums pa 50 m.
+2. **Aizkave** — cēlonis: 0,9 s animācija no vecās vietas + GPS punkta vecums + `maximumAge: 1000`. Tagad paredzēšana pēc
+   punkta laika un ātruma, bulta katrā kadrā. `tests/nav-lag.js`: 27,6 → 4,3 m (50 km/h), 49,6 → 7,3 m (90 km/h).
+3. **Valodas** — saliktie teksti („Pagriezies pa kreisi” + „: iela”) netika tulkoti; tagad pilni teikumi + tests visiem tekstiem.
+4. **Bulta pret tekstu** — OSRM `continue` + `uturn` (Kurzemes prospekts): teksts „taisni”, ikona U. Tagad viens manevra veids.
+- Papildus: auto-zoom no 2. brīdinājuma (atpakaļ 30 m pēc pagrieziena), lielāka bulta uz maršruta pie krustojuma,
+  pozīcijas bulta 58 → 66 px (zem krustojuma), preview — GPS aizkaves rādītājs.
+- SQL nav. B1 šajā zarā nav (atsevišķs PR); preview būvēts no abiem zariem kopā.
+- Testi: run.js 332/332, SQL 1405/1405, karte, bezsaiste (arī būvētā vietne), E2E 31/31, `nav-lag.js`, koda pārbaude 0 kļūdas.
 
