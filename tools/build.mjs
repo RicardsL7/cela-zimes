@@ -46,7 +46,17 @@ export function czBuildCheckNames(src, out) {
   return czBuildTopNames(src).filter(n => !new RegExp('(^|[^\\w$.])' + n.replace(/\$/g, '\\$') + '(?![\\w$])').test(out));
 }
 
-export async function czBuild(dir, { minify = false, log = console.log, esbuild: eb = null } = {}) {
+// Līdz oficiālajam izlaidumam growlab.cc neindeksē (02.12.2026; vietni atver tikai testētāji — Cloudflare Access).
+// Izlaidumā: false → katrā lapā vairs nav noindex. robots.txt bez Disallow — citādi meklētāji noindex neredz
+// un jau indeksētās lapas paliek rezultātos.
+export const CZ_NOINDEX = true;
+export const CZ_NOINDEX_META = '<meta name="robots" content="noindex, nofollow">';
+export function czNoindexHtml(html) {
+  if (html.includes('name="robots"') || !html.includes('<head>')) return html;   // jau ir / lapas fragments
+  return html.replace('<head>', '<head>\n  ' + CZ_NOINDEX_META);
+}
+
+export async function czBuild(dir, { minify = false, log = console.log, esbuild: eb = null, noindex = CZ_NOINDEX } = {}) {
   const pages = fs.readdirSync(dir).filter(f => f.endsWith('.html'));
   const files = new Set();
   for (const p of pages) for (const f of czBuildRefs(fs.readFileSync(path.join(dir, p), 'utf8'))) files.add(f);
@@ -77,9 +87,11 @@ export async function czBuild(dir, { minify = false, log = console.log, esbuild:
   }
   for (const p of pages) {
     const fp = path.join(dir, p);
-    fs.writeFileSync(fp, czBuildRewrite(fs.readFileSync(fp, 'utf8'), hashes));
+    const html = czBuildRewrite(fs.readFileSync(fp, 'utf8'), hashes);
+    fs.writeFileSync(fp, noindex ? czNoindexHtml(html) : html);
   }
-  log(`Būvēts: ${pages.length} lapas, ${files.size} faili, ${Math.round(before / 1024)} KB → ${Math.round(after / 1024)} KB` + (minify ? ' (saspiests)' : ''));
+  if (noindex) fs.writeFileSync(path.join(dir, 'robots.txt'), 'User-agent: *\nAllow: /\n');
+  log(`Būvēts: ${pages.length} lapas, ${files.size} faili, ${Math.round(before / 1024)} KB → ${Math.round(after / 1024)} KB` + (minify ? ' (saspiests)' : '') + (noindex ? ', noindex' : ''));
   return { pages, files: [...files], hashes, before, after };
 }
 
