@@ -33,7 +33,9 @@ export function czPreviewHtml(html, commit = 'dev') {
   if (!html.includes('<head>')) throw new Error('nav <head>');
   // ?v=<commit> — citādi pārlūka / sw.js kešs rāda iepriekšējā preview uzrakstu (01.12.2026)
   // noindex — robots.txt apakšmapē meklētāji nelasa (tikai domēna saknē), tāpēc katrā lapā atzīme
-  let out = html.replace('<head>', '<head>\n  <script src="preview.js?v=' + commit + '"></script>\n  <meta name="robots" content="noindex, nofollow">');
+  // (tools/build.mjs to jau var būt ielicis — CZ_NOINDEX; tad otru neliek)
+  const robots = html.includes('name="robots"') ? '' : '\n  <meta name="robots" content="noindex, nofollow">';
+  let out = html.replace('<head>', '<head>\n  <script src="preview.js?v=' + commit + '"></script>' + robots);
   out = out.replace(/<title>([^<]*)<\/title>/, (m, t) => '<title>PREVIEW · ' + t + '</title>');
   return out;
 }

@@ -4,7 +4,10 @@
   "webDir": "www",
   "server": {
     "url": "https://growlab.cc",
-    "androidScheme": "https"
+    "androidScheme": "https",
+    "allowNavigation": [
+      "celazimes.cloudflareaccess.com"
+    ]
   },
   "android": {
     "useLegacyBridge": true

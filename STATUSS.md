@@ -1017,3 +1017,13 @@ bezmaksas) → B3 (SQL Nr. 49) → B1 (SQL Nr. 50, AI pēc pilottesta) → B2. M
   „Ātrums nav zināms · atļauts 20 km/h” vārdnīcā neatbilda un palika daļēji latviski. Tagad tulko pa daļām („Tavs ātrums {*}”,
   „atļauts {*}”, „atļauts aptuveni {*}”, „{*} km/h”). Pirmā nakts datu palaišana zarā: 76 471 elements, 2400 faili, ~30 MB.
 
+## growlab.cc tikai testētājiem (zars `access-gate`, 02.12.2026) — PR, produkcijā vēl nav
+
+- DNS jau Cloudflare (pelēks mākonītis → GitHub Pages). Plāns: Cloudflare Access ar e-pasta kodu, komanda `celazimes`;
+  Cloudflare iestata īpašnieks (soļi plānā), DNS starpniekošanu ieslēdz pēdējo.
+- Kods: manifests ar sīkdatnēm (`crossorigin="use-credentials"`), Android `allowNavigation` Access domēnam,
+  noindex visās lapās no `tools/build.mjs` (`CZ_NOINDEX`), `robots.txt` bez `Disallow`. Juridisko lapu teksts nav mainīts —
+  atzīmi ieliek tikai būvēšana.
+- Produkcijas lietotāji 02.12.2026 (tikai lasīšana): 52, aktīvi 30 dienās — 14 (50 anonīmi ierīču konti, 13 aktīvi; 2 ar e-pastu, 1 aktīvs).
+- Testi: run.js 328/328, SQL 1405/1405, karte un bezsaiste (avots un būvētā vietne), E2E 31/31, koda pārbaude 0 kļūdas.
+

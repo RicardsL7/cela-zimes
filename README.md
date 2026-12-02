@@ -72,6 +72,19 @@ demo režīms tikai šajā pārlūkā).
   ziņojumi `report-to`). Meta tags to nespēj. Ja vajag pilnu aizsardzību — vietne aiz Cloudflare (vai cita hostinga), kas
   pievieno galvenes; šī CSP tad pārceļama galvenē bez izmaiņām.
 
+## Pirms izlaiduma: tikai testētājiem (02.12.2026)
+
+- **Cloudflare Access** (Zero Trust, komanda `celazimes`): growlab.cc atveras tikai cilvēkiem grupā „Testētāji” pēc
+  e-pasta vienreizējā koda; sesija 30 dienas. `growlab.cc/.well-known/` — bez Access (Android App Links, GitHub sertifikāts).
+  Iestata īpašnieks Cloudflare panelī; repozitorijā nav ne atslēgu, ne e-pasta adrešu.
+- Access nav datu aizsardzība: Supabase sargā RLS kā līdz šim; GitHub Pages adresi var uzrunāt arī tieši.
+- Kods tam: manifests ar `crossorigin="use-credentials"` (citādi Access bloķē manifestu un PWA nevar instalēt);
+  Android lietotnē `server.allowNavigation` = `celazimes.cloudflareaccess.com` (pieteikšanās pašā lietotnē).
+- **noindex**: `tools/build.mjs` — `CZ_NOINDEX = true` ieliek `<meta name="robots" content="noindex, nofollow">` katrā lapā
+  un `robots.txt` bez `Disallow` (lai meklētāji noindex redz). **Izlaidumā:** `CZ_NOINDEX = false`, izvietot, izslēgt Access.
+- Testētājiem: vispirms atver growlab.cc un ievadi Access kodu, tad piesakies lietotnē tajā pašā pārlūkā
+  (e-pasta saite citā pārlūkā pazaudē `#access_token`).
+
 ## Mērogošana un ārējie servisi (A13)
 
 **Ko lietotne dara pati** (`netguard.js` — visi lapas `fetch` pieprasījumi):
