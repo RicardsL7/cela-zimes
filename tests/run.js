@@ -1178,6 +1178,7 @@ test('A3 noraidīts (īpašnieks, 01.12.2026): kartē zīmes ap lietotāju nerā
 test('PREVIEW / TESTS: uzraksts, un ar produkcijas datubāzi — ziņojumi ≤ 2 min, atbildes / radari / sava vieta netiek sūtīti', async () => {
   const P = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'tools', 'build-preview.mjs')).href);
   const h = P.czPreviewHtml('<html><head>\n<title>Ceļa Zīmes</title></head><body></body></html>', 'abc1234');
+  eq(P.czPreviewHtml('<html><head>\n<meta name="robots" content="noindex, nofollow"><title>x</title></head></html>', 'abc1234').split('name="robots"').length, 2, 'noindex no tools/build.mjs — preview to nedublē');
   ok(h.indexOf('<script src="preview.js?v=abc1234"></script>') < h.indexOf('<title>') && h.includes('<title>PREVIEW · Ceļa Zīmes</title>'), 'preview.js pirmais, nosaukums');
   ok(h.includes('<meta name="robots" content="noindex, nofollow">'), 'noindex');
   const js = P.PREVIEW_JS('abc1234');
@@ -2547,6 +2548,7 @@ test('v121: divi kartes stili, zīmes pēc stila, spraudas smaile notikuma viet�
     ok(/backgroundMessage: 'Navigācija un brīdinājumi darbojas arī ar izslēgtu ekrānu\.'/.test(ap146), 'GPS arī ar izslēgtu ekrānu (paziņojums latviski)');
     const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'mobile', 'capacitor.config.json'), 'utf8'));
     ok(cfg.server.url === 'https://growlab.cc' && cfg.android.useLegacyBridge === true && cfg.appId === 'cc.growlab.celazimes', 'Android lietotne atver growlab.cc; fonā neapstājas pēc 5 min');
+    eq(JSON.stringify(cfg.server.allowNavigation), '["celazimes.cloudflareaccess.com"]', 'Cloudflare Access pieteikšanās (e-pasta kods) — pašā lietotnē, ne ārējā pārlūkā; citas ārējās lapas — kā līdz šim');
     const wf = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'android.yml'), 'utf8');
     ok(/tag_name: android-test/.test(wf) && /files: out\/cela-zimes\.apk/.test(wf) && /assembleDebug/.test(wf), 'GitHub pats uzbūvē APK un ieliek to lapā android-test');
     const ps = fs.readFileSync(path.join(__dirname, '..', 'mobile', 'scripts', 'patch-android.js'), 'utf8');
@@ -4989,7 +4991,7 @@ test('A08: datubāzes testos ir VISI supabase/*.sql faili un visi SQL scenāriji
     ok(m.icons.some(i => i.purpose === 'maskable'), 'maskable ikona');
     for (const f of ['index.html']) {
       const h = rd(f);
-      ok(/<link rel="manifest" href="manifest\.webmanifest">/.test(h) && /<script defer src="pwa\.js\?v=\d+"><\/script>/.test(h)
+      ok(h.includes('<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">') && /<script defer src="pwa\.js\?v=\d+"><\/script>/.test(h)
         && /apple-touch-icon\.png/.test(h), f + ': manifests un pwa.js');
       ok(/worker-src 'self'/.test(h), f + ': CSP ļauj sw.js');
     }
@@ -5048,6 +5050,12 @@ test('A08: datubāzes testos ir VISI supabase/*.sql faili un visi SQL scenāriji
     ok(/redirect\.js\?v=[0-9a-f]{10}"/.test(fs15.readFileSync(path15.join(dir, 'index-gl.html'), 'utf8')), 'index-gl.html (pāradresācija) — arī versija pēc satura');
     ok(r.files.includes('admin.js') && r.files.includes('legal.css') && r.pages.length >= 5, 'arī admin, privātuma lapas');
     eq(rd('index.html'), before, 'repozitorijā nekas nav mainīts');
+    // 02.12.2026: līdz oficiālajam izlaidumam — noindex katrā lapā, robots.txt bez Disallow (citādi noindex neredz)
+    eq(b.CZ_NOINDEX, true, 'pirms izlaiduma — noindex ieslēgts');
+    for (const p of r.pages) ok(fs15.readFileSync(path15.join(dir, p), 'utf8').split('name="robots"').length === 2, p + ': tieši viena noindex atzīme');
+    const rb = fs15.readFileSync(path15.join(dir, 'robots.txt'), 'utf8');
+    ok(rb.includes('Allow: /') && !rb.includes('Disallow'), 'robots.txt neliedz lasīt (meklētājs redz noindex)');
+    eq(b.czNoindexHtml('<head><meta name="robots" content="noindex, nofollow"></head>'), '<head><meta name="robots" content="noindex, nofollow"></head>', 'neliek divreiz');
     fs15.rmSync(dir, { recursive: true, force: true });
   });
   test('B15: tools/build.mjs --minify (aizstājējs esbuild vietā) — ES modulis, sintakse, pazudis nosaukums', async () => {
