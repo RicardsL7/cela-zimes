@@ -5935,20 +5935,20 @@ exit 0
   const TYPES = ['turn', 'continue', 'new name', 'fork', 'merge', 'on ramp', 'off ramp', 'end of road', 'roundabout', 'rotary', 'exit roundabout', 'notification', 'depart', 'arrive'];
   const MODS = ['', 'straight', 'slight left', 'left', 'sharp left', 'uturn', 'sharp right', 'right', 'slight right'];
   const steps = [];
-  for (const type of TYPES) for (const modifier of MODS) for (const name of ['', 'Anniņmuižas bulvāris']) steps.push({ maneuver: { type, modifier, exit: /round|rotary/.test(type) ? 2 : undefined }, name });
+  for (const type of TYPES) for (const modifier of MODS) for (const name of ['', 'Anniņmuižas bulvāris']) steps.push({ maneuver: { type, modifier, exit: type.includes('round') || type.includes('rotary') ? 2 : undefined }, name });
   test('Navigācija 02.12: teksts un bulta no viena manevra veida — visas OSRM kombinācijas (arī continue + uturn)', () => {
     const want = { uturn: /^Apgriezies/, straight: /^(Turpini|Turies) taisni/, arrive: /^Galamērķis$/, depart: /^(Sāc braucienu|Dodies ceļā)/, roundabout: /^(Aplī|Brauc pa apli)/ };
     for (const st of steps) {
       const k = NV.navManeuverKind(st), t = NV.maneuverText(st), ic = NV.maneuverIcon(st);
       if (want[k]) ok(want[k].test(t), `${st.maneuver.type}/${st.maneuver.modifier}: ${k} → ${t}`);
-      else ok(k.endsWith('left') ? / pa kreisi/.test(t) : / pa labi/.test(t), `${st.maneuver.type}/${st.maneuver.modifier}: puse ${k} → ${t}`);
+      else ok(t.includes(k.endsWith('left') ? ' pa kreisi' : ' pa labi'), `${st.maneuver.type}/${st.maneuver.modifier}: puse ${k} → ${t}`);
       const dk = (ic.match(/data-kind="([^"]+)"/) || [])[1];
       if (dk) eq(dk, k, 'bulta = teksts: ' + st.maneuver.type + '/' + st.maneuver.modifier);
       else ok(['uturn', 'roundabout', 'arrive'].includes(k), 'īpašā bulta tikai U / aplis / galamērķis: ' + k);
     }
     // Īsts OSRM gadījums (Rīga, Kurzemes prospekts, 02.12.2026): continue + uturn
     const ku = { maneuver: { type: 'continue', modifier: 'uturn', bearing_before: 85, bearing_after: 268 }, name: 'Kurzemes prospekts' };
-    eq(NV.maneuverText(ku), 'Apgriezies: Kurzemes prospekts'); ok(!/data-kind/.test(NV.maneuverIcon(ku)) && /M30 44V20a10/.test(NV.maneuverIcon(ku)), 'U bulta');
+    eq(NV.maneuverText(ku), 'Apgriezies: Kurzemes prospekts'); ok(!NV.maneuverIcon(ku).includes('data-kind') && NV.maneuverIcon(ku).includes('M30 44V20a10'), 'U bulta');
     // Modifikators pret ģeometriju: „taisni”, bet ceļš griežas 110° pa kreisi → pa kreisi
     eq(NV.navManeuverKind({ maneuver: { type: 'new name', modifier: 'straight', bearing_before: 270, bearing_after: 160 } }), 'left');
     eq(NV.navManeuverKind({ maneuver: { type: 'turn', modifier: 'right', bearing_before: 0, bearing_after: 85 } }), 'right', 'saskan — nemaina');
