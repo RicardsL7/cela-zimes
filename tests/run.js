@@ -1191,6 +1191,10 @@ test('PREVIEW / TESTS: uzraksts, un ar produkcijas datubāzi — ziņojumi ≤ 2
     const rc = fs.readFileSync(path.join(d, 'rides-config.js'), 'utf8'), ih = fs.readFileSync(path.join(d, 'index.html'), 'utf8');
     ok(rc.includes("url: 'https://imhewfxwxkxfdxxenugz.supabase.co'") && rc.includes("anonKey: 'sb_publishable_TEST'") && rc.includes("captchaSiteKey: ''"), 'rides-config.js → testa projekts');
     ok(!ih.includes('pkqusuoicxmwcgwsrdqy') && ih.includes('https://imhewfxwxkxfdxxenugz.supabase.co') && ih.includes('rides-config.js?v=abc123t'), 'CSP un rides-config.js versija');
+    fs.writeFileSync(path.join(d, 'rides-config.js'), 'const RIDES_CONFIG={url:"https://pkqusuoicxmwcgwsrdqy.supabase.co",anonKey:"sb_publishable_PROD",captchaSiteKey:"0x4AAA"};');
+    P.czPreviewDb(d, 'https://imhewfxwxkxfdxxenugz.supabase.co', 'sb_publishable_TEST');
+    const rm = fs.readFileSync(path.join(d, 'rides-config.js'), 'utf8');
+    ok(rm.includes("url:'https://imhewfxwxkxfdxxenugz.supabase.co'") && rm.includes("anonKey:'sb_publishable_TEST'") && rm.includes("captchaSiteKey:''") && !rm.includes('PROD'), 'saspiestā rides-config.js (--minify) — arī nomaina');
   }
   ok(h.indexOf('<script src="preview.js?v=abc1234"></script>') < h.indexOf('<title>') && h.includes('<title>PREVIEW · Ceļa Zīmes</title>'), 'preview.js pirmais, nosaukums');
   ok(h.includes('<meta name="robots" content="noindex, nofollow">'), 'noindex');
