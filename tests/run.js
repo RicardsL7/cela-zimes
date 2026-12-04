@@ -1179,6 +1179,19 @@ test('PREVIEW / TESTS: uzraksts, un ar produkcijas datubāzi — ziņojumi ≤ 2
   const P = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'tools', 'build-preview.mjs')).href);
   const h = P.czPreviewHtml('<html><head>\n<title>Ceļa Zīmes</title></head><body></body></html>', 'abc1234');
   eq(P.czPreviewHtml('<html><head>\n<meta name="robots" content="noindex, nofollow"><title>x</title></head></html>', 'abc1234').split('name="robots"').length, 2, 'noindex no tools/build.mjs — preview to nedublē');
+  {   // 04.12.2026: preview ar testa Supabase projektu — tikai publiskā atslēga, CAPTCHA izslēgta, CSP un kešs
+    const os2 = require('os'), d = fs.mkdtempSync(path.join(os2.tmpdir(), 'czpdb-'));
+    fs.writeFileSync(path.join(d, 'rides-config.js'), fs.readFileSync(path.join(__dirname, '..', 'rides-config.js'), 'utf8'));
+    fs.writeFileSync(path.join(d, 'index.html'), '<head><meta http-equiv="Content-Security-Policy" content="connect-src \'self\' https://pkqusuoicxmwcgwsrdqy.supabase.co"><script src="rides-config.js?v=abc123"></script></head>');
+    let thrown = 0;
+    try { P.czPreviewDb(d, 'https://imhewfxwxkxfdxxenugz.supabase.co', 'sb_secret_xyz'); } catch { thrown++; }
+    try { P.czPreviewDb(d, 'http://evil.example', 'sb_publishable_x'); } catch { thrown++; }
+    eq(thrown, 2, 'secret atslēgu un ne-Supabase adresi atsaka');
+    P.czPreviewDb(d, 'https://imhewfxwxkxfdxxenugz.supabase.co', 'sb_publishable_TEST');
+    const rc = fs.readFileSync(path.join(d, 'rides-config.js'), 'utf8'), ih = fs.readFileSync(path.join(d, 'index.html'), 'utf8');
+    ok(rc.includes("url: 'https://imhewfxwxkxfdxxenugz.supabase.co'") && rc.includes("anonKey: 'sb_publishable_TEST'") && rc.includes("captchaSiteKey: ''"), 'rides-config.js → testa projekts');
+    ok(!ih.includes('pkqusuoicxmwcgwsrdqy') && ih.includes('https://imhewfxwxkxfdxxenugz.supabase.co') && ih.includes('rides-config.js?v=abc123t'), 'CSP un rides-config.js versija');
+  }
   ok(h.indexOf('<script src="preview.js?v=abc1234"></script>') < h.indexOf('<title>') && h.includes('<title>PREVIEW · Ceļa Zīmes</title>'), 'preview.js pirmais, nosaukums');
   ok(h.includes('<meta name="robots" content="noindex, nofollow">'), 'noindex');
   const js = P.PREVIEW_JS('abc1234');
