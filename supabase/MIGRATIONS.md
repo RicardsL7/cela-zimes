@@ -66,9 +66,27 @@ atkārtoti pilnā datubāzē un salīdzinot visas funkcijas, politikas, trigerus
 | 46 | global-4-radar-counter.sql | `cz_counters` + `radar_signs` trigeri (INSERT / DELETE / TRUNCATE) — `radar_report` vairs neskaita visu tabulu; daļējais indekss `radar_votes_created_at`. Atcelšana — `rollback/global-4-radar-counter-rollback.sql` | jā |
 | 47 | global-5-radar-error-codes.sql | `radar_report` / `radar_bad` kļūdas kā kodi (`no_auth`, `bad_input`) — lietotne tulko. Atcelšana — `rollback/global-5-radar-error-codes-rollback.sql` | jā |
 | 48 | global-6-coin-day-tz.sql | **Z4:** monētu diena pēc lietotāja joslas, ko nosaka serveris pēc ziņojuma vietas (`cz_tz_at`: Latvija + 10 km — vienmēr Europe/Riga; citur 0,5° režģis no tz-lookup); joslas maiņa ≤ reizi 7 dienās, maiņa skaitītāju nenodzēš. Atcelšana — `rollback/global-6-coin-day-tz-rollback.sql` | jā |
+| 49 | shop-1-daily.sql | **Dienas veikals (itemshop, 1. posms):** retuma līmeņi datos (`shop_rarities`: Parasts 150–300, Rets 400–700, Epic 900–1500, Leģendārs 2000+), `skins.tier` + trigeris (cena līmeņa diapazonā); cenas bez pieauguma (350 → 300, 750 / 800 → 700), starpība agrākajiem pircējiem (`coin_ledger` `refund`); dienas piedāvājums 1 + 5, vienāds visiem, maiņa lietotāja vietējā pusnaktī (`shop_get`, `shop_days`, slepena sēkla); pirkt tikai šodienas piedāvājumā (`shop_buy` ar `request_id`; vecais `skin_buy` — tas pats); dienas sērija +5…+50 (`streak_checkin`); `wallet_merge` — sērijas monētas tikai no viena (lielākā) konta; atsaukšana `admin_purchase_refund`. Atcelšana — `rollback/shop-1-daily-rollback.sql` | jā |
 
-**Produkcijā:** palaisti visi 1–48 (48 — 30.11.2026 pēc rezerves kopijas #24, `status.sql` — VISS KĀRTĪBĀ; 43 — 29.11.2026, palaida īpašnieks pēc rezerves kopijas #21; 44–47 — 30.11.2026 pēc rezerves kopijas #23, pa vienam, pēc katra `status.sql` — VISS KĀRTĪBĀ; 22–31 — 08.11.2026, 32–35 — 10.11.2026, 36 — 11.11.2026, 37 — 27.11.2026, 38 — 28.11.2026, 39–42 — 29.11.2026, ar īpašnieka atļauju; pēc tam `status.sql` — VISS KĀRTĪBĀ). Jaunus failus — tikai pēc kārtas no `ORDER.txt`.
+**Produkcijā:** palaisti visi 1–48 (49 — sagatavots, nav palaists) (48 — 30.11.2026 pēc rezerves kopijas #24, `status.sql` — VISS KĀRTĪBĀ; 43 — 29.11.2026, palaida īpašnieks pēc rezerves kopijas #21; 44–47 — 30.11.2026 pēc rezerves kopijas #23, pa vienam, pēc katra `status.sql` — VISS KĀRTĪBĀ; 22–31 — 08.11.2026, 32–35 — 10.11.2026, 36 — 11.11.2026, 37 — 27.11.2026, 38 — 28.11.2026, 39–42 — 29.11.2026, ar īpašnieka atļauju; pēc tam `status.sql` — VISS KĀRTĪBĀ). Jaunus failus — tikai pēc kārtas no `ORDER.txt`.
 Faili ar `cz_migration_begin` (27–…) atkārtoti palaižami tikai, kamēr nav palaists jaunāks (tad tie paši atsakās).
+
+## Dienas veikals — Nr. 49 (itemshop, sagatavots 04.12.2026)
+
+Palaiž **pēc īpašnieka atļaujas**, pēc rezerves kopijas; pēc tam `status.sql` → „VISS KĀRTĪBĀ”. Lietotnes jaunā versija strādā gan
+pirms, gan pēc Nr. 49: pirms — cilne „Veikals” saka „drīz būs pieejams”, pirkšana Garāžā kā līdz šim; pēc — pirkt tikai veikalā.
+Vecā lietotnes versija (no kešatmiņas) pēc Nr. 49: pirkums tikai šodienas piedāvājumā (`skin_buy` → `shop_buy`), citādi `not_in_shop`.
+
+**Kas mainās datos:** 9 skinu cenas samazinās (1 × 350 → 300, 7 × 750 → 700, 1 × 800 → 700); kas tos nopirka pa veco cenu un tie joprojām
+pieder — starpība monētās (`coin_ledger` `refund`, vienreiz). Retums vairs nav no cenas: `skins.tier`; „Mythic” → Epic (1200, 1500) /
+Leģendārs (2000, 2500). Varbūtības līmenim vietā: 45 / 37 / 13 / 5 % (izceltajā — Epic 75 %, Leģendārs 25 %), ≤ 2 viena tēla.
+Mainīt bez koda: `update shop_rarities …`, `update shop_config …`; savu dienu iepriekš — `insert into shop_days (day, featured, items, source) values (…, 'manual')`.
+
+**Pārbaude pēc palaišanas:** `select shop_get('Europe/Riga');` — `featured` + 5 `items`, `next_at` — nākamā pusnakts;
+`select count(*), tier from skins where active group by tier;` — 24 / 40 / 16 / 16.
+
+**Atcelšana:** `rollback/shop-1-daily-rollback.sql` — vecās `skins_list` / `skin_buy` / `wallet_merge`, veikala funkcijas izdzēstas. Dati
+(tabulas, kolonnas, cenas, izmaksātās monētas) paliek.
 
 ## Visā pasaulē — Nr. 43 (globālais audits K4, sagatavots 29.11.2026)
 

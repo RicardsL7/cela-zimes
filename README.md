@@ -188,6 +188,20 @@ GitHub tos palaiž automātiski katrai izmaiņai (cilne **Actions** → „Testi
 - Kā Waze: ≤ 600 m pirms pagrieziena uz maršruta līnijas balta bulta (30 m pirms → 25 m pēc pagrieziena, ar bultas galu).
   Kods — `turnArrowGeom` (`nav.js`), `setTurnArrow` un slāņi `turn-arrow-*` (`app-gl.js`).
 
+## Garāža: dienas veikals (04.12.2026, zars `item-shop`)
+
+- **Cilnes „Veikals” | „Garāža”** (`shop.js`, `garage.js`). Veikalā 1 izceltais + 5 tēli dienā, vienādi visiem; maiņa lietotāja
+  **vietējā pusnaktī** (serveris: `coin_day_in(coin_tz)`; joslu vienreiz no ierīces, tālāk pēc vietas — Nr. 48), taimeris pēc servera
+  laika. Pirkt var tikai veikalā; Garāžā — tavi tēli, uzvilkšana, „Šodien veikalā” / „Gaidi veikalā”.
+- **Retums datos** (`shop_rarities`): Parasts 150–300, Rets 400–700, Epic 900–1500, Leģendārs 2000+; retākie parādās retāk.
+- **Dienas sērija:** +5 par katru dienu pēc kārtas, līdz +50 (`streak_checkin`, lietotne izsauc pati, nekas nav jāspiež); izlaista diena —
+  no jauna. Apvienojot kontus, sērijas monētas — tikai no viena (lielākā) konta.
+- **Drošība:** viss serverī (RPC, RLS); pirkums ar `request_id` (atkārtojums — tas pats rezultāts), maka rindas bloķēšana (divi klikšķi /
+  divas ierīces — viens pirkums); vēsture `coin_ledger`; atsaukšana `admin.html` → „Pirkumi”. Īstas naudas un tirdzniecības nav.
+- **Braucot** (≥ 10 km/h) visa Garāža slēgta („Garāža pieejama stāvot”); atveras, kad < 5 km/h vismaz 3 s.
+- „Jauns” uz Garāžas pogas, kamēr šīs dienas piedāvājums nav redzēts. Bez interneta — pēdējais piedāvājums, pirkt nevar.
+- SQL: `supabase/shop-1-daily.sql` (Nr. 49) + `rollback/`; testi `tests/shop-test.sql`, `tests/shop-buy-parallel.sh`.
+
 ## Garāža: lapsai Mythic tērpi (29.11.2026)
 
 - Visiem 8 tēliem tagad ir 12 tērpi: 3 parasti, 3 reti, 2 episki, 4 Mythic (1200 / 1500 / 2000 / 2500; otrā kārta —

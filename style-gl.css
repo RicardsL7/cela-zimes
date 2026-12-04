@@ -1106,11 +1106,43 @@ html.navigating .alt-bubble { display: none; }
 .gr-chip img { width: 22px; height: 23px; }
 .gr-chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .gr-empty { grid-column: 1 / -1; color: var(--muted); text-align: center; font-weight: 600; margin: 16px 0; }
-.gr-card.rar-mythic { --rar: #ff3d6e; border-color: transparent;
+.gr-card.rar-mythic, .gr-card.rar-legendary { --rar: #ff3d6e; border-color: transparent;
   background: linear-gradient(var(--bg), var(--bg)) padding-box, linear-gradient(135deg, #ff3d6e, #ffb300, #2ee6c5, #7c3aed) border-box;
   box-shadow: 0 0 16px color-mix(in srgb, #ff3d6e 30%, transparent); }
-.gr-card.rar-mythic .gr-rar { background: linear-gradient(90deg, #ff3d6e, #ffb300, #7c3aed); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.gr-card.rar-mythic.st-equipped { box-shadow: 0 0 0 3px color-mix(in srgb, var(--go) 55%, transparent), 0 0 16px #ff3d6e55; }
+.gr-card.rar-mythic .gr-rar, .gr-card.rar-legendary .gr-rar { background: linear-gradient(90deg, #ff3d6e, #ffb300, #7c3aed); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.gr-card.rar-mythic.st-equipped, .gr-card.rar-legendary.st-equipped { box-shadow: 0 0 0 3px color-mix(in srgb, var(--go) 55%, transparent), 0 0 16px #ff3d6e55; }
+
+/* ===================== 04.12.2026: Garāža — dienas veikals (shop.js) ===================== */
+.garage-new { position: absolute; top: -7px; left: -8px; padding: 1px 6px; border-radius: 99px;
+  background: #ffc61a; color: #2a1f00; font: 800 10.5px var(--font-body); letter-spacing: .02em; white-space: nowrap;
+  box-shadow: 0 1px 3px rgba(0,0,0,.35); pointer-events: none; }
+.gr-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; margin: 0 0 12px; border-radius: 16px; background: var(--bg); }
+.gr-tab { min-height: 48px; border: 0; border-radius: 12px; background: transparent; color: var(--muted); font: 800 16px var(--font-body); cursor: pointer; }
+.gr-tab.on { background: var(--panel); color: var(--fg); box-shadow: var(--shadow); }
+.gr-tab:disabled { opacity: .5; cursor: default; }
+.gr-moving { text-align: center; padding: 28px 12px; border-radius: 18px; background: var(--bg); margin-bottom: 12px; }
+.gr-moving-t { font: 700 22px var(--font-sign); margin-bottom: 6px; }
+.gr-moving-s { color: var(--muted); font-size: 15px; line-height: 1.4; }
+.sh-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.sh-timer { font: 700 14.5px var(--font-body); color: var(--muted); font-variant-numeric: tabular-nums; }
+.sh-streak { padding: 10px 12px; border-radius: 16px; background: var(--bg); margin-bottom: 12px; }
+.sh-streak-t { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 15px; }
+.sh-streak-t span { font-weight: 800; color: #8a5a00; }
+.sh-dots { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin: 8px 0 6px; }
+.sh-dots i { height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--fg) 12%, transparent); }
+.sh-dots i.on { background: linear-gradient(90deg, #f2b01e, #e08a00); }
+.sh-streak-f { color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+.sh-feat { width: 100%; margin-bottom: 12px; padding: 14px 14px 16px; }
+.sh-feat .gr-img img { width: 170px; height: 175px; }
+.sh-feat .gr-name { font-size: 21px; }
+.sh-feat .gr-price { font-size: 17px; }
+.sh-feat .gr-act .btn { min-height: 52px; font-size: 18px; }
+.sh-feat-tag { position: absolute; top: -11px; left: 50%; transform: translateX(-50%); padding: 2px 10px; border-radius: 99px;
+  background: #ffc61a; color: #2a1f00; font: 800 12px var(--font-body); white-space: nowrap; }
+.sh-owned { text-align: center; font: 800 14px var(--font-body); color: var(--go); padding: 8px 0; }
+.gr-wait { text-align: center; font: 700 13px var(--font-body); color: var(--muted); padding: 6px 0; }
+.sh-card .gr-name { overflow-wrap: anywhere; text-align: center; }
+@media (max-width: 360px) { .sh-feat .gr-img img { width: 140px; height: 144px; } .gr-tab { font-size: 15px; } }
 
 /* ===================== v126: iestatījumi — grupas, ikonas, segmentu pogas ===================== */
 .set-sheet { padding-top: 14px; }

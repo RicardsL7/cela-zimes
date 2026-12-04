@@ -1027,3 +1027,12 @@ bezmaksas) → B3 (SQL Nr. 49) → B1 (SQL Nr. 50, AI pēc pilottesta) → B2. M
 - Produkcijas lietotāji 02.12.2026 (tikai lasīšana): 52, aktīvi 30 dienās — 14 (50 anonīmi ierīču konti, 13 aktīvi; 2 ar e-pastu, 1 aktīvs).
 - Testi: run.js 328/328, SQL 1405/1405, karte un bezsaiste (avots un būvētā vietne), E2E 31/31, koda pārbaude 0 kļūdas.
 
+## Dienas veikals (zars `item-shop`, 04.12.2026) — preview ar testa projektu, produkcijā vēl nav
+
+- Īpašnieka lēmumi: variants A (pirkt tikai dienas veikalā); cenas bez pieauguma, starpība agrākajiem pircējiem (`refund`);
+  veikals Nr. 49 (B3 / PR #4 vēlāk → Nr. 50); sērija visiem, apvienojot — tikai viena (lielākā) konta sērijas monētas; braucot slēgta visa Garāža.
+- SQL `supabase/shop-1-daily.sql` (Nr. 49) + `rollback/` — produkcijā NAV palaists (tikai ar atļauju, pēc rezerves kopijas).
+- Lietotne: `shop.js` (cilne „Veikals”, taimeris, sērija, pirkšana, slēgšana braucot, „Jauns”), `garage.js` (cilnes, „Šodien veikalā” /
+  „Gaidi veikalā”), `skins.js` (4 līmeņi), `admin.js` („Pirkumi” → „Atsaukt”), EN / RU teksti.
+- Testi: SQL 1492/1492 (t. sk. `shop-test.sql` 47, `shop-buy-parallel.sh` 4), run.js 331/331, karte, bezsaiste, E2E 31/31, koda pārbaude 0 kļūdas.
+

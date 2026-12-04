@@ -112,6 +112,10 @@ async function admErrors() {
 async function admLicences() {
   try { return await admRpc('admin_driver_licences') || []; } catch (e) { if (e.message === 'forbidden') throw e; return null; }
 }
+// Dienas veikals (supabase/shop-1-daily.sql, Nr. 49): pēdējie pirkumi; null — vēl nav serverī
+async function admPurchases() {
+  try { return await admRpc('admin_purchases', { p_days: 30 }) || []; } catch (e) { if (e.message === 'forbidden') throw e; return null; }
+}
 async function admStart() {
   if (typeof RIDES_CONFIG === 'undefined' || !RIDES_CONFIG.url) { admSay('Serveris nav iestatīts.', true); return; }
   adm.auth = new CzAuth(RIDES_CONFIG, { storage: admStorage });
@@ -133,9 +137,9 @@ async function admLoad() {
     const ok = await admRpc('is_app_admin');
     if (ok !== true) { admSay(''); admShow('denied'); return; }
     if (!adm.stats) { admSay(''); admShow('panel'); admSkeleton(); }
-    const [stats, reports, fees, cleanup, errors, lic] = await Promise.all([admRpc('admin_stats'), admRpc('admin_user_reports', { lim: 200 }),
-      admFees(), admCleanup(), admErrors(), admLicences()]);
-    adm.stats = stats; adm.reports = reports || []; adm.fees = fees; adm.cleanup = cleanup; adm.errors = errors; adm.lic = lic;
+    const [stats, reports, fees, cleanup, errors, lic, buys] = await Promise.all([admRpc('admin_stats'), admRpc('admin_user_reports', { lim: 200 }),
+      admFees(), admCleanup(), admErrors(), admLicences(), admPurchases()]);
+    adm.stats = stats; adm.reports = reports || []; adm.fees = fees; adm.cleanup = cleanup; adm.errors = errors; adm.lic = lic; adm.buys = buys;
     adm.at = new Date(); admSay(''); admShow('panel'); admRender();
     $a('admUpdated').textContent = 'Atjaunots ' + adm.at.toLocaleTimeString('lv-LV', { hour: '2-digit', minute: '2-digit' });
   } catch (e) {
@@ -179,14 +183,14 @@ function admIcon(name) {
 function admRender() {
   for (const b of document.querySelectorAll('.adm-tab')) b.setAttribute('aria-selected', String(b.dataset.tab === adm.tab));
   $a('admStats').hidden = adm.tab !== 'stats'; $a('admReports').hidden = adm.tab !== 'reports'; $a('admErrors').hidden = adm.tab !== 'errors';
-  $a('admDrivers').hidden = adm.tab !== 'drivers';
+  $a('admDrivers').hidden = adm.tab !== 'drivers'; $a('admPurchases').hidden = adm.tab !== 'purchases';
   const waiting = (adm.lic || []).filter(l => l.status === 'pending').length;
   $a('admLicCount').textContent = waiting; $a('admLicCount').hidden = !waiting;
   const fresh = (adm.reports || []).filter(r => r.status === 'new').length;
   $a('admNewCount').textContent = fresh; $a('admNewCount').hidden = !fresh;
   const today = (adm.errors || []).filter(e => e.day === admToday()).length;
   $a('admErrCount').textContent = today; $a('admErrCount').hidden = !today;
-  admRenderStats(); admRenderReports(); admRenderErrors(); admRenderDrivers();
+  admRenderStats(); admRenderReports(); admRenderErrors(); admRenderDrivers(); admRenderPurchases();
 }
 function admSkeleton() {
   $a('admStats').replaceChildren(
@@ -425,6 +429,41 @@ function admRenderDrivers() {
   }
 }
 
+// ---------- Veikala pirkumi: atsaukšana kļūdas gadījumā ----------
+function admRenderPurchases() {
+  const box = $a('admPurchases'), all = adm.buys;
+  const head = admEl('p', { class: 'fine', style: 'margin:0 0 6px',
+    text: 'Dienas veikala pirkumi (pēdējās 30 dienas). „Atsaukt” atdod monētas un noņem tēlu; to var izdarīt vienreiz. Lietotājs — tikai pirmās 8 zīmes.' });
+  if (all == null) {
+    box.replaceChildren(head, admEl('div', { class: 'card adm-none' }, admIcon('warn'),
+      admEl('p', { text: 'Dienas veikals vēl nav ieslēgts serverī (supabase/shop-1-daily.sql, Nr. 49).' })));
+    return;
+  }
+  if (!all.length) { box.replaceChildren(head, admEl('div', { class: 'card adm-none' }, admIcon('done'), admEl('p', { text: 'Pirkumu vēl nav.' }))); return; }
+  box.replaceChildren(head);
+  for (const b of all) {
+    const msg = admEl('p', { class: 'adm-row-msg', hidden: true });
+    const actions = admEl('div', { class: 'adm-actions' });
+    const when = new Date(b.created_at).toLocaleString('lv-LV', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    if (!b.refunded) {
+      const btn = admEl('button', { class: 'adm-act', type: 'button' }, admIcon('undo'), 'Atsaukt');
+      btn.addEventListener('click', async () => {
+        if (!btn.dataset.sure) { btn.dataset.sure = '1'; btn.lastChild.textContent = 'Apstiprināt atsaukšanu'; return; }   // divi klikšķi
+        btn.disabled = true;
+        try { await admRpc('admin_purchase_refund', { p_ledger: b.id }); b.refunded = true; admRender(); }
+        catch (e) { msg.textContent = e.message === 'already_refunded' ? 'Jau atsaukts.' : 'Neizdevās atsaukt — mēģini vēlreiz.'; msg.hidden = false; btn.disabled = false; }
+      });
+      actions.append(btn);
+    }
+    box.append(admEl('article', { class: 'adm-report ' + (b.refunded ? 'st-closed' : 'st-reviewed') },
+      admEl('div', { class: 'adm-report-top' },
+        admEl('b', { text: b.skin_id }),
+        admEl('span', { class: 'adm-status', text: admNum(b.price) + ' monētas' + (b.refunded ? ' · atsaukts' : '') }),
+        admEl('small', { text: when + ' · ' + b.user_short })),
+      actions, msg));
+  }
+}
+
 // ---------- Notikumi ----------
 document.addEventListener('DOMContentLoaded', () => {
   $a('admLoginForm').addEventListener('submit', async e => {
@@ -437,7 +476,7 @@ document.addEventListener('DOMContentLoaded', () => {
     finally { btn.disabled = false; }
   });
   $a('admRefresh').addEventListener('click', admLoad);
-  $a('admSignOut').addEventListener('click', async () => { await adm.auth.signOut(); adm.stats = adm.reports = adm.fees = adm.errors = adm.lic = null; admSay('Tu esi izrakstījies.'); admShow('login'); });
+  $a('admSignOut').addEventListener('click', async () => { await adm.auth.signOut(); adm.stats = adm.reports = adm.fees = adm.errors = adm.lic = adm.buys = null; admSay('Tu esi izrakstījies.'); admShow('login'); });
   for (const b of document.querySelectorAll('.adm-tab')) b.addEventListener('click', () => { adm.tab = b.dataset.tab; admRender(); });
   admStart();
 });

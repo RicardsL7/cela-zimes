@@ -154,6 +154,7 @@
       <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M2.5 10.2 12 4l9.5 6.2V20h-3v-7.5h-13V20h-3Z" fill="currentColor"/><rect x="7.5" y="14.5" width="9" height="2" rx="1" fill="currentColor"/><rect x="7.5" y="18" width="9" height="2" rx="1" fill="currentColor"/></svg>
       <span class="fab-label">Garāža</span>
       <span class="garage-bal" aria-label="Monētas"><span class="coin" aria-hidden="true"></span><b id="garageBal">0</b></span>
+      <span id="garageNew" class="garage-new" hidden>Jauns</span>
     </button>
     <button id="parkBtn" class="fab park-fab" title="Vai drīkstu šeit stāvēt?" aria-controls="parkSheet" aria-expanded="false">
       <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5" fill="currentColor"/><path d="M9.6 17V7.4h3.3a3 3 0 0 1 0 6H9.6" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -282,6 +283,16 @@
       <h2 id="garageTitle">Garāža</h2>
       <button id="closeGarage" class="link-btn">Aizvērt</button>
     </div>
+    <div class="gr-tabs" role="tablist" aria-label="Garāža">
+      <button type="button" id="grTabShop" class="gr-tab on" role="tab" aria-selected="true" aria-controls="shopPane">Veikals</button>
+      <button type="button" id="grTabGarage" class="gr-tab" role="tab" aria-selected="false" aria-controls="garagePane">Garāža</button>
+    </div>
+    <div id="garageMoving" class="gr-moving" role="status" hidden>
+      <div class="gr-moving-t">Garāža pieejama stāvot</div>
+      <div class="gr-moving-s">Drošībai veikals un tēli braukšanas laikā nav pieejami. Apstājies, un tie atvērsies paši.</div>
+    </div>
+    <div id="shopPane" class="sh-pane" role="tabpanel" aria-labelledby="grTabShop"></div>
+    <div id="garagePane" role="tabpanel" aria-labelledby="grTabGarage" hidden>
     <div class="gr-top">
       <div class="gr-balance"><span class="coin big" aria-hidden="true"></span><b id="garageBalance">0</b><span>monētas</span></div>
       <div id="garageToday" class="gr-today"></div>
@@ -291,7 +302,8 @@
     <p id="garageMsg" class="rep-msg" role="status" hidden></p>
     <div id="garageGrid" class="gr-grid"></div>
     <p class="fine">Tavs tēls redzams <b>citiem</b> braucējiem kartē, kad brauc un iestatījumos ieslēgts „Rādīt mani citu kartē”. Pats tu vienmēr redzi zaļo bultiņu.
-      Monētas: +10 par atbildi uz jautājumu braucot, +5 par katru „JĀ” tavam ziņojumam, līdz 100 dienā.</p>
+      Monētas: +10 par atbildi uz jautājumu braucot, +5 par katru „JĀ” tavam ziņojumam, līdz 100 dienā; vēl +5…+50 par katru dienu pēc kārtas.</p>
+    </div>
     <div id="garageDlg" class="gr-dlg" role="dialog" aria-modal="true" hidden></div>
   </section>
 
@@ -627,7 +639,7 @@
   <script defer src="geo.js?v=1"></script>
   <script defer src="times.js?v=93"></script>
   <script defer src="alerts.js?v=144"></script>
-  <script defer src="reports.js?v=158"></script>
+  <script defer src="reports.js?v=159"></script>
   <script defer src="places.js?v=161"></script>
   <script defer src="model.js?v=93"></script>
   <script defer src="rides-config.js?v=164"></script>
@@ -654,8 +666,9 @@
   <script type="text/x-cz-lazy" src="rides.js?v=160"></script>
   <script type="text/x-cz-lazy" src="rides-ui.js?v=163" data-init="ridesInit"></script>
   <script type="text/x-cz-lazy" src="skins-art.js?v=125"></script>
-  <script type="text/x-cz-lazy" src="skins.js?v=125"></script>
-  <script type="text/x-cz-lazy" src="garage.js?v=158" data-init="garageInit"></script>
+  <script type="text/x-cz-lazy" src="skins.js?v=126"></script>
+  <script type="text/x-cz-lazy" src="shop.js?v=1"></script>
+  <script type="text/x-cz-lazy" src="garage.js?v=159" data-init="garageInit"></script>
   <script type="text/x-cz-lazy" src="presence.js?v=158" data-init="presenceInit"></script>
 </body>
 </html>
