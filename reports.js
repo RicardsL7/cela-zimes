@@ -39,6 +39,7 @@ function reportErrorText(code) {
     case 'not_enough':     return 'Nepietiek monētu.';
     case 'already_owned':  return 'Šis tēls tev jau ir.';
     case 'bad_skin':       return 'Šāda tēla nav.';
+    case 'not_in_shop':    return 'Šis tēls šodien vairs nav veikalā.';           // dienas veikals (Nr. 49)
     case 'not_owned':      return 'Vispirms šo tēlu jānopērk.';
     case 'no_auth':        return 'Vajag pieslēgties.';
     case 'bad_input':      return 'Nederīgi dati — pieprasījums netika pieņemts.';     // radar_report (Nr. 47)
@@ -185,6 +186,10 @@ class ReportsApi {
   }
   async skins() { return (await this._rpc('skins_list', {})) || []; }
   buy(skin) { return this._rpc('skin_buy', { p_skin: skin }, { account: true }); }
+  // Dienas veikals (supabase/shop-1-daily.sql, Nr. 49). Apskatīt var bez konta (tad bez maka); kontu tikai apskatei neveido.
+  shopGet(tz) { return this._rpc('shop_get', { p_tz: tz || null }); }
+  shopBuy(skin, requestId) { return this._rpc('shop_buy', { p_skin: skin, p_request: requestId }, { account: true }); }
+  streakCheckin() { return this._rpc('streak_checkin', {}, { account: true }); }
   equip(skin) { return this._rpc('skin_equip', { p_skin: skin || null }, { account: true }); }
 
   // ---- Other drivers on the map (supabase/coins-2-presence.sql) ----

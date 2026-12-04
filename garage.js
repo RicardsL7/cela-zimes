@@ -1,11 +1,13 @@
-// Ceļa Zīmes — "Garāža": coin balance and the skin shop (v124; v125: 8 characters, mythic tier, filter).
+// Ceļa Zīmes — "Garāža": coin balance and the skin collection (v124; v125: 8 characters, filter; 04.12.2026: daily shop — shop.js).
+// Ar dienas veikalu (supabase/shop-1-daily.sql, Nr. 49) pirkt var tikai cilnē „Veikals”; šeit — tavi tēli, uzvilkšana, priekšskatījums.
+// Nepiederošam tēlam: „Šodien veikalā” (ved uz veikalu) vai „Gaidi veikalā”. Serveris bez Nr. 49 — pirkšana šeit, kā līdz šim.
 // Server: supabase/coins-1.sql (wallet_get, skins_list, skin_buy, skin_equip). All coin logic runs on the
 // server — this file only shows the state and sends requests. Skin images: skins.js.
 //
 //   • The "Garāža" button shows the balance. Coins are earned by anyone (also anonymous accounts) by
 //     answering confirmation prompts; buying needs an account with a confirmed e-mail.
 //   • Filter chips: all / mine / one character (remembered in this browser).
-//   • Cards: 2 columns, cheapest first, border colour = rarity (common, rare, epic, mythic). States: locked (progress "120 / 300"),
+//   • Cards: 2 columns, cheapest first, border colour = rarity (common, rare, epic, legendary). States: locked (progress "120 / 300"),
 //     affordable ("Pirkt" + confirmation), owned ("Izmantot"), equipped (highlight + ✓).
 //   • "Apskatīt" shows on the real map how other drivers will see you. You yourself always keep the
 //     green arrow — your skin is shown to OTHER drivers (presence.js, only with "Rādīt mani citu kartē" — A16).
@@ -61,7 +63,7 @@ function garageSetBalance(n) {
   if (garage.wallet) garage.wallet.balance = n; else garage.wallet = { balance: n, owned: [], equipped: null, can_spend: false };
   const b = $('garageBal');
   if (b) { b.textContent = garageCoins(n); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
-  if (!$('garageSheet').hidden) garageRender();
+  if (!$('garageSheet').hidden) { garageRender(); if (typeof shopRender === 'function') shopRender(); }
 }
 
 async function garageLoad({ create = false } = {}) {
@@ -85,7 +87,7 @@ async function garageLoad({ create = false } = {}) {
 function garageOpen() {
   $('garageSheet').hidden = false;
   garageMsg('');
-  garageRender();
+  if (typeof shopOnOpen === 'function') shopOnOpen(); else garageRender();
   garageLoad();
 }
 function garageMsg(text, kind = 'err') {
@@ -93,15 +95,20 @@ function garageMsg(text, kind = 'err') {
   m.textContent = text; m.hidden = !text; m.className = 'rep-msg ' + kind;
 }
 
-// Card state for a skin: 'equipped' | 'owned' | 'buy' | 'locked'
-function garageCardState(skin, w) {
+// Card state for a skin: 'equipped' | 'owned' | 'buy' | 'locked'; ar dienas veikalu: 'inshop' (šodien veikalā) | 'wait'
+// sh — veikala dati (shop.data) vai null (serveris bez Nr. 49 → pirkšana šeit, kā līdz šim)
+function garageCardState(skin, w, sh = null) {
   const owned = !!(w && Array.isArray(w.owned) && w.owned.includes(skin.id));
   if (owned) return w.equipped === skin.id ? 'equipped' : 'owned';
+  if (sh) return (sh.featured && sh.featured.id === skin.id) || (sh.items || []).some(x => x.id === skin.id) ? 'inshop' : 'wait';
   return (w ? +w.balance : 0) >= skin.price ? 'buy' : 'locked';
 }
+function garageShopData() { return typeof shopActive === 'function' && shopActive() ? shop.data : null; }
 
 function garageRender() {
-  const w = garage.wallet, bal = w ? +w.balance : 0;
+  const pane = $('garagePane');
+  if (pane && pane.hidden) return;                      // cita cilne vai slēgts braucot
+  const w = garage.wallet, bal = w ? +w.balance : 0, sh = garageShopData();
   $('garageBalance').textContent = garageCoins(bal);
   const today = $('garageToday');
   today.textContent = w && w.daily_cap ? `Šodien nopelnīts ${w.earned_today || 0} / ${w.daily_cap}` : '';
@@ -122,7 +129,7 @@ function garageRender() {
     grid.appendChild(e);
   }
   for (const s of list) {
-    const st = garageCardState(s, w);
+    const st = garageCardState(s, w, sh);
     const card = document.createElement('div');
     card.className = `gr-card rar-${s.rarity} st-${st}`;
     card.innerHTML = `<div class="gr-rar"></div><button type="button" class="gr-img" title="Apskatīt kartē"><img alt="" width="96" height="99" loading="lazy" decoding="async"></button>
@@ -145,6 +152,10 @@ function garageRender() {
       btn('Izmantot', 'primary', () => garageEquip(s.id));
     } else if (st === 'buy') {
       btn('Pirkt', 'primary', () => garageConfirmBuy(s));
+    } else if (st === 'inshop') {
+      btn('Šodien veikalā', 'primary', () => { if (typeof shopSetTab === 'function') shopSetTab('shop'); });
+    } else if (st === 'wait') {
+      const wt = document.createElement('div'); wt.className = 'gr-wait'; wt.textContent = 'Gaidi veikalā'; act.appendChild(wt);
     } else {
       const lock = document.createElement('div'); lock.className = 'gr-lock';
       lock.innerHTML = '<div class="gr-lock-t">Slēgts</div><div class="gr-prog"><i></i></div><div class="gr-prog-t"></div>';
@@ -235,6 +246,7 @@ function garagePreview(s) {
 function garageInit() {
   $('garageBtn').addEventListener('click', garageOpen);
   $('closeGarage').addEventListener('click', () => { $('garageSheet').hidden = true; $('garageDlg').hidden = true; });
+  if (typeof shopInit === 'function') shopInit();
   const a = typeof czAuthGet === 'function' ? czAuthGet() : null;
   if (a) a.onChange(sess => {                       // signed in / out / anonymous account moved → reload wallet
     const uid = sess ? sess.user_id : null;
