@@ -2710,10 +2710,14 @@ test('v124: Garāža — 8 tēli kā serverī, retums pēc cenas, kartīšu stā
   ok(m40.includes("update public.skins set active = false where id in ('ligo', 'owl-janu-puce')"), 'Nr. 42 paslēpj vecos');
   for (let i = srv.length - 1; i >= 0; i--) if (srv[i][0] === 'ligo') srv.splice(i, 1);
   eq(srv.length, 12, 'serverī 12 aktīvas lapsas (Nr. 40–42 — 4 Mythic)');
+  // 04.12.2026 (Nr. 49, dienas veikals): cenas bez pieauguma tavos 4 līmeņos — 350 → 300, 750 / 800 → 700
+  const shopSql = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'shop-1-daily.sql'), 'utf8');
+  ok(shopSql.includes('update public.skins set price = case when price = 350 then 300 else 700 end where price in (350, 750, 800);'), 'Nr. 49 maina cenas');
+  for (const r of srv) r[2] = r[2] === 350 ? 300 : r[2] === 750 || r[2] === 800 ? 700 : r[2];
   const def = g('SKINS_DEFAULT').filter(s => s.character === 'fox');
   eq(def.map(s => s.id + ':' + s.name + ':' + s.price).join(), srv.map(s => s.join(':')).join(), 'klienta saraksts = serveris');
-  eq(def.map(s => s.price).join(), '200,300,350,400,450,500,600,800,1200,1500,2000,2500', 'lētākie pirmie');
-  eq(def.map(s => s.rarity).join(), 'common,common,common,rare,rare,rare,epic,epic,mythic,mythic,mythic,mythic', 'retums');
+  eq(def.map(s => s.price).join(), '200,300,300,400,450,500,600,700,1200,1500,2000,2500', 'lētākie pirmie');
+  eq(def.map(s => s.rarity).join(), 'common,common,common,rare,rare,rare,rare,rare,epic,epic,legendary,legendary', 'retums (Parasts / Rets / Epic / Leģendārs)');
   for (const [id] of srv) {
     ok(g('skinShopSvg')(id).startsWith('<svg'), id + ' attēls');
     eq(fs.readFileSync(path.join(__dirname, '..', 'skins', id + '.svg'), 'utf8'), g('skinShopSvg')(id), id + '.svg sakrīt ar skins.js');
@@ -2775,13 +2779,15 @@ test('v125: Garāža — 8 tēli × 10 dizaini (lapsām 8), „Mythic”, filtrs
   for (const ch of ['bear', 'cat', 'panda', 'penguin', 'owl', 'bunny', 'raccoon']) {
     const set = all.filter(s => s.character === ch);
     ok(CH[ch], ch + ' nosaukums');
-    eq(set.map(s => s.rarity).join(), 'common,common,common,rare,rare,rare,epic,epic,mythic,mythic,mythic,mythic', ch + ': 3 / 3 / 2 / 4');
-    eq(set.map(s => s.price).join(), '200,250,300,400,450,500,650,750,1200,1500,2000,2500', ch + ' cenas');
+    eq(set.map(s => s.rarity).join(), 'common,common,common,rare,rare,rare,rare,rare,epic,epic,legendary,legendary', ch + ': 3 / 5 / 2 / 2 (Nr. 49)');
+    eq(set.map(s => s.price).join(), '200,250,300,400,450,500,650,700,1200,1500,2000,2500', ch + ' cenas (Nr. 49: 750 → 700)');
   }
-  eq(rar(999), 'epic'); eq(rar(1000), 'mythic'); eq(g('SKIN_RARITY_LABEL').mythic, 'Mythic');
+  eq(rar(300), 'common'); eq(rar(700), 'rare'); eq(rar(900), 'epic'); eq(rar(1500), 'epic'); eq(rar(2000), 'legendary');
+  eq(g('SKIN_RARITY_LABEL').legendary, 'Leģendārs'); eq(g('SKIN_RARITY_LABEL').epic, 'Episks');
   const sql = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'coins-3-skins.sql'), 'utf8');
   const rows = [...sql.matchAll(/\('([a-z-]+)', '([^']+)', (\d+), '([a-z]+)', '(?:skins\/\1\.svg|skins-art\.js#\1)', '(?:skins\/\1-map\.svg|skins-art\.js#\1)', \d+\)/g)].map(m => m.slice(1, 5).join(':'));
-  eq(rows.join(), all.map(s => [s.id, s.name, s.price, s.character].join(':')).join(), 'SQL rindas = klienta katalogs');
+  const p49 = p => (p === 350 ? 300 : p === 750 || p === 800 ? 700 : p);     // Nr. 49 cenas (coins-3-skins.sql paliek, kā palaists)
+  eq(rows.map(r => { const a = r.split(':'); a[2] = p49(+a[2]); return a.join(':'); }).join(), all.map(s => [s.id, s.name, s.price, s.character].join(':')).join(), 'SQL rindas (pēc Nr. 49 cenām) = klienta katalogs');
   ok(/price >= 1000 then 'mythic'/.test(sql) && /drop function if exists public\.skins_list\(\)/.test(sql) && /grant execute on function public\.skins_list\(\) to anon, authenticated/.test(sql), 'SQL: mythic, skins_list ar tēlu');
   for (const s of all.filter(x => x.character === 'fox')) for (const f of [s.id + '.svg', s.id + '-map.svg'])
     ok(fs.existsSync(path.join(__dirname, '..', 'skins', f)), 'fails skins/' + f);
@@ -5932,6 +5938,65 @@ exit 0
     ok(sh.includes("[opener, fallback, document.getElementById('menuBtn')]"), 'aizverot iestatījumus fokuss uz ☰ (poga izvēlnē ir paslēpta)');
     ok(m.includes("new MutationObserver(() => { if (sh.hidden) czSetPage('main'); })"), 'iestatījumi vienmēr atveras galvenajā lapā');
     ok(m.includes('new MutationObserver(copy).observe(bal'), 'monētas izvēlnē = Garāžas pogā');
+  });
+}
+// ---------- 04.12.2026: Garāža — dienas veikals (shop.js, supabase/shop-1-daily.sql Nr. 49) ----------
+{
+  const rdS = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const cS = vm.createContext({ console, Math, Map, Set, JSON, Number, String, Array, Object, Date, Intl, encodeURIComponent, Uint8Array,
+    crypto: require('crypto').webcrypto, localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, setTimeout, clearTimeout });
+  for (const f of ['skins.js', 'garage.js', 'shop.js']) vm.runInContext(rdS(f).replace(/if \(typeof module[\s\S]*$/m, ''), cS);
+  const gS = n => vm.runInContext(n, cS);
+  test('Veikals: taimeris HH:MM:SS, kartes stāvokļi (Pirkt / Trūkst / Pieder / Vajag kontu), Garāžā „Šodien veikalā” / „Gaidi”', () => {
+    const clock = gS('shopClock');
+    eq(clock(0), '00:00:00'); eq(clock(3725000), '01:02:05'); eq(clock(-5000), '00:00:00'); eq(clock(86399999), '23:59:59');
+    const st = gS('shopCardState'), sk = { id: 'bear-karalis', price: 400 };
+    eq(st(sk, { can_spend: true, balance: 500, owned: [] }), 'buy');
+    eq(st(sk, { can_spend: true, balance: 100, owned: [] }), 'short');
+    eq(st(sk, { can_spend: true, balance: 0, owned: ['bear-karalis'] }), 'owned');
+    eq(st(sk, { can_spend: false, balance: 9999, owned: [] }), 'account', 'anonīms — vajag kontu');
+    const gc = gS('garageCardState'), sh = { featured: { id: 'aurora' }, items: [{ id: 'bear-karalis' }] };
+    eq(gc(sk, { balance: 9999, owned: [] }, sh), 'inshop', 'šodien veikalā');
+    eq(gc({ id: 'chef', price: 200 }, { balance: 9999, owned: [] }, sh), 'wait', 'nav šodien — gaidi (pirkt Garāžā nevar)');
+    eq(gc({ id: 'chef', price: 200 }, { balance: 9999, owned: ['chef'], equipped: 'chef' }, sh), 'equipped', 'savējais — kā līdz šim');
+    eq(gc({ id: 'chef', price: 200 }, { balance: 9999, owned: [] }, null), 'buy', 'serveris bez Nr. 49 — pirkšana Garāžā kā līdz šim');
+    ok(gS('shopInOffer')(sh, 'aurora') && !gS('shopInOffer')(sh, 'chef'));
+  });
+  test('Veikals: braucot visa Garāža slēgta (≥ 10 km/h), atveras < 5 km/h pēc 3 s; pirkums — viens request_id arī atkārtojumos', () => {
+    const mv = gS('shopMovingUpdate'), S = gS('shop');
+    S.moving = false; S.slowSince = 0;
+    mv(12, 0); ok(S.moving, '12 km/h — slēgts');
+    mv(7, 1000); ok(S.moving, '7 km/h — vēl slēgts (histerēze)');
+    mv(3, 2000); mv(3, 4500); ok(S.moving, '< 5 km/h tikai 2,5 s — vēl slēgts');
+    mv(3, 5000); ok(!S.moving, '< 5 km/h 3 s — atvērts');
+    mv(9, 6000); ok(!S.moving, '9 km/h no stāvēšanas — atvērts (slēdz no 10)');
+    ok(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(gS('shopUuid')()), 'request_id — UUID v4');
+    const js = rdS('shop.js'), html = rdS('index.html');
+    const buy = js.slice(js.indexOf('async function shopBuy('), js.indexOf('// ---------- Cilnes'));
+    ok(buy.indexOf('const rid = shopUuid();') < buy.indexOf('for (let i = 0; i < 3; i++)') && buy.includes('await api.shopBuy(s.id, rid)')
+      && buy.includes("if (e.code !== 'network') break;"), 'atkārtojumi tikai tīkla kļūdai un ar to pašu id');
+    ok(js.includes('b.disabled = shop.busy || shop.offline || shop.moving;'), 'kamēr sūta / bez interneta / braucot — pogas izslēgtas');
+    ok(html.includes('<div id="garageMoving" class="gr-moving" role="status" hidden>') && html.includes('id="grTabShop"') && html.includes('id="garagePane"')
+      && html.includes('<span id="garageNew" class="garage-new" hidden>Jauns</span>'), 'cilnes, slēgšana braucot, „Jauns” uz pogas');
+    ok(js.includes('sp.hidden = locked || shop.tab !== \'shop\';') && js.includes('gp.hidden = locked || shop.tab !== \'garage\';'), 'braucot — abas cilnes paslēptas');
+    ok(html.indexOf('src="shop.js?v=') > 0 && html.indexOf('src="shop.js?v=') < html.indexOf('src="garage.js?v='), 'shop.js ielādējas pirms garage.js');
+  });
+  test('Veikals: visā pasaulē — josla no ierīces (Intl), taimeris pēc servera next_at, bez Rīgas laika; teksti EN / RU', () => {
+    const js = rdS('shop.js'), api = rdS('reports.js');
+    ok(js.includes('Intl.DateTimeFormat().resolvedOptions().timeZone') && js.includes('Date.parse(shop.data.next_at) - shopNow()'), 'josla — ierīces, laiks — servera');
+    ok(!js.includes('Europe/Riga') && !js.includes('getTimezoneOffset'), 'klientā nav fiksētas joslas vai nobīdes');
+    ok(api.includes("shopGet(tz) { return this._rpc('shop_get', { p_tz: tz || null }); }") && api.includes("this._rpc('shop_buy', { p_skin: skin, p_request: requestId }, { account: true })")
+      && api.includes("streakCheckin() { return this._rpc('streak_checkin', {}, { account: true }); }"), 'API: shop_get / shop_buy / streak_checkin');
+    ok(js.includes('if (!api || !api.streakCheckin || shop.ok === false || !a || !a.hasSession || !a.hasSession()) return;'), 'kontu tikai sērijas dēļ neveido');
+    const LV = /[āčēģīķļņšūžĀČĒĢĪĶĻŅŠŪŽ]/;
+    const keys = ['Veikals', 'Jauns', 'Jauns piedāvājums pēc {*}', 'Dienas pēc kārtas: {*}', 'Šodien +{*}', 'Šodien +{*} ✓', 'Trūkst {*}', '✓ Tev jau pieder',
+      'Gaidi veikalā', 'Šodien veikalā', 'Garāža pieejama stāvot', 'Leģendārs', 'Dienas izceltais', 'Šis tēls šodien vairs nav veikalā.',
+      'Bez savienojuma — pirkt nevar.', 'Dienas pēc kārtas: {*} · +{*} monētas'];
+    for (const lang of ['en', 'ru']) {
+      const w = {}; vm.runInNewContext(rdS('i18n-' + lang + '.js'), { window: w });
+      const d = w.CZ_I18N[lang];
+      eq(keys.filter(k => !d[k] || LV.test(d[k])).join(' | '), '', lang + ': veikala teksti tulkoti');
+    }
   });
 }
 Promise.all(pending).then(() => {
