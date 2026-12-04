@@ -74,9 +74,12 @@ export function czPreviewDb(dir, url, key) {
   if (!/^sb_publishable_[A-Za-z0-9_-]+$/.test(key || '')) throw new Error('CZ_PREVIEW_DB_KEY: tikai publiskā sb_publishable_… atslēga');
   const rc = path.join(dir, 'rides-config.js');
   let cfg = fs.readFileSync(rc, 'utf8');
-  const prod = (cfg.match(/url: '(https:\/\/[a-z0-9]+\.supabase\.co)'/) || [])[1];
+  // arī saspiestā formā (tools/build.mjs --minify): url:"…",anonKey:"…"
+  const prod = (cfg.match(/url\s*:\s*["'](https:\/\/[a-z0-9]+\.supabase\.co)["']/) || [])[1];
   if (!prod) throw new Error('rides-config.js: url nav atrasts');
-  cfg = cfg.replace(/url: '[^']*'/, `url: '${url}'`).replace(/anonKey: '[^']*'/, `anonKey: '${key}'`).replace(/captchaSiteKey: '[^']*'/, "captchaSiteKey: ''");
+  cfg = cfg.replace(/(url\s*:\s*)(["'])[^"']*\2/, `$1'${url}'`).replace(/(anonKey\s*:\s*)(["'])[^"']*\2/, `$1'${key}'`)
+    .replace(/(captchaSiteKey\s*:\s*)(["'])[^"']*\2/, "$1''");
+  if (!cfg.includes(key) || cfg.includes(prod)) throw new Error('rides-config.js: neizdevās nomainīt');
   fs.writeFileSync(rc, cfg);
   for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.html') || f === 'sw.js')) {
     const p = path.join(dir, f);
