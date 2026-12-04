@@ -66,8 +66,30 @@ export function czPreview(dir, commit) {
   return c;
 }
 
+// 04.12.2026: preview ar TESTA Supabase projektu (ne produkciju) — CZ_PREVIEW_DB_URL + CZ_PREVIEW_DB_KEY (publiskā „publishable” atslēga,
+// NEKAD service_role / secret). rides-config.js → testa projekts, CAPTCHA izslēgta (Turnstile atslēga ir tikai growlab.cc),
+// CSP connect-src → testa projekts; rides-config.js versija mainīta, lai ierīces kešs nedod veco (produkcijas) failu.
+export function czPreviewDb(dir, url, key) {
+  if (!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url || '')) throw new Error('CZ_PREVIEW_DB_URL: https://<ref>.supabase.co');
+  if (!/^sb_publishable_[A-Za-z0-9_-]+$/.test(key || '')) throw new Error('CZ_PREVIEW_DB_KEY: tikai publiskā sb_publishable_… atslēga');
+  const rc = path.join(dir, 'rides-config.js');
+  let cfg = fs.readFileSync(rc, 'utf8');
+  const prod = (cfg.match(/url: '(https:\/\/[a-z0-9]+\.supabase\.co)'/) || [])[1];
+  if (!prod) throw new Error('rides-config.js: url nav atrasts');
+  cfg = cfg.replace(/url: '[^']*'/, `url: '${url}'`).replace(/anonKey: '[^']*'/, `anonKey: '${key}'`).replace(/captchaSiteKey: '[^']*'/, "captchaSiteKey: ''");
+  fs.writeFileSync(rc, cfg);
+  for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.html') || f === 'sw.js')) {
+    const p = path.join(dir, f);
+    const h = fs.readFileSync(p, 'utf8');
+    const out = h.split(prod).join(url).replace(/rides-config\.js\?v=([0-9a-z]+)/g, 'rides-config.js?v=$1t');
+    if (out !== h) fs.writeFileSync(p, out);
+  }
+  return url;
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))) {
   const [dir, commit] = process.argv.slice(2);
   if (!dir) { console.error('Lietošana: node tools/build-preview.mjs <mape> <commit>'); process.exit(2); }
   console.log('PREVIEW:', czPreview(dir, commit));
+  if (process.env.CZ_PREVIEW_DB_URL) console.log('PREVIEW datubāze:', czPreviewDb(dir, process.env.CZ_PREVIEW_DB_URL, process.env.CZ_PREVIEW_DB_KEY));
 }
