@@ -1,23 +1,158 @@
 {
- "v": 1,
+ "v": 2,
  "note": "Navigācijas manevru brīdinājumi (02.12.2026). Katram posmam — attālums (m) UN laiks (s): brīdinājums sākas, kad sasniegts lielākais no m un s × pašreizējais ātrums. Pamats: OsmAnd (sagatavoties ~115 s, „pēc X m” ~22 s, „tagad” ~7 s) un HERE SDK (800/300/100 m pilsētā, 2300/1300/400 m ātrā ceļā; 40/18/5 s). Mainot — pārbauda tests/run.js.",
  "profiles": {
-  "urban":   { "maxLimitKmh": 60, "prepare": { "m": 600,  "s": 35 }, "turnIn": { "m": 180, "s": 12 }, "now": { "m": 40,  "s": 4 }, "zoomTurn": 17.6 },
-  "rural":   { "maxLimitKmh": 90, "prepare": { "m": 1200, "s": 40 }, "turnIn": { "m": 450, "s": 18 }, "now": { "m": 90,  "s": 5 }, "zoomTurn": 17.0 },
-  "highway": {                    "prepare": { "m": 2000, "s": 60 }, "turnIn": { "m": 800, "s": 25 }, "now": { "m": 250, "s": 7 }, "zoomTurn": 16.4 }
+  "urban": {
+   "maxLimitKmh": 60,
+   "prepare": {
+    "m": 600,
+    "s": 35
+   },
+   "turnIn": {
+    "m": 180,
+    "s": 12
+   },
+   "now": {
+    "m": 40,
+    "s": 4
+   },
+   "zoomTurn": 17.6
+  },
+  "rural": {
+   "maxLimitKmh": 90,
+   "prepare": {
+    "m": 1200,
+    "s": 40
+   },
+   "turnIn": {
+    "m": 450,
+    "s": 18
+   },
+   "now": {
+    "m": 90,
+    "s": 5
+   },
+   "zoomTurn": 17.0
+  },
+  "highway": {
+   "prepare": {
+    "m": 2000,
+    "s": 60
+   },
+   "turnIn": {
+    "m": 800,
+    "s": 25
+   },
+   "now": {
+    "m": 250,
+    "s": 7
+   },
+   "zoomTurn": 16.4
+  }
  },
  "imperial": {
   "note": "Valstīs ar jūdzēm (ASV, Lielbritānija) — tās pašas robežas „apaļos” skaitļos, kā rāda Google Maps.",
-  "urban":   { "prepare": { "mi": 0.4 },  "turnIn": { "ft": 600 }, "now": { "ft": 150 } },
-  "rural":   { "prepare": { "mi": 0.75 }, "turnIn": { "mi": 0.25 }, "now": { "ft": 300 } },
-  "highway": { "prepare": { "mi": 1.25 }, "turnIn": { "mi": 0.5 },  "now": { "ft": 800 } }
+  "urban": {
+   "prepare": {
+    "mi": 0.4
+   },
+   "turnIn": {
+    "ft": 600
+   },
+   "now": {
+    "ft": 150
+   }
+  },
+  "rural": {
+   "prepare": {
+    "mi": 0.75
+   },
+   "turnIn": {
+    "mi": 0.25
+   },
+   "now": {
+    "ft": 300
+   }
+  },
+  "highway": {
+   "prepare": {
+    "mi": 1.25
+   },
+   "turnIn": {
+    "mi": 0.5
+   },
+   "now": {
+    "ft": 800
+   }
+  },
+  "banner": {
+   "minM": {
+    "ft": 500
+   },
+   "maxM": {
+    "mi": 0.6
+   }
+  },
+  "alerts": {
+   "minM": {
+    "ft": 800
+   },
+   "maxM": {
+    "mi": 0.55
+   }
+  }
  },
  "highwaySpeedKmh": 95,
  "ruralSpeedKmh": 65,
  "hysteresis": 0.1,
  "minNowM": 12,
  "afterTurnM": 30,
- "predict": { "maxAheadS": 2.5, "minSpeedMs": 0.8, "correctS": 0.3, "maxBackM": 30 },
- "display": { "fineBelowM": 200, "fineStepM": 10 },
- "zoomEaseS": 1.2
+ "predict": {
+  "maxAheadS": 2.5,
+  "minSpeedMs": 0.8,
+  "correctS": 0.3,
+  "maxBackM": 30
+ },
+ "display": {
+  "fineBelowM": 200,
+  "fineStepM": 10
+ },
+ "zoomEaseS": 1.2,
+ "banner": {
+  "note": "Augšējais pagrieziena logs (05.12.2026): ikdienā nav redzams. Parādās showS sekundes pirms pagrieziena pēc pašreizējā ātruma, bet ne tuvāk par minM un ne tālāk par maxM (pilsētā ~400 m). Parādījies paliek līdz pagriezienam (nemirgo). Pazūd (izgaist fadeS) afterTurnM pēc pagrieziena. Ja nākamais pagrieziens ir tuvāk par thenM — logā uzreiz „Pēc tam”. Brauciena sākumā startFlashS, pēc pārrēķināšanas rerouteFlashS — virziens īsi redzams.",
+  "showS": 30,
+  "minM": 150,
+  "maxM": 1000,
+  "afterTurnM": 25,
+  "thenM": 300,
+  "startFlashS": 5,
+  "rerouteFlashS": 4,
+  "fadeS": 0.6
+ },
+ "alerts": {
+  "note": "Baltais brīdinājuma logs (05.12.2026): TIKAI ātruma radari / kameras un dzelzceļa pārbrauktuves (types). Parādās showS sekundes pirms objekta pēc ātruma (minM…maxM: pilsētā ~280 m, ārpus ~500 m, šosejā ~800 m), tikai uz mana ceļa un manā virzienā. Paliek līdz objektam, izgaist afterM aiz tā; nogriežoties — pazūd uzreiz. Divi objekti tuvāk par groupM — tuvākais ar „+1”. Pārsniedzot ātrumu par vairāk nekā overKmh — sarkans + viens signāls. Vidējā ātruma posmi — ja OSM ir dati.",
+  "types": [
+   "camera",
+   "rail"
+  ],
+  "showS": 20,
+  "minM": 250,
+  "maxM": 900,
+  "afterM": 30,
+  "passedM": 40,
+  "groupM": 300,
+  "overKmh": 3,
+  "fadeS": 0.6,
+  "sound": {
+   "on": true,
+   "appearHz": 880,
+   "overHz": 1320,
+   "ms": 180,
+   "gain": 0.18
+  },
+  "section": {
+   "startM": 400,
+   "matchM": 40
+  }
+ }
 }

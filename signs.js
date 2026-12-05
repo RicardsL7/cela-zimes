@@ -46,7 +46,12 @@ function classifyNode(tags) {
   const hw = tags.highway;
 
   if (hw === 'speed_camera' || tags.enforcement === 'maxspeed') {
-    return { cat: 'camera', kind: 'camera', title: 'Ātruma kamera' };
+    // 05.12.2026: ierobežojums kameras vietā (brīdinājuma logā) un virziens, ja OSM ir grādos (mērītās satiksmes virziens)
+    const out = { cat: 'camera', kind: 'camera', title: 'Ātruma kamera' };
+    const lim = parseMaxspeed(tags.maxspeed);
+    if (lim) out.camLimit = lim;
+    if (/^\d{1,3}(\.\d+)?$/.test(String(tags.direction || '').trim())) out.dir = Number(tags.direction) % 360;
+    return out;
   }
   if (hw === 'stop' || /(^|[;:,])stop\b|:206\b/.test(ts)) {
     return { cat: 'priority', kind: 'stop', title: 'STOP — apstāties obligāti' };
@@ -55,7 +60,11 @@ function classifyNode(tags) {
     return { cat: 'priority', kind: 'giveway', title: 'Dodiet ceļu' };
   }
   if (tags.railway === 'level_crossing') {
-    return { cat: 'rail', kind: 'rail', title: 'Dzelzceļa pārbrauktuve' };
+    // crossing:barrier = yes / full / half / double_half → ar barjeru; no → bez; nav taga — nezināms
+    const b = String(tags['crossing:barrier'] || '').toLowerCase();
+    const out = { cat: 'rail', kind: 'rail', title: 'Dzelzceļa pārbrauktuve' };
+    if (b === 'no') out.barrier = false; else if (b) out.barrier = true;
+    return out;
   }
   if (tags.traffic_calming) {
     return { cat: 'calming', kind: 'bump', title: 'Ātrumvalnis' };

@@ -1196,3 +1196,11 @@ brīžiem atbild 0,1–0,3 s, brīžiem atdod „200” ar kļūdas lapu. Lietot
   stāvēšanas pārbaude zīmes gaida ≤ 8 s (`PARK_MLY_MS`), un, ja neielādējās neviena flīze, virzienus negaida — atbilde no OSM.
 - Testi: run.js „10.12 A3”; jauns CI tests `tests/mly-smoke.js` (Mapillary „karājas”): zīmju ielāde 8,0 s, stāvēšanas
   atbilde 8,0 s (main: zīmes > 20 s un stāvēšana bez atbildes).
+## Navigācijas logi pēc laika (zars `nav-smart`, 05.12.2026) — preview, produkcijā vēl nav
+
+Īpašnieka uzdevums pēc brauciena: (1) pagrieziena logs ikdienā nav redzams, parādās ~30 s pirms pagrieziena (150…1000 m), paliek
+līdz pagriezienam, izgaist 25 m pēc tā, „Pēc tam” tuviem pagriezieniem, īsi sākumā / pēc pārrēķināšanas; (2) brīdinājuma logs —
+tikai radari un pārbrauktuves, ~20 s pirms, uz mana ceļa manā virzienā, ierobežojums, sarkans + signāls pārsniedzot, „+1”,
+barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robežas `data/nav-cues.json`. SQL nav.
+**Merge — tikai pēc īpašnieka testa braucot.**
+

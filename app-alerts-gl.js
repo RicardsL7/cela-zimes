@@ -531,14 +531,6 @@ function nextAlertAhead(list) {
   return best;
 }
 
-function setNextCard(src, d, title) {
-  const card = $('nextSign');
-  if ($('nextSignImg').dataset.src !== src) { $('nextSignImg').src = src; $('nextSignImg').dataset.src = src; }
-  $('nextSignDist').textContent = d < 30 ? 'Tagad' : 'Pēc ' + navDist(d);
-  $('nextSignTitle').textContent = title;
-  card.hidden = false;
-}
-
 // Maršruta kartītē: kādi brīdinājumi būs pa ceļam.
 function updateRouteAlertSummary() {
   const counts = {};
