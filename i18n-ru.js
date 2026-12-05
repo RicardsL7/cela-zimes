@@ -314,6 +314,7 @@
   "Ātrums {*}": "Скорость {*}",
   "Ātrums nav zināms": "Скорость неизвестна",
   "Ātrums, aptuvenā vieta (~50 m) un virziens sastrēgumu kartei — bez vārda un maršruta, bez brauciena pirmajiem un pēdējiem 400 m. Glabājas 28 dienas. Tava vieta citiem netiek rādīta.": "Скорость, примерное место (~50 м) и направление для карты пробок — без имени и маршрута, без первых и последних 400 м поездки. Хранится 28 дней. Ваше место другим не показывается.",
+  "Ātrums, aptuvenā vieta un virziens sastrēgumu kartei — anonīmi, glabājas 28 dienas.": "Скорость, примерное место и направление для карты пробок — анонимно, хранится 28 дней.",
   "Ātrumvalnis": "Лежачий полицейский",
   "Ātrumvaļņi": "Лежачие полицейские",
   "Ballīte": "Вечеринка",

@@ -119,7 +119,7 @@ function czGateFeaturesRender() {
     const row = document.createElement('label'); row.className = 'gf-row';
     const txt = document.createElement('span'); txt.className = 'set-txt';
     const b = document.createElement('b'); b.textContent = f.name;
-    const sm = document.createElement('small'); sm.textContent = f.desc;
+    const sm = document.createElement('small'); sm.textContent = f.short || f.desc;   // īsāks teksts (ekrāns ietilpst telefonā); pilnais — „Privātums”
     txt.append(b, sm);
     const sw = document.createElement('input'); sw.type = 'checkbox'; sw.className = 'switch'; sw.dataset.feat = f.id;
     sw.checked = was[f.id] === true;                  // nekad noklusēti ieslēgts
@@ -158,10 +158,10 @@ function czPolicyChangesRender() {
 }
 
 // Jau esošās brīvprātīgās funkcijas: to slēdži dzīvo iestatījumos „Sastrēgumi un braucēji”; šeit (un pirmajā ekrānā) — tie paši
-function czFeatureSwitch(id, name, desc, elId) {
+function czFeatureSwitch(id, name, desc, elId, short = desc) {
   const el = () => document.getElementById(elId);
   czFeatureRegister({
-    id, name, desc,
+    id, name, desc, short,
     get: () => !!(el() && el().checked),
     set: v => { const e = el(); if (e && e.checked !== !!v) { e.checked = !!v; e.dispatchEvent(new Event('change', { bubbles: true })); } },
   });
@@ -170,7 +170,8 @@ function czFeatureSwitch(id, name, desc, elId) {
 }
 
 function czConsentsInit() {
-  czFeatureSwitch('speed_share', 'Dalīties ar ātrumu anonīmi', 'Ātrums, aptuvenā vieta (~50 m) un virziens sastrēgumu kartei — bez vārda un maršruta, bez brauciena pirmajiem un pēdējiem 400 m. Glabājas 28 dienas. Tava vieta citiem netiek rādīta.', 'trafficShare');
+  czFeatureSwitch('speed_share', 'Dalīties ar ātrumu anonīmi', 'Ātrums, aptuvenā vieta (~50 m) un virziens sastrēgumu kartei — bez vārda un maršruta, bez brauciena pirmajiem un pēdējiem 400 m. Glabājas 28 dienas. Tava vieta citiem netiek rādīta.', 'trafficShare',
+    'Ātrums, aptuvenā vieta un virziens sastrēgumu kartei — anonīmi, glabājas 28 dienas.');
   czFeatureSwitch('show_on_map', 'Rādīt mani citu kartē', 'Braucot citi braucēji kartē redz tavu Garāžas tēlu aptuveni (~150 m), bez vārda.', 'presenceShow');
   czPrivacyRender();
 }
