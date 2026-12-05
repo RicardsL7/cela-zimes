@@ -837,11 +837,11 @@ html.navigating .alt-bubble { display: none; }
 .consent-decline { flex: 0 0 auto; min-height: 44px; padding: 0 8px; border: 0; background: none;
   color: var(--muted); font: 600 13px var(--font-body); text-decoration: underline; cursor: pointer; }
 /* 05.12.2026: „Pēc izvēles” pirmajā ekrānā — noklusēti izslēgti slēdži */
-.gate-opt { margin: 12px 0 0; padding: 10px 12px 4px; border-radius: 14px; background: var(--bg); }
+.gate-opt { margin: 8px 0 0; padding: 8px 12px 2px; border-radius: 14px; background: var(--bg); }
 .gate-opt[hidden] { display: none; }
 .gate-opt-h { font: 800 14px var(--font-body); margin-bottom: 4px; }
 .gate-opt-h small { font-weight: 500; color: var(--muted); }
-.gf-row { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 5px 0; }
+.gf-row { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 4px 0; }
 .gf-row + .gf-row { border-top: 1px solid var(--line); }
 .gf-row .set-txt { flex: 1; min-width: 0; }
 .gf-row small { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.35; }
