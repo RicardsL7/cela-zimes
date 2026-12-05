@@ -12,17 +12,21 @@
 
 const CZ_TERMS_VERSION = '2026-12-05';        // B1 beta atruna, izmaiņu kārtība (iepr. 2026-11-29 — tarifs licencētiem pārvadātājiem)
 const CZ_PRIVACY_VERSION = '2026-12-05';      // juridiskie pamati, brīvprātīgās funkcijas, B3 / B1 (iepr. 2026-11-29 — licences dati)
-// Piekrišanas modelis (jurista apstiprināts 05.12.2026; aizstāj B23 14 dienu noteikumu):
-//   • Pirmajā atvēršanā — viens logs (noteikumi + privātuma politika).
-//   • Izmaiņa ar consent: true → bloķējošs logs ar „Kas mainījies” (būtiskas līguma izmaiņas; to lemj jurists, ne kods).
-//   • Izmaiņa ar consent: false → nebloķējoša josla „Atjaunināta privātuma politika · Kas mainījies” (privātuma politika ir
-//     informācija, VDAR 13. pants), karte strādā uzreiz.
-//   • Brīvprātīgās funkcijas (ātruma dalīšana, „Rādīt mani citu kartē”, B3, B1) — piekrišana funkcijas kartītē (consents.js).
-// Saraksts = privacy.html / terms.html „Izmaiņas” (tests pārbauda; jaunākā augšā). Nebūtisks precizējums → lapā ieraksts
-// „(precizējums, bez jaunas piekrišanas)”, versiju NEMAINA, šeit nepievieno. Paziņojums → lapā „(paziņojums, bez jaunas piekrišanas)”.
+// Piekrišanas modelis (vienkāršots 05.12.2026; jāapstiprina juristam pirms merge):
+//   • Pirmajā atvēršanā — viens ekrāns: īss teksts, valoda, „Pēc izvēles” slēdži (noklusēti izslēgti) un „Piekrītu un turpināt”.
+//   • Ikdienā — nekādu logu un joslu.
+//   • Izmaiņa ar material: true (būtiska: jauns mērķis, saņēmējs, ilgāka glabāšana…) → VIENU reizi nebloķējoša josla
+//     „Kas mainījies” (VDAR 13. panta 3. punkts — informēt pirms jaunas apstrādes). Aizverot — vairs nerāda.
+//   • Izmaiņa ar material: false → nekas netiek rādīts; tikai jaunā versija dokumentā un ieraksts „Privātums” → „Kas mainījies”.
+//   • Izmaiņa ar consent: true → piekrišanas ekrāns no jauna (tikai, ja līguma izmaiņa būtiski pasliktina lietotāja stāvokli;
+//     to lemj jurists, ne kods). Pašlaik nevienai jaunai izmaiņai nav.
+//   • Brīvprātīgās funkcijas (ātruma dalīšana, „Rādīt mani citu kartē”, B3, B1) — pirmajā ekrānā, iestatījumos „Privātums”
+//     vai kopā ar darbību „Piekrītu un …” (consents.js).
+// Saraksts = privacy.html / terms.html „Izmaiņas” (tests pārbauda; jaunākā augšā). Ierakstā lapā: būtiska →
+// „(paziņojums, bez jaunas piekrišanas)”, nebūtiska → „(precizējums, bez jaunas piekrišanas)”.
 const CZ_POLICY_CHANGES = [
-  { doc: 'terms', v: '2026-12-05', consent: false, text: 'Stāvēšanas zīmju nolasīšana no foto (beta) — palīgs, nevis juridiska garantija; izmaiņu kārtība.' },
-  { doc: 'privacy', v: '2026-12-05', consent: false, text: 'Juridiskie pamati; brīvprātīgās funkcijas ar piekrišanu un atsaukšana iestatījumos „Privātums”; zīmju pārbaude un foto nolasīšana.' },
+  { doc: 'terms', v: '2026-12-05', consent: false, material: true, text: 'Stāvēšanas zīmju nolasīšana no foto (beta) — palīgs, nevis juridiska garantija; izmaiņu kārtība.' },
+  { doc: 'privacy', v: '2026-12-05', consent: false, material: true, text: 'Juridiskie pamati; brīvprātīgās funkcijas ar piekrišanu un atsaukšana iestatījumos „Privātums”; zīmju pārbaude un foto nolasīšana.' },
   { doc: 'terms', v: '2026-11-29', consent: true, text: 'Braucieni ar licencētiem pārvadātājiem — cena pēc tarifa (iekāpšana + km + minūtes); kopbraucieni bez licences — kā līdz šim.' },
   { doc: 'privacy', v: '2026-11-29', consent: true, text: 'Pārvadātāja licences dati (ja šoferis tos iesniedz); maršruta garums un laiks cenas aprēķinam.' },
   { doc: 'privacy', v: '2026-11-10c', consent: true, text: 'Ziņot par radariem var tikai ar (anonīmu) kontu; ieraksts, kurš konts ziņoja, glabājas 30 dienas.' },
@@ -46,10 +50,10 @@ function czConsentPrevValid(prev) {
   const ok = (v, cur) => typeof v === 'string' && CZ_VER_RE.test(v) && v <= cur;
   return ok(prev.terms, CZ_TERMS_VERSION) && ok(prev.privacy, CZ_PRIVACY_VERSION);
 }
-// onlyNotice — tikai paziņojumi (consent: false), joslai
+// onlyNotice — tikai būtiskie paziņojumi (consent: false, material: true), joslai; nebūtiskās joslā nekad nerāda
 function czPolicyChangesSince(prev, onlyNotice = false) {
   if (!czConsentPrevValid(prev)) return [];
-  return CZ_POLICY_CHANGES.filter(c => (!onlyNotice || !c.consent) && c.v > String((c.doc === 'terms' ? prev.terms : prev.privacy) || ''));
+  return CZ_POLICY_CHANGES.filter(c => (!onlyNotice || (!c.consent && c.material === true)) && c.v > String((c.doc === 'terms' ? prev.terms : prev.privacy) || ''));
 }
 const CZ_AUTH_KEY = 'cz.auth.session';
 // A1: preview (ricardsl7.github.io) glabā savu piekrišanu — nesajaucas ar veco vietni tajā pašā adresē
@@ -392,6 +396,7 @@ function czConsentGate() {
       try { if (!localStorage.getItem('cz.lang') && typeof window.czLang === 'function') localStorage.setItem('cz.lang', window.czLang()); } catch { /* */ }
       gate.hidden = true;
       document.documentElement.classList.remove('consent-open');
+      if (typeof czGateFeaturesApply === 'function') czGateFeaturesApply();   // tikai paša ieslēgtās „Pēc izvēles”
       const a = czAuthGet();
       if (a && a.hasSession()) a.syncTermsConsent().catch(() => {});
       for (const fn of czConsentWaiters.splice(0)) { try { fn(); } catch (e) { console.warn(e); } }
@@ -399,7 +404,7 @@ function czConsentGate() {
     else if (b.dataset.act === 'back') show('ask');
   });
 }
-// Josla „Atjaunināta privātuma politika” — nebloķējoša; aizverot saglabājas redzētā versija (tikai ierīcē)
+// Josla „Kas mainījies” — tikai būtiskām izmaiņām, vienu reizi; nebloķējoša; aizverot saglabājas redzētā versija (tikai ierīcē)
 function czPolicyNotice() {
   const bar = document.getElementById('policyNotice');
   if (!bar) return;
@@ -408,6 +413,7 @@ function czPolicyNotice() {
   if (!items.length) return;
   const list = document.getElementById('policyNoticeList');
   if (list) list.replaceChildren(...items.map(c => { const li = document.createElement('li'); li.textContent = c.text; return li; }));
+  czPolicySeenSave(localStorage);                   // tikai vienu reizi: nākamreiz vairs nerāda, arī ja neaizvēra
   if (bar.dataset.ready) return;
   bar.dataset.ready = '1';
   bar.addEventListener('click', ev => {
