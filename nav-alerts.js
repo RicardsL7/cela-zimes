@@ -1,0 +1,214 @@
+// Ceļa Zīmes — baltais brīdinājuma logs (#nextSign) navigācijā un braucot (05.12.2026).
+//
+// TIKAI ātruma radari / kameras un dzelzceļa pārbrauktuves (luksofori, gājēju pārejas u.c. — tikai kartē, logā vairs ne).
+//   • Parādās ~20 s pirms objekta pēc pašreizējā ātruma (pilsētā ~280 m, ārpus ~500 m, šosejā ~800 m; data/nav-cues.json „alerts”).
+//   • Tikai uz mana ceļa un manā virzienā: maršrutā — signs.routeSignsAhead (pretējā virziena zīmes / kameras atmestas),
+//     bez maršruta — signs.signsAheadOnRoad (līdz krustojumam). Ja nogriežos prom — logs pazūd uzreiz.
+//   • Parādījies — paliek līdz objektam (arī stāvot pie luksofora), izgaist ~30 m aiz tā.
+//   • Radars: ikona, attālums, ātruma ierobežojums tajā vietā; ātrāk par atļauto → sarkans + viens signāls.
+//   • Dzelzceļš: ikona, attālums, ar barjeru / bez (ja OSM ir crossing:barrier).
+//   • Divi objekti tuvu (groupM) — tuvākais ar „+1”. Vidējā ātruma posmi (OSM enforcement=average_speed) — ja ir dati.
+//   • K5: valstīs, kur radaru brīdinājumi aizliegti, radari netiek rādīti (alertLegal); dzelzceļi — vienmēr.
+//   • Skaņa: viens maigs signāls, kad logs parādās; vēl viens — tikai pārsniedzot ātrumu.
+// Tīrās funkcijas (navAlertsShowM, navAlertsDecide, navSectionState) — tests/run.js; pārējais — pārlūkā (app-gl.js globālie).
+
+function navAlertsShowM(a, speedMs) { return Math.min(a.maxM, Math.max(a.minM, (speedMs || 0) * a.showS)); }
+
+// cands — [{ key, kind: 'camera'|'rail'|'section', dist (m līdz objektam; < 0 — garām), limit?, … }]
+// mem — { key, lastDist, beeped } (starp izsaukumiem). Atgriež { show, fade, item, more, over, sound }.
+function navAlertsDecide(a, mem, cands, speedKmh) {
+  const showM = navAlertsShowM(a, (speedKmh || 0) / 3.6);
+  const list = cands.slice().sort((x, y) => x.dist - y.dist);
+  let cur = mem.key ? list.find(c => c.key === mem.key) : null;
+  if (mem.key && !cur) {
+    // Pazuda no saraksta: ja biju pie paša objekta — garām (izgaist), citādi nogriezos prom (pazūd uzreiz)
+    const passed = mem.lastDist != null && mem.lastDist <= a.passedM;
+    Object.assign(mem, { key: null, lastDist: null, beeped: false });
+    return { show: false, fade: passed };
+  }
+  if (cur && cur.dist < -a.afterM) { Object.assign(mem, { key: null, lastDist: null, beeped: false }); return { show: false, fade: true }; }
+  let sound = null;
+  if (!cur) {
+    cur = list.find(c => c.dist >= 0 && c.dist <= showM) || null;
+    if (!cur) return { show: false, fade: false };
+    Object.assign(mem, { key: cur.key, beeped: false });
+    sound = 'appear';
+  }
+  mem.lastDist = cur.dist;
+  const more = list.filter(c => c !== cur && c.dist > cur.dist && c.dist - cur.dist <= a.groupM).length;
+  const sp = cur.kind === 'section' && cur.inside ? cur.avgKmh : speedKmh;
+  const over = (cur.kind === 'camera' || cur.kind === 'section') && cur.limit != null && sp != null && sp > cur.limit + a.overKmh;
+  if (over && !mem.beeped) { mem.beeped = true; sound = 'over'; }   // vienā reizē — viens signāls
+  return { show: true, fade: false, item: cur, more, over, sound };
+}
+
+// Vidējā ātruma posms uz maršruta: a0…a1 (m no sākuma). mem — { t0, a0 } ieejot. Atgriež kandidātu vai null.
+function navSectionState(sec, along, nowMs, mem) {
+  if (along > sec.a1) { mem.t0 = null; return null; }
+  if (along < sec.a0) { mem.t0 = null; return { key: sec.key, kind: 'section', dist: sec.a0 - along, limit: sec.limit, len: sec.a1 - sec.a0, inside: false }; }
+  if (mem.t0 == null) { mem.t0 = nowMs; mem.a0 = along; }
+  const dt = (nowMs - mem.t0) / 1000;
+  const avgKmh = dt >= 5 ? ((along - mem.a0) / dt) * 3.6 : null;
+  return { key: sec.key, kind: 'section', dist: 0, limit: sec.limit, inside: true, avgKmh, left: sec.a1 - along };
+}
+
+// ---------- Pārlūkā ----------
+const navA = { mem: { key: null, lastDist: null, beeped: false }, sec: {}, fadeT: 0, audio: null };
+const NAV_ALERTS_FALLBACK = { types: ['camera', 'rail'], showS: 20, minM: 250, maxM: 900, afterM: 30, passedM: 40, groupM: 300, overKmh: 3, fadeS: 0.6,
+  sound: { on: true, appearHz: 880, overHz: 1320, ms: 180, gain: 0.18 }, section: { startM: 400, matchM: 40 } };
+function navAlertsCfg() {
+  const c = typeof navCues === 'function' ? navCues().alerts : null;
+  return Object.assign({}, NAV_ALERTS_FALLBACK, c || {});
+}
+function navAlertsReset() {
+  Object.assign(navA.mem, { key: null, lastDist: null, beeped: false });
+  navA.sec = {};
+  const card = typeof $ === 'function' && $('nextSign');
+  if (card) { card.hidden = true; card.classList.remove('ns-gone', 'ns-over'); }
+}
+// Skaņa: iOS / Chrome atļauj tikai pēc pieskāriena — atbloķē, sākot navigāciju (app-gl.js startNav)
+function navAlertsUnlock() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!navA.audio) navA.audio = new AC();
+    if (navA.audio.state === 'suspended') navA.audio.resume();
+  } catch { navA.audio = null; }
+}
+function navAlertsBeep(kind, a) {
+  const s = a.sound;
+  if (!s || !s.on || !navA.audio) return;
+  try {
+    const ctx = navA.audio, t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.value = kind === 'over' ? s.overHz : s.appearHz;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(s.gain, t + 0.02);                 // maigs sākums un beigas (bez klikšķa)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + s.ms / 1000);
+    o.connect(g).connect(ctx.destination);
+    o.start(t); o.stop(t + s.ms / 1000 + 0.05);
+  } catch { /* skaņa nav pieejama */ }
+}
+// Ierobežojums kameras vietā: kameras maxspeed (OSM) → pēdējā maršruta ātruma zīme pirms tās → OSM ceļa maxspeed → pašreizējais
+function navAlertLimitAt(s, alongAbs) {
+  if (s.camLimit) return s.camLimit;
+  if (alongAbs != null && signs.route) {
+    const last = signs.lastRouteSignBefore(alongAbs, 2000, x => x.cat === 'speed' && x.limit);
+    if (last) return last.s.limit;
+  }
+  const o = typeof nearestLimit === 'function' ? nearestLimit(s.lat, s.lng, state.heading, null) : null;
+  if (o && o.limit) return o.limit;
+  return state.limitKmh || null;
+}
+function navAlertTest(a) {
+  return x => (a.types.includes('camera') && x.cat === 'camera' && alertLegal('camera-fixed', x.lat, x.lng)) || (a.types.includes('rail') && x.cat === 'rail');
+}
+// Kandidāti priekšā uz mana ceļa (m līdz objektam)
+function navAlertCands(a) {
+  const out = [], test = navAlertTest(a), sp = state.me && state.me.speedKmh != null ? state.me.speedKmh / 3.6 : 0;
+  const reach = navAlertsShowM(a, sp) + a.groupM;
+  const add = (s, dist, alongAbs) => out.push({ key: s.uid || (s.lat + ',' + s.lng), kind: s.cat, dist, s, barrier: s.barrier,
+    limit: s.cat === 'camera' ? navAlertLimitAt(s, alongAbs) : null });
+  const nav = state.nav.active && state.nav.along != null;
+  if (nav) {
+    if (state.nav.onRoute === false) return out;                     // nogriezies no maršruta — nekas
+    if (navA.sectionsDirty || navA.routeRef !== state.nav.route) { navA.routeRef = state.nav.route; navSectionsForRoute(); }
+    for (const it of signs.routeSignsAhead(state.nav.along - a.afterM - 5, reach + a.afterM, test)) add(it.s, it.along - state.nav.along, it.along);
+    for (const sec of navA.sections || []) {                         // vidējā ātruma posmi
+      const c = navSectionState(sec, state.nav.along, Date.now(), navA.sec[sec.key] || (navA.sec[sec.key] = {}));
+      if (c && (c.inside || c.dist <= a.section.startM)) out.push(c);
+    }
+  } else if (!state.nav.route && state.me && state.heading != null && (state.me.speedKmh ?? 0) > 8 && state.gpsQuality !== 'poor') {
+    for (const it of signs.signsAheadOnRoad(state.me.lat, state.me.lng, state.heading, state.me.accuracy || 10, reach, test)) add(it.s, it.along, null);
+  }
+  // Citu ziņotie / mani radari (mobilie un stacionārie) — tikai brīdinājumu slāņa dati, K5
+  if (a.types.includes('camera') && typeof nextAlertAhead === 'function' && typeof alerts !== 'undefined' && alerts) {
+    const radars = alerts.list().filter(it => RADAR_TYPES.includes(it.type) && alertLegal(it.type, it.lat, it.lng));
+    const r = radars.length ? nextAlertAhead(radars) : null;
+    if (r) out.push({ key: 'alert:' + r.it.id, kind: 'camera', dist: r.dist, s: r.it, alertType: r.it.type, limit: navAlertLimitAt(r.it, nav ? state.nav.along + r.dist : null) });
+  }
+  return out;
+}
+// Galvenā: atjauno logu (app-gl.js updateNextSign)
+function navAlertsUpdate() {
+  const a = navAlertsCfg(), card = $('nextSign');
+  if (!card) return;
+  const cands = state.signsOn ? navAlertCands(a) : [];
+  const d = navAlertsDecide(a, navA.mem, cands, state.me ? state.me.speedKmh : null);
+  if (!d.show) {
+    if (card.hidden) return;
+    if (d.fade) {
+      if (!card.classList.contains('ns-gone')) {
+        card.classList.add('ns-gone');
+        clearTimeout(navA.fadeT);
+        navA.fadeT = setTimeout(() => { if (card.classList.contains('ns-gone')) { card.hidden = true; card.classList.remove('ns-gone', 'ns-over'); } }, a.fadeS * 1000);
+      }
+    } else { card.hidden = true; card.classList.remove('ns-gone', 'ns-over'); }
+    return;
+  }
+  clearTimeout(navA.fadeT);
+  card.classList.remove('ns-gone');
+  navAlertsRender(card, d);
+  card.hidden = false;
+  if (d.sound) navAlertsBeep(d.sound, a);
+}
+function navAlertsRender(card, d) {
+  const it = d.item, su = czSpeedUnit(czCountryCurrent()), sv = v => Math.round(czKmhTo(v, su));
+  const type = it.kind === 'rail' ? 'rail' : it.alertType || 'camera-fixed';
+  const src = alertDataUrl(type);
+  const img = $('nextSignImg');
+  if (img.dataset.src !== src) { img.src = src; img.dataset.src = src; }
+  let dist, title, sub = '';
+  if (it.kind === 'section') {
+    title = 'Vidējā ātruma kontrole';
+    if (it.inside) {
+      dist = it.avgKmh != null ? 'Vidējais ' + sv(it.avgKmh) + ' ' + su : 'Posms sākās';
+      sub = 'Līdz beigām ' + navDist(it.left);
+    } else { dist = 'Pēc ' + navDist(it.dist); sub = 'Posms ' + navDist(it.len); }
+  } else {
+    dist = it.dist < 30 ? 'Tagad' : 'Pēc ' + navDist(it.dist);
+    title = it.kind === 'rail' ? 'Dzelzceļa pārbrauktuve' : ALERT_TYPES[type].label;
+    if (it.kind === 'rail') sub = it.barrier === true ? 'Ar barjeru' : it.barrier === false ? 'Bez barjeras' : '';
+  }
+  $('nextSignDist').textContent = dist;
+  $('nextSignTitle').textContent = title;
+  $('nextSignSub').textContent = sub;
+  const lim = $('nextSignLimit');
+  lim.hidden = !(it.limit && it.kind !== 'rail');
+  if (!lim.hidden) lim.textContent = String(sv(it.limit));
+  const more = $('nextSignMore');
+  more.hidden = !d.more;
+  if (d.more) more.textContent = '+' + d.more;
+  card.classList.toggle('ns-over', !!d.over);
+}
+
+// ---------- Vidējā ātruma posmi (OSM relation type=enforcement, enforcement=average_speed) ----------
+// Relācija → { key, from: [lat, lng], to: [lat, lng], limit } (app-osm-gl.js); maršrutam — a0 / a1 pēc projekcijas.
+const navSectionsAll = new Map();
+function navSectionFromRelation(el) {
+  if (!el || !el.tags || el.tags.enforcement !== 'average_speed' || !Array.isArray(el.members)) return null;
+  const pt = role => {
+    const m = el.members.find(x => x.role === role);
+    if (!m) return null;
+    if (m.lat != null) return [m.lat, m.lon];
+    if (m.geometry && m.geometry.length) { const g = m.geometry[role === 'to' ? m.geometry.length - 1 : 0]; return [g.lat, g.lon]; }
+    return null;
+  };
+  const from = pt('from'), to = pt('to');
+  const lim = typeof parseMaxspeed === 'function' ? parseMaxspeed(el.tags.maxspeed) : parseInt(el.tags.maxspeed, 10) || null;
+  if (!from || !to) return null;
+  return { key: 'sec:' + el.id, from, to, limit: lim };
+}
+function navSectionAdd(sec) { if (sec && !navSectionsAll.has(sec.key)) { navSectionsAll.set(sec.key, sec); navA.sectionsDirty = true; } }
+// Maršrutam (signs.setRoute pēc): posmi, kuru sākums un beigas ir uz maršruta un pareizā secībā
+function navSectionsForRoute() {
+  const a = navAlertsCfg(), out = [];
+  if (!state.nav.route) { navA.sections = []; return; }
+  for (const sec of navSectionsAll.values()) {
+    const r0 = signs._matchRoute(sec.from[0], sec.from[1]), r1 = signs._matchRoute(sec.to[0], sec.to[1]);
+    if (r0 && r1 && r0.d <= a.section.matchM && r1.d <= a.section.matchM && r1.along > r0.along + 100) out.push({ key: sec.key, a0: r0.along, a1: r1.along, limit: sec.limit });
+  }
+  navA.sections = out;
+  navA.sectionsDirty = false;
+}
+
+if (typeof module !== 'undefined') module.exports = { navAlertsShowM, navAlertsDecide, navSectionState, navSectionFromRelation };
