@@ -172,6 +172,9 @@ function addSign(lat, lng, sign, mlyValue, mlyId, opts = {}) {
   if (opts.verifiedDir != null) { s.verifiedDir = opts.verifiedDir; s.face = (opts.verifiedDir + 180) % 360; }
   if (opts.verifiedAt) s.verifiedAt = opts.verifiedAt;
   if (opts.restriction) s.restriction = opts.restriction;
+  if (sign.camLimit) s.camLimit = sign.camLimit;                       // 05.12.2026: nav-alerts.js (ierobežojums kameras vietā)
+  if (sign.barrier != null) s.barrier = sign.barrier;                  // pārbrauktuve ar / bez barjeras
+  if (sign.dir != null && s.verifiedDir == null) { s.verifiedDir = sign.dir; s.face = (sign.dir + 180) % 360; }   // OSM kameras virziens
   if (mlyValue && s.face == null) { const f = faceCache.get(faceKey(mlyValue, lat, lng)); if (f != null) s.face = f; }
   if (mlyValue && /time-restrictions/.test(mlyValue)) timePlates.push({ lat, lng, done: false });
   if (mlyId) s.mid = mlyId;
@@ -1367,6 +1370,7 @@ function startNav() {
   $('routeCard').hidden = true;
   $('bottombar').hidden = false;
   $('navBanner').hidden = false;
+  $('navBanner').classList.remove('nav-gone');
   $('statusBox').hidden = true;
   $('etaBox').hidden = false;
   $('endNav').hidden = false;
@@ -1375,6 +1379,9 @@ function startNav() {
   syncRecenter();
   setBusy('prep', null);
   resetNavProgress();
+  navAlertsUnlock();                 // skaņa (radars / pārbrauktuve) — atļauta tikai pēc pieskāriena
+  navAlertsReset();
+  navBannerFlash('start');           // 05.12.2026: pirmais virziens dažas sekundes, tad logs pazūd līdz ~30 s pirms pagrieziena
   drawRoute(state.nav.route);
   if (typeof trafficOffer === 'function') trafficOffer();   // F15: pirmajā navigācijā — vai dalīties ar ātrumu (vienreiz)
   if (state.testMode) startSimulation();
@@ -1395,7 +1402,8 @@ function endNav() {
   clearAltRoutes();
   clearBarriers();
   if (destMarker) { destMarker.remove(); destMarker = null; }
-  document.documentElement.classList.remove('navigating');
+  document.documentElement.classList.remove('navigating', 'nav-ban-off');
+  if (typeof navAlertsReset === 'function') navAlertsReset();
   $('navBanner').hidden = true;
   $('routeCard').hidden = true;
   $('statusBox').hidden = false;
@@ -1496,54 +1504,20 @@ function isNoticeSign(x) {
   if (!x.value) return false;
   return /no-entry|no-(left|right|u)-turn|no-overtaking|road-closed|no-motor|no-heavy|maximum-(weight|height|width)|one-way|roundabout|children|school|roadworks|road-works|dangerous|curve|narrow/.test(x.value);
 }
-// Nākamā zīme priekšā: ar maršrutu — pa maršrutu; bez maršruta — pa ceļu, pa kuru
-// braucu (līdz krustojumam), nevis vienkārši tuvākā zīme apkārt.
+// Brīdinājuma logs (05.12.2026): TIKAI radari / kameras un dzelzceļa pārbrauktuves — nav-alerts.js navAlertsUpdate.
+// Šeit paliek kartes signāls ap gājēju pāreju, kurai tuvojos (zili gredzeni, app-alerts-gl.js), un ziņojumu „vai vēl ir?” sekošana.
 function updateNextSign() {
-  const card = $('nextSign');
   const alertsMode = state.mapMode === 'alerts';
-  const test = alertsMode ? (x => !!alertTypeForSign(x) && !mlyCrossing(x) && !signs.isNoise(x) && !(x.cat === 'camera' && x.value && !signs.camPlace(x))) : (x => isNoticeSign(x) && !signs.isNoise(x));
-  let next = null, d = 0;
-  // Gājēju pāreja — tikai tuvu (≤ CROSSING_WARN_M), lai pilsētā tā neaizsedz tālākus svarīgākus brīdinājumus
-  const near = (it, dist) => !(alertsMode && alertTypeForSign(it.s) === 'crossing' && dist > CROSSING_WARN_M);
-  if (state.signsOn && state.nav.active && state.nav.along != null) {
-    next = signs.routeSignsAhead(state.nav.along + 3, 700, test).find(it => near(it, it.along - state.nav.along));
-    if (next) d = next.along - state.nav.along;
-  } else if (state.signsOn && !state.nav.route && state.me && state.heading != null &&
-             (state.me.speedKmh ?? 0) > 8 && state.gpsQuality !== 'poor') {
-    next = signs.signsAheadOnRoad(state.me.lat, state.me.lng, state.heading, state.me.accuracy || 10, 400, test).find(it => near(it, it.along));
-    if (next) d = next.along;
-  }
-  // Signāls: ap gājēju pāreju, kurai tuvojos, kartē pulsē zili gredzeni (kā radariem) (app-alerts-gl.js refreshPulse)
-  setCrossingAhead(alertsMode && next && alertTypeForSign(next.s) === 'crossing' ? next.s : null);
-  // Brīdinājumu režīmā: arī ziņojumi / OSM notikumi priekšā uz mana ceļa.
+  let cross = null;
   if (alertsMode && state.signsOn) {
-    const a = nextAlertAhead();
-    reportWatchAhead(a);
-    if (a && (!next || a.dist < d)) {
-      next = null; d = a.dist; setCrossingAhead(null);
-      setNextCard(alertDataUrl(a.it.type), d, ALERT_TYPES[a.it.type].label + (a.it.source === 'user' || a.it.mine ? ' (tavs ziņojums)' : ''));
-      return;
-    }
-  } else reportWatchAhead(undefined);
-  if (!next) { card.hidden = true; return; }
-  if (alertsMode) {
-    const t = alertTypeForSign(next.s);
-    const ti = signTimeInfo(next.s);
-    setNextCard(alertDataUrl(t), d, (t === 'restriction' ? describeRestriction(next.s.title, next.s.restriction) : ALERT_TYPES[t].label) +
-      (next.status === 'probable' ? (next.reason === 'after-junction' ? ' (ja brauksi taisni)' : ' (virziens nav apstiprināts)') : '') +
-      (ti && ti.off ? ' (tagad nav spēkā)' : ''));
-    return;
+    const test = x => alertTypeForSign(x) === 'crossing' && !mlyCrossing(x) && !signs.isNoise(x);
+    if (state.nav.active && state.nav.along != null) cross = signs.routeSignsAhead(state.nav.along + 3, CROSSING_WARN_M, test)[0] || null;
+    else if (!state.nav.route && state.me && state.heading != null && (state.me.speedKmh ?? 0) > 8 && state.gpsQuality !== 'poor')
+      cross = signs.signsAheadOnRoad(state.me.lat, state.me.lng, state.heading, state.me.accuracy || 10, CROSSING_WARN_M, test)[0] || null;
   }
-  if ($('nextSignImg').dataset.src !== next.s.src) { $('nextSignImg').src = next.s.src; $('nextSignImg').dataset.src = next.s.src; }
-  $('nextSignDist').textContent = d < 30 ? 'Tagad' : 'Pēc ' + navDist(d);
-  const ti = signTimeInfo(next.s);
-  const r = next.s.restriction;
-  $('nextSignTitle').textContent = describeRestriction(next.s.title, r) +
-    (ti && ti.off ? ' (tagad nav spēkā)' : '') + (next.s.conflict ? ' (pretrunīgi dati)' : '') +
-    (next.s._m && next.s._m.quality === 'uncertain' ? ' (aptuveni — piesaiste ceļam nav droša)' : '') +   // B4
-    (next.status === 'probable' ? (next.reason === 'after-junction' ? ' (ja brauksi taisni)' : ' (virziens nav apstiprināts)') : '') +
-    (next.reason === 'lane-maybe' ? ' (var attiekties uz joslu)' : '');
-  card.hidden = false;
+  setCrossingAhead(cross ? cross.s : null);
+  reportWatchAhead(alertsMode && state.signsOn ? nextAlertAhead() : undefined);
+  navAlertsUpdate();
 }
 // Maršruta kartītē: cik un kādas zīmes būs pa ceļam.
 function updateRouteSummary() {
@@ -1576,6 +1550,7 @@ async function reroute() {
     state.nav.route = route;
     state.nav.along = null;
     resetNavProgress();              // jauns maršruts sākas no manis — līnija no jauna
+    navBannerFlash('reroute');       // jaunais virziens īsi redzams
     drawRoute(route);
     signs.setRoute(route);
     prepareRoute(route);

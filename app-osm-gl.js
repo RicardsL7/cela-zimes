@@ -27,6 +27,7 @@ function buildQuery(s, w, n, e) {
   way["highway"]["parking:right:restriction:conditional"](${bb});
   relation["type"="restriction"]["restriction:conditional"](${bb});
   relation["type"="restriction"]["hour_on"](${bb});
+  relation["type"="enforcement"]["enforcement"="average_speed"](${bb});
 );
 out body geom;`;
 }
@@ -98,6 +99,7 @@ function processOsmElements(elements) {
   let added = 0;
   for (const el of elements || []) {
     if (el.type !== 'node') readTimeRules(el);
+    if (el.type === 'relation' && typeof navSectionAdd === 'function') navSectionAdd(navSectionFromRelation(el));   // vidējā ātruma posmi
     readOsmAlert(el);
     if (el.type === 'node') {
       if (state.seenNodes.has(el.id)) continue;
