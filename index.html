@@ -557,7 +557,7 @@
     <!-- Jaunais piekrišanas modelis (05.12.2026): brīvprātīgās funkcijas vienā vietā — ieslēgt / atsaukt (consents.js) -->
     <div class="set-page" data-page="privacy" data-title="Privātums" hidden>
       <div class="set-group">
-        <p class="set-note">Šīs funkcijas ir brīvprātīgas un darbojas tikai ar tavu piekrišanu. Izslēdzot piekrišana tiek atsaukta: funkcija apstājas un vairs nejautā. Pārējā lietotne strādā tāpat.</p>
+        <p class="set-note">Šīs funkcijas ir brīvprātīgas un darbojas tikai ar tavu piekrišanu. Izslēdzot piekrišana tiek atsaukta un funkcija apstājas. Pārējā lietotne strādā tāpat.</p>
         <div id="featConsents"></div>
         <p id="featConsentsNone" class="set-note" hidden>Brīvprātīgu funkciju pašlaik nav.</p>
       </div>
@@ -567,6 +567,18 @@
           <span class="set-txt"><b>Privātuma politika</b><small>Kādus datus apstrādājam un kāpēc</small></span>
           <svg class="set-chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </a>
+        <a class="set-row set-link" href="terms.html" target="_blank" rel="noopener">
+          <svg class="set-ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20z M14 3.5V8h4 M9.5 12h6 M9.5 15.5h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+          <span class="set-txt"><b>Lietošanas noteikumi</b><small>Kā lietot lietotni</small></span>
+          <svg class="set-chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+      </div>
+      <!-- Visas izmaiņas (arī nebūtiskās) — tikai šeit un dokumentos, bez joslām (consents.js czPolicyChangesRender) -->
+      <div class="set-group">
+        <details class="pc-wrap">
+          <summary class="set-row"><span class="set-txt"><b>Kas mainījies</b><small>Noteikumu un privātuma politikas izmaiņas</small></span></summary>
+          <ul id="policyChanges" class="pc-list"></ul>
+        </details>
       </div>
     </div>
 
@@ -641,9 +653,14 @@
         </ul>
       </details>
       <p class="consent-links"><a href="terms.html" target="_blank" rel="noopener">Lietošanas noteikumi</a> · <a href="privacy.html" target="_blank" rel="noopener">Privātuma politika</a></p>
+      <!-- 05.12.2026: brīvprātīgās funkcijas tajā pašā ekrānā — noklusēti izslēgtas, nav obligātas (consents.js czGateFeaturesRender) -->
+      <div id="gateOptional" class="gate-opt" hidden>
+        <div class="gate-opt-h">Pēc izvēles <small>— vari ieslēgt arī vēlāk iestatījumos „Privātums”</small></div>
+        <div id="gateFeatures"></div>
+      </div>
       <div class="consent-btns">
-        <button type="button" class="btn ghost" data-act="decline">Nepiekrītu</button>
-        <button type="button" class="btn primary" data-act="accept">Piekrītu un turpināt</button>
+        <button type="button" class="consent-decline" data-act="decline">Nepiekrītu</button>
+        <button type="button" class="btn primary consent-go" data-act="accept">Piekrītu un turpināt</button>
       </div>
     </div>
     <div class="consent-card" data-step="declined" hidden>
@@ -682,8 +699,8 @@
   <script defer src="rides-config.js?v=164"></script>
   <script defer src="app-native.js?v=156"></script>
   <script defer src="captcha.js?v=163"></script>
-  <script defer src="auth.js?v=166"></script>
-  <script defer src="consents.js?v=1"></script>
+  <script defer src="auth.js?v=167"></script>
+  <script defer src="consents.js?v=2"></script>
   <script defer src="mly-config.js?v=93"></script>
   <script defer src="traffic.js?v=93"></script>
   <script defer src="lazy.js?v=168"></script>

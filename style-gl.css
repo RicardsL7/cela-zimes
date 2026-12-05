@@ -726,12 +726,6 @@ html:not(.navigating):not(.previewing) .loader { top: calc(env(safe-area-inset-t
 .route-barrier .rb-btn { align-self: flex-start; min-height: 38px; padding: 0 14px; font-size: 14px; }
 .barrier-pin { width: 32px; height: 32px; border-radius: 50%; background: #fff; box-shadow: 0 1px 5px rgba(0,0,0,.35); display: grid; place-items: center; pointer-events: none; }
 .barrier-pin svg { width: 24px; height: 24px; }
-.tr-consent { position: fixed; z-index: 55; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); max-width: 520px; margin-inline: auto;
-  background: var(--panel); color: var(--fg); border-radius: 18px; box-shadow: var(--shadow); padding: 14px 16px; animation: slide-up .28s ease-out; }
-.tr-c-t { font: 700 18px var(--font-sign); margin-bottom: 4px; }
-.tr-c-s { font: 500 13.5px/1.4 var(--font-body); color: var(--muted); }
-.tr-c-b { display: flex; gap: 10px; justify-content: flex-end; margin-top: 12px; }
-.tr-c-b .btn { min-height: 42px; padding: 0 18px; }
 .r-carprompt { background: color-mix(in srgb, var(--line) 45%, transparent); border-radius: 14px; padding: 10px 12px; margin-bottom: 10px; }
 .r-row { display: flex; gap: 8px; align-items: center; }
 .r-row .r-input { flex: 1; min-width: 0; }
@@ -838,6 +832,29 @@ html.navigating .alt-bubble { display: none; }
 .consent-links a { color: var(--accent); }
 .consent-btns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 14px; flex-wrap: wrap; }
 .consent-btns .btn { flex: 1 1 140px; }
+.consent-go { min-height: 52px; font-size: 17px; }
+.consent-btns { align-items: center; }
+.consent-decline { flex: 0 0 auto; min-height: 44px; padding: 0 8px; border: 0; background: none;
+  color: var(--muted); font: 600 13px var(--font-body); text-decoration: underline; cursor: pointer; }
+/* 05.12.2026: „Pēc izvēles” pirmajā ekrānā — noklusēti izslēgti slēdži */
+.gate-opt { margin: 12px 0 0; padding: 10px 12px 4px; border-radius: 14px; background: var(--bg); }
+.gate-opt[hidden] { display: none; }
+.gate-opt-h { font: 800 14px var(--font-body); margin-bottom: 4px; }
+.gate-opt-h small { font-weight: 500; color: var(--muted); }
+.gf-row { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 5px 0; }
+.gf-row + .gf-row { border-top: 1px solid var(--line); }
+.gf-row .set-txt { flex: 1; min-width: 0; }
+.gf-row small { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+/* Piekrišana kopā ar darbību („Piekrītu un …”) */
+.fc-use { position: fixed; inset: 0; z-index: 950; display: flex; align-items: flex-end; justify-content: center; padding: 12px;
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); background: color-mix(in srgb, #0b1220 45%, transparent); }
+.fc-use .fc-card { width: 100%; max-width: 480px; background: var(--panel); color: var(--fg); box-shadow: var(--shadow); margin: 0; }
+/* Iestatījumi → Privātums → „Kas mainījies” */
+.pc-wrap summary { list-style: none; cursor: pointer; }
+.pc-wrap summary::-webkit-details-marker { display: none; }
+.pc-list { margin: 0; padding: 4px 14px 12px 32px; font: 500 13.5px/1.45 var(--font-body); }
+.pc-list li { margin: 0 0 8px; }
+.pc-list b { display: block; font-weight: 700; }
 
 /* ---------- B20: valoda (i18n.js) ---------- */
 .set-select { flex: 0 0 auto; min-height: 40px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line);
