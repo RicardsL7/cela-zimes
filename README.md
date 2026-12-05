@@ -275,16 +275,21 @@ GitHub tos palaiž automātiski katrai izmaiņai (cilne **Actions** → „Testi
   atrod katru tiešo izsaukumu `rides.js`, `auth.js`, `traffic-gl.js`, `ride-pay` un pārbauda, ka tiesības ir.
 - Ja lietotnē parādās „permission denied for table …” — trūkst tieši vienas tiesības; NEdod „grant all”.
 
-## Privātuma politikas un noteikumu izmaiņas (B23)
-- **Būtiska izmaiņa** (jauni dati, jauns saņēmējs, ilgāka glabāšana, jauns pienākums lietotājam) → jauna versija:
-  `privacy.html` / `terms.html` „Versija” un izmaiņu ieraksts sadaļā „Izmaiņas”, tā pati versija `auth.js`
-  (`CZ_PRIVACY_VERSION` / `CZ_TERMS_VERSION`), īss teksts `CZ_POLICY_CHANGES` (to rāda piekrišanas logā „kas mainījies”)
-  un tulkojumi (`*-en.html`, `*-ru.html`, vārdnīcas). Lietotājiem parādās piekrišanas logs.
-- **Būtiskas izmaiņas krāj vienā laidienā:** abus dokumentus maina vienā dienā, starp laidieniem ≥ 14 dienas (tests).
-- **Nebūtisks precizējums** (skaidrāks formulējums, mazāka datu apstrāde, tulkojums) → tikai ieraksts
-  „GGGG-MM-DD (precizējums, bez jaunas piekrišanas): …”, versiju **nemaina** — logs neparādās (kā `TR_SHARE_VERSION`, A16).
-- `tests/run.js` (B23) pārbauda: lapas versija = `auth.js` = jaunākā piekrišanu prasošā izmaiņa; `CZ_POLICY_CHANGES` = lapu
-  ieraksti; 14 dienu noteikums; tulkojumos tie paši ieraksti. Kartes dūmu tests — logs ar „kas mainījies” vecas versijas lietotājam.
+## Piekrišanas modelis un politikas izmaiņas (05.12.2026, jurista apstiprināts; aizstāj B23)
+- **Pirmajā atvēršanā** — viens logs (noteikumi + privātuma politika). Privātuma politika ir informācija (VDAR 13. pants), nevis līgums.
+- **Izmaiņa, kurai vajag piekrišanu** (būtiskas līguma izmaiņas — to lemj jurists): `auth.js` `CZ_POLICY_CHANGES` ieraksts ar
+  `consent: true`, lapā ieraksts `GGGG-MM-DD: …` → bloķējošs logs ar „Kas mainījies”.
+- **Paziņojums** (jauna informācija, precizēti pamati, jauna funkcija ar savu piekrišanu): `consent: false`, lapā
+  `GGGG-MM-DD (paziņojums, bez jaunas piekrišanas): …` → nebloķējoša josla „Atjaunināta privātuma politika · Kas mainījies”
+  (`#policyNotice`), karte strādā uzreiz; pēc „Sapratu” / × saglabājas `cz.policy.seen` (tikai ierīcē).
+- **Nebūtisks precizējums** → `GGGG-MM-DD (precizējums, bez jaunas piekrišanas): …`, versiju **nemaina**, nekas netiek rādīts.
+- Versija (`CZ_PRIVACY_VERSION` / `CZ_TERMS_VERSION`) = jaunākā ieraksta versija; logs, ja saglabātā piekrišana vecāka par jaunāko
+  `consent: true` (`czConsentNeed`). Serverim (`user_consents`) — versija, kurai lietotājs tiešām piekrita. 14 dienu noteikuma vairs nav.
+- **Brīvprātīgās funkcijas** (piekrišana — VDAR 6. panta 1. punkta a apakšpunkts): ātruma dalīšana, „Rādīt mani citu kartē”, vēlāk
+  B3 un B1. `consents.js`: piekrišana funkcijas kartītē (`czFeatureConsentCard` — „Piekrītu” / „Ne tagad” 30 d.), atsaukšana iestatījumos
+  **„Privātums”** (visas vienā vietā), ieraksts `user_consents` (kind = funkcijas id), ja konts jau ir.
+- `tests/run.js` pārbauda: `CZ_POLICY_CHANGES` = lapu ieraksti ar to pašu veidu; lapas versija = `auth.js`; tulkojumos tie paši
+  ieraksti; logs / josla pēc saglabātās versijas. Kartes dūmu tests — josla bez loga, pēc „Sapratu” pazūd; logs vecas versijas lietotājam.
 
 ## Maksājumu funkcijas CORS (B22)
 - `ride-pay` pieņem pārlūka pieprasījumus tikai no lietotnes adresēm: `https://growlab.cc`, `https://www.growlab.cc`,

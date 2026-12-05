@@ -793,6 +793,22 @@ html.navigating .alt-bubble { display: none; }
 .r-input[aria-invalid="true"] { border-color: #c81e3a; box-shadow: 0 0 0 3px color-mix(in srgb, #c81e3a 18%, transparent); }   /* F9 */
 
 /* ---------- Piekrišana noteikumiem (pirmajā atvēršanā) ---------- */
+.policy-notice { position: fixed; z-index: 900; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top) + 70px);
+  width: min(560px, calc(100% - 24px)); background: var(--panel); color: var(--fg); border-radius: 16px; box-shadow: var(--shadow);
+  padding: 8px 8px 8px 14px; font-size: 14.5px; }
+.pn-row { display: flex; align-items: center; gap: 8px; }
+.pn-t { flex: 1; font-weight: 800; min-width: 0; }
+.pn-more { border: 0; background: transparent; color: var(--accent, #1a73e8); font: 700 14px var(--font-body); min-height: 40px; padding: 0 6px; cursor: pointer; }
+.pn-x { border: 0; background: transparent; color: var(--muted); font-size: 22px; width: 40px; height: 40px; cursor: pointer; }
+.pn-body { padding: 4px 6px 6px 0; }
+.pn-body ul { margin: 4px 0 8px; padding-left: 18px; line-height: 1.4; }
+.pn-links { margin: 0 0 8px; font-size: 13px; }
+.fc-card { background: var(--bg); border-radius: 16px; padding: 14px; margin: 8px 0; }
+.fc-title { font: 800 17px var(--font-body); margin-bottom: 6px; }
+.fc-text { margin: 0 0 8px; line-height: 1.45; }
+.fc-fine { margin: 0 0 10px; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.fc-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fc-btns .btn { min-height: 48px; }
 .consent-gate { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px;
   background: color-mix(in srgb, #0b1220 62%, transparent); backdrop-filter: blur(3px); overflow-y: auto; }
 .consent-gate[hidden] { display: none; }
