@@ -1506,3 +1506,14 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
 - **Testi:** `client-errors-guard-test.sql` 9, run.js „10.12 V6”. Nr. 52 nav palaists nekur.
 - **Testa projektā palaists 11.12.2026 ~00:05 (ar īpašnieka atļauju):** Nr. 51 (A6) un Nr. 52 (V6), pēc tam `status.sql` —
   VISS KĀRTĪBĀ. Pārbaude: `client_error` no svešas lapas (supabase.com) → `false`, no preview lapas → `true`.
+## Jaunais piekrišanas modelis (zars `consent-model`, 05.12.2026) — PR, produkcijā vēl nav
+
+- Jurists apstiprināja dokumentu „jaunais piekrišanas modelis” kopumā (bez atsevišķām atbildēm uz 10 jautājumiem); īpašnieka
+  lēmumi: redzētais paziņojums — tikai ierīcē; citu braucēju redzēšana — līgums (b), kā līdz šim; B3 atbildes — **3 mēneši**
+  (arī pēc atsaukšanas ne ilgāk); B1 — „Beta: palīgs, nevis juridiska garantija”.
+- `auth.js`: `consent: true / false` katrai izmaiņai; logs tikai jaunam lietotājam un pēc `consent: true`; citādi josla. B23 14 dienu
+  noteikums noņemts. `consents.js` + iestatījumi „Privātums” (ātruma dalīšana, „Rādīt mani citu kartē”; vēlāk B3, B1).
+- Privātuma politika un noteikumi 2026-12-05 (paziņojums, bez jaunas piekrišanas) LV / EN / RU: juridiskie pamati, brīvprātīgās
+  funkcijas, B3 un B1 apraksts, jauna izmaiņu kārtība. **Teksti jāapstiprina juristam pirms merge** (saraksts vecais → jaunais).
+- SQL nav. Testi: run.js 331/331, SQL 1492/1492, karte (+ josla), bezsaiste, E2E 31/31, koda pārbaude 0 kļūdas.
+
