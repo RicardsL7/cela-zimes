@@ -102,12 +102,11 @@ async function trFlush(force) {
   finally { trSending = false; }
 }
 
-// ---------- Piekrišana (F15) ----------
-// Jautā vienu reizi: pirmajā navigācijas sākšanā (app-gl.js startNav) vai — ja lietotājs nenavigē — pirmajā braucienā.
+// ---------- Piekrišana (F15; 05.12.2026 — bez uznirstošā jautājuma) ----------
+// trafficOffer tikai pārņem citā ierīcē doto atbildi (konta piekrišana serverī). Uznirstošais jautājums ikdienā vairs
+// netiek rādīts: ātruma dalīšanu ieslēdz pirmajā ekrānā „Pēc izvēles” vai iestatījumos (slēdzis ar mērķa tekstu = piekrišana).
 // A16 (08.11.2026): tava vieta citu kartē vairs nav daļa no šīs piekrišanas — tai ir atsevišķs slēdzis (presence.js).
 // Teksts kļuva šaurāks, tāpēc TR_SHARE_VERSION nemainās (jau piekritušajiem vēlreiz nejautā).
-const TR_ASK_TEXT = 'Braucot tiek sūtīts tikai ātrums, aptuvenā vieta uz ceļa (~50 m) un braukšanas virziens — bez tava vārda, e-pasta vai maršruta, un nekad ne brauciena pirmie un pēdējie 400 m. Dati glabājas 28 dienas. ' +
-  'Tava vieta citiem braucējiem kartē netiek rādīta. Dalīšanos vari jebkurā brīdī izslēgt iestatījumos.';
 async function trafficOffer(again = false) {
   if (!trafficCfg || trAsked) return;
   if (!again && trPref('cz.traffic.share', '') !== '') return;
@@ -115,30 +114,9 @@ async function trafficOffer(again = false) {
   if (typeof czConsentOk === 'function' && !czConsentOk()) return;     // vispirms noteikumi
   trAsked = true;
   const prev = await trServerChoice();                                // atbildēja citā ierīcē — tikai atceras
-  if (prev != null) { trSetPref('cz.traffic.share', prev ? 'yes' : 'no'); trSetPref('cz.traffic.shareVer', TR_SHARE_VERSION); trSyncSwitch(); return; }
-  trAskConsent();
+  if (prev != null) { trSetPref('cz.traffic.share', prev ? 'yes' : 'no'); trSetPref('cz.traffic.shareVer', TR_SHARE_VERSION); trSyncSwitch(); }
+  // 05.12.2026: ikdienā (navigācijā, braucot) vairs NEJAUTĀ — ieslēgt var pirmajā ekrānā vai iestatījumos (consents.js)
 }
-function trAskConsent() {
-  trAsked = true;
-  if (document.getElementById('trConsent')) return;
-  const el = document.createElement('div');
-  el.id = 'trConsent'; el.className = 'tr-consent';
-  el.setAttribute('role', 'dialog'); el.setAttribute('aria-labelledby', 'trConsentT');
-  el.innerHTML = `<div class="tr-c-t" id="trConsentT">Palīdzi citiem — anonīmi dalies ar braukšanas ātrumu sastrēgumu kartei?</div>
-    <div class="tr-c-s"></div>
-    <div class="tr-c-h" hidden></div>
-    <div class="tr-c-b"><button type="button" class="btn tr-c-btn" data-a="no">Nē</button><button type="button" class="btn tr-c-btn" data-a="yes">Jā</button></div>`;
-  el.querySelector('.tr-c-s').textContent = TR_ASK_TEXT;
-  if (trHelpers.n != null) { const h = el.querySelector('.tr-c-h'); h.textContent = trHelpersText(trHelpers.n); h.hidden = false; }
-  el.addEventListener('click', ev => {
-    const a = ev.target.closest('button') && ev.target.closest('button').dataset.a;
-    if (!a) return;
-    trShareChoice(a === 'yes');
-    el.remove();
-  });
-  document.body.appendChild(el);
-}
-
 // ---------- „Šobrīd palīdz: N braucēji” ----------
 const trHelpers = { n: null, at: 0, busy: false };
 function trHelpersText(n) {
