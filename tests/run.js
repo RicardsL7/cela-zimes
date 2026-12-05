@@ -2766,7 +2766,7 @@ test('v124: citi braucēji — tikai ar „Palīdzēt citiem” (jaunā versija)
   ok(/presenceShowOn\(\) &&/.test(pj) && /!state\.testMode/.test(pj) && /PRESENCE_MIN_KMH = 15/.test(pj), 'sūta tikai ar piekrišanu, braucot, ne testa režīmā');
   ok(G('CZ_PRIVACY_VERSION') >= '2026-11-01', 'privātuma versija (v124 vai jaunāka)');
   const pr = fs.readFileSync(path.join(__dirname, '..', 'privacy.html'), 'utf8');
-  ok(/Versija 2026-11-\d\db?/.test(pr) && /monētu atlikums/.test(pr) && /uzticamības rādītājs/.test(pr) && /Tava vieta citu kartē/.test(pr), 'privātuma politika');
+  ok(/Versija 2026-1[12]-\d\db?/.test(pr) && /monētu atlikums/.test(pr) && /uzticamības rādītājs/.test(pr) && /Tava vieta citu kartē/.test(pr), 'privātuma politika');
   for (const f of ['index.html']) {
     const html = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
     ok(/id="garageBtn"[\s\S]{0,700}Garāža[\s\S]{0,200}id="garageBal"/.test(html), f + ': poga „Garāža” ar atlikumu');
@@ -4320,7 +4320,7 @@ test('A08: datubāzes testos ir VISI supabase/*.sql faili un visi SQL scenāriji
     const t = fs.readFileSync(path.join(ROOT, 'terms.html'), 'utf8');
     ok(t.includes('<b>Kopbrauciens</b> (šoferis bez licences) ir izdevumu dalīšana, ne peļņas pārvadājums') && /attālums × 1,3 × 12 c\/km, vismaz 2 €/.test(t), 'terms.html: kopbrauciens bez licences');
     ok(t.includes('<b>Brauciens ar licencētu pārvadātāju:</b> cenu aprēķina lietotne pēc tarifa'), 'terms.html: licencēts pārvadātājs — tarifs');
-    ok(fs.readFileSync(path.join(ROOT, 'auth.js'), 'utf8').includes("CZ_TERMS_VERSION = '2026-11-29'"), 'jauna noteikumu versija → piekrišana no jauna');
+    ok((fs.readFileSync(path.join(ROOT, 'auth.js'), 'utf8').match(/CZ_TERMS_VERSION = '([\w-]+)'/) || [])[1] >= '2026-11-29', 'jauna noteikumu versija (≥ 2026-11-29 — tā prasīja piekrišanu)');
   });
 }
 
@@ -5727,12 +5727,13 @@ exit 0
   });
 }
 
-// ---------- B23 (audits 2): politikas izmaiņas laidienos — piekrišanas logs reti un ar „kas mainījies” ----------
+// ---------- Piekrišanas modelis (05.12.2026, aizstāj B23 14 dienu noteikumu): logs tikai consent: true, citādi josla ----------
 {
   const fs23 = require('fs'), path23 = require('path');
   const R23 = path23.join(__dirname, '..'), rd23 = f => fs23.readFileSync(path23.join(R23, f), 'utf8');
   const A23 = require(path23.join(R23, 'auth.js'));
   // Izmaiņu ieraksti no lapas sadaļas id="izmainas": <p>VERSIJA[ (piezīme)]: teksts</p>
+  // piezīme „precizējums …” — versiju nemaina; „paziņojums …” — jauna versija bez jaunas piekrišanas (josla); bez piezīmes — logs
   const changes23 = html => {
     const sec = html.slice(html.indexOf('id="izmainas"'), html.indexOf('</main>'));
     const out = [];
@@ -5740,66 +5741,85 @@ exit 0
       const head = part.slice(0, part.indexOf(':'));
       if (!head.startsWith('20')) continue;                      // ievada teksts
       const v = head.split(' ')[0], note = head.slice(v.length).trim();
-      out.push({ v, date: v.slice(0, 10), clar: note.length > 0, note });
+      out.push({ v, date: v.slice(0, 10), clar: note.includes('precizējums'), notice: note.includes('paziņojums'), note });
     }
     return out;
   };
   const DOCS23 = { privacy: 'privacy.html', terms: 'terms.html' };
   const CONST23 = { privacy: A23.CZ_PRIVACY_VERSION, terms: A23.CZ_TERMS_VERSION };
-  test('B23: izmaiņu saraksti — piekrišanu prasošās = CZ_POLICY_CHANGES, jaunākā = versija; precizējumi versiju nemaina', () => {
+  const mem = init => { const m = new Map(Object.entries(init || {})); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
+  const st = (terms, privacy) => mem({ 'cz.consent': JSON.stringify({ terms, privacy, at: 'x' }) });
+  test('Piekrišana: izmaiņu saraksti — CZ_POLICY_CHANGES = lapu ieraksti; consent: false ↔ „paziņojums”; jaunākā = versija', () => {
     const fromPages = [];
     for (const [doc, f] of Object.entries(DOCS23)) {
       const html = rd23(f), list = changes23(html);
       ok(list.length >= 2, f + ': izmaiņu saraksts (id="izmainas")');
       for (const c of list) {
         ok(/^\d{4}-\d{2}-\d{2}[a-z]?$/.test(c.v), f + ': versija ' + c.v);
-        if (c.clar) ok(c.note.includes('precizējums') && c.note.includes('bez jaunas piekrišanas'), f + ': piezīme tikai precizējumam — ' + c.note);
+        if (c.note) ok((c.clar || c.notice) && c.note.includes('bez jaunas piekrišanas'), f + ': piezīme — ' + c.note);
       }
-      const consent = list.filter(c => !c.clar).map(c => c.v);
-      const latest = consent.slice().sort().pop();
-      eq(latest, CONST23[doc], f + ': jaunākā piekrišanu prasošā izmaiņa = auth.js versija');
+      const versioned = list.filter(c => !c.clar);
+      eq(versioned.map(c => c.v).sort().pop(), CONST23[doc], f + ': jaunākā versija = auth.js');
       eq((html.match(/<p class="ver">Versija ([^ ·<]+)/) || [])[1], CONST23[doc], f + ': lapas versija = auth.js');
-      for (const v of consent) fromPages.push(doc + ' ' + v);
+      for (const c of versioned) fromPages.push(doc + ' ' + c.v + ' ' + (c.notice ? 'josla' : 'logs'));
     }
-    eq(A23.CZ_POLICY_CHANGES.map(c => c.doc + ' ' + c.v).sort().join(' | '), fromPages.sort().join(' | '), 'auth.js CZ_POLICY_CHANGES = lapu piekrišanu prasošās izmaiņas');
-    ok(A23.CZ_POLICY_CHANGES.every(c => c.text && c.text.length <= 140), 'īsi teksti piekrišanas logam');
+    eq(A23.CZ_POLICY_CHANGES.map(c => c.doc + ' ' + c.v + ' ' + (c.consent ? 'logs' : 'josla')).sort().join(' | '), fromPages.sort().join(' | '), 'auth.js CZ_POLICY_CHANGES = lapu ieraksti (ar to pašu veidu)');
+    ok(A23.CZ_POLICY_CHANGES.every(c => c.text && c.text.length <= 140 && typeof c.consent === 'boolean'), 'īsi teksti; katrai izmaiņai consent: true / false');
     const vs = A23.CZ_POLICY_CHANGES.map(c => c.v);
     eq(vs.join(), vs.slice().sort().reverse().join(), 'jaunākā augšā');
-  });
-  test('B23: laidieni — piekrišanu prasošas izmaiņas (pēc 28.11.2026) ne biežāk kā reizi 14 dienās, abi dokumenti kopā', () => {
-    const dates = [...new Set(Object.values(DOCS23).flatMap(f => changes23(rd23(f)).filter(c => !c.clar).map(c => c.date)))].sort();
-    const day = d => Date.parse(d + 'T00:00:00Z') / 86400000;
-    const recent = dates.filter(d => d > '2026-11-28');
-    for (let i = 0; i < recent.length; i++) {
-      const prev = dates[dates.indexOf(recent[i]) - 1];
-      ok(!prev || day(recent[i]) - day(prev) >= 14, 'piekrišanas logs ' + prev + ' un ' + recent[i] + ' — mazāk par 14 dienām: apvieno izmaiņas vienā laidienā vai, ja tas ir precizējums, nemaini versiju');
+    ok(!rd23('privacy.html').includes('14 dienās') || rd23('privacy.html').indexOf('14 dienās') > rd23('privacy.html').indexOf('<p>2026-11-28'), 'privacy.html: 14 dienu noteikums tikai vēsturē');
+    for (const f of ['privacy.html', 'terms.html', 'privacy-en.html', 'terms-en.html', 'privacy-ru.html', 'terms-ru.html']) {
+      const h = rd23(f), intro = h.slice(h.indexOf('id="izmainas"'), h.indexOf('<p>2026-'));
+      ok(!intro.includes('14'), f + ': „Izmaiņas” ievadā vairs nav 14 dienu noteikuma');
     }
-    // Paša noteikuma pārbaude: 3 izmaiņas vienā nedēļā (kā 2026-11-08 … 2026-11-10) tagad būtu kļūda
-    const would = ['2026-12-01', '2026-12-03'].map(day);
-    ok(would[1] - would[0] < 14, 'noteikums atrod biežas izmaiņas');
   });
-  test('B23: „Kas mainījies” — tikai izmaiņas kopš agrāk apstiprinātās versijas', () => {
+  test('Piekrišana: logs tikai jaunam lietotājam vai pēc consent: true izmaiņas; consent: false → josla, karte strādā', () => {
+    eq(A23.czConsentNeed('terms'), '2026-11-29'); eq(A23.czConsentNeed('privacy'), '2026-11-29');
+    ok(!A23.czConsentOk(mem({})), 'jauns lietotājs — logs');
+    ok(A23.czConsentOk(st('2026-11-29', '2026-11-29')), 'piekrita 2026-11-29 — loga nav (2026-12-05 ir paziņojums)');
+    ok(!A23.czConsentOk(st('2026-11-08b', '2026-11-10c')), 'vecāka par piekrišanu prasošo — logs');
+    ok(!A23.czConsentOk(st('2099-01-01', '2099-01-01')) && !A23.czConsentOk(st('x', 'y')), 'svešas / nākotnes vērtības — logs');
+    const s1 = st('2026-11-29', '2026-11-29');
+    eq(A23.czPolicyNoticeItems(s1).map(c => c.doc + ' ' + c.v).join(), 'terms 2026-12-05,privacy 2026-12-05', 'josla — tikai paziņojumi kopš piekrišanas');
+    A23.czPolicySeenSave(s1);
+    eq(A23.czPolicyNoticeItems(s1).length, 0, 'pēc „Sapratu” / × — josla vairs nerādās');
+    eq(A23.czPolicyNoticeItems(st(A23.CZ_TERMS_VERSION, A23.CZ_PRIVACY_VERSION)).length, 0, 'piekrita jaunākajai — joslas nav');
+    eq(A23.czPolicyNoticeItems(st('2026-11-08b', '2026-11-10c')).length, 0, 'kamēr vajag logu — joslas nav (logs parāda visu)');
     const since = A23.czPolicyChangesSince;
+    eq(since({ terms: '2026-11-08', privacy: '2026-11-10' }).map(c => c.doc + ' ' + c.v).join(), 'terms 2026-12-05,privacy 2026-12-05,terms 2026-11-29,privacy 2026-11-29,privacy 2026-11-10c,privacy 2026-11-10b,terms 2026-11-08b', 'logā — viss kopš 08 / 10');
     eq(since(null).length, 0, 'jauns lietotājs — saraksta nav');
-    eq(since({ terms: A23.CZ_TERMS_VERSION, privacy: A23.CZ_PRIVACY_VERSION }).length, 0, 'jau piekritis jaunākajai');
-    eq(since({ terms: '2026-11-08', privacy: '2026-11-10' }).map(c => c.doc + ' ' + c.v).join(), 'terms 2026-11-29,privacy 2026-11-29,privacy 2026-11-10c,privacy 2026-11-10b,terms 2026-11-08b', 'kopš 08 / 10');
-    eq(since({ terms: '2026-11-29', privacy: '2026-11-10c' }).map(c => c.doc + ' ' + c.v).join(), 'privacy 2026-11-29', 'tikai viena jaunāka');
-    // A1: bojāts / svešs / tukšs ieraksts → kā jauns lietotājs (parasts sveiciens, bez „ir mainīti”)
-    eq(since({}).length, 0, 'bez versijām — kā jauns');
-    eq(since({ terms: 'x', privacy: 'y' }).length, 0, 'svešas vērtības — kā jauns');
-    eq(since({ terms: '2099-01-01', privacy: '2099-01-01' }).length, 0, 'nākotnes versija — kā jauns');
-    eq(since('2026-11-08').length, 0, 'nav objekts — kā jauns');
-    ok(since({ terms: '2026-11-01', privacy: '2026-11-01' }).length === A23.CZ_POLICY_CHANGES.length, 'ļoti veca (nezināma, bet derīga) versija — visas izmaiņas');
+    eq(since({}).length + since({ terms: 'x', privacy: 'y' }).length + since('2026-11-08').length, 0, 'bojāts ieraksts — kā jauns');
     ok(A23.czConsentPrevValid({ terms: '2026-11-08b', privacy: '2026-11-10c' }) && !A23.czConsentPrevValid(null), 'czConsentPrevValid');
-    ok(/CZ_PREVIEW === true\) \? 'cz\.preview\.consent' : 'cz\.consent'/.exec(rd23('auth.js')), 'preview glabā piekrišanu ar savu atslēgu');
+    const au = rd23('auth.js');
+    ok(au.includes("CZ_PREVIEW === true) ? 'cz.preview.consent' : 'cz.consent'") && au.includes("CZ_PREVIEW === true) ? 'cz.preview.policy.seen' : 'cz.policy.seen'"), 'preview glabā savu piekrišanu un redzēto');
+    ok(au.includes("await this.syncConsent('terms', c.terms);") && au.includes("await this.syncConsent('privacy', c.privacy);"), 'serverim — tā versija, kurai piekrita (josla nav piekrišana)');
     const h = rd23('index.html');
-    ok(h.includes('<ul id="consentChanges" class="consent-changes"') && h.indexOf('id="consentUpdated"') < h.indexOf('id="consentChanges"'), 'index.html — saraksts zem paziņojuma');
+    ok(h.includes('<div id="policyNotice" class="policy-notice" role="status" hidden>') && h.includes('<ul id="policyNoticeList"></ul>') && h.includes('data-act="close" aria-label="Aizvērt"'), 'josla nebloķējoša (role=status), ar „Kas mainījies” un aizvēršanu');
+    ok(h.includes('<ul id="consentChanges" class="consent-changes"') && h.indexOf('id="consentUpdated"') < h.indexOf('id="consentChanges"'), 'logā — saraksts zem paziņojuma');
   });
-  test('B23: tulkotajās lapās — tie paši izmaiņu ieraksti (versijas)', () => {
+  test('Piekrišana: tulkotajās lapās — tie paši izmaiņu ieraksti (versijas)', () => {
     for (const base of ['privacy', 'terms']) {
       const lv = changes23(rd23(base + '.html')).map(c => c.v).join();
       for (const l of ['en', 'ru']) eq(changes23(rd23(base + '-' + l + '.html')).map(c => c.v).join(), lv, base + '-' + l + ': izmaiņu ieraksti');
     }
+  });
+  test('Piekrišana: brīvprātīgās funkcijas — kartīte, „Ne tagad” 30 d., atsaukšana iestatījumos „Privātums”', () => {
+    const C = require(path23.join(R23, 'consents.js'));
+    const m = mem({});
+    eq(C.czFeatureConsent('sign_check', m), null, 'vēl nav jautāts');
+    ok(C.czFeatureShouldAsk('sign_check', Date.now(), m), 'jautā pirmo reizi');
+    C.czFeatureConsentSave('sign_check', false, { until: 1000 }, m);
+    ok(!C.czFeatureShouldAsk('sign_check', 999, m) && C.czFeatureShouldAsk('sign_check', 1000, m), '„Ne tagad” — atkal jautā tikai pēc termiņa');
+    C.czFeatureConsentSave('sign_check', true, { version: '2026-12-05' }, m);
+    ok(C.czFeatureConsent('sign_check', m) === true && !C.czFeatureShouldAsk('sign_check', Date.now(), m), 'piekrita — vairs nejautā');
+    C.czFeatureConsentSave('sign_check', false, {}, m);
+    ok(C.czFeatureConsent('sign_check', m) === false && !C.czFeatureShouldAsk('sign_check', Date.now() + 1e12, m), 'atsauca iestatījumos — vairs nejautā vispār');
+    const js = rd23('consents.js'), h = rd23('index.html');
+    ok(js.includes("czFeatureSwitch('speed_share',") && js.includes("czFeatureSwitch('show_on_map',"), 'jau esošās brīvprātīgās funkcijas — iestatījumos „Privātums”');
+    ok(js.includes("mk('Ne tagad', 'ghost', false);") && js.includes("mk('Piekrītu', 'primary', true);") && js.includes('Piekrišanu vari atsaukt iestatījumos „Privātums”'), 'kartīte: Piekrītu / Ne tagad, atsaukšanas norāde');
+    ok(js.includes('if (a && a.hasSession && a.hasSession() && a.syncConsent) a.syncConsent(id, rec.version'), 'serverim tikai ar esošu kontu (kontu piekrišanas dēļ neveido)');
+    ok(h.includes('data-set-page="privacy"') && h.includes('<div class="set-page" data-page="privacy" data-title="Privātums" hidden>') && h.includes('<div id="featConsents"></div>'), 'iestatījumos sadaļa „Privātums”');
+    ok(h.indexOf('src="consents.js?v=') > h.indexOf('src="auth.js?v='), 'consents.js pēc auth.js');
   });
 }
 

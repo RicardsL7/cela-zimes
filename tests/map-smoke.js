@@ -410,6 +410,25 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
       list: document.getElementById('consentChanges').hidden ? null : [...document.querySelectorAll('#consentChanges li')].map(li => li.textContent),
       want: typeof czPolicyChangesSince === 'function' ? Math.min(6, czPolicyChangesSince({ terms: '2026-11-08', privacy: '2026-11-10' }).length) : -1 }));
     await ctx6.close(); }
+  // Piekrišanas modelis (05.12.2026): piekrita 2026-11-29 → loga nav, karte strādā; josla „Atjaunināta privātuma politika”
+  // ar „Kas mainījies”; pēc „Sapratu” josla pazūd un, atverot vēlreiz, vairs neparādās
+  { const ctx7 = await browser.newContext({ timezoneId: 'Europe/Riga', serviceWorkers: 'block', viewport: { width: 390, height: 844 } });
+    await ctx7.addInitScript(() => { try { if (!sessionStorage.getItem('cz.t7')) { sessionStorage.setItem('cz.t7', '1'); localStorage.setItem('cz.consent', JSON.stringify({ terms: '2026-11-29', privacy: '2026-11-29', at: 'x' })); localStorage.setItem('cz.lang', 'lv'); } } catch (e) {} });
+    await ctx7.route('**/*', routeAll);
+    const pg = await ctx7.newPage();
+    await pg.goto('https://app.test/index.html');
+    await pg.waitForSelector('#policyNotice:not([hidden])', { timeout: 15000 }).catch(() => {});
+    const snap = () => pg.evaluate(() => ({ gate: !document.getElementById('consentGate').hidden, bar: !document.getElementById('policyNotice').hidden,
+      items: [...document.querySelectorAll('#policyNoticeList li')].length, map: typeof map !== 'undefined' && !!map }));
+    const n = {}; n.first = await snap();
+    await pg.click('#policyNotice [data-act="more"]').catch(() => {});
+    n.moreOpen = await pg.evaluate(() => !document.getElementById('policyNoticeMore').hidden);
+    await pg.click('#policyNotice [data-act="ok"]').catch(() => {}); await pg.waitForTimeout(200);
+    n.afterOk = await snap();
+    await pg.reload(); await pg.waitForTimeout(2500);
+    n.reload = await snap();
+    res.notice = n;
+    await ctx7.close(); }
   // A2: īsā kartīte — telefonā (390×844) bez ritināšanas; pilnais teksts zem „Lasīt vairāk” (aizvērts); viens logs, nevis divi
   { const c = await browser.newContext({ timezoneId: 'Europe/Riga', serviceWorkers: 'block', viewport: { width: 390, height: 844 }, locale: 'lv-LV' });
     await c.route('**/*', routeAll);
@@ -576,6 +595,12 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
   if (!NG.help || !NG.help.shown || NG.help.h < 24 || NG.help.w < 24) bad.push('„Kā ieslēgt?”: ' + JSON.stringify(NG.help));
   for (const k of ['main', 'report']) if (!NG[k] || NG[k].length) bad.push('mazi pieskāriena laukumi (bez GPS, ' + k + '): ' + JSON.stringify(NG[k]));
   // B23
+  { const N = res.notice || {};
+    const f = N.first || {}, a = N.afterOk || {}, r = N.reload || {};
+    if (f.gate || !f.bar || f.items !== 2 || !f.map || !N.moreOpen) bad.push('Piekrišana: piekrita 2026-11-29 → bez loga, josla ar 2 izmaiņām, karte strādā: ' + JSON.stringify(N));
+    else if (a.bar || r.bar || r.gate) bad.push('Piekrišana: pēc „Sapratu” josla vairs nerādās: ' + JSON.stringify(N));
+    else console.log('Piekrišana: josla bez loga, karte strādā; pēc „Sapratu” — pazūd');
+  }
   { const P = res.policyUpd || {};   // sarakstā tik izmaiņu, cik kopš tās versijas (līdz 6)
     if (!P.gate || !P.upd || !P.list || P.want < 3 || P.list.length !== P.want || !P.list.every(t => t.length > 10)) bad.push('piekrišanas logs pēc politikas izmaiņām (kas mainījies): ' + JSON.stringify(P)); }
   // B4
