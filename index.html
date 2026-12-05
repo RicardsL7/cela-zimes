@@ -112,12 +112,16 @@
   </section>
 
   <!-- Nākamā zīme uz maršruta (navigācijas laikā) -->
+  <!-- 05.12.2026: navigācijā — tikai radari / kameras un dzelzceļa pārbrauktuves (nav-alerts.js) -->
   <div id="nextSign" class="next-sign" hidden aria-live="polite">
     <img id="nextSignImg" alt="" width="44" height="44">
     <div class="ns-text">
       <div class="ns-dist" id="nextSignDist">Pēc 200 m</div>
       <div class="ns-title" id="nextSignTitle">Ātruma ierobežojums 30 km/h</div>
+      <div class="ns-sub" id="nextSignSub"></div>
     </div>
+    <div class="ns-limit" id="nextSignLimit" hidden></div>
+    <span class="ns-more" id="nextSignMore" hidden>+1</span>
   </div>
 
   <!-- Laikapstākļu brīdinājumi (Open-Meteo) -->
@@ -633,7 +637,8 @@
   <script defer src="speedlimit.js?v=128"></script>
   <script defer src="signs-gl.js?v=150"></script>
   <script defer src="nav.js?v=162"></script>
-  <script defer src="nav-guide.js?v=1"></script>
+  <script defer src="nav-guide.js?v=2"></script>
+  <script defer src="nav-alerts.js?v=1"></script>
   <script defer src="vendor/tz-lookup-11.8.0.js"></script>
   <script defer src="data/countries.js?v=1"></script>
   <script defer src="country.js?v=1"></script>

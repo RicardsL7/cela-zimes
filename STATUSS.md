@@ -1049,3 +1049,11 @@ Pēc īpašnieka brauciena (Jūrmalas gatve → Anniņmuižas bulvāris) atrast�
 - SQL nav. B1 šajā zarā nav (atsevišķs PR); preview būvēts no abiem zariem kopā.
 - Testi: run.js 332/332, SQL 1405/1405, karte, bezsaiste (arī būvētā vietne), E2E 31/31, `nav-lag.js`, koda pārbaude 0 kļūdas.
 
+## Navigācijas logi pēc laika (zars `nav-smart`, 05.12.2026) — preview, produkcijā vēl nav
+
+Īpašnieka uzdevums pēc brauciena: (1) pagrieziena logs ikdienā nav redzams, parādās ~30 s pirms pagrieziena (150…1000 m), paliek
+līdz pagriezienam, izgaist 25 m pēc tā, „Pēc tam” tuviem pagriezieniem, īsi sākumā / pēc pārrēķināšanas; (2) brīdinājuma logs —
+tikai radari un pārbrauktuves, ~20 s pirms, uz mana ceļa manā virzienā, ierobežojums, sarkans + signāls pārsniedzot, „+1”,
+barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robežas `data/nav-cues.json`. SQL nav.
+**Merge — tikai pēc īpašnieka testa braucot.**
+

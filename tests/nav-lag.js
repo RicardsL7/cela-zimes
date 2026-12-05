@@ -48,7 +48,7 @@ async function drive(browser, kmh) {
   const out = await page.evaluate(async kmh => {
     const T = ms => new Promise(r => setTimeout(r, ms));
     const LAT = 56.95, LNG = 24.10, KX = 111320 * Math.cos(LAT * Math.PI / 180), KY = 111320;
-    const E = 1200, N = 400, tLng = LNG + E / KX, line1 = [];
+    const E = 1200, N = 1100, tLng = LNG + E / KX, line1 = [];
     for (let d = 0; d <= E; d += 100) line1.push([LNG + d / KX, LAT]);
     const line2 = [[tLng, LAT], [tLng, LAT + 200 / KY], [tLng, LAT + N / KY]];
     const r = parseOsrmRoute({ distance: E + N, duration: (E + N) / (kmh / 3.6), legs: [{ steps: [
@@ -64,10 +64,16 @@ async function drive(browser, kmh) {
     // Starts: pirmais punkts (stāvot), maršruts, navigācija
     onPosition({ timestamp: Date.now(), coords: { latitude: LAT, longitude: LNG, speed: 0, heading: 90, accuracy: 5 } });
     await T(300);
+    // 05.12.2026: radars uz maršruta 600 m no sākuma (brīdinājuma logam)
+    const CAM = 600;
+    addSign(LAT, LNG + CAM / KX, { cat: 'camera', kind: 'camera', title: 'Ātruma kamera', camLimit: 50 });
     state.nav.dest = { lat: line2[2][1], lng: line2[2][0], name: 'x' }; state.nav.route = r; signs.setRoute(r); startNav();
-    await T(1500);
+    const banVis = () => { const b = document.getElementById('navBanner'); return !!b && !b.hidden && !b.classList.contains('nav-gone'); };
+    const cardVis = () => { const c = document.getElementById('nextSign'); return !!c && !c.hidden && !c.classList.contains('ns-gone'); };
+    const flashSeen = (await T(300), banVis());
+    await T(1200);
     const t0 = Date.now(), aTrue = () => (Date.now() - t0) / 1000 * ms;
-    const endAt = E + 250, errs = [], cards = [];
+    const endAt = E + 250, errs = [], cards = [], ban = [], cam = [];
     let nextFix = t0, seed = 1;
     const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
     const parseCard = () => {
@@ -89,6 +95,8 @@ async function drive(browser, kmh) {
         errs.push(Math.hypot(dx, dy));
       }
       const toTurn = E - a;
+      ban.push({ t: (Date.now() - t0) / 1000, toTurn: Math.round(toTurn), vis: banVis() });
+      cam.push({ toCam: Math.round(CAM - a), vis: cardVis(), text: (document.getElementById('nextSignDist') || {}).textContent || '' });
       if (toTurn > 15 && toTurn < 260) cards.push({ truth: Math.round(toTurn), card: parseCard(), phase: (state.nav && state.nav.phase) || null });
       await T(50);
     }
@@ -97,8 +105,17 @@ async function drive(browser, kmh) {
     const num = cards.filter(c => typeof c.card === 'number');
     const cardErr = num.map(c => Math.abs(c.card - c.truth)).sort((x, y) => x - y);
     const at = d => cards.reduce((b, c) => (Math.abs(c.truth - d) < Math.abs(b.truth - d) ? c : b), cards[0] || { truth: 1e9 });
+    // Pagrieziena logs: ~30 s pirms (150…1000 m), paliek līdz pagriezienam, pazūd ~25 m pēc; brīdinājuma logs: ~20 s pirms radara
+    const showM = Math.min(1000, Math.max(150, ms * 30)), showA = Math.min(900, Math.max(250, ms * 20)), bad = [];
+    if (!flashSeen) bad.push('sākumā virziens nav redzams');
+    if (ban.some(b => b.t > 7 && b.toTurn > showM + 2 * ms + 20 && b.vis)) bad.push('pagrieziena logs redzams par agru (> ' + Math.round(showM) + ' m)');
+    if (ban.some(b => b.toTurn < showM - 2 * ms - 20 && b.toTurn > 0 && !b.vis)) bad.push('pagrieziena logs nav redzams pirms pagrieziena');
+    if (ban.some(b => b.toTurn < -(25 + 3 * ms) && b.vis)) bad.push('pagrieziena logs nepazūd pēc pagrieziena');
+    if (cam.some(c => c.toCam > showA + 2 * ms + 20 && c.vis)) bad.push('radara logs par agru');
+    if (cam.some(c => c.toCam < showA - 2 * ms - 20 && c.toCam > 0 && !c.vis)) bad.push('radara logs nav redzams pirms radara');
+    if (cam.some(c => c.toCam < -(30 + 3 * ms) && c.vis)) bad.push('radara logs nepazūd aiz radara');
     return {
-      kmh, samples: errs.length,
+      kmh, samples: errs.length, bad, showM: Math.round(showM), showA: Math.round(showA),
       arrowErrM: { mean: +(errs.reduce((s, x) => s + x, 0) / Math.max(1, errs.length)).toFixed(1), p50: q(0.5), p90: q(0.9), max: q(1) },
       cardErrM: { mean: cardErr.length ? +(cardErr.reduce((s, x) => s + x, 0) / cardErr.length).toFixed(1) : null, max: cardErr.length ? cardErr[cardErr.length - 1] : null },
       cardAt: [200, 100, 50, 20].map(d => { const c = at(d); return { truth: c.truth, card: c.card, phase: c.phase }; }),
@@ -115,7 +132,7 @@ async function drive(browser, kmh) {
   for (const kmh of [50, 90]) res.push(await drive(browser, kmh));
   await browser.close();
   fs.writeFileSync(OUT + '.json', JSON.stringify(res, null, 1));
-  for (const r of res) console.log(`${r.kmh} km/h: bulta vid. ${r.arrowErrM.mean} m, p90 ${r.arrowErrM.p90} m, max ${r.arrowErrM.max} m; kartīte vid. ${r.cardErrM.mean} m, max ${r.cardErrM.max} m; ${JSON.stringify(r.cardAt)}${r.pageErrors.length ? ' KĻŪDAS: ' + r.pageErrors.join(' | ') : ''}`);
-  const bad = res.some(r => r.pageErrors.length) || (MAXM && res.some(r => !(r.arrowErrM.mean <= MAXM)));
+  for (const r of res) console.log(`${r.kmh} km/h: bulta vid. ${r.arrowErrM.mean} m, p90 ${r.arrowErrM.p90} m, max ${r.arrowErrM.max} m; kartīte vid. ${r.cardErrM.mean} m, max ${r.cardErrM.max} m; ${JSON.stringify(r.cardAt)}; logs no ${r.showM} m, radars no ${r.showA} m${r.bad.length ? ' NEIZDEVĀS: ' + r.bad.join(' | ') : ''}${r.pageErrors.length ? ' KĻŪDAS: ' + r.pageErrors.join(' | ') : ''}`);
+  const bad = res.some(r => r.pageErrors.length || r.bad.length) || (MAXM && res.some(r => !(r.arrowErrM.mean <= MAXM)));
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
