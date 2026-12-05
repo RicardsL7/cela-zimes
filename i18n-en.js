@@ -314,6 +314,7 @@
   "Ātrums {*}": "Speed {*}",
   "Ātrums nav zināms": "Speed unknown",
   "Ātrums, aptuvenā vieta (~50 m) un virziens sastrēgumu kartei — bez vārda un maršruta, bez brauciena pirmajiem un pēdējiem 400 m. Glabājas 28 dienas. Tava vieta citiem netiek rādīta.": "Speed, approximate location (~50 m) and direction for the traffic map — without your name or route, and never the first and last 400 m of a trip. Kept for 28 days. Your location is not shown to others.",
+  "Ātrums, aptuvenā vieta un virziens sastrēgumu kartei — anonīmi, glabājas 28 dienas.": "Speed, approximate location and direction for the traffic map — anonymous, kept for 28 days.",
   "Ātrumvalnis": "Speed bump",
   "Ātrumvaļņi": "Speed bumps",
   "Ballīte": "Party",
