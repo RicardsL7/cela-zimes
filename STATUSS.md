@@ -1058,3 +1058,7 @@ Preview tests telefonā (Imanta, 4G): „Meklē maršrutu…” palika, sarkana 
 - Maršruts: datorā neatkārtojas (abi OSRM serveri < 1 s). Sliktākajā gadījumā lietotne gaidīja līdz ~2 min (katram pieprasījumam
   12 s galvenajam + 12 s rezervei, starppunktu alternatīvas pēc kārtas). Tagad: rezerves serveris paralēli pēc 4 s, ≤ 10 s
   vienam serverim, kartīte ar pirmo atbildi (alternatīvas pēc tam), kļūme / > 8 s — tehniskais ieraksts žurnālā („route-diag”).
+- **Galamērķa meklēšana (08.12.2026 vakarā):** iPhone Safari ar LV / RU tastatūru pirmais „Search” tikai apstiprināja teksta
+  ievadi (kompozīcija) — formas submit nenotika. Tagad `search-keys.js`: Enter tver jau keydown (arī kompozīcijas laikā — meklē pēc
+  `compositionend` vai pēc 350 ms), laukā autocorrect / autocapitalize / spellcheck izslēgti; „Meklēt” rāda rezultātu sarakstu
+  (tie paši ieteikumi uzreiz), pieskāriens → maršruts (lauks nezaudē fokusu pirms click). Tests `tests/search-smoke.js` (CI).

@@ -1,0 +1,104 @@
+// 08.12.2026: galamērķa meklēšana pārlūkā (Playwright, Chromium) — kā lielajās navigācijas lietotnēs.
+//   1) Rakstot ieteikumi parādās pēc ≥ 3 burtiem, ar ~300 ms aizturi (nevis pieprasījums pie katra burta).
+//   2) Viens „Meklēt” (Enter) uzreiz parāda rezultātus — arī ar kompozīciju (iPhone LV / RU tastatūra: keydown 229 +
+//      compositionend), nevajag otro spiedienu.
+//   3) Pieskāriens rezultātam → uzreiz maršruta kartīte.
+// Photon un OSRM atbildes — testa (tīkls bloķēts). Lietošana: node tests/search-smoke.js <repo mape> <izvades prefikss>
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path');
+const ARGS = process.argv.slice(2);
+const ROOT = ARGS[0], OUT = ARGS[1] || '/tmp/search-smoke';
+const STYLE = { version: 8, sources: {}, layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#dde' } }] };
+const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : f.endsWith('.css') ? 'text/css' : f.endsWith('.html') ? 'text/html' : f.endsWith('.json') ? 'application/json' : f.endsWith('.svg') ? 'image/svg+xml' : f.endsWith('.png') ? 'image/png' : 'application/octet-stream';
+const PHOTON = q => ({ type: 'FeatureCollection', features: [
+  { type: 'Feature', geometry: { type: 'Point', coordinates: [24.1205, 56.9572] }, properties: { name: 'Brīvības iela 10', street: 'Brīvības iela', housenumber: '10', city: 'Rīga', country: 'Latvija', osm_key: 'place', osm_value: 'house', q } },
+  { type: 'Feature', geometry: { type: 'Point', coordinates: [24.1305, 56.9612] }, properties: { name: 'Brīvības gatve 100', city: 'Rīga', country: 'Latvija', osm_key: 'place', osm_value: 'house' } }] });
+const OSRM = () => {
+  const a = [24.10, 56.95], b = [24.1205, 56.9572];
+  return { code: 'Ok', routes: [{ distance: 1500, duration: 240, legs: [{ steps: [
+    { geometry: { coordinates: [a, [24.11, 56.953], b] }, maneuver: { type: 'depart', location: a, bearing_after: 60 }, distance: 1500, duration: 240, name: 'Brīvības iela' },
+    { geometry: { coordinates: [b, b] }, maneuver: { type: 'arrive', location: b }, distance: 0, duration: 0, name: '' }] }] }] };
+};
+
+(async () => {
+  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const ctx = await browser.newContext({ timezoneId: 'Europe/Riga', serviceWorkers: 'block', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true,
+  });
+  const authSrc = fs.readFileSync(path.join(ROOT, 'auth.js'), 'utf8');
+  const v = { terms: (authSrc.match(/CZ_TERMS_VERSION = '([^']+)'/) || [])[1], privacy: (authSrc.match(/CZ_PRIVACY_VERSION = '([^']+)'/) || [])[1] };
+  await ctx.addInitScript(v => { try { localStorage.setItem('cz.consent', JSON.stringify({ terms: v.terms, privacy: v.privacy, at: 'x' })); localStorage.setItem('cz.lang', 'lv'); localStorage.setItem('cz.traffic.share', 'no'); } catch (e) {} }, v);
+  const photonQs = [];
+  let osrmN = 0;
+  await ctx.route('**/*', route => {
+    const u = new URL(route.request().url());
+    const cors = { 'access-control-allow-origin': '*', 'content-type': 'application/json' };
+    if (u.hostname === 'app.test') {
+      const f = path.join(path.resolve(ROOT), decodeURIComponent(u.pathname));
+      if (f.startsWith(path.resolve(ROOT)) && fs.existsSync(f) && fs.statSync(f).isFile()) return route.fulfill({ status: 200, body: fs.readFileSync(f), headers: { 'content-type': mime(f) } });
+      return route.fulfill({ status: 404, body: 'nf' });
+    }
+    if (u.hostname === 'tiles.openfreemap.org' && u.pathname.startsWith('/styles/')) return route.fulfill({ status: 200, body: JSON.stringify(STYLE), headers: cors });
+    if (u.hostname === 'photon.komoot.io') { const q = u.searchParams.get('q'); photonQs.push(q); return route.fulfill({ status: 200, body: JSON.stringify(PHOTON(q)), headers: cors }); }
+    if (/\/route\/v1\/driving\//.test(u.pathname)) { osrmN++; return route.fulfill({ status: 200, body: JSON.stringify(OSRM()), headers: cors }); }
+    return route.fulfill({ status: 503, body: '', headers: cors });
+  });
+  const page = await ctx.newPage();
+  const errs = [];
+  page.on('pageerror', e => errs.push(String(e && e.message || e).slice(0, 300)));
+  await page.goto('https://app.test/index.html');
+  await page.waitForFunction(() => typeof map !== 'undefined' && map && map.isStyleLoaded && map.isStyleLoaded() && typeof czSearchKeys === 'function', null, { timeout: 30000 })
+    .catch(async e => { throw new Error('lapa negatavojas: ' + await page.evaluate(() => [typeof map, typeof czSearchKeys, document.readyState].join('/')).catch(x => x.message) + ' ' + errs.join(' | ')); });
+  await page.waitForTimeout(800);
+  const res = { steps: {} }, S = res.steps;
+  const shown = () => page.evaluate(() => !document.getElementById('results').hidden && document.querySelectorAll('#results li button').length);
+
+  // 1) Ieteikumi rakstot: 2 burti — nekas; tālāk ātri — viens pieprasījums pēc aiztures
+  await page.click('#searchInput');
+  await page.keyboard.type('Br', { delay: 40 });
+  await page.waitForTimeout(500);
+  S.twoCharsNothing = photonQs.length === 0 && !(await shown());
+  await page.keyboard.type('īvības 10', { delay: 40 });
+  await page.waitForFunction(() => document.querySelectorAll('#results li button').length > 0, null, { timeout: 5000 }).catch(() => {});
+  S.suggestWhileTyping = (await shown()) > 0;
+  S.typingRequests = photonQs.length;
+  S.debounced = photonQs.length >= 1 && photonQs.length <= 2;
+
+  // 2a) Viens Enter → saraksts (nevis maršruts un nevis otrs spiediens)
+  await page.evaluate(() => { document.getElementById('results').hidden = true; });
+  const before = photonQs.length;
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(400);
+  S.oneEnterShows = (await shown()) > 0;
+  S.enterNoRoute = await page.evaluate(() => document.getElementById('routeCard').hidden);
+  S.enterReusesSuggest = photonQs.length === before;           // tie paši ieteikumi uzreiz, bez jauna pieprasījuma
+
+  // 2b) Kompozīcija (iPhone LV / RU): keydown 229 kompozīcijas laikā, tad compositionend → viens spiediens pietiek
+  await page.evaluate(() => { const i = document.getElementById('searchInput'); i.focus(); i.value = 'Brīvības gatve'; document.getElementById('results').hidden = true; });
+  const b2 = photonQs.length;
+  await page.evaluate(() => {
+    const i = document.getElementById('searchInput');
+    i.dispatchEvent(new CompositionEvent('compositionstart', { data: '' }));
+    i.value = 'Brīvības gatve 100';
+    i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 229, isComposing: true, bubbles: true, cancelable: true }));
+    i.dispatchEvent(new CompositionEvent('compositionend', { data: 'gatve 100' }));
+  });
+  await page.waitForFunction(() => document.querySelectorAll('#results li button').length > 0 && !document.getElementById('results').hidden, null, { timeout: 5000 }).catch(() => {});
+  S.composeOnePress = (await shown()) > 0 && photonQs.length === b2 + 1 && photonQs[photonQs.length - 1] === 'Brīvības gatve 100';
+
+  // 3) Pieskāriens rezultātam → maršruta kartīte uzreiz
+  const t0 = Date.now();
+  await page.tap('#results li button', { timeout: 5000 }).catch(() => {});   // pele / pieskāriens (pointerdown + click)
+  await page.waitForFunction(() => !document.getElementById('routeCard').hidden, null, { timeout: 8000 }).catch(() => {});
+  S.tapRoute = await page.evaluate(() => !document.getElementById('routeCard').hidden);
+  S.tapRouteMs = Date.now() - t0;
+  S.osrmCalls = osrmN;
+  S.inputAttrs = await page.evaluate(() => { const i = document.getElementById('searchInput'); return [i.getAttribute('autocorrect'), i.getAttribute('autocapitalize'), i.getAttribute('spellcheck')].join(','); });
+  res.errors = errs;
+  await page.screenshot({ path: OUT + '.png' });
+  await browser.close();
+  fs.writeFileSync(OUT + '.json', JSON.stringify(res, null, 1));
+  const ok = S.twoCharsNothing && S.suggestWhileTyping && S.debounced && S.oneEnterShows && S.enterNoRoute && S.enterReusesSuggest && S.composeOnePress
+    && S.tapRoute && S.tapRouteMs < 3000 && S.inputAttrs === 'off,off,false' && !errs.length;
+  console.log('Meklēšanas tests: ' + (ok ? 'viss kārtībā' : 'KĻŪDA ' + JSON.stringify(res)));
+  process.exit(ok ? 0 : 1);
+})().catch(e => { console.error(e); process.exit(1); });

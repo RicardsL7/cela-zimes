@@ -6125,6 +6125,58 @@ exit 0
     ok(ng.includes("window.CZ_PREVIEW !== true"), 'aizkaves rādītājs — tikai preview');
   });
 }
+// ---------- 08.12.2026: galamērķa „Meklēt” ar vienu spiedienu (iPhone LV / RU tastatūra — kompozīcija) ----------
+{
+  const { czSearchKeys, CZ_SEARCH_COMPOSE_WAIT_MS } = require('../search-keys.js');
+  const mk = () => {
+    let t = 0; const timers = [];
+    const input = new EventTarget(); input.value = 'Brīvības iela 1';
+    const form = new EventTarget(), got = [];
+    czSearchKeys(input, form, q => got.push(q), { now: () => t, setTimeout: (f, ms) => { const o = { at: t + ms, f }; timers.push(o); return o; }, clearTimeout: o => { o.f = null; } });
+    const ev = (type, props = {}) => { const e = new Event(type, { cancelable: true }); Object.assign(e, props); return e; };
+    const tick = ms => { t += ms; for (const o of timers.splice(0)) { if (o.at <= t) { if (o.f) o.f(); } else timers.push(o); } };
+    return { input, form, got, ev, tick, setT: v => { t = v; } };
+  };
+  test('08.12: „Meklēt” — viens spiediens (keydown Enter), submit tam pašam spiedienam netiek skaitīts otrreiz', () => {
+    const m = mk();
+    const k = m.ev('keydown', { key: 'Enter', keyCode: 13 });
+    m.input.dispatchEvent(k);
+    ok(k.defaultPrevented, 'Enter neiet tālāk');
+    m.form.dispatchEvent(m.ev('submit'));
+    eq(m.got.join('|'), 'Brīvības iela 1', 'vienreiz');
+    m.tick(300); m.input.dispatchEvent(m.ev('keydown', { key: 'Enter', keyCode: 13 }));
+    eq(m.got.length, 2, 'nākamais spiediens — atkal');
+  });
+  test('08.12: iPhone kompozīcija — pirmais „Search” apstiprina tekstu UN meklē (pēc compositionend vai īsas gaidīšanas)', () => {
+    let m = mk();
+    m.input.dispatchEvent(m.ev('compositionstart'));
+    m.input.dispatchEvent(m.ev('keydown', { key: 'Enter', keyCode: 229, isComposing: true }));
+    eq(m.got.length, 0, 'vēl kompozīcija');
+    m.input.value = 'Brīvības iela 10';
+    m.input.dispatchEvent(m.ev('compositionend'));
+    m.tick(1);
+    eq(m.got.join('|'), 'Brīvības iela 10', 'pēc apstiprināšanas — meklē ar apstiprināto tekstu');
+    m.tick(CZ_SEARCH_COMPOSE_WAIT_MS + 10);
+    eq(m.got.length, 1, 'gaidīšanas taimeris neizsauc otrreiz');
+    m = mk();
+    m.input.dispatchEvent(m.ev('keydown', { key: 'Enter', keyCode: 229 }));      // compositionend nepienāk
+    m.tick(CZ_SEARCH_COMPOSE_WAIT_MS + 1);
+    eq(m.got.length, 1, 'bez compositionend — pēc īsas gaidīšanas');
+    m = mk();
+    m.input.dispatchEvent(m.ev('compositionstart'));
+    m.form.dispatchEvent(m.ev('submit'));
+    m.input.dispatchEvent(m.ev('compositionend')); m.tick(1);
+    eq(m.got.length, 1, 'submit kompozīcijas laikā — pēc tās');
+  });
+  test('08.12: laukā bez automātiskā labojuma; ieteikumi no 3 burtiem ar 300 ms aizturi; „Meklēt” rāda sarakstu; pieskāriens → maršruts', () => {
+    const h = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), a = czAppSrc();
+    ok(h.includes('enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"'), 'autocorrect / autocapitalize / spellcheck — izslēgti');
+    ok(h.indexOf('src="search-keys.js?v=') > 0 && h.indexOf('src="search-keys.js?v=') < h.indexOf('src="app-gl.js?v='), 'search-keys.js pirms app-gl.js');
+    ok(a.includes("if (q.length < 3) { $('results').hidden = true; return; }") && a.includes('searchTimer = setTimeout(() => runSearch(q, false), 300);'), 'ieteikumi rakstot: ≥ 3 burti, 300 ms');
+    ok(a.includes("czSearchKeys(input, $('searchForm'), q => {") && !a.includes('if (enter && items.length) return selectDestination(items[0]);') && a.includes('showResults(lastResults); else runSearch(q, true);'), '„Meklēt” — saraksts (tie paši ieteikumi uzreiz)');
+    ok(a.includes("btn.addEventListener('click', () => selectDestination(it));") && a.includes("$('results').addEventListener('pointerdown', e => { if (e.target.closest('button')) e.preventDefault(); });"), 'pieskāriens rezultātam — uzreiz maršruts (fokuss nepazūd pirms click)');
+  });
+}
 Promise.all(pending).then(() => {
   console.log(results.join('\n'));
   console.log(`\n${pass} izdevās, ${fail} neizdevās`);
