@@ -3898,7 +3898,8 @@ test('A08: datubāzes testos ir VISI supabase/*.sql faili un visi SQL scenāriji
     ok(/state\.mlyRetryMs = state\.mlyFailed \? Math\.min\(120000/.test(a) && /setTimeout\(loadMapillaryForView, state\.mlyRetryMs \|\| 100\)/.test(a), 'Mapillary flīzes: kļūmes gadījumā pauze, nevis ik 100 ms');
     ok(/setInterval\(\(\) => \{ if \(!document\.hidden\) loadWeather\(false\); \}, 60000\)/.test(a), 'laikapstākļi tikai redzamā cilnē');
     const rs = a.slice(a.indexOf('async function runSearch('), a.indexOf('function showResults('));
-    ok(/if \(enter\) \{ try \{ items = await searchNominatim\(q\)/.test(rs), 'Nominatim tikai pēc „Meklēt” (noteikumi aizliedz autocomplete)');
+    ok(rs.indexOf('if (enter) {') < rs.indexOf('items = await searchNominatim(q)') && rs.indexOf('} else {') > rs.indexOf('items = await searchNominatim(q)')
+      && rs.split('searchNominatim(').length === 2, 'Nominatim tikai pēc „Meklēt” (noteikumi aizliedz autocomplete)');
     const r = fs.readFileSync(path.join(ROOT, 'rides-ui.js'), 'utf8');
     ok(/const idleHidden = document\.hidden && !trip;/.test(r) && /idleHidden \? 60000/.test(r) && /ridesSchedule\(300\)/.test(r), '„Kopā”: fonā bez brauciena — nepieprasa, atgriežoties uzreiz; aktīvā braucienā — turpina');
     for (const [f, re] of [['presence.js', /document\.hidden( \|\| presence\.polling)?\) return/], ['traffic-gl.js', /if \(!document\.hidden\) trRefresh\(true\)/], ['app-reports-gl.js', /if \(!document\.hidden\) loadReports\(true\)/]])
@@ -6175,6 +6176,10 @@ exit 0
     ok(a.includes("if (q.length < 3) { $('results').hidden = true; return; }") && a.includes('searchTimer = setTimeout(() => runSearch(q, false), 300);'), 'ieteikumi rakstot: ≥ 3 burti, 300 ms');
     ok(a.includes("czSearchKeys(input, $('searchForm'), q => {") && !a.includes('if (enter && items.length) return selectDestination(items[0]);') && a.includes('showResults(lastResults); else runSearch(q, true);'), '„Meklēt” — saraksts (tie paši ieteikumi uzreiz)');
     ok(a.includes("btn.addEventListener('click', () => selectDestination(it));") && a.includes("$('results').addEventListener('pointerdown', e => { if (e.target.closest('button')) e.preventDefault(); });"), 'pieskāriens rezultātam — uzreiz maršruts (fokuss nepazūd pirms click)');
+    ok(a.includes('const PHOTON_ENTER_WAIT_MS = 2000, PHOTON_TYPE_WAIT_MS = 3000, PHOTON_DOWN_MS = 60000;') && a.includes('try { ph = await photonTry(q, PHOTON_ENTER_WAIT_MS); } catch { ph = null; }')
+      && a.includes("else { try { items = await searchNominatim(q); }"), 'Photon neatbild 2 s → „Meklēt” uzreiz Nominatim (saraksts)');
+    ok(fs.readFileSync(path.join(__dirname, '..', 'netguard.js'), 'utf8').includes("'nominatim.openstreetmap.org': { gap: 1100, conc: 1 }"), 'Nominatim ≤ 1 pieprasījums sekundē');
+    ok(a.includes("'Ieteikumi šobrīd nav pieejami — nospied „Meklēt”, lai meklētu.'") && !a.includes('Meklēšanas serveris šobrīd neatbild — nospied'), 'rakstot — mierīga norāde, nevis „serveris neatbild”');
   });
 }
 Promise.all(pending).then(() => {

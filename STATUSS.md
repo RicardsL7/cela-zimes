@@ -1062,3 +1062,6 @@ Preview tests telefonā (Imanta, 4G): „Meklē maršrutu…” palika, sarkana 
   ievadi (kompozīcija) — formas submit nenotika. Tagad `search-keys.js`: Enter tver jau keydown (arī kompozīcijas laikā — meklē pēc
   `compositionend` vai pēc 350 ms), laukā autocorrect / autocapitalize / spellcheck izslēgti; „Meklēt” rāda rezultātu sarakstu
   (tie paši ieteikumi uzreiz), pieskāriens → maršruts (lauks nezaudē fokusu pirms click). Tests `tests/search-smoke.js` (CI).
+- **Photon neatbild (08.12.2026 21:13):** „Meklēt” gaida Photon ≤ 2 s, tad uzreiz Nominatim — rezultātu saraksts, bez „serveris
+  neatbild”. Pēc Photon kļūmes / lēnuma minūti to nejautā. Rakstot Photon ≤ 3 s, tad mierīga norāde „nospied Meklēt”.
+  Nominatim — tikai pēc „Meklēt”, ≤ 1 / s (netguard), kešs 1 diena. Tests `search-smoke.js` (Photon „karājas”).
