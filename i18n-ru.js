@@ -1209,6 +1209,7 @@
   "Serveris {*}": "Сервер {*}",
   "Serveris nav pieejams.": "Сервер недоступен.",
   "Serveris pašlaik ir pārslogots — mēģini pēc brīža.": "Сервер сейчас перегружен — попробуйте чуть позже.",
+  "Serverī šobrīd nevar izveidot anonīmu kontu (anonīmie konti izslēgti).": "Сейчас сервер не может создать анонимный аккаунт (анонимные аккаунты отключены).",
   "Sesiju neizdevās atjaunot": "Не удалось восстановить сеанс",
   "sestdienās": "по субботам",
   "Sevi novērtēt nevar": "Оценить себя нельзя",

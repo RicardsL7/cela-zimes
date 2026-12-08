@@ -94,6 +94,7 @@ function czAuthErrorText(code, status) {
   if (/identity_already_exists/.test(c)) return 'Šis Google konts jau ir piesaistīts citam kontam.';
   if (/invalid_email|email_address_invalid|validation/.test(c)) return 'E-pasta adrese izskatās nepareiza.';
   if (/not_authorized|address_not_authorized/.test(c)) return 'Uz šo adresi pagaidām nevar nosūtīt e-pastu (lietotne vēl testēšanā).';
+  if (/anonymous_provider_disabled/.test(c)) return 'Serverī šobrīd nevar izveidot anonīmu kontu (anonīmie konti izslēgti).';
   if (/captcha_needed/.test(c)) return 'Vajag īsu pārbaudi, ka neesi robots. Kad esi apstājies, mēģini vēlreiz.';
   if (/captcha_cancel/.test(c)) return 'Pārbaude atcelta. Mēģini vēlreiz, kad esi gatavs.';
   if (/captcha/.test(c)) return 'Neizdevās pārbaude, ka neesi robots. Pārlādē lapu un mēģini vēlreiz.';
