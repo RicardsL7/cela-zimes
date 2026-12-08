@@ -3,6 +3,7 @@
 //   2) Viens „Meklēt” (Enter) uzreiz parāda rezultātus — arī ar kompozīciju (iPhone LV / RU tastatūra: keydown 229 +
 //      compositionend), nevajag otro spiedienu.
 //   3) Pieskāriens rezultātam → uzreiz maršruta kartīte.
+//   4) Photon neatbild: rakstot — norāde (Nominatim netiek jautāts); viens „Meklēt” → Nominatim saraksts ~2 s laikā.
 // Photon un OSRM atbildes — testa (tīkls bloķēts). Lietošana: node tests/search-smoke.js <repo mape> <izvades prefikss>
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -27,7 +28,7 @@ const OSRM = () => {
   const authSrc = fs.readFileSync(path.join(ROOT, 'auth.js'), 'utf8');
   const v = { terms: (authSrc.match(/CZ_TERMS_VERSION = '([^']+)'/) || [])[1], privacy: (authSrc.match(/CZ_PRIVACY_VERSION = '([^']+)'/) || [])[1] };
   await ctx.addInitScript(v => { try { localStorage.setItem('cz.consent', JSON.stringify({ terms: v.terms, privacy: v.privacy, at: 'x' })); localStorage.setItem('cz.lang', 'lv'); localStorage.setItem('cz.traffic.share', 'no'); } catch (e) {} }, v);
-  const photonQs = [];
+  const photonQs = [], nomQs = [];
   let osrmN = 0;
   await ctx.route('**/*', route => {
     const u = new URL(route.request().url());
@@ -38,7 +39,16 @@ const OSRM = () => {
       return route.fulfill({ status: 404, body: 'nf' });
     }
     if (u.hostname === 'tiles.openfreemap.org' && u.pathname.startsWith('/styles/')) return route.fulfill({ status: 200, body: JSON.stringify(STYLE), headers: cors });
-    if (u.hostname === 'photon.komoot.io') { const q = u.searchParams.get('q'); photonQs.push(q); return route.fulfill({ status: 200, body: JSON.stringify(PHOTON(q)), headers: cors }); }
+    if (u.hostname === 'photon.komoot.io') {
+      const q = u.searchParams.get('q'); photonQs.push(q);
+      if (global.PHOTON_DOWN) return new Promise(r => setTimeout(r, 12000)).then(() => route.abort().catch(() => {}));   // neatbild vispār
+      return route.fulfill({ status: 200, body: JSON.stringify(PHOTON(q)), headers: cors });
+    }
+    if (u.hostname === 'nominatim.openstreetmap.org') { nomQs.push({ q: u.searchParams.get('q'), t: Date.now() });
+      return route.fulfill({ status: 200, body: JSON.stringify([
+        { display_name: 'Brīvības iela 10, Centrs, Rīga, Latvija', lat: '56.9572', lon: '24.1205' },
+        { display_name: 'Brīvības gatve 10, Rīga, Latvija', lat: '56.9612', lon: '24.1305' },
+        { display_name: 'Brīvības iela 10, Ogre, Latvija', lat: '56.8162', lon: '24.6040' }]), headers: cors }); }
     if (/\/route\/v1\/driving\//.test(u.pathname)) { osrmN++; return route.fulfill({ status: 200, body: JSON.stringify(OSRM()), headers: cors }); }
     return route.fulfill({ status: 503, body: '', headers: cors });
   });
@@ -92,13 +102,29 @@ const OSRM = () => {
   S.tapRoute = await page.evaluate(() => !document.getElementById('routeCard').hidden);
   S.tapRouteMs = Date.now() - t0;
   S.osrmCalls = osrmN;
+  // 4) Photon neatbild vispār (08.12.2026): rakstot — norāde bez Nominatim; viens „Meklēt” → Nominatim saraksts ≤ ~3 s
+  global.PHOTON_DOWN = true;
+  await page.evaluate(() => { if (typeof cancelPreview === 'function') cancelPreview(); const i = document.getElementById('searchInput'); i.value = ''; i.focus(); });
+  await page.keyboard.type('brivibas 10', { delay: 40 });
+  await page.waitForTimeout(3800);
+  S.downTypingNoNominatim = nomQs.length === 0;
+  S.downTypingHint = await page.evaluate(() => { const r = document.getElementById('results'); return r.hidden ? '' : r.textContent; });
+  const tE = Date.now();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelectorAll('#results li button').length >= 2 && !document.getElementById('results').hidden, null, { timeout: 6000 }).catch(() => {});
+  S.downEnterMs = Date.now() - tE;
+  S.downEnterList = await page.evaluate(() => document.querySelectorAll('#results li button').length);
+  S.downNoErrorText = await page.evaluate(() => !/neatbild|not responding/i.test(document.getElementById('results').textContent));
+  S.nominatimCalls = nomQs.length;
   S.inputAttrs = await page.evaluate(() => { const i = document.getElementById('searchInput'); return [i.getAttribute('autocorrect'), i.getAttribute('autocapitalize'), i.getAttribute('spellcheck')].join(','); });
   res.errors = errs;
   await page.screenshot({ path: OUT + '.png' });
   await browser.close();
   fs.writeFileSync(OUT + '.json', JSON.stringify(res, null, 1));
   const ok = S.twoCharsNothing && S.suggestWhileTyping && S.debounced && S.oneEnterShows && S.enterNoRoute && S.enterReusesSuggest && S.composeOnePress
-    && S.tapRoute && S.tapRouteMs < 3000 && S.inputAttrs === 'off,off,false' && !errs.length;
+    && S.tapRoute && S.tapRouteMs < 3000 && S.inputAttrs === 'off,off,false'
+    && S.downTypingNoNominatim && /Meklēt/.test(S.downTypingHint) && !/neatbild/.test(S.downTypingHint) && S.downEnterList >= 3 && S.downEnterMs < 4000 && S.downNoErrorText && S.nominatimCalls === 1
+    && !errs.length;
   console.log('Meklēšanas tests: ' + (ok ? 'viss kārtībā' : 'KĻŪDA ' + JSON.stringify(res)));
   process.exit(ok ? 0 : 1);
 })().catch(e => { console.error(e); process.exit(1); });

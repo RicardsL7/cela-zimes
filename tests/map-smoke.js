@@ -587,7 +587,7 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
   // A4
   { const A = res.a4 || {};
     if (typeof A === 'string' || A.done !== '5695:2410,5695:2411' || !(A.added >= 1) || !A.loaded || !A.way || !A.cached || A.stale !== true || !/rādu saglabātās/.test(A.staleMsg)
-      || A.none !== false || !/pagaidām nav/.test(A.noneMsg) || !/rezerves serverim/.test(A.typing) || !/pamēģini pēc brīža/.test(A.all) || !/Nekas netika atrasts/.test(A.empty))
+      || A.none !== false || !/pagaidām nav/.test(A.noneMsg) || !/nospied „Meklēt”/.test(A.typing) || !/pamēģini pēc brīža/.test(A.all) || !/Nekas netika atrasts/.test(A.empty))
       bad.push('A4 bez Overpass: ' + JSON.stringify(A)); }
   // A2
   { const A = res.a2 || {};

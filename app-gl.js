@@ -898,13 +898,27 @@ async function searchNominatim(q) {
     return { name, sub: rest.filter(x => x !== 'Latvija').slice(0, 3).join(', '), lat: +it.lat, lng: +it.lon };   // F3: valsti Latvijā nerāda
   });
 }
+// 08.12.2026 (Photon neatbildēja vispār): „Meklēt” gaida Photon ≤ PHOTON_ENTER_WAIT_MS, tad uzreiz Nominatim (saraksts).
+// A13: Nominatim — TIKAI pēc „Meklēt” (noteikumi aizliedz autocomplete), ≤ 1 pieprasījums / s (netguard.js), kešs 1 diena.
+// Pēc Photon kļūmes / taimauta PHOTON_DOWN_MS to nejautā (rakstot — uzreiz norāde, „Meklēt” — uzreiz Nominatim).
+const PHOTON_ENTER_WAIT_MS = 2000, PHOTON_TYPE_WAIT_MS = 3000, PHOTON_DOWN_MS = 60000;
+let photonDownUntil = 0;
+function photonTry(q, waitMs) {
+  if (Date.now() < photonDownUntil) return Promise.reject(Object.assign(new Error(), { code: 'down' }));
+  const p = searchPhoton(q);
+  return Promise.race([p, new Promise((_, no) => setTimeout(() => no(Object.assign(new Error(), { code: 'slow' })), waitMs))])
+    .catch(e => { photonDownUntil = Date.now() + PHOTON_DOWN_MS; throw e; });   // lēns vai kļūda — minūti nejautā
+}
 async function runSearch(q, enter) {
   const seq = ++searchSeq;
   let items = [], down = null;   // A4: 'typing' / 'all' — serveris neatbild (nevis „nekas netika atrasts”)
-  try { items = await searchPhoton(q); }
-  catch {
-    // A13: Nominatim noteikumi aizliedz meklēšanu rakstīšanas laikā (autocomplete) — rezerve tikai, nospiežot „Meklēt”
-    down = 'typing'; if (enter) { try { items = await searchNominatim(q); down = null; } catch { items = []; down = 'all'; } }
+  if (enter) {
+    let ph = null;
+    try { ph = await photonTry(q, PHOTON_ENTER_WAIT_MS); } catch { ph = null; }
+    if (ph && ph.length) items = ph;
+    else { try { items = await searchNominatim(q); } catch { items = ph || []; if (!ph) down = 'all'; } }
+  } else {
+    try { items = await photonTry(q, PHOTON_TYPE_WAIT_MS); } catch { down = 'typing'; }
   }
   if (seq !== searchSeq) return; // jau ir jaunāks meklējums
   lastResults = items; lastQuery = q;
@@ -913,7 +927,7 @@ async function runSearch(q, enter) {
 function showResults(items, down = null) {
   const ul = $('results');
   ul.innerHTML = '';
-  if (!items.length) ul.innerHTML = '<li class="empty">' + (down === 'typing' ? 'Meklēšanas serveris šobrīd neatbild — nospied tastatūrā „Meklēt” (Enter), lai jautātu rezerves serverim.' : down === 'all' ? 'Meklēšanas serveri šobrīd neatbild — pamēģini pēc brīža.' : 'Nekas netika atrasts. Pamēģini citu adresi.') + '</li>';
+  if (!items.length) ul.innerHTML = '<li class="empty">' + (down === 'typing' ? 'Ieteikumi šobrīd nav pieejami — nospied „Meklēt”, lai meklētu.' : down === 'all' ? 'Meklēšanas serveri šobrīd neatbild — pamēģini pēc brīža.' : 'Nekas netika atrasts. Pamēģini citu adresi.') + '</li>';
   for (const it of items) {
     const li = document.createElement('li');
     const btn = document.createElement('button');
