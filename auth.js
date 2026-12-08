@@ -2,31 +2,35 @@
 //
 // Principi (F1):
 //   • Atverot lietotni, konts NETIEK veidots. Esoša sesija tiek tikai atjaunota.
-//   • Jaunu (anonīmu) kontu izveido tikai pēc lietotāja darbības — atverot „Kopā”, ziņojot par
-//     notikumu vai ieslēdzot ātruma dalīšanu — un tikai tad, ja lietotājs ir piekritis noteikumiem un privātuma politikai.
+//   • Jaunu (anonīmu) kontu izveido tikai, kad tas vajadzīgs — atverot „Kopā”, ziņojot par notikumu, ieslēdzot brīvprātīgu
+//     funkciju (ātruma dalīšana, „Rādīt mani citu kartē”) vai ierīcei ziņojot par atrastu radaru (B08, neredzami) — un tikai
+//     tad, ja lietotājs ir piekritis noteikumiem un privātuma politikai.
 //   • Anonīmu kontu var „saglabāt” ar e-pastu (Magic Link) vai Google — lietotāja ID nemainās.
 //   • Ja e-pasts jau pieder citam kontam: pieslēdzas tam, un anonīmā konta dati tiek pārcelti
 //     ar vienreizēju pārcelšanas kodu (SQL funkcijas supabase/rides-7-account.sql).
 // Viena sesija visām funkcijām: localStorage "cz.auth.session" (vecās cz.rides.session /
 // cz.traffic.session tiek pārņemtas, nevis izmestas).
 
-const CZ_TERMS_VERSION = '2026-12-05';        // B1 beta atruna, izmaiņu kārtība (iepr. 2026-11-29 — tarifs licencētiem pārvadātājiem)
+const CZ_TERMS_VERSION = '2026-12-05';        // monētas un tēli, B1 beta atruna, izmaiņu kārtība (iepr. 2026-11-29 — tarifs licencētiem pārvadātājiem)
 const CZ_PRIVACY_VERSION = '2026-12-05';      // juridiskie pamati, brīvprātīgās funkcijas, B3 / B1 (iepr. 2026-11-29 — licences dati)
-// Piekrišanas modelis (vienkāršots 05.12.2026; jāapstiprina juristam pirms merge):
+// Piekrišanas modelis (05.12.2026; jurists apstiprināja 09.12.2026 ar labojumiem):
 //   • Pirmajā atvēršanā — viens ekrāns: īss teksts, valoda, „Pēc izvēles” slēdži (noklusēti izslēgti) un „Piekrītu un turpināt”.
 //   • Ikdienā — nekādu logu un joslu.
-//   • Izmaiņa ar material: true (būtiska: jauns mērķis, saņēmējs, ilgāka glabāšana…) → VIENU reizi nebloķējoša josla
-//     „Kas mainījies” (VDAR 13. panta 3. punkts — informēt pirms jaunas apstrādes). Aizverot — vairs nerāda.
-//   • Izmaiņa ar material: false → nekas netiek rādīts; tikai jaunā versija dokumentā un ieraksts „Privātums” → „Kas mainījies”.
-//   • Izmaiņa ar consent: true → piekrišanas ekrāns no jauna (tikai, ja līguma izmaiņa būtiski pasliktina lietotāja stāvokli;
-//     to lemj jurists, ne kods). Pašlaik nevienai jaunai izmaiņai nav.
-//   • Brīvprātīgās funkcijas (ātruma dalīšana, „Rādīt mani citu kartē”, B3, B1) — pirmajā ekrānā, iestatījumos „Privātums”
-//     vai kopā ar darbību „Piekrītu un …” (consents.js).
-// Saraksts = privacy.html / terms.html „Izmaiņas” (tests pārbauda; jaunākā augšā). Ierakstā lapā: būtiska →
-// „(paziņojums, bez jaunas piekrišanas)”, nebūtiska → „(precizējums, bez jaunas piekrišanas)”.
+//   • material: true — privātuma politikas izmaiņa, kas precizē esošo apstrādi (vai cita būtiska izmaiņa bez piekrišanas):
+//     nebloķējoša josla „Kas mainījies” bez jaunas piekrišanas, redzama, līdz lietotājs to aizver („Sapratu” vai ×).
+//   • material: false — redakcionāls labojums: nekas netiek rādīts; ieraksts dokumentā un „Privātums” → „Kas mainījies”.
+//   • Jauns, nesavietojams nolūks vai jauns datu saņēmējs: informē PIRMS apstrādes (josla, un funkcija sāk darboties tikai
+//     pēc tam); ja funkcija balstās uz piekrišanu — piekrišana no jauna (funkcijas versija consents.js / TR_SHARE_VERSION →
+//     „Piekrītu un …” vai slēdzis).
+//   • consent: true — noteikumu izmaiņa, kas būtiski pasliktina lietotāja tiesības / pienākumus: piekrišanas ekrāns no jauna
+//     nākamajā atvēršanā (skaidra piekrišana vai „Nepiekrītu” — pārtraukt lietošanu). Mehānisms paliek; lemj jurists.
+//   • Brīvprātīgās funkcijas (ātruma dalīšana, „Rādīt mani citu kartē”, vēlāk B3, B1) — pirmajā ekrānā, iestatījumos
+//     „Privātums” vai kopā ar darbību „Piekrītu un …” (consents.js).
+// Saraksts = privacy.html / terms.html „Izmaiņas” (tests pārbauda; jaunākā augšā). Ierakstā lapā: material: true →
+// „(paziņojums, bez jaunas piekrišanas)”, material: false → „(precizējums, bez jaunas piekrišanas)”.
 const CZ_POLICY_CHANGES = [
-  { doc: 'terms', v: '2026-12-05', consent: false, material: true, text: 'Stāvēšanas zīmju nolasīšana no foto (beta) — palīgs, nevis juridiska garantija; izmaiņu kārtība.' },
-  { doc: 'privacy', v: '2026-12-05', consent: false, material: true, text: 'Juridiskie pamati; brīvprātīgās funkcijas ar piekrišanu un atsaukšana iestatījumos „Privātums”; zīmju pārbaude un foto nolasīšana.' },
+  { doc: 'terms', v: '2026-12-05', consent: false, material: true, text: 'Monētas un tēli — bez naudas vērtības, kļūdas vai krāpšanas gadījumā koriģējami; foto nolasīšana (vēl nedarbojas); izmaiņu kārtība.' },
+  { doc: 'privacy', v: '2026-12-05', consent: false, material: true, text: 'Juridiskie pamati; brīvprātīgās funkcijas, atsaukšana; meklēšanā aptuvena vieta; monētu laika josla; zīmju pārbaude, foto (vēl nedarbojas).' },
   { doc: 'terms', v: '2026-11-29', consent: true, text: 'Braucieni ar licencētiem pārvadātājiem — cena pēc tarifa (iekāpšana + km + minūtes); kopbraucieni bez licences — kā līdz šim.' },
   { doc: 'privacy', v: '2026-11-29', consent: true, text: 'Pārvadātāja licences dati (ja šoferis tos iesniedz); maršruta garums un laiks cenas aprēķinam.' },
   { doc: 'privacy', v: '2026-11-10c', consent: true, text: 'Ziņot par radariem var tikai ar (anonīmu) kontu; ieraksts, kurš konts ziņoja, glabājas 30 dienas.' },
@@ -401,11 +405,19 @@ function czConsentGate() {
       const a = czAuthGet();
       if (a && a.hasSession()) a.syncTermsConsent().catch(() => {});
       for (const fn of czConsentWaiters.splice(0)) { try { fn(); } catch (e) { console.warn(e); } }
-    } else if (b.dataset.act === 'decline') show('declined');
+    } else if (b.dataset.act === 'decline') {
+      // Jurists (09.12.2026): noteikumu izmaiņai, kurai vajag piekrišanu, — iespēja nepiekrist un pārtraukt lietošanu.
+      // Ja agrāk jau piekrita (konts var būt), teksts saka, ka konts paliek un kā to dzēst.
+      const again = czConsentPrevValid(prev);
+      const pNew = gate.querySelector('.declined-new'), pOld = gate.querySelector('.declined-again');
+      if (pNew) pNew.hidden = again;
+      if (pOld) pOld.hidden = !again;
+      show('declined');
+    }
     else if (b.dataset.act === 'back') show('ask');
   });
 }
-// Josla „Kas mainījies” — tikai būtiskām izmaiņām, vienu reizi; nebloķējoša; aizverot saglabājas redzētā versija (tikai ierīcē)
+// Josla „Kas mainījies” — būtiskām izmaiņām (material: true); nebloķējoša; līdz lietotājs to aizver; tad saglabājas redzētā versija (tikai ierīcē)
 function czPolicyNotice() {
   const bar = document.getElementById('policyNotice');
   if (!bar) return;
@@ -414,7 +426,10 @@ function czPolicyNotice() {
   if (!items.length) return;
   const list = document.getElementById('policyNoticeList');
   if (list) list.replaceChildren(...items.map(c => { const li = document.createElement('li'); li.textContent = c.text; return li; }));
-  czPolicySeenSave(localStorage);                   // tikai vienu reizi: nākamreiz vairs nerāda, arī ja neaizvēra
+  const docs = new Set(items.map(c => c.doc)), t = bar.querySelector('.pn-t');
+  if (t) t.textContent = docs.size > 1 ? 'Atjaunināti noteikumi un privātuma politika' : docs.has('terms') ? 'Atjaunināti lietošanas noteikumi' : 'Atjaunināta privātuma politika';
+  // Jurists (09.12.2026): josla redzama, līdz lietotājs to aktīvi aizver („Sapratu” vai ×) — redzētā versija
+  // saglabājas TIKAI tad (nevis parādīšanās brīdī); neaizvērta josla parādās arī nākamajā atvēršanā.
   if (bar.dataset.ready) return;
   bar.dataset.ready = '1';
   bar.addEventListener('click', ev => {
