@@ -370,6 +370,7 @@
   "Braucienu vēsturi neizdevās ielādēt. Pārbaudi internetu un mēģini vēlreiz.": "Couldn't load ride history. Check your internet and try again.",
   "Braucot ātrāk, karte attālinās; lēnāk — pietuvinās": "The faster you drive, the further the map zooms out",
   "Braucot citi braucēji kartē redz tavu Garāžas tēlu aptuveni (~150 m), bez vārda.": "While you drive, other drivers see your Garage avatar on the map approximately (~150 m), without your name.",
+  "Braucot citi redz tavu tēlu aptuveni (~150 m), bez vārda.": "While you drive, others see your avatar approximately (~150 m), without your name.",
   "Braucot tiek sūtīts tikai ātrums, aptuvenā vieta uz ceļa (~50 m) un virziens — bez vārda, e-pasta un maršruta, ne brauciena pirmie un pēdējie 400 m. Glabājas 28 dienas. Tava vieta citiem kartē netiek rādīta (tam ir atsevišķs slēdzis zemāk).": "While driving, only speed, approximate position on the road (~50 m) and direction are sent — no name, email or route, not the first and last 400 m of a trip. Kept for 28 days. Your location is not shown to others on the map (there is a separate switch below).",
   "Braukt": "Drive",
   "Braukt aizliegts": "No entry",

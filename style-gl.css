@@ -845,6 +845,27 @@ html.navigating .alt-bubble { display: none; }
 .gf-row + .gf-row { border-top: 1px solid var(--line); }
 .gf-row .set-txt { flex: 1; min-width: 0; }
 .gf-row small { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.35; }
+/* 09.12.2026: pirmais ekrāns telefonā — kompakts (ietilpst 390×844 arī RU ar 3 slēdžiem); ja ekrāns mazāks (iPhone SE),
+   kartīte ritinās iekšā, bet pogas „Piekrītu un turpināt” rinda paliek redzama apakšā (sticky) */
+.consent-card[data-step="ask"] { max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; }
+.consent-card[data-step="ask"] .consent-btns { position: sticky; bottom: -18px; margin: 10px -20px -18px; padding: 10px 20px 18px;
+  background: var(--panel); box-shadow: 0 -10px 14px -10px rgba(0,0,0,.25); }
+@media (max-width: 440px) {
+  .consent-gate { padding: 12px; }
+  .consent-card { padding: 16px 16px 14px; }
+  .consent-card[data-step="ask"] .consent-btns { bottom: -14px; margin: 8px -16px -14px; padding: 8px 16px 14px; }
+  .consent-lang { gap: 5px; margin-bottom: 10px; }
+  .consent-lang-opt, .consent-lang-other { min-height: 44px; padding: 0 9px; font-size: 13px; }   /* pieskāriena mērķis ≥ 44 px */
+  .consent-card h2 { font-size: 19px; margin-bottom: 8px; }
+  .consent-short { font-size: 14px; line-height: 1.38; margin-bottom: 6px; }
+  .consent-short li { margin-bottom: 2px; }
+  .consent-more { margin-bottom: 4px; }
+  .consent-more summary { min-height: 44px; }
+  .consent-card p.consent-links { font-size: 14px; margin-bottom: 6px; }
+  .gf-row { min-height: 44px; padding: 3px 0; gap: 10px; }
+  .gf-row b { font-size: 14.5px; line-height: 1.25; }
+  .gf-row small { font-size: 12px; line-height: 1.3; }
+}
 /* Piekrišana kopā ar darbību („Piekrītu un …”) */
 .fc-use { position: fixed; inset: 0; z-index: 950; display: flex; align-items: flex-end; justify-content: center; padding: 12px;
   padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); background: color-mix(in srgb, #0b1220 45%, transparent); }

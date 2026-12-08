@@ -370,6 +370,7 @@
   "Braucienu vēsturi neizdevās ielādēt. Pārbaudi internetu un mēģini vēlreiz.": "Не удалось загрузить историю поездок. Проверьте интернет и попробуйте ещё раз.",
   "Braucot ātrāk, karte attālinās; lēnāk — pietuvinās": "Чем быстрее едете, тем мельче масштаб карты",
   "Braucot citi braucēji kartē redz tavu Garāžas tēlu aptuveni (~150 m), bez vārda.": "Во время поездки другие водители видят ваш образ из Гаража на карте примерно (~150 м), без имени.",
+  "Braucot citi redz tavu tēlu aptuveni (~150 m), bez vārda.": "Во время езды другие видят ваш образ примерно (~150 м), без имени.",
   "Braucot tiek sūtīts tikai ātrums, aptuvenā vieta uz ceļa (~50 m) un virziens — bez vārda, e-pasta un maršruta, ne brauciena pirmie un pēdējie 400 m. Glabājas 28 dienas. Tava vieta citiem kartē netiek rādīta (tam ir atsevišķs slēdzis zemāk).": "Во время поездки передаются только скорость, примерное положение на дороге (~50 м) и направление — без имени, e-mail и маршрута, не первые и последние 400 м поездки. Хранится 28 дней. Ваше местоположение другим на карте не показывается (для этого отдельный переключатель ниже).",
   "Braukt": "Ехать",
   "Braukt aizliegts": "Движение запрещено",

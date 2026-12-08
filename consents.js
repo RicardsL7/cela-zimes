@@ -172,7 +172,8 @@ function czFeatureSwitch(id, name, desc, elId, short = desc) {
 function czConsentsInit() {
   czFeatureSwitch('speed_share', 'Dalīties ar ātrumu anonīmi', 'Ātrums, aptuvenā vieta (~50 m) un virziens sastrēgumu kartei — bez vārda un maršruta, bez brauciena pirmajiem un pēdējiem 400 m. Glabājas 28 dienas. Tava vieta citiem netiek rādīta.', 'trafficShare',
     'Ātrums, aptuvenā vieta un virziens sastrēgumu kartei — anonīmi, glabājas 28 dienas.');
-  czFeatureSwitch('show_on_map', 'Rādīt mani citu kartē', 'Braucot citi braucēji kartē redz tavu Garāžas tēlu aptuveni (~150 m), bez vārda.', 'presenceShow');
+  czFeatureSwitch('show_on_map', 'Rādīt mani citu kartē', 'Braucot citi braucēji kartē redz tavu Garāžas tēlu aptuveni (~150 m), bez vārda.', 'presenceShow',
+    'Braucot citi redz tavu tēlu aptuveni (~150 m), bez vārda.');
   czPrivacyRender();
 }
 if (typeof document !== 'undefined') {
