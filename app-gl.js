@@ -878,7 +878,7 @@ function gpsRetry() {
 }
 
 // ---------- Galamērķa meklēšana ----------
-let searchTimer = null, searchSeq = 0, lastResults = [];
+let searchTimer = null, searchSeq = 0, lastResults = [], lastQuery = '';
 const PIN_ICON = '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2.5c-3.9 0-7 3-7 6.8C5 14.5 12 21.5 12 21.5s7-7 7-12.2c0-3.8-3.1-6.8-7-6.8Z" fill="currentColor"/><circle cx="12" cy="9.4" r="2.4" fill="#fff"/></svg>';
 
 async function searchPhoton(q) {
@@ -907,9 +907,8 @@ async function runSearch(q, enter) {
     down = 'typing'; if (enter) { try { items = await searchNominatim(q); down = null; } catch { items = []; down = 'all'; } }
   }
   if (seq !== searchSeq) return; // jau ir jaunāks meklējums
-  lastResults = items;
-  if (enter && items.length) return selectDestination(items[0]);
-  showResults(items, down);
+  lastResults = items; lastQuery = q;
+  showResults(items, down);       // 08.12.2026: arī „Meklēt” — rezultātu saraksts (kā Google Maps / Waze); pieskāriens → maršruts
 }
 function showResults(items, down = null) {
   const ul = $('results');
@@ -1839,13 +1838,15 @@ function wireUi() {
     searchTimer = setTimeout(() => runSearch(q, false), 300);
   });
   input.addEventListener('focus', () => { if (lastResults.length && input.value.trim().length >= 3) showResults(lastResults); });
-  $('searchForm').addEventListener('submit', e => {
-    e.preventDefault();
-    const q = input.value.trim();
+  // 08.12.2026: viens „Meklēt” — arī iPhone ar LV / RU tastatūru (kompozīcija) — search-keys.js; rāda rezultātus, neizvēlas pats
+  czSearchKeys(input, $('searchForm'), q => {
     if (q.length < 2) return;
     clearTimeout(searchTimer);
-    runSearch(q, true);
+    input.blur();                                                    // tastatūra nost — saraksts redzams
+    if (q === lastQuery && lastResults.length) showResults(lastResults); else runSearch(q, true);
   });
+  // Pieskāriens rezultātam: lauks nezaudē fokusu pirms „click” (iPhone tastatūra neaizveras un saraksts nepārbīdās zem pirksta)
+  $('results').addEventListener('pointerdown', e => { if (e.target.closest('button')) e.preventDefault(); });
   $('clearSearch').addEventListener('click', () => {
     input.value = ''; $('clearSearch').hidden = true; $('results').hidden = true;
     if (!state.nav.active && state.nav.route) cancelPreview();
