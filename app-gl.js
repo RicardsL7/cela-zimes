@@ -890,13 +890,21 @@ async function searchPhoton(q) {
     () => fetchJson(url, {}, 7000));
   return (json.features || []).map(photonSearchItem);
 }
+// 08.12.2026: tuvākās vietas priekšā (viewbox ~±0,4° ap mani / kartes centru, bounded=0 — tikai priekšroka), nosaukums „iela nr.”
+function nominatimItem(it) {
+  const a = it.address || {}, road = a.road || a.pedestrian || a.footway || '';
+  const name = it.name && it.name !== a.house_number ? it.name : road ? road + (a.house_number ? ' ' + a.house_number : '') : it.display_name.split(', ')[0];
+  const place = a.city || a.town || a.village || a.municipality || a.county || '';
+  const sub = [a.suburb && a.suburb !== place ? a.suburb : '', place].filter(Boolean).join(', ')
+    || it.display_name.split(', ').slice(1).filter(x => x !== 'Latvija').slice(0, 3).join(', ');   // F3: valsti Latvijā nerāda
+  return { name, sub, lat: +it.lat, lng: +it.lon };
+}
 async function searchNominatim(q) {
-  const url = CZ_SERVICES.nominatim + '/search?format=jsonv2&limit=6&accept-language=' + encodeURIComponent((typeof czLang === 'function' && czLang()) || 'lv') + '&q=' + encodeURIComponent(q);   // V2
-  const json = await cachedJson('nominatim', q.toLowerCase(), 24 * 3600 * 1000, () => fetchJson(url, {}, 8000));
-  return json.map(it => {
-    const [name, ...rest] = it.display_name.split(', ');
-    return { name, sub: rest.filter(x => x !== 'Latvija').slice(0, 3).join(', '), lat: +it.lat, lng: +it.lon };   // F3: valsti Latvijā nerāda
-  });
+  const c = state.me || (typeof map !== 'undefined' && map ? { lat: map.getCenter().lat, lng: map.getCenter().lng } : null);
+  const vb = c ? '&viewbox=' + [c.lng - 0.4, c.lat + 0.25, c.lng + 0.4, c.lat - 0.25].map(x => x.toFixed(2)).join(',') + '&bounded=0' : '';
+  const url = CZ_SERVICES.nominatim + '/search?format=jsonv2&addressdetails=1&limit=6&accept-language=' + encodeURIComponent((typeof czLang === 'function' && czLang()) || 'lv') + vb + '&q=' + encodeURIComponent(q);   // V2
+  const json = await cachedJson('nominatim2', q.toLowerCase() + (c ? '@' + c.lat.toFixed(1) + ',' + c.lng.toFixed(1) : ''), 24 * 3600 * 1000, () => fetchJson(url, {}, 8000));
+  return json.map(nominatimItem);
 }
 // 08.12.2026 (Photon neatbildēja vispār): „Meklēt” gaida Photon ≤ PHOTON_ENTER_WAIT_MS, tad uzreiz Nominatim (saraksts).
 // A13: Nominatim — TIKAI pēc „Meklēt” (noteikumi aizliedz autocomplete), ≤ 1 pieprasījums / s (netguard.js), kešs 1 diena.

@@ -6179,6 +6179,11 @@ exit 0
     ok(a.includes('const PHOTON_ENTER_WAIT_MS = 2000, PHOTON_TYPE_WAIT_MS = 3000, PHOTON_DOWN_MS = 60000;') && a.includes('try { ph = await photonTry(q, PHOTON_ENTER_WAIT_MS); } catch { ph = null; }')
       && a.includes("else { try { items = await searchNominatim(q); }"), 'Photon neatbild 2 s → „Meklēt” uzreiz Nominatim (saraksts)');
     ok(fs.readFileSync(path.join(__dirname, '..', 'netguard.js'), 'utf8').includes("'nominatim.openstreetmap.org': { gap: 1100, conc: 1 }"), 'Nominatim ≤ 1 pieprasījums sekundē');
+    const ni = vm.runInNewContext('(' + a.slice(a.indexOf('function nominatimItem('), a.indexOf('async function searchNominatim(')) + ')');
+    const r1 = ni({ lat: '56.95', lon: '24.12', name: '', display_name: '11, Brīvības iela, Centrs, Rīga, Latvija', address: { house_number: '11', road: 'Brīvības iela', suburb: 'Centrs', city: 'Rīga' } });
+    ok(r1.name === 'Brīvības iela 11' && r1.sub === 'Centrs, Rīga', 'Nominatim: „iela nr.”, rajons, pilsēta (nevis tikai „11”) — ' + JSON.stringify(r1));
+    eq(ni({ lat: '1', lon: '2', display_name: 'Rimi, Brīvības iela, Rīga, Latvija' }).sub, 'Brīvības iela, Rīga', 'bez adreses detaļām — kā agrāk, bez valsts');
+    ok(a.includes("'&bounded=0'") && a.includes('&addressdetails=1'), 'tuvākās vietas priekšā (viewbox, bounded=0)');
     ok(a.includes("'Ieteikumi šobrīd nav pieejami — nospied „Meklēt”, lai meklētu.'") && !a.includes('Meklēšanas serveris šobrīd neatbild — nospied'), 'rakstot — mierīga norāde, nevis „serveris neatbild”');
   });
 }
