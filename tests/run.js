@@ -4374,6 +4374,26 @@ test('A08: datubāzes testos ir VISI supabase/*.sql faili un visi SQL scenāriji
     ok(/steps=true/.test(String(G('osrmFetch'))), 'parametri nemainīti');
     delete ctx.fetch; delete ctx.czNetCooling;
   }));
+  test('08.12: osrmFetch — lēns galvenais → rezerves serveris paralēli (≤ ~4 s), atbilde no ātrākā; žurnālā bez koordinātām', afterOthers(async () => {
+    const osrm = G('osrmFetch'), S = G('CZ_SERVICES'), seen = [], diag = [];
+    ctx.czReportError = (e, w) => diag.push(w + ' ' + e.message);
+    ctx.fetch = (u, o) => { const i = S.route.findIndex(b => u.startsWith(b)); seen.push(i);
+      if (i === 0) return new Promise((_, no) => o.signal.addEventListener('abort', () => no(Object.assign(new Error('aborted'), { name: 'AbortError' }))));   // „karājas”
+      return Promise.resolve({ ok: true, status: 200, json: async () => ({ code: 'Ok', from: i }) }); };
+    const t0 = Date.now();
+    const out = await osrm([{ lat: 56.95, lng: 24.1 }, { lat: 56.96, lng: 24.2 }]);
+    const ms = Date.now() - t0;
+    ok(out.from === 1 && seen.join() === '0,1' && ms < 6000, 'galvenais karājas → atbilde no rezerves (' + ms + ' ms)');
+    const nv = rd('nav.js');
+    ok(nv.includes('const OSRM_TRY_MS = 10000, OSRM_HEDGE_MS = 4000') && nv.includes('hedge = setTimeout(start, OSRM_HEDGE_MS);'), 'rezerve paralēli pēc 4 s; vienam serverim ≤ 10 s');
+    eq(diag.length, 0, 'ātrāk par 8 s — žurnālā nekas');
+    const nav = rd('nav.js');
+    ok(nav.includes("czReportError({ message: kind + ' ' + ms + 'ms; ' + tries.map(t => t.host + '=' + t.r + '/' + t.ms + 'ms')") && !/osrmDiag[^\n]*(lat|lng|path)/.test(nav), 'diagnostika: serveris, statuss, ms, tīkls — bez koordinātām');
+    ok(nav.includes('first.more = viaSearch().catch(() => null)') && czAppSrc().includes("requestRoutes(from, to, 3, { later: true })"), 'kartīte parādās ar pirmo atbildi; alternatīvas — pēc tam');
+    const tg = rd('traffic-gl.js'), au = rd('auth.js');
+    ok(tg.includes("czReportError(e, 'auth speed_share')") && au.includes("anonymous_provider_disabled/.test(c)) return 'Serverī šobrīd nevar izveidot anonīmu kontu"), 'anonīmie konti izslēgti — patiess paziņojums + žurnāls (nevis „nav savienojuma”)');
+    delete ctx.fetch; delete ctx.czReportError;
+  }));
   test('V6: Overpass — automātiska pārslēgšanās uz ES rezervi (Private.coffee), ne abiem reizē', afterOthers(async () => {
     const S = G('CZ_SERVICES'), a = rd('app-osm-gl.js');
     const src = a.slice(a.indexOf('const OVERPASS_HEDGE_MS'), a.indexOf('// ---------- OSM dati pa šūnām'));

@@ -46,7 +46,10 @@ function presenceShowChoice(yes, say = true) {
       if (yes) await a.token({ create: true });
       await a.syncTermsConsent();
       await a.syncConsent('show_on_map', PRESENCE_SHOW_VERSION, !!yes);
-    } catch (e) { console.warn('Izvēli „Rādīt mani citu kartē” neizdevās saglabāt serverī', e); }
+    } catch (e) {
+      console.warn('Izvēli „Rādīt mani citu kartē” neizdevās saglabāt serverī', e);
+      if (e && /anonymous_provider_disabled|signup_disabled/.test(e.code || '') && typeof czReportError === 'function') czReportError(e, 'auth show_on_map');
+    }
   })();
 }
 

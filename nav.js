@@ -17,27 +17,61 @@ function navTime(sec) {
 // Pieprasa maršrutu un sagatavo to sekošanai.
 // B04: ja galvenais serveris neatbild, saka „par daudz” (429/5xx) vai ir pauzē pēc kļūmes — jautā rezerves serverim
 // (tas pats OSRM API). Atbilde 4xx (piem. „nav maršruta”) — tā pati jebkurā serverī, tāpēc nākamo nejautā.
-const OSRM_TRY_MS = 12000;      // vienam serverim ilgāk par 12 s negaida
-async function osrmFetch(pts, extra = '') {
+// 08.12.2026 (preview tests telefonā: „Meklē maršrutu…” palika): ja galvenais OSRM_HEDGE_MS neatbild, rezerves serverim
+// jautā PARALĒLI (ņem pirmo atbildi), vienam serverim ne ilgāk par OSRM_TRY_MS → kopā ≤ ~14 s, nevis 24 s katram pieprasījumam.
+// Kļūme vai lēna atbilde (> OSRM_SLOW_MS) — tehniskais ieraksts kļūdu žurnālā (serveris, statuss, ms, tīkls; bez koordinātām).
+const OSRM_TRY_MS = 10000, OSRM_HEDGE_MS = 4000, OSRM_SLOW_MS = 8000;
+let osrmDiagAt = 0;
+function osrmDiag(kind, tries, ms) {
+  if (typeof czReportError !== 'function' || Date.now() - osrmDiagAt < 5 * 60000) return;   // ne biežāk kā reizi 5 min
+  osrmDiagAt = Date.now();
+  const c = typeof navigator !== 'undefined' && navigator.connection;
+  const net = (typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'online') + (c && c.effectiveType ? ' ' + c.effectiveType : '');
+  czReportError({ message: kind + ' ' + ms + 'ms; ' + tries.map(t => t.host + '=' + t.r + '/' + t.ms + 'ms').join(', ') + '; ' + net }, 'route-diag');
+}
+function osrmFetch(pts, extra = '') {
   const path = `${pts.map(p => p.lng + ',' + p.lat).join(';')}?overview=false&geometries=geojson&steps=true${extra}`;
-  let lastErr = null;
-  for (const base of czServiceOrder(CZ_SERVICES.route)) {
-    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timer = ctrl && setTimeout(() => ctrl.abort(), OSRM_TRY_MS);
-    try {
-      const res = await fetch(base + path, ctrl ? { signal: ctrl.signal } : {});
-      if (!res.ok) {
-        const err = Object.assign(new Error('HTTP ' + res.status), { status: res.status });
-        if (res.status >= 400 && res.status < 500 && res.status !== 429) throw Object.assign(err, { final: true });
-        throw err;
-      }
-      return await res.json();
-    } catch (err) {
-      if (err && err.final) throw err;
-      lastErr = err;
-    } finally { if (timer) clearTimeout(timer); }
-  }
-  throw lastErr || new Error('Maršruta serveris nav pieejams');
+  const bases = czServiceOrder(CZ_SERVICES.route), t0 = Date.now(), tries = [];
+  return new Promise((resolve, reject) => {
+    let started = 0, running = 0, done = false, lastErr = null, hedge = 0;
+    const ctrls = [];
+    const finish = (ok, v) => {
+      if (done) return;
+      done = true; clearTimeout(hedge);
+      for (const c of ctrls) if (c) c.abort();                     // otrs vairs nav vajadzīgs
+      const ms = Date.now() - t0;
+      if (!ok && !(v && v.final)) osrmDiag('fail', tries, ms); else if (ok && ms > OSRM_SLOW_MS) osrmDiag('slow', tries, ms);
+      (ok ? resolve : reject)(v);
+    };
+    const start = () => {
+      if (done || started >= bases.length) return;
+      const base = bases[started++], host = typeof czServiceHost === 'function' ? czServiceHost(base) : base, ts = Date.now();
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      ctrls.push(ctrl);
+      const timer = ctrl && setTimeout(() => ctrl.abort(), OSRM_TRY_MS);
+      running++;
+      fetch(base + path, ctrl ? { signal: ctrl.signal } : {}).then(async res => {
+        if (!res.ok) {
+          const err = Object.assign(new Error('HTTP ' + res.status), { status: res.status });
+          if (res.status >= 400 && res.status < 500 && res.status !== 429) { tries.push({ host, r: res.status, ms: Date.now() - ts }); finish(false, Object.assign(err, { final: true })); return; }
+          throw err;
+        }
+        const j = await res.json();
+        tries.push({ host, r: 200, ms: Date.now() - ts });
+        finish(true, j);
+      }).catch(err => {
+        if (done) return;
+        tries.push({ host, r: err && err.name === 'AbortError' ? 'timeout' : err && err.status ? err.status : 'net', ms: Date.now() - ts });
+        lastErr = err;
+        running--;
+        if (started < bases.length) start();                         // kļūda — uzreiz nākamais (ja vēl nav sākts)
+        else if (!running) finish(false, lastErr || new Error('Maršruta serveris nav pieejams'));
+      }).finally(() => { if (timer) clearTimeout(timer); });
+    };
+    if (!bases.length) { reject(new Error('Maršruta serveris nav pieejams')); return; }
+    start();
+    hedge = setTimeout(start, OSRM_HEDGE_MS);                        // galvenais lēns — paralēli rezerves serveris
+  });
 }
 
 // OSRM maršruts → { coords, cum, steps, distance, duration }.
@@ -363,11 +397,15 @@ function routeLabelPoint(route, others) {
 }
 
 // 2–3 maršruti: OSRM alternatīvas; ja to nav, mēģina caur starppunktiem.
-async function requestRoutes(from, to, max = 3) {
+// opts.later — starppunktu alternatīvas nemeklē uzreiz: atgriež galveno(-os) uzreiz, papildu — routes.more (Promise)
+// (08.12.2026: maršruta kartīte parādās, tiklīdz ir pirmā atbilde; alternatīvas pievienojas pēc tam).
+async function requestRoutes(from, to, max = 3, opts = {}) {
   const data = await osrmFetch([from, to], '&alternatives=' + max);
   if (!data.routes || !data.routes.length) throw new Error('Maršruts nav atrasts');
-  let routes = pickAlternatives(data.routes.map(parseOsrmRoute), max);
-  if (routes.length < 2 && metersBetween(from.lat, from.lng, to.lat, to.lng) > 1500) {
+  const first = pickAlternatives(data.routes.map(parseOsrmRoute), max);
+  if (first.length >= 2 || metersBetween(from.lat, from.lng, to.lat, to.lng) <= 1500) return first;
+  const viaSearch = async () => {
+    let routes = first;
     const vias = detourPoints(from, to);
     const extra = [];
     for (let i = 0; i < vias.length && extra.length < 2; i += 2) {      // vispirms vidū, tad tuvāk sākumam
@@ -377,8 +415,10 @@ async function requestRoutes(from, to, max = 3) {
       routes = pickAlternatives(routes.concat(extra), max);
       if (routes.length >= 2) break;
     }
-  }
-  return routes;
+    return routes;
+  };
+  if (opts.later) { first.more = viaSearch().catch(() => null); return first; }
+  return viaSearch();
 }
 
 function metersBetween(lat1, lng1, lat2, lng2) {

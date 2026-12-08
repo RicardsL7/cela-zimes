@@ -1049,3 +1049,12 @@ Pēc īpašnieka brauciena (Jūrmalas gatve → Anniņmuižas bulvāris) atrast�
 - SQL nav. B1 šajā zarā nav (atsevišķs PR); preview būvēts no abiem zariem kopā.
 - Testi: run.js 332/332, SQL 1405/1405, karte, bezsaiste (arī būvētā vietne), E2E 31/31, `nav-lag.js`, koda pārbaude 0 kļūdas.
 
+
+## Maršruta ielāde un anonīmie konti (zars `route-robust`, 08.12.2026)
+
+Preview tests telefonā (Imanta, 4G): „Meklē maršrutu…” palika, sarkana kļūda „Pašlaik neizdevās pieslēgties serverim”.
+- Kļūdas paziņojums: testa projektā izslēgts „Allow anonymous sign-ins” → `422 anonymous_provider_disabled` (auth žurnālā
+  16:52:32); produkcijā ieslēgts. Tagad šādai kļūdai — patiess teksts un ieraksts kļūdu žurnālā (nevis „nav savienojuma”).
+- Maršruts: datorā neatkārtojas (abi OSRM serveri < 1 s). Sliktākajā gadījumā lietotne gaidīja līdz ~2 min (katram pieprasījumam
+  12 s galvenajam + 12 s rezervei, starppunktu alternatīvas pēc kārtas). Tagad: rezerves serveris paralēli pēc 4 s, ≤ 10 s
+  vienam serverim, kartīte ar pirmo atbildi (alternatīvas pēc tam), kļūme / > 8 s — tehniskais ieraksts žurnālā („route-diag”).

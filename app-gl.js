@@ -1030,8 +1030,9 @@ async function cachedRoutes(from, to) {
   const key = from.lat.toFixed(4) + ',' + from.lng.toFixed(4) + '>' + to.lat.toFixed(5) + ',' + to.lng.toFixed(5);
   const hit = await cacheGet('routes', key, 10 * 60000);
   if (hit && hit.length) return structuredClone(hit);
-  const routes = await onceInflight('routes|' + key, () => requestRoutes(from, to, 3));
-  cachePut('routes', key, structuredClone(routes));
+  const routes = await onceInflight('routes|' + key, () => requestRoutes(from, to, 3, { later: true }));
+  if (routes.more) routes.more.then(all => { if (all && all.length) cachePut('routes', key, structuredClone(all)); });   // ar alternatīvām
+  else cachePut('routes', key, structuredClone(routes));
   return routes;
 }
 
@@ -1321,6 +1322,10 @@ async function previewRoute() {
     if ($('routeTraffic')) $('routeTraffic').hidden = true;
     trafficForPreview(routes);                     // sastrēgumi visos maršrutos (traffic-gl.js)
     barriersForPreview(routes, dest);              // F4: barjeras / privāti ceļi (Overpass, asinhroni)
+    if (routes.more) routes.more.then(all => {     // alternatīvas caur starppunktiem — pēc tam (08.12.2026)
+      if (!all || all.length < 2 || state.nav.dest !== dest || state.nav.active || state.nav.route !== route) return;
+      state.nav.routes = all; drawAltRoutes(); trafficForPreview(all); barriersForPreview(all, dest);
+    });
     // Telefonā tastatūra vēl aizveras — karti pielāgo, kad ekrāns ir pilnā izmērā.
     setTimeout(fitRoute, 350);
   } catch (err) {

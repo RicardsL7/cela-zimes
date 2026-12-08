@@ -1209,6 +1209,7 @@
   "Serveris {*}": "Server {*}",
   "Serveris nav pieejams.": "Server unavailable.",
   "Serveris pašlaik ir pārslogots — mēģini pēc brīža.": "The server is busy right now — try again in a moment.",
+  "Serverī šobrīd nevar izveidot anonīmu kontu (anonīmie konti izslēgti).": "The server can't create an anonymous account right now (anonymous accounts are turned off).",
   "Sesiju neizdevās atjaunot": "Couldn't restore the session",
   "sestdienās": "on Saturdays",
   "Sevi novērtēt nevar": "You can't rate yourself",
