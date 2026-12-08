@@ -421,6 +421,11 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
     const snap = () => pg.evaluate(() => ({ gate: !document.getElementById('consentGate').hidden, bar: !document.getElementById('policyNotice').hidden,
       items: [...document.querySelectorAll('#policyNoticeList li')].length, map: typeof map !== 'undefined' && !!map }));
     const n = {}; n.first = await snap();
+    // Jurists (09.12.2026): neaizvērta josla nākamajā atvēršanā joprojām redzama („Kas mainījies” nav aizvēršana)
+    await pg.click('#policyNotice [data-act="more"]').catch(() => {});
+    await pg.reload(); await pg.waitForSelector('#policyNotice:not([hidden])', { timeout: 15000 }).catch(() => {});
+    n.reloadOpen = await snap();
+    n.title = await pg.evaluate(() => document.querySelector('#policyNotice .pn-t').textContent);
     await pg.click('#policyNotice [data-act="more"]').catch(() => {});
     n.moreOpen = await pg.evaluate(() => !document.getElementById('policyNoticeMore').hidden);
     await pg.click('#policyNotice [data-act="ok"]').catch(() => {}); await pg.waitForTimeout(200);
@@ -598,8 +603,10 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
   { const N = res.notice || {};
     const f = N.first || {}, a = N.afterOk || {}, r = N.reload || {};
     if (f.gate || !f.bar || f.items !== 2 || !f.map || !N.moreOpen) bad.push('Piekrišana: piekrita 2026-11-29 → bez loga, josla ar 2 izmaiņām, karte strādā: ' + JSON.stringify(N));
+    else if (!(N.reloadOpen || {}).bar) bad.push('Piekrišana: neaizvērta josla nākamajā atvēršanā jārāda vēlreiz: ' + JSON.stringify(N));
+    else if (N.title !== 'Atjaunināti noteikumi un privātuma politika') bad.push('Piekrišana: joslas virsraksts (abi dokumenti): ' + JSON.stringify(N));
     else if (a.bar || r.bar || r.gate) bad.push('Piekrišana: pēc „Sapratu” josla vairs nerādās: ' + JSON.stringify(N));
-    else console.log('Piekrišana: josla bez loga, karte strādā; pēc „Sapratu” — pazūd');
+    else console.log('Piekrišana: josla bez loga, karte strādā; neaizvērta — rādās vēlreiz; pēc „Sapratu” — pazūd');
   }
   { const P = res.policyUpd || {};   // sarakstā tik izmaiņu, cik kopš tās versijas (līdz 6)
     if (!P.gate || !P.upd || !P.list || P.want < 3 || P.list.length !== P.want || !P.list.every(t => t.length > 10)) bad.push('piekrišanas logs pēc politikas izmaiņām (kas mainījies): ' + JSON.stringify(P)); }

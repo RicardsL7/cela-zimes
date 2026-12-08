@@ -5835,11 +5835,35 @@ exit 0
     eq(on.join(), 'tAtrue', 'neatzīmētā netiek aiztikta');
     C.CZ_FEATURES.splice(-2);
   });
+  test('Jurists 09.12.2026: monētas un tēli (2 teikumi), B1 / B3 „vēl nedarbojas”, noteikumu izmaiņām — piekrišana vai pārtraukt lietošanu (LV / EN / RU)', () => {
+    const T = { lv: rd23('terms.html'), en: rd23('terms-en.html'), ru: rd23('terms-ru.html') };
+    const P = { lv: rd23('privacy.html'), en: rd23('privacy-en.html'), ru: rd23('privacy-ru.html') };
+    ok(T.lv.includes('<h2>7. Monētas un Garāžas tēli</h2>') && T.en.includes('<h2>7. Coins and Garage avatars</h2>') && T.ru.includes('<h2>7. Монеты и образы Гаража</h2>'), 'noteikumos 7. punkts visās valodās');
+    ok(T.lv.includes('bez naudas vērtības; tos nevar apmainīt pret naudu, nodot vai pārdot citām personām.') && T.lv.includes('var koriģēt vai atsaukt saskaņā ar šiem noteikumiem.'), 'a) bez naudas vērtības, nevar apmainīt / nodot / pārdot; b) var koriģēt vai atsaukt');
+    ok(T.en.includes('no monetary value; they cannot be exchanged for money, transferred or sold to other persons.') && T.ru.includes('без денежной стоимости; их нельзя обменять на деньги, передать или продать другим лицам.'), 'tas pats EN / RU');
+    for (const l of ['lv', 'en', 'ru']) {
+      const h = [...T[l].matchAll(/<h2[^>]*>(\d+)\./g)].map(m => +m[1]);
+      ok(h.join() === '1,2,3,4,5,6,7,8,9,10', l + ': noteikumu punkti 1–10 pēc kārtas');
+      ok((P[l].match(/<h2[^>]*>\d+\./g) || []).length === 10, l + ': politikā 10 punkti');
+    }
+    ok(P.lv.includes('(vēl nedarbojas — tiks aktivizēta vēlāk). Šī funkcija lietotnē pašlaik nedarbojas') && (P.lv.match(/vēl nedarbojas — tiks aktivizēta vēlāk/g) || []).length === 2, 'B3 un B1 — nepārprotami „vēl nedarbojas”');
+    ok((P.en.match(/not yet active — it will be activated later/g) || []).length === 2 && (P.ru.match(/пока не работает — будет включен[ао] позже/g) || []).length === 2, 'tas pats EN / RU');
+    ok(P.lv.includes('Šādi dati tiek apstrādāti tikai fotografēšanas un nolasīšanas brīdī') && P.lv.includes('pēc nolasīšanas foto netiek glabāts.'), 'B1: citas personas / numurzīmes — tikai fotografēšanas un nolasīšanas brīdī; foto netiek glabāts');
+    ok(T.lv.includes('lūdz tai skaidri piekrist; ja nepiekrīti, vari pārtraukt lietošanu') && P.lv.includes('tas ir redzams, līdz to aizver („Sapratu” vai ×)'), 'noteikumi: skaidra piekrišana vai pārtraukt; politika: paziņojums līdz aizvēršanai');
+    const h = rd23('index.html'), au = rd23('auth.js');
+    ok(h.includes('<p class="declined-again" hidden>') && au.includes('const again = czConsentPrevValid(prev);'), '„Nepiekrītu” pēc izmaiņām — konts paliek, kā dzēst');
+    ok(au.includes("filter(c => c.doc === doc && c.consent)") && au.includes('consent: true — noteikumu izmaiņa, kas būtiski pasliktina'), 'piekrišanas ekrāna mehānisms (consent: true) paliek kodā');
+  });
   test('Piekrišana (05.12.2026): ikdienā bez logiem — josla tikai būtiskām izmaiņām, vienu reizi', () => {
     const au = rd23('auth.js');
     ok(au.includes("(!onlyNotice || (!c.consent && c.material === true))"), 'josla tikai material: true');
     const i = au.indexOf('function czPolicyNotice()'), seg = au.slice(i, au.indexOf('\n}\n', i));
-    ok(seg.indexOf('czPolicySeenSave(localStorage);') < seg.indexOf('if (bar.dataset.ready) return;'), 'parādot uzreiz atzīmē kā redzētu — tikai vienu reizi');
+    // Jurists (09.12.2026): josla redzama, līdz lietotājs to aktīvi aizver; redzēts — tikai pēc „Sapratu” / ×
+    const pre = seg.slice(0, seg.indexOf('if (bar.dataset.ready) return;')), post = seg.slice(seg.indexOf('if (bar.dataset.ready) return;'));
+    ok(!pre.includes('czPolicySeenSave(') && post.includes("if (b.dataset.act === 'more')") && post.indexOf('czPolicySeenSave(localStorage);') > post.indexOf("if (b.dataset.act === 'more')"),
+      'parādoties NEatzīmē kā redzētu; atzīmē tikai pēc „Sapratu” / × (ne „Kas mainījies”)');
+    const h = rd23('index.html');
+    ok(h.includes('data-act="close" aria-label="Aizvērt">×</button>') && h.includes('data-act="ok">Sapratu</button>') && h.includes('data-act="more"'), 'joslā ir × un „Sapratu”');
     ok(A23.CZ_POLICY_CHANGES.filter(c => !c.consent).every(c => typeof c.material === 'boolean'), 'katrai jaunai izmaiņai material: true / false');
     const rows = A23.CZ_POLICY_CHANGES.slice();
     A23.CZ_POLICY_CHANGES.unshift({ doc: 'privacy', v: '2026-12-31', consent: false, material: false, text: 'x' });
