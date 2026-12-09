@@ -62,6 +62,11 @@ function maneuverDir(modifier) {
 const SPEED_PASS_M = 60;         // F7: zīme tik tuvu priekšā — gaida, kad to pabrauks garām
 const SPEED_PASSED_MAX_M = 80;   // ... un pēc tam tā vairs nav priekšā, bet ir ne tālāk par šo (citādi nogriezos pirms tās)
 const SPEED_TURN_DEG = 40;       // cits ceļš un virziens mainījies vismaz par šo — nogriezies
+// K1 (audits 09.12.2026): ātruma zīmes darbība līdz tuvākajam krustojumam aiz zīmes (valsts dati speed.signZone = 'junction')
+const JUNCTION_LOG_N = 40;       // pēdējie garām pabrauktie krustojumi
+const JUNCTION_LOG_MS = 15 * 60 * 1000;
+const JUNCTION_AFTER_M = 3;      // krustojums aiz zīmes (ne tas, pie kura zīme stāv)
+const JUNCTION_SIGN_WAIT_MS = 40000;   // zīmi pabrauc garām ≤ 80 m (SPEED_PASSED_MAX_M) — arī lēni
 const REL_BY_STATUS = { confirmed: 'mine', probable: 'unknown', unconfirmed: 'other', 'lane-unknown': 'other', 'contradicts-route': 'other' };
 
 function angleDiff(a, b) {
@@ -101,7 +106,10 @@ class SignStore {
     this._free = null;       // { list, status: Map s → it, opposite: Set }
     this._freeDirty = true;
     // F7: brīvajā braukšanā garām pabrauktā ātruma zīme (uz mana ceļa, manā virzienā) un apdzīvotas vietas zīme
-    this.speedMem = null;    // { limit, roadId, dir, s }
+    this.speedMem = null;    // { limit, approx, roadId, dir, s, zone, dir0, t0, hold }
+    this.junctionLog = [];   // K1: garām pabrauktie krustojumi { P: [lng, lat], t }
+    this._jPrev = null;
+    this.signZoneAt = (lat, lng) => (typeof slSignZoneAt === 'function' ? slSignZoneAt(lat, lng) : null);
     this.settlement = null;  // { urban: true|false, s } — pēdējā garām pabrauktā apdzīvotas vietas sākuma / beigu zīme
     this._speedAhead = [];
     this._turnN = 0;
@@ -270,6 +278,7 @@ class SignStore {
     if (!this.tracker && this.roads && typeof RoadTracker !== 'undefined') this.tracker = new RoadTracker(this.roads);
     this.pos = this.tracker ? this.tracker.update(lat, lng, heading, accuracy) : null;
     this._freeDirty = true;
+    this._trackJunctions();
     this._updateSpeedMemory();
     this.refresh();
     return this.pos;
@@ -282,6 +291,9 @@ class SignStore {
   _updateSpeedMemory() {
     const pos = this.pos;
     if (this.route || !pos) return;                       // navigācijā — lastRouteSignBefore()
+    if (this.speedMem && this.speedMem.zone === 'junction' && !this.speedMem.hold && this._junctionAfter(this.speedMem.s, this.speedMem.dir0, pos.P, this.speedMem.t0 - JUNCTION_SIGN_WAIT_MS)) {
+      this.speedMem = null; this._turnN = 0;                   // K1: krustojums aiz zīmes — zīmes darbība beigusies (CSN 269)
+    }
     const mem = this.speedMem;
     if (mem && pos.dir != null) {
       if (pos.roadId === mem.roadId) { mem.dir = pos.dir; this._turnN = 0; }
@@ -303,12 +315,74 @@ class SignStore {
       return Math.hypot((q[0] - pos.P[0]) * k * cos, (q[1] - pos.P[1]) * k) <= SPEED_PASSED_MAX_M;   // ne nogriezies pirms tās
     }).sort((a, b) => a.along - b.along);
     for (const p of passed) {
-      if (p.kind === 'speed') this.speedMem = { limit: p.limit, approx: !!p.approx, roadId: pos.roadId, dir: pos.dir, s: p.s };
-      else this.speedMem = null;                          // beigas / apdzīvotas vietas zīme — iepriekšējais nav spēkā
+      if (p.kind === 'speed') {
+        const zone = this.signZoneAt(p.s.lat, p.s.lng), t0 = Date.now();
+        // K1: krustojums starp zīmi un šo brīdi (zīmi pamana ar nobīdi) — zīme jau vairs nav spēkā
+        this.speedMem = zone === 'junction' && this._junctionAfter(p.s, pos.dir, pos.P, t0 - JUNCTION_SIGN_WAIT_MS) ? null
+          : { limit: p.limit, approx: !!p.approx, roadId: pos.roadId, dir: pos.dir, s: p.s, zone, dir0: pos.dir, t0, hold: null };
+      } else if (p.kind === 'urban' && this.speedMem && this.speedMem.zone === 'junction') {
+        this.speedMem.hold = 'settlement';                // K1: zīme pirms apdzīvotas vietas — līdz tās beigām (CSN 269)
+      } else this.speedMem = null;                        // beigas / apdzīvotas vietas zīme — iepriekšējais nav spēkā
       if (p.kind === 'urban' || p.kind === 'rural') this.settlement = { urban: p.kind === 'urban', s: p.s };
       this._turnN = 0;
     }
     this._speedAhead = near;
+  }
+  // K1: garām pabrauktie krustojumi (abos režīmos). Krustojums — ceļu indeksa walk(): vairāk par vienu turpinājumu,
+  // bez iebrauktuvēm (service — pagalmi, stāvvietas, DUS) un lauku / meža ceļiem (nav ceļu indeksā) — kā CSN 269 izņēmumi.
+  _trackJunctions() {
+    const pos = this.pos;
+    if (!pos || !pos.next || !this.roads || !this.roads.ready || !this.roads.walk) { this._jPrev = null; return; }
+    const prev = this._jPrev, now = Date.now();
+    if (prev && prev.J) {
+      const k = 111320, cos = Math.cos(pos.P[1] * Math.PI / 180);
+      const moved = Math.hypot((pos.P[0] - prev.P[0]) * k * cos, (pos.P[1] - prev.P[1]) * k);
+      if (moved >= prev.Jd - 1) {                          // aizbraucu līdz nākamajam krustojumam vai garām tam
+        const last = this.junctionLog[this.junctionLog.length - 1];
+        if (!last || last.P[0] !== prev.J[0] || last.P[1] !== prev.J[1]) this.junctionLog.push({ P: prev.J, t: now });
+        while (this.junctionLog.length > JUNCTION_LOG_N || (this.junctionLog.length && now - this.junctionLog[0].t > JUNCTION_LOG_MS)) this.junctionLog.shift();
+      }
+    }
+    const ahead = this.roads.walk(pos.P, pos.next, 300, true);
+    const Jd = ahead.junctions && ahead.junctions.length ? ahead.junctions[0] : null;
+    this._jPrev = { P: pos.P, Jd, J: Jd != null && ahead.junctionPts ? ahead.junctionPts[0] : null };
+  }
+  // Vai kopš `since` garām pabraukts krustojums, kas ir AIZ zīmes s braukšanas virzienā dir (un ne priekšā man P)?
+  _junctionAfter(s, dir, P, since) {
+    if (!s || dir == null || !this.junctionLog.length) return false;
+    const m = s._m, S = m && m.roadPoint ? m.roadPoint : [s.lng, s.lat];
+    const k = 111320, cos = Math.cos(S[1] * Math.PI / 180), ux = Math.sin(dir * Math.PI / 180), uy = Math.cos(dir * Math.PI / 180);
+    const along = q => (q[0] - S[0]) * k * cos * ux + (q[1] - S[1]) * k * uy;
+    const me = along(P);
+    return this.junctionLog.some(j => j.t >= since && along(j.P) > JUNCTION_AFTER_M && along(j.P) <= me + 5);
+  }
+  // Navigācijā: garām pabraukts krustojums maršrutā starp a0 un a1 (m no maršruta sākuma)?
+  _routeJunctionBetween(a0, a1) {
+    for (const j of this.junctionLog) {
+      const r = this._matchRoute(j.P[1], j.P[0]);
+      if (r && r.along > a0 + JUNCTION_AFTER_M && r.along <= a1 + 5) return true;
+    }
+    return false;
+  }
+  // Navigācijā spēkā esošā maršruta zīme → { s, limit, approx, along } vai null. Ņem vērā beigu un apdzīvotas vietas zīmes
+  // un (valstīs ar speed.signZone = 'junction') krustojumu aiz zīmes; zīme pirms apdzīvotas vietas — līdz tās beigām.
+  routeSpeedSign(at) {
+    if (!this.route || at == null || typeof speedSignKind !== 'function') return null;
+    const kind = x => speedSignKind(x);
+    const last = this.lastRouteSignBefore(at + 10, 2000, x => !!kind(x));
+    if (!last) return null;
+    const k = kind(last.s);
+    if (k.kind === 'speed') {
+      if (this.signZoneAt(last.s.lat, last.s.lng) === 'junction' && this._routeJunctionBetween(last.along, at)) return null;
+      return { s: last.s, limit: k.limit, approx: !!k.approx, along: last.along };
+    }
+    if (k.kind === 'urban') {
+      const prev = this.lastRouteSignBefore(last.along - 0.01, 2000 - (at - last.along), x => !!kind(x));
+      const pk = prev && kind(prev.s);
+      if (pk && pk.kind === 'speed' && this.signZoneAt(prev.s.lat, prev.s.lng) === 'junction' && !this._routeJunctionBetween(prev.along, last.along))
+        return { s: prev.s, limit: pk.limit, approx: !!pk.approx, along: prev.along, settlement: true };
+    }
+    return null;
   }
   // Garām pabrauktās zīmes ierobežojums (tikai brīvajā braukšanā) vai null.
   speedMemory() { return !this.route && this.speedMem ? this.speedMem : null; }

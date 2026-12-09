@@ -14,6 +14,13 @@ function slDefaultsAt(lat, lng) {
   const c = slCountryAt(lat, lng), r = c && c.rules;
   return r && r.status === 'verified' && r.speed && r.speed.defaults ? r.speed.defaults : null;
 }
+// K1 (audits 09.12.2026): kur beidzas ātruma zīmes darbība — VALSTS dati (data/countries.js speed.signZone):
+// 'junction' — līdz tuvākajam krustojumam aiz zīmes (LV, CSN 269); null — nav zināms (kā līdz šim: līdz beigu / apdzīvotas
+// vietas zīmei vai nogriešanās).
+function slSignZoneAt(lat, lng) {
+  const c = slCountryAt(lat, lng), r = c && c.rules;
+  return (r && r.speed && r.speed.signZone) || null;
+}
 // Skaitlis uz ātruma zīmes → { kmh, unitKnown }. Vienība nezināma (robežas vēl nav ielādētas / jūra) → skaitlis kā km/h,
 // bet unitKnown: false (tad ierobežojums ir tikai aptuvens — par pārsniegšanu nebrīdina).
 function slSignKmh(n, lat, lng) {
@@ -110,4 +117,4 @@ function slDist(lat1, lng1, lat2, lng2) {
 // Vai rezultāts mainījies (notikumam 'speedlimitchange')
 function speedLimitKey(res) { return res ? res.limit + '|' + res.source + '|' + (res.approx ? 1 : 0) + '|' + (res.basis || '') + '|' + (res.verified ? 1 : 0) : ''; }
 
-if (typeof module !== 'undefined') module.exports = { slSignKmh, slDefaultsAt, speedSignKind, decideSpeedLimit, speedLimitExplain, isOverspeed, SpeedLimitHold, speedLimitKey };
+if (typeof module !== 'undefined') module.exports = { slSignKmh, slDefaultsAt, slSignZoneAt, speedSignKind, decideSpeedLimit, speedLimitExplain, isOverspeed, SpeedLimitHold, speedLimitKey };

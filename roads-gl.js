@@ -292,6 +292,7 @@ const roadIndex = {
     const line = [P];
     line.end = 'max';
     line.junctions = [];
+    line.junctionPts = [];   // K1: krustojumu punkti [lng, lat] (tie paši, kas junctions)
     let prev = P, cur = next, total = 0;
     for (let step = 0; step < 80; step++) {
       const d = dist(prev, cur);
@@ -326,9 +327,9 @@ const roadIndex = {
       }
       if (dirs.length > 1 && through) {
         const here = brg(prev, cur), straight = dirs.filter(x => roadAngleDiff(x.b, here) < 20);
-        if (straight.length === 1) { line.junctions.push(total); prev = cur; cur = straight[0].q; continue; }
+        if (straight.length === 1) { line.junctions.push(total); line.junctionPts.push(cur); prev = cur; cur = straight[0].q; continue; }
       }
-      if (dirs.length !== 1) { line.end = dirs.length ? 'junction' : 'dead-end'; if (dirs.length) line.junctions.push(total); break; }   // krustojums vai strupceļš
+      if (dirs.length !== 1) { line.end = dirs.length ? 'junction' : 'dead-end'; if (dirs.length) { line.junctions.push(total); line.junctionPts.push(cur); } break; }   // krustojums vai strupceļš
       if (roadAngleDiff(dirs[0].b, brg(prev, cur)) > 70) { line.end = 'turn'; break; }      // ass pagrieziens
       prev = cur; cur = dirs[0].q;
     }
