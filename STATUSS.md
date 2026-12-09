@@ -1081,3 +1081,16 @@ brīžiem atbild 0,1–0,3 s, brīžiem atdod „200” ar kļūdas lapu. Lietot
   (ja kartē ir vietas — tās paliek ar norādi).
 - Testi: run.js (filtrs, būvētājs, faili / robeža, lietotnes secība), `tests/places-race.js` (laiki atsevišķā procesā),
   `tests/places-smoke.js` pārlūkā (CI).
+
+
+## Nakts OSM datu rezerve un brīdinājums (zars `osm-fallback`, 09.12.2026)
+
+- Geofabrik no GitHub serveriem brīžiem nav sasniedzams (curl 7; 09.12. nakts darbs neizdevās), bet rezerves adrese
+  openstreetmap.fr atdeva 404 — Latvijas izraksta tur vairs nav (09.12. `extracts/europe/` sarakstā tā nav).
+- Jaunā rezerve (`tools/osm-fetch.sh`): iepriekšējais izraksts un Geofabrik `latvia.poly` robeža glabājas Actions kešatmiņā
+  (`lv-osm-*`, paliek tikai jaunākā); ja Geofabrik nav — tam pieliek OpenStreetMap ikdienas izmaiņas
+  (planet.openstreetmap.org/replication/day, tikai tās, kas nāk pēc izraksta laika) un apgriež pēc tās pašas robežas.
+  Ar roku: Actions → „OSM dati (Latvija)” → Run workflow → avots `diff`.
+- Brīdinājums (`tools/osm-stale.sh`, pēc katras palaišanas): ja dati vecāki par 48 h (2 naktis pēc kārtas) — GitHub issue
+  ar @pieminējumu (e-pasts) un neizdevies darbs; kad dati atkal svaigi — issue aizveras pats.
+- Tests: `tests/osm-fetch-test.sh` (curl / osmium aizstāti; izsauc run.js).
