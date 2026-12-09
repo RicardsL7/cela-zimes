@@ -1094,3 +1094,20 @@ brīžiem atbild 0,1–0,3 s, brīžiem atdod „200” ar kļūdas lapu. Lietot
 - Brīdinājums (`tools/osm-stale.sh`, pēc katras palaišanas): ja dati vecāki par 48 h (2 naktis pēc kārtas) — GitHub issue
   ar @pieminējumu (e-pasts) un neizdevies darbs; kad dati atkal svaigi — issue aizveras pats.
 - Tests: `tests/osm-fetch-test.sh` (curl / osmium aizstāti; izsauc run.js).
+## Navigācijas logi pēc laika (zars `nav-smart`, 05.12.2026) — preview, produkcijā vēl nav
+
+Īpašnieka uzdevums pēc brauciena: (1) pagrieziena logs ikdienā nav redzams, parādās ~30 s pirms pagrieziena (150…1000 m), paliek
+līdz pagriezienam, izgaist 25 m pēc tā, „Pēc tam” tuviem pagriezieniem, īsi sākumā / pēc pārrēķināšanas; (2) brīdinājuma logs —
+tikai radari un pārbrauktuves, ~20 s pirms, uz mana ceļa manā virzienā, ierobežojums, sarkans + signāls pārsniedzot, „+1”,
+barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robežas `data/nav-cues.json`. SQL nav.
+**Merge — tikai pēc īpašnieka testa braucot.**
+
+
+
+## K2 no audita 09.12 — radara logs ar aptuvenu ierobežojumu (PR #9, 10.12.2026)
+
+- `nav-alerts.js` `navAlertLimitAt` atgriež `{ limit, approx }`: kameras maxspeed, OSM maxspeed — drošs; zīme ar nedrošu
+  vienību, OSM maxspeed:type (LV:urban), valsts noklusējums (`state.limitKmh` + jaunais `state.limitApprox`) — aptuvens.
+- `navAlertsDecide`: aptuvenam nav „pārsniegts” (sarkanais logs) un nav pīkstiena — kā B4 spidometrā; skaitlis logā pelēks
+  ar „≈” (`.ns-limit.approx`). Drošam — kā līdz šim.
+- Zars pārbāzēts uz main (A8). Tests run.js „10.12 K2”.

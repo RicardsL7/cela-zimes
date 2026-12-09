@@ -27,6 +27,7 @@ function buildQuery(s, w, n, e) {
   way["highway"]["parking:right:restriction:conditional"](${bb});
   relation["type"="restriction"]["restriction:conditional"](${bb});
   relation["type"="restriction"]["hour_on"](${bb});
+  relation["type"="enforcement"]["enforcement"="average_speed"](${bb});
 );
 out body geom;`;
 }
@@ -99,6 +100,7 @@ function processOsmElements(elements) {
   let added = 0;
   for (const el of elements || []) {
     if (el.type !== 'node') readTimeRules(el);
+    if (el.type === 'relation' && typeof navSectionAdd === 'function') navSectionAdd(navSectionFromRelation(el));   // vidējā ātruma posmi
     readOsmAlert(el);
     if (el.type === 'node') {
       if (state.seenNodes.has(el.id)) continue;
@@ -340,6 +342,7 @@ function updateLimit() {
   if (!state.me) { badge.hidden = true; document.documentElement.classList.remove('has-limit'); return; }
   const res = speedHold.update(resolveSpeedLimit(), Date.now(), state.me.lat, state.me.lng);
   state.limitKmh = res ? res.limit : null;                        // nav-guide.js: pilsēta / ārpus pilsētas / šoseja
+  state.limitApprox = res ? !!res.approx : null;                   // nav-alerts.js: aptuvenam nebrīdina (B4)
   badge.hidden = false;
   document.documentElement.classList.toggle('has-limit', true);   // F7: „nākamā zīme” blakus aplim, ne virsū
   const U = czSpeedUnit(czCountryCurrent()), show = v => Math.round(czKmhTo(v, U));   // K1: vietējā vienībā (mph / km/h)
