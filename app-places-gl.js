@@ -39,11 +39,12 @@ function placeSub(p, st) {
   bits.push(...p.extra);
   return bits.join(' · ');
 }
-// Ātri:
-//  1) telefona kešatmiņa (tā pati kategorija ~1 km rādiusā, ≤ 24 h) — uzreiz;
-//  2) vietas, kas jau ir ielādētajā kartē (flīžu POI) — uzreiz, bez interneta;
-//  3) tīkls: Photon; ja tas 2,5 s neatbild — paralēli arī Overpass; ņem pirmo atbildi;
-//  4) fonā darba laiki pēc OSM id. Visi pieprasījumi ar laika limitu.
+// Ātri (09.12.2026 — lietotājs nekad negaida ilgāk par dažām sekundēm):
+//  1) nakts dati (places-local.js; pašlaik Latvijā) — uzreiz, arī ja Photon un Overpass neatbild; pie robežas fonā + tīkls;
+//  2) telefona kešatmiņa (tā pati kategorija ~1 km rādiusā, ≤ 24 h) — uzreiz;
+//  3) vietas, kas jau ir ielādētajā kartē (flīžu POI) — uzreiz, bez interneta;
+//  4) tīkls (placesRace): Photon; ja tas 2 s neatbild vai kļūdās — uzreiz Overpass (rezerves serveris pēc 1,5 s);
+//     kopā ne ilgāk par 6 s, tad skaidrs paziņojums; 5) fonā darba laiki pēc OSM id (tikai Photon rezultātiem).
 const PLACES_MAX_AGE = 24 * 3600 * 1000;
 function placesKey(catId, c) { return 'c2:' + catId + ':' + Math.round(c.lat / 0.01) + ':' + Math.round(c.lng / 0.01); }
 function freshPlaces(list, c) {        // attālumi no tagadējās vietas, "atvērts" pēc tagadējā laika
@@ -52,23 +53,36 @@ function freshPlaces(list, c) {        // attālumi no tagadējās vietas, "atv�
     // F24: kešatmiņā (≤ 24 h) var būt saraksts no vecākas versijas — apraksta nosaukumu („EV charging type 2”) rāda kā kategoriju
     isGenericName(p.name, p.cat) ? { name: placeLabelOne(p.cat) } : {}));
 }
-async function fetchPhotonPlaces(catId, c) {
-  let places = [];
+// Otrais (plašākais) solis tikai, ja vēl ir laiks; tā kļūda nesabojā pirmā soļa rezultātu
+const placesLeft = deadlineAt => deadlineAt - Date.now() - 100;
+async function fetchPhotonPlaces(catId, c, signal, deadlineAt) {
+  let places = null;
   for (const km of [5, 25]) {                      // ja tuvumā maz — meklē tālāk
-    const j = await fetchJson(buildPhotonPlacesUrl(catId, c.lat, c.lng, km, 25), {}, 8000);
+    if (places && placesLeft(deadlineAt) < 800) break;
+    let j;
+    try { j = await fetchJson(buildPhotonPlacesUrl(catId, c.lat, c.lng, km, 25), { signal }, Math.max(300, placesLeft(deadlineAt))); }
+    catch (e) { if (places) break; throw e; }
     places = parsePhotonPlaces(j.features, catId, c.lat, c.lng);
     if (places.length >= 5) break;
   }
   return places;
 }
-async function fetchOverpassPlaces(catId, c) {
-  let places = [];
-  for (const r of [3000, 15000]) {
-    const data = await fetchOverpass(buildPlacesQuery(catId, c.lat, c.lng, r), 20000);
+async function fetchOverpassPlaces(catId, c, deadlineAt) {
+  let places = null;
+  for (const r of PLACES_RADII_M) {
+    if (places && placesLeft(deadlineAt) < 800) break;
+    let data;
+    try { data = await fetchOverpass(buildPlacesQuery(catId, c.lat, c.lng, r), Math.max(300, Math.min(PLACES_OVERPASS_MS, placesLeft(deadlineAt))), PLACES_OVERPASS_HEDGE_MS); }
+    catch (e) { if (places) break; throw e; }
     places = parsePlaces(data.elements, catId, c.lat, c.lng, new Date(), parseCondition);
     if (places.length >= 5) break;
   }
   return places;
+}
+// Tīkls: { p: vietas, via: 'photon' | 'overpass' } vai kļūda (code 'down' / 'timeout') — ne ilgāk par PLACES_DEADLINE_MS
+function placesNet(catId, c) {
+  return placesRace(({ signal, deadlineAt }) => fetchPhotonPlaces(catId, c, signal, deadlineAt),
+    ({ deadlineAt }) => fetchOverpassPlaces(catId, c, deadlineAt));
 }
 // Kartes POI nolasa brīdī, kad atver "Atrast tuvumā" (tad karte rāda lietotāja apkārtni);
 // vēlāk karte var būt attālināta citas kategorijas rezultātiem, tāpēc izmanto šo momentuzņēmumu.
@@ -198,7 +212,28 @@ async function showPlaces(catId) {
   const c = state.me || { lat: map.getCenter().lat, lng: map.getCenter().lng };
   const key = placesKey(catId, c);
 
-  // 1) Kešatmiņa
+  // 1) Nakts dati (Latvijā) — uzreiz, bez ārējiem serveriem
+  const local = await placesLocal(catId, c).catch(() => null);
+  if (seq !== placeSeq) return;
+  if (local) {
+    let places = local.places.slice(0, 25);
+    const tile = places.length ? [] : tilePlaces(catId, c).slice(0, 25);
+    if (!places.length && tile.length) places = tile;
+    $('placeStatus').textContent = placesStatusText(places, c);
+    renderPlaces(places, catId, c, true);
+    if (!local.edge) return;
+    // Pie robežas: fonā arī tīkls (vietas otrpus robežas), apvieno pēc OSM id
+    try {
+      const net = await placesNet(catId, c);
+      if (seq !== placeSeq || !net.p.length) return;
+      const merged = placesMerge(local.places, net.p).slice(0, 25);
+      $('placeStatus').textContent = placesStatusText(merged, c);
+      renderPlaces(merged, catId, c, false);
+    } catch { /* tīkls neatbild — paliek nakts dati */ }
+    return;
+  }
+
+  // 2) Kešatmiņa
   const hit = await cacheGet('places', key, PLACES_MAX_AGE);
   if (seq !== placeSeq) return;
   if (hit) {
@@ -208,41 +243,33 @@ async function showPlaces(catId) {
     return enrichPlaces(hit, key, catId, c, seq);     // ja saglabātajam sarakstam vēl nav darba laiku
   }
 
-  // 2) Uzreiz no kartes
+  // 3) Uzreiz no kartes
   const tile = tilePlaces(catId, c).slice(0, 25);
   if (tile.length) {
     $('placeStatus').textContent = 'Tuvākās kartē · meklē vēl…';
     renderPlaces(tile, catId, c, true);
   } else $('placeStatus').textContent = 'Meklē tuvumā…';
 
-  // 3) Tīkls: Photon, pēc 2,5 s paralēli arī Overpass
-  let settled = false;
-  const photon = fetchPhotonPlaces(catId, c).then(p => ({ p, viaPhoton: true }));
-  const overpass = new Promise((res, rej) => setTimeout(() => {
-    if (settled || seq !== placeSeq) return rej(new Error('skip'));
-    fetchOverpassPlaces(catId, c).then(p => res({ p, viaPhoton: false }), rej);
-  }, 2500));
+  // 4) Tīkls: Photon → (2 s) Overpass; ne ilgāk par PLACES_DEADLINE_MS
   let result;
-  try { result = await Promise.any([photon, overpass]); }
+  try { result = await placesNet(catId, c); }
   catch {
-    settled = true;
     if (seq !== placeSeq) return;
     if (tile.length) { $('placeStatus').textContent = 'Rādītas vietas no kartes (meklēšanas serveri šobrīd neatbild).'; return; }
-    $('placeStatus').textContent = 'Neizdevās ielādēt vietas. ';
+    $('placeStatus').textContent = 'Vietu meklēšanas serveri šobrīd neatbild. ';
     const retry = document.createElement('button');
     retry.type = 'button'; retry.className = 'link-btn'; retry.textContent = 'Mēģināt vēlreiz';
     retry.addEventListener('click', () => showPlaces(catId));
     $('placeStatus').appendChild(retry);
     return;
   }
-  settled = true;
   let places = result.p.slice(0, 25);
   if (!places.length && tile.length) places = tile;     // tīklā nekas — paliek kartes vietas
   cachePut('places', key, places);
   if (seq !== placeSeq) return;
   $('placeStatus').textContent = placesStatusText(places, c);
   renderPlaces(places, catId, c, !tile.length);
-  if (!result.viaPhoton || !places.length) return;
+  if (result.via !== 'photon' || !places.length) return;
   // Fonā: darba laiks (krāsainais punkts), maksa, vietu skaits
   await enrichPlaces(places, key, catId, c, seq);
 }

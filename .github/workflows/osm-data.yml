@@ -1,5 +1,5 @@
 # Reizi diennaktī sagatavo Latvijas OpenStreetMap datus stāvēšanas pārbaudei
-# (gājēju pārejas, pieturas, pārbrauktuves, ielu stāvēšanas atzīmes, stāvlaukumi)
+# (gājēju pārejas, pieturas, pārbrauktuves, ielu stāvēšanas atzīmes, stāvlaukumi), zīmes (A4) un vietas „Atrast tuvumā”
 # un saglabā tos data/osm/. Lietotne tos ielādē no savas lapas — bez Overpass gaidīšanas.
 # Avots: Geofabrik ikdienas Latvijas izraksts (bez Overpass). Var palaist arī ar roku: Actions → "OSM dati (Latvija)" → Run workflow.
 name: OSM dati (Latvija)
@@ -51,13 +51,18 @@ jobs:
         run: |
           osmium tags-filter lv.osm.pbf $(node -e "import('./tools/build-osm-signs.mjs').then(m => console.log(m.CZ_SIGN_FILTERS.join(' ')))") -o signs.osm --overwrite
           node tools/build-osm-signs.mjs signs.osm
+      # „Atrast tuvumā” Latvijā bez Photon / Overpass: visas kategorijas (places.js PLACE_CATEGORIES — tas pats filtrs kā Overpass)
+      - name: Sagatavo vietu datus (bez Photon un Overpass)
+        run: |
+          osmium tags-filter lv.osm.pbf $(node -e "import('./tools/build-osm-places.mjs').then(m => console.log(m.czPlaceFilters().join(' ')))") -o places.osm --overwrite
+          node tools/build-osm-places.mjs places.osm LV
       - name: Saglabā izmaiņas
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/osm data/osm-signs
+          git add data/osm data/osm-signs data/osm-places
           if git diff --cached --quiet; then echo "Izmaiņu nav"; exit 0; fi
           git commit -m "OSM dati: $(date -u +%Y-%m-%d)"
           git pull --rebase --autostash
