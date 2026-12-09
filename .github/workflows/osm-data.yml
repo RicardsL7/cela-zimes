@@ -1,17 +1,26 @@
 # Reizi diennaktī sagatavo Latvijas OpenStreetMap datus stāvēšanas pārbaudei
 # (gājēju pārejas, pieturas, pārbrauktuves, ielu stāvēšanas atzīmes, stāvlaukumi), zīmes (A4) un vietas „Atrast tuvumā”
 # un saglabā tos data/osm/. Lietotne tos ielādē no savas lapas — bez Overpass gaidīšanas.
-# Avots: Geofabrik ikdienas Latvijas izraksts (bez Overpass). Var palaist arī ar roku: Actions → "OSM dati (Latvija)" → Run workflow.
+# Avots: Geofabrik ikdienas Latvijas izraksts (bez Overpass); ja tas nav sasniedzams — iepriekšējais izraksts + OpenStreetMap
+# ikdienas izmaiņas (tools/osm-fetch.sh). Ja dati nav atjaunoti 2 naktis pēc kārtas — GitHub issue ar e-pastu (tools/osm-stale.sh).
+# Var palaist arī ar roku: Actions → "OSM dati (Latvija)" → Run workflow (avots „diff” — pārbaudīt rezervi).
 name: OSM dati (Latvija)
 
 on:
   schedule:
     - cron: '17 1 * * *'   # katru nakti ~04:17 pēc Latvijas laika
   workflow_dispatch:
+    inputs:
+      source:
+        description: 'Avots: auto (Geofabrik, tad rezerve) vai diff (tikai rezerve — pārbaudei)'
+        type: choice
+        options: [auto, diff]
+        default: auto
 
 permissions:
   contents: write
-  actions: write      # B11: gh workflow run tests.yml
+  actions: write      # B11: gh workflow run tests.yml; vecās izraksta kešatmiņas dzēšana
+  issues: write       # brīdinājums, ja dati nav atjaunoti 2 naktis
 
 concurrency:
   group: osm-data
@@ -26,18 +35,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Lejupielādē Latvijas OSM (Geofabrik)
+      # Rezervei: iepriekšējais izraksts un Latvijas robeža (tikai šī darba kešatmiņa, ne repozitorijā)
+      - name: Iepriekšējais izraksts (rezervei)
+        uses: actions/cache/restore@v4
+        with:
+          path: osm-cache
+          key: lv-osm-${{ github.run_id }}
+          restore-keys: lv-osm-
+      - name: Lejupielādē Latvijas OSM (Geofabrik; rezerve — iepriekšējais + OSM izmaiņas)
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
-          # A4 (01.12.2026): Geofabrik no GitHub serveriem kopš 29.11. nav sasniedzams (curl 7) — rezerve: OpenStreetMap France
-          # (tas pats OSM, ikdienas izgriezums). --retry-all-errors — arī savienojuma kļūdām; derīgumu pārbauda osmium.
-          ok=
-          for u in https://download.geofabrik.de/europe/latvia-latest.osm.pbf https://download.openstreetmap.fr/extracts/europe/latvia-latest.osm.pbf; do
-            if curl -fsSL --retry 3 --retry-delay 20 --retry-all-errors -A 'cela-zimes-data/1 (github.com/RicardsL7/cela-zimes)' -o lv.osm.pbf "$u" \
-              && osmium fileinfo lv.osm.pbf > /dev/null; then echo "Avots: $u"; ok=1; break; fi
-            echo "Neizdevās: $u"
-          done
-          test -n "$ok"
+          bash tools/osm-fetch.sh "${{ inputs.source || 'auto' }}"
           ts=$(osmium fileinfo -g header.option.osmosis_replication_timestamp lv.osm.pbf || true)
           [ -n "$ts" ] || ts=$(osmium fileinfo -e -g data.timestamp.last lv.osm.pbf || true)
           echo "OSM_TS=$ts" >> "$GITHUB_ENV"
@@ -56,6 +64,16 @@ jobs:
         run: |
           osmium tags-filter lv.osm.pbf $(node -e "import('./tools/build-osm-places.mjs').then(m => console.log(m.czPlaceFilters().join(' ')))") -o places.osm --overwrite
           node tools/build-osm-places.mjs places.osm LV
+      - name: Saglabā izrakstu rezervei
+        uses: actions/cache/save@v4
+        with:
+          path: osm-cache
+          key: lv-osm-${{ github.run_id }}
+      - name: Vecās izraksta kešatmiņas dzēš (paliek jaunākā)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh cache list --key lv-osm- --limit 100 --json key --jq '.[].key' | grep -vx "lv-osm-${{ github.run_id }}" | while read -r k; do gh cache delete "$k" || true; done
       - name: Saglabā izmaiņas
         env:
           GH_TOKEN: ${{ github.token }}
@@ -69,3 +87,9 @@ jobs:
           git push
           # B11: robota (GITHUB_TOKEN) push testus nepalaiž — palaiž tos; pēc zaļiem testiem tiek izvietota vietne
           gh workflow run tests.yml --ref "$GITHUB_REF_NAME"   # A4: palaists citā zarā — testē to zaru (vietne tiek izvietota tikai no main)
+      # Brīdinājums: dati nav atjaunoti 2 naktis pēc kārtas (> 48 h) → issue ar @pieminējumu (e-pasts) un neizdevies darbs
+      - name: Vai dati nav novecojuši
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/osm-stale.sh

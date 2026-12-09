@@ -6313,6 +6313,16 @@ test('09.12: vietas — lietotne: vispirms nakts dati, tad kešatmiņa / karte /
   ok(fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8').includes("'./data/osm-places/index.json'"), 'index.json — arī bez interneta');
 });
 
+test('09.12: nakts OSM dati — rezerve bez Geofabrik (iepriekšējais + OSM ikdienas izmaiņas) un brīdinājums pēc 2 naktīm (tests/osm-fetch-test.sh)', () => {
+  const wf = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'osm-data.yml'), 'utf8');
+  ok(!wf.includes('openstreetmap.fr') && wf.includes('bash tools/osm-fetch.sh "${{ inputs.source || \'auto\' }}"'), 'avoti — tools/osm-fetch.sh (openstreetmap.fr Latvijas izraksta vairs nav)');
+  ok(wf.includes('uses: actions/cache/restore@v4') && wf.includes('uses: actions/cache/save@v4') && wf.includes('restore-keys: lv-osm-'), 'iepriekšējais izraksts — Actions kešatmiņā');
+  ok(/- name: Vai dati nav novecojuši\n\s+if: always\(\)/.test(wf) && wf.includes('run: bash tools/osm-stale.sh') && wf.includes('issues: write'), 'brīdinājums pēc katras palaišanas (arī neizdevušās)');
+  if (process.platform === 'win32') return;
+  const r = require('child_process').spawnSync('bash', [path.join(__dirname, 'osm-fetch-test.sh')], { encoding: 'utf8', timeout: 120000 });
+  ok(r.status === 0 && (r.stdout.match(/✓/g) || []).length >= 10, 'avotu un brīdinājuma pārbaude:\n' + r.stdout + r.stderr);
+});
+
 Promise.all(pending).then(() => {
   console.log(results.join('\n'));
   console.log(`\n${pass} izdevās, ${fail} neizdevās`);
