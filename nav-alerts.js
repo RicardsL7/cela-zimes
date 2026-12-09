@@ -14,7 +14,7 @@
 
 function navAlertsShowM(a, speedMs) { return Math.min(a.maxM, Math.max(a.minM, (speedMs || 0) * a.showS)); }
 
-// cands — [{ key, kind: 'camera'|'rail'|'section', dist (m līdz objektam; < 0 — garām), limit?, … }]
+// cands — [{ key, kind: 'camera'|'rail'|'section', dist (m līdz objektam; < 0 — garām), limit?, limitApprox?, … }]
 // mem — { key, lastDist, beeped } (starp izsaukumiem). Atgriež { show, fade, item, more, over, sound }.
 function navAlertsDecide(a, mem, cands, speedKmh) {
   const showM = navAlertsShowM(a, (speedKmh || 0) / 3.6);
@@ -37,7 +37,8 @@ function navAlertsDecide(a, mem, cands, speedKmh) {
   mem.lastDist = cur.dist;
   const more = list.filter(c => c !== cur && c.dist > cur.dist && c.dist - cur.dist <= a.groupM).length;
   const sp = cur.kind === 'section' && cur.inside ? cur.avgKmh : speedKmh;
-  const over = (cur.kind === 'camera' || cur.kind === 'section') && cur.limit != null && sp != null && sp > cur.limit + a.overKmh;
+  // B4: par aptuvenu ierobežojumu (limitApprox) nebrīdina — ne sarkans logs, ne skaņa
+  const over = (cur.kind === 'camera' || cur.kind === 'section') && cur.limit != null && !cur.limitApprox && sp != null && sp > cur.limit + a.overKmh;
   if (over && !mem.beeped) { mem.beeped = true; sound = 'over'; }   // vienā reizē — viens signāls
   return { show: true, fade: false, item: cur, more, over, sound };
 }
@@ -89,16 +90,19 @@ function navAlertsBeep(kind, a) {
   } catch { /* skaņa nav pieejama */ }
 }
 // Ierobežojums kameras vietā: kameras maxspeed (OSM) → pēdējā maršruta ātruma zīme pirms tās → OSM ceļa maxspeed → pašreizējais
+// Ierobežojums pie kameras → { limit, approx } vai null. B4: aptuvens (valsts noklusējums, OSM maxspeed:type, zīme ar nedrošu
+// vienību) tiek rādīts ar „≈” un par to NEbrīdina (navAlertsDecide) — trūkstoša 70 zīme datos nedrīkst radīt viltus trauksmi.
 function navAlertLimitAt(s, alongAbs) {
-  if (s.camLimit) return s.camLimit;
+  if (s.camLimit) return { limit: s.camLimit, approx: false };
   if (alongAbs != null && signs.route) {
     const last = signs.lastRouteSignBefore(alongAbs, 2000, x => x.cat === 'speed' && x.limit);
-    if (last) return last.s.limit;
+    if (last) return { limit: last.s.limit, approx: last.s.unitKnown === false };
   }
   const o = typeof nearestLimit === 'function' ? nearestLimit(s.lat, s.lng, state.heading, null) : null;
-  if (o && o.limit) return o.limit;
-  return state.limitKmh || null;
+  if (o && o.limit) return { limit: o.limit, approx: !!o.implicit };
+  return state.limitKmh ? { limit: state.limitKmh, approx: state.limitApprox !== false } : null;
 }
+const navAlertLimitFields = l => ({ limit: l ? l.limit : null, limitApprox: !!(l && l.approx) });
 function navAlertTest(a) {
   return x => (a.types.includes('camera') && x.cat === 'camera' && alertLegal('camera-fixed', x.lat, x.lng)) || (a.types.includes('rail') && x.cat === 'rail');
 }
@@ -107,7 +111,7 @@ function navAlertCands(a) {
   const out = [], test = navAlertTest(a), sp = state.me && state.me.speedKmh != null ? state.me.speedKmh / 3.6 : 0;
   const reach = navAlertsShowM(a, sp) + a.groupM;
   const add = (s, dist, alongAbs) => out.push({ key: s.uid || (s.lat + ',' + s.lng), kind: s.cat, dist, s, barrier: s.barrier,
-    limit: s.cat === 'camera' ? navAlertLimitAt(s, alongAbs) : null });
+    ...navAlertLimitFields(s.cat === 'camera' ? navAlertLimitAt(s, alongAbs) : null) });
   const nav = state.nav.active && state.nav.along != null;
   if (nav) {
     if (state.nav.onRoute === false) return out;                     // nogriezies no maršruta — nekas
@@ -124,7 +128,7 @@ function navAlertCands(a) {
   if (a.types.includes('camera') && typeof nextAlertAhead === 'function' && typeof alerts !== 'undefined' && alerts) {
     const radars = alerts.list().filter(it => RADAR_TYPES.includes(it.type) && alertLegal(it.type, it.lat, it.lng));
     const r = radars.length ? nextAlertAhead(radars) : null;
-    if (r) out.push({ key: 'alert:' + r.it.id, kind: 'camera', dist: r.dist, s: r.it, alertType: r.it.type, limit: navAlertLimitAt(r.it, nav ? state.nav.along + r.dist : null) });
+    if (r) out.push({ key: 'alert:' + r.it.id, kind: 'camera', dist: r.dist, s: r.it, alertType: r.it.type, ...navAlertLimitFields(navAlertLimitAt(r.it, nav ? state.nav.along + r.dist : null)) });
   }
   return out;
 }
@@ -175,6 +179,7 @@ function navAlertsRender(card, d) {
   const lim = $('nextSignLimit');
   lim.hidden = !(it.limit && it.kind !== 'rail');
   if (!lim.hidden) lim.textContent = String(sv(it.limit));
+  lim.classList.toggle('approx', !lim.hidden && !!it.limitApprox);   // B4: pelēks ar „≈”, kā spidometra ierobežojums
   const more = $('nextSignMore');
   more.hidden = !d.more;
   if (d.more) more.textContent = '+' + d.more;
@@ -211,4 +216,4 @@ function navSectionsForRoute() {
   navA.sectionsDirty = false;
 }
 
-if (typeof module !== 'undefined') module.exports = { navAlertsShowM, navAlertsDecide, navSectionState, navSectionFromRelation };
+if (typeof module !== 'undefined') module.exports = { navAlertsShowM, navAlertsDecide, navSectionState, navSectionFromRelation, navAlertLimitAt, navAlertLimitFields };
