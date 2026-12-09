@@ -6417,6 +6417,45 @@ test('09.12: nakts OSM dati — rezerve bez Geofabrik (iepriekšējais + OSM ikd
     ok(rdN('tools/build-preview.mjs').includes('CZ_PREVIEW'), 'iestata tikai preview būvētājs');
   });
 }
+test('10.12 K2: radara logs — aptuvens ierobežojums ar „≈”, bez sarkanā loga un pīkstiena (B4); drošs — kā līdz šim', () => {
+  const NA = require('../nav-alerts.js');
+  const a = { showS: 20, minM: 250, maxM: 900, afterM: 30, passedM: 40, groupM: 300, overKmh: 3 };
+  const cam = (dist, limit, limitApprox) => ({ key: 'c1', kind: 'camera', dist, limit, limitApprox });
+  // Audita scenārijs: kamerai nav OSM ātruma, maršrutā nav zīmes → valsts noklusējums 50 (≈), brauc 62
+  let d = NA.navAlertsDecide(a, { key: null, lastDist: null, beeped: false }, [cam(200, 50, true)], 62);
+  ok(d.show && d.item.limit === 50 && d.item.limitApprox === true, 'logs redzams ar 50 (≈)');
+  ok(!d.over && d.sound !== 'over', 'aptuvenam — nav „pārsniegts” un nav pīkstiena: ' + JSON.stringify({ over: d.over, sound: d.sound }));
+  d = NA.navAlertsDecide(a, { key: null, lastDist: null, beeped: false }, [cam(200, 50, false)], 62);
+  ok(d.over && d.sound === 'over', 'drošs ierobežojums (kameras / OSM / zīme) — sarkans un pīkstiens kā līdz šim');
+  const sec = { key: 's1', kind: 'section', dist: 0, limit: 70, inside: true, avgKmh: 90 };
+  ok(NA.navAlertsDecide(a, { key: null, lastDist: null, beeped: false }, [sec], 90).over, 'vidējā ātruma posms (OSM relācija) — drošs');
+  // Avoti → approx
+  const g = global, keep = { state: g.state, nearestLimit: g.nearestLimit, signs: g.signs };
+  try {
+    g.signs = { route: null };
+    g.state = { heading: 90, limitKmh: 50, limitApprox: true };
+    g.nearestLimit = () => null;
+    eq(JSON.stringify(NA.navAlertLimitAt({ lat: 56.95, lng: 24.1 }, null)), '{"limit":50,"approx":true}', 'rezerve state.limitKmh — aptuvena, ja tāda ir');
+    g.state.limitApprox = false;
+    eq(NA.navAlertLimitAt({ lat: 56.95, lng: 24.1 }, null).approx, false, 'state.limitKmh no zīmes / OSM — droša');
+    g.state.limitApprox = null;
+    eq(NA.navAlertLimitAt({ lat: 56.95, lng: 24.1 }, null).approx, true, 'nezināms — aptuvena (drošāk nebrīdināt)');
+    g.nearestLimit = () => ({ limit: 50, implicit: true });
+    eq(NA.navAlertLimitAt({ lat: 56.95, lng: 24.1 }, null).approx, true, 'OSM maxspeed:type (LV:urban) — aptuvena');
+    g.nearestLimit = () => ({ limit: 70, implicit: false });
+    eq(JSON.stringify(NA.navAlertLimitAt({ lat: 56.95, lng: 24.1 }, null)), '{"limit":70,"approx":false}', 'OSM maxspeed — droša');
+    eq(JSON.stringify(NA.navAlertLimitAt({ lat: 56.95, lng: 24.1, camLimit: 90 }, null)), '{"limit":90,"approx":false}', 'kameras maxspeed — droša');
+    g.signs = { route: [], lastRouteSignBefore: () => ({ s: { limit: 30, unitKnown: false } }) };
+    eq(NA.navAlertLimitAt({ lat: 56.95, lng: 24.1 }, 100).approx, true, 'zīme ar nedrošu vienību — aptuvena');
+    g.state.limitKmh = null; g.nearestLimit = () => null; g.signs = { route: null };
+    eq(NA.navAlertLimitAt({ lat: 56.95, lng: 24.1 }, null), null, 'nekā — bez skaitļa');
+    eq(JSON.stringify(NA.navAlertLimitFields(null)), '{"limit":null,"limitApprox":false}');
+  } finally { Object.assign(g, keep); }
+  const src = fs.readFileSync(path.join(__dirname, '..', 'nav-alerts.js'), 'utf8'), css = fs.readFileSync(path.join(__dirname, '..', 'style-gl.css'), 'utf8');
+  ok(src.includes("lim.classList.toggle('approx', !lim.hidden && !!it.limitApprox)") && css.includes(".ns-limit.approx::after { content: '≈'"), 'logā aptuvenais skaitlis pelēks ar „≈” (kā spidometrā)');
+  ok(fs.readFileSync(path.join(__dirname, '..', 'app-osm-gl.js'), 'utf8').includes('state.limitApprox = res ? !!res.approx : null;'), 'state.limitApprox no decideSpeedLimit');
+});
+
 Promise.all(pending).then(() => {
   console.log(results.join('\n'));
   console.log(`\n${pass} izdevās, ${fail} neizdevās`);

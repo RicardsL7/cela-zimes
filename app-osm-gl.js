@@ -342,6 +342,7 @@ function updateLimit() {
   if (!state.me) { badge.hidden = true; document.documentElement.classList.remove('has-limit'); return; }
   const res = speedHold.update(resolveSpeedLimit(), Date.now(), state.me.lat, state.me.lng);
   state.limitKmh = res ? res.limit : null;                        // nav-guide.js: pilsēta / ārpus pilsētas / šoseja
+  state.limitApprox = res ? !!res.approx : null;                   // nav-alerts.js: aptuvenam nebrīdina (B4)
   badge.hidden = false;
   document.documentElement.classList.toggle('has-limit', true);   // F7: „nākamā zīme” blakus aplim, ne virsū
   const U = czSpeedUnit(czCountryCurrent()), show = v => Math.round(czKmhTo(v, U));   // K1: vietējā vienībā (mph / km/h)

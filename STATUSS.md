@@ -1102,3 +1102,12 @@ tikai radari un pārbrauktuves, ~20 s pirms, uz mana ceļa manā virzienā, iero
 barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robežas `data/nav-cues.json`. SQL nav.
 **Merge — tikai pēc īpašnieka testa braucot.**
 
+
+
+## K2 no audita 09.12 — radara logs ar aptuvenu ierobežojumu (PR #9, 10.12.2026)
+
+- `nav-alerts.js` `navAlertLimitAt` atgriež `{ limit, approx }`: kameras maxspeed, OSM maxspeed — drošs; zīme ar nedrošu
+  vienību, OSM maxspeed:type (LV:urban), valsts noklusējums (`state.limitKmh` + jaunais `state.limitApprox`) — aptuvens.
+- `navAlertsDecide`: aptuvenam nav „pārsniegts” (sarkanais logs) un nav pīkstiena — kā B4 spidometrā; skaitlis logā pelēks
+  ar „≈” (`.ns-limit.approx`). Drošam — kā līdz šim.
+- Zars pārbāzēts uz main (A8). Tests run.js „10.12 K2”.
