@@ -32,7 +32,7 @@ const CZ_COUNTRY_DATA = {
     name: 'Latvija',
     checked: '2026-11-29',
     sources: [
-      { title: 'MK noteikumi Nr. 279 „Ceļu satiksmes noteikumi” (ātrumi — 101. p., grozījumi līdz 24.03.2026; apstāties / stāvēt aizliegts — 121., 122. p.)',
+      { title: 'MK noteikumi Nr. 279 „Ceļu satiksmes noteikumi” (ātrumi — 101. p., grozījumi līdz 24.03.2026; ātruma zīmes darbības zona — 269. p.; apstāties / stāvēt aizliegts — 121., 122. p.)',
         url: 'https://likumi.lv/ta/id/274865' },
     ],
     speed: {
@@ -40,6 +40,10 @@ const CZ_COUNTRY_DATA = {
       defaults: { urban: 50, rural: 90, living: 20 },
       osmTypes: { 'LV:urban': 50, 'LV:rural': 90, 'LV:living_street': 20 },
       cite: 'CSN 101',
+      // 269. p.: 323. zīmes darbība — no zīmes līdz tuvākajam krustojumam aiz tās; ja krustojuma nav — līdz 520. / 556. zīmei;
+      // 323. zīme pirms apdzīvotas vietas — līdz 519. / 555. zīmei. Nebeidzas pie izbrauktuvēm no blakusteritorijas (pagalms,
+      // stāvvieta, DUS) un pie lauku / meža ceļiem. (Audits 09.12.2026, K1.)
+      signZone: 'junction',
     },
     parking: {
       // 121.5 — gājēju pārejas ±5 m; 121.6 — krustojums 5 m; 121.7 — 25 m pirms un 10 m aiz 541./542. zīmes (pieturas);
