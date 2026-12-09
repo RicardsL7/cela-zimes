@@ -42,7 +42,8 @@ function overpassOrder(urls) {
     .sort((a, b) => (a.cooling - b.cooling) || (a.fail - b.fail) || ((a.avgMs || 1e9) - (b.avgMs || 1e9)) || (a.i - b.i))
     .map(x => x.u);
 }
-function fetchOverpass(query, timeoutMs = 35000) {
+// hedgeMs — pēc cik ms jautāt rezerves serverim (vietas tuvumā: īsāk, lai lietotājs negaida)
+function fetchOverpass(query, timeoutMs = 35000, hedgeMs = OVERPASS_HEDGE_MS) {
   return onceInflight('ovp|' + query, () => new Promise((resolve, reject) => {
     const urls = overpassOrder(OVERPASS_URLS), controllers = [], errors = [];
     let started = 0, done = false, hedge = null;
@@ -53,7 +54,7 @@ function fetchOverpass(query, timeoutMs = 35000) {
       const i = started++, ctrl = new AbortController();
       controllers.push(ctrl);
       clearTimeout(hedge);
-      if (started < urls.length) hedge = setTimeout(start, OVERPASS_HEDGE_MS);
+      if (started < urls.length) hedge = setTimeout(start, hedgeMs);
       fetch(urls[i], { method: 'POST', body: 'data=' + encodeURIComponent(query), signal: ctrl.signal })
         .then(async res => { if (!res.ok) throw Object.assign(new Error('HTTP ' + res.status), { status: res.status }); return res.json(); })
         .then(json => finish(resolve, json))

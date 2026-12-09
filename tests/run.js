@@ -3893,7 +3893,7 @@ test('A08: datubāzes testos ir VISI supabase/*.sql faili un visi SQL scenāriji
   test('A13: Overpass vairs nejautā abiem serveriem reizē; fona cilnē laikapstākļus un „Kopā” nepieprasa', () => {
     const a = czAppSrc();
     const fo = a.slice(a.indexOf('function fetchOverpass('), a.indexOf('// ---------- OSM dati pa šūnām'));
-    ok(/const OVERPASS_HEDGE_MS = 4000;/.test(a) && /hedge = setTimeout\(start, OVERPASS_HEDGE_MS\)/.test(fo) && !/OVERPASS_URLS\.map\(async/.test(fo), 'rezerves serveris tikai pēc 4 s vai kļūdas');
+    ok(/const OVERPASS_HEDGE_MS = 4000;/.test(a) && /function fetchOverpass\(query, timeoutMs = 35000, hedgeMs = OVERPASS_HEDGE_MS\)/.test(a) && /hedge = setTimeout\(start, hedgeMs\)/.test(fo) && !/OVERPASS_URLS\.map\(async/.test(fo), 'rezerves serveris tikai pēc 4 s vai kļūdas');
     ok(/overpassOrder\(OVERPASS_URLS\)/.test(fo) && /czNetHealth\(new URL\(u\)\.hostname\)/.test(a) && !/czNet\.health/.test(a), 'vispirms veselākais serveris (B04: czNetHealth, ne aizsegtais czNet.health)');
     ok(/state\.mlyRetryMs = state\.mlyFailed \? Math\.min\(120000/.test(a) && /setTimeout\(loadMapillaryForView, state\.mlyRetryMs \|\| 100\)/.test(a), 'Mapillary flīzes: kļūmes gadījumā pauze, nevis ik 100 ms');
     ok(/setInterval\(\(\) => \{ if \(!document\.hidden\) loadWeather\(false\); \}, 60000\)/.test(a), 'laikapstākļi tikai redzamā cilnē');
@@ -6187,6 +6187,132 @@ exit 0
     ok(a.includes("'Ieteikumi šobrīd nav pieejami — nospied „Meklēt”, lai meklētu.'") && !a.includes('Meklēšanas serveris šobrīd neatbild — nospied'), 'rakstot — mierīga norāde, nevis „serveris neatbild”');
   });
 }
+// ---------- 09.12.2026: „Atrast tuvumā” vienmēr ātri ----------
+test('09.12: vietas — nakts datu filtrs = Overpass vaicājums (placeCatsOf); osmium filtri aptver visas kategorijas', async () => {
+  const P = require('../places.js');
+  const T = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'tools', 'build-osm-places.mjs')).href);
+  const C = t => P.placeCatsOf(t).join();
+  eq(C({ amenity: 'fuel' }), 'fuel');
+  eq(C({ amenity: 'parking' }), 'parking'); eq(C({ amenity: 'parking', access: 'yes' }), 'parking');
+  for (const a of ['private', 'no', 'customers']) eq(C({ amenity: 'parking', access: a }), '', 'stāvvieta access=' + a + ' — kā Overpass ["access"!~…]');
+  eq(C({ amenity: 'fast_food' }), 'food'); eq(C({ amenity: 'cafe' }), 'coffee'); eq(C({ shop: 'convenience' }), 'grocery');
+  eq(C({ amenity: 'hospital' }), 'medical'); eq(C({ amenity: 'hospital', emergency: 'yes' }), 'medical,crisis', 'slimnīca ar uzņemšanu — arī ārkārtas');
+  eq(C({ social_facility: 'shelter' }), 'crisis'); eq(C({ amenity: 'police' }), 'crisis');
+  eq(C({ leisure: 'park' }), '', 'parks bez nosaukuma — kā ["name"]'); eq(C({ leisure: 'park', name: 'Vērmanes dārzs' }), 'park');
+  eq(C({ tourism: 'motel' }), 'hotel'); eq(C({ shop: 'hardware' }), 'shopping'); eq(C({ amenity: 'bench' }), '');
+  // Katrs kategorijas vaicājums → filtrs; katra osmium izteiksme ir no vaicājuma (nekas netiek pazaudēts)
+  const F = T.czPlaceFilters(), has = (k, v) => F.some(f => f.startsWith('nwr/' + k + '=') && f.split('=')[1].split(',').includes(v));
+  for (const c of P.PLACE_CATEGORIES) for (const q of c.q) {
+    const d = P.placeFilterParse(q)[0];
+    for (const v of d.op === '=' ? [d.v] : /^\^\(([a-z_|]+)\)\$$/.exec(d.v)[1].split('|')) ok(has(d.k, v), c.id + ': osmium filtrā ' + d.k + '=' + v);
+  }
+  eq(Object.keys(P.PLACE_PHOTON_TAGS).sort().join(), P.PLACE_CATEGORIES.map(c => c.id).sort().join(), 'nakts datos visas PLACE_PHOTON_TAGS kategorijas');
+});
+
+test('09.12: vietas — nakts datu būvētājs (OSM XML → Overpass „out center tags”, faili pa 0,25° katrai kategorijai)', async () => {
+  const S = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'tools', 'build-osm-signs.mjs')).href);
+  const T = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'tools', 'build-osm-places.mjs')).href);
+  const xml = `<?xml version='1.0' encoding='UTF-8'?>
+<osm version="0.6">
+  <node id="1" lat="56.95" lon="24.1">
+    <tag k="amenity" v="fuel"/>
+    <tag k="brand" v="Circle K"/>
+    <tag k="opening_hours" v="24/7"/>
+    <tag k="note" v="iekšēja piezīme"/>
+    <tag k="name:de" v="Tankstelle"/>
+  </node>
+  <node id="2" lat="56.96" lon="24.2"/>
+  <node id="3" lat="56.97" lon="24.2"/>
+  <node id="4" lat="56.97" lon="24.22"/>
+  <node id="5" lat="56.96" lon="24.22"/>
+  <node id="6" lat="57.1" lon="24.3"><tag k="amenity" v="parking"/><tag k="access" v="private"/></node>
+  <node id="7" lat="56.9" lon="24.0"><tag k="amenity" v="bench"/></node>
+  <way id="10">
+    <nd ref="2"/>
+    <nd ref="3"/>
+    <nd ref="4"/>
+    <nd ref="5"/>
+    <nd ref="2"/>
+    <tag k="amenity" v="parking"/>
+    <tag k="fee" v="yes"/>
+    <tag k="capacity" v="40"/>
+  </way>
+  <way id="11">
+    <nd ref="2"/>
+    <nd ref="3"/>
+    <nd ref="4"/>
+    <nd ref="2"/>
+  </way>
+  <relation id="20">
+    <member type="way" ref="11" role="outer"/>
+    <tag k="type" v="multipolygon"/>
+    <tag k="leisure" v="park"/>
+    <tag k="name" v="Parks"/>
+  </relation>
+</osm>`;
+  const els = await S.czReadOsmXml(xml.split('\n'), (type, t) => require('../places.js').placeCatsOf(t).length > 0);
+  eq(els.map(e => e.type + e.id).sort().join(), 'node1,relation20,way10', 'tikai vietas (privātā stāvvieta un sols — nē)');
+  const { files, count } = T.czPlaceFiles(els);
+  eq(JSON.stringify(count), JSON.stringify({ fuel: 1, parking: 1, park: 1 }));
+  const fuel = files.get('fuel').get('227_96')[0];
+  eq(JSON.stringify(fuel), JSON.stringify({ type: 'node', id: 1, lat: 56.95, lon: 24.1, tags: { amenity: 'fuel', brand: 'Circle K', opening_hours: '24/7' } }), 'punkts ar vajadzīgajām birkām (bez note, name:de)');
+  const pk = [...files.get('parking').values()][0][0];
+  eq(JSON.stringify(pk.center), JSON.stringify({ lat: 56.965, lon: 24.21 }), 'laukums → centrs (kā Overpass „out center”)');
+  const park = [...files.get('park').values()][0][0];
+  ok(park.type === 'relation' && park.center && park.center.lat === 56.965, 'multipoligons → centrs no locekļiem');
+  // Lietotne tos lasa ar to pašu parsePlaces
+  const P = require('../places.js');
+  const r = P.placesFromLocal([pk], 'parking', 56.95, 24.1, 15000, new Date(), null);
+  ok(r.length === 1 && r[0].extra.join() === 'maksas,40 vietas' && r[0].det === true, 'parsePlaces (maksa, vietas; darba laiki jau ir)');
+  eq(P.placesFromLocal([pk], 'parking', 56.95, 24.1, 3000).length, 0, 'ārpus rādiusa — nē');
+  const wf = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'osm-data.yml'), 'utf8');
+  ok(wf.includes("import('./tools/build-osm-places.mjs').then(m => console.log(m.czPlaceFilters().join(' ')))") && wf.includes('node tools/build-osm-places.mjs places.osm LV')
+    && wf.includes('git add data/osm data/osm-signs data/osm-places'), 'nakts darbplūsma būvē un saglabā data/osm-places');
+  const idxPath = path.join(__dirname, '..', 'data', 'osm-places', 'index.json');
+  if (fs.existsSync(idxPath)) {
+    const idx = JSON.parse(fs.readFileSync(idxPath, 'utf8'));
+    eq(idx.country, 'LV'); eq(idx.cell, P.PLACE_FILE_CELL);
+    for (const c of P.PLACE_CATEGORIES) ok((idx.files[c.id] || []).length > 0, 'nakts datos ir ' + c.id);
+    const k = idx.files.fuel[0];
+    ok(fs.existsSync(path.join(__dirname, '..', 'data', 'osm-places', 'fuel_' + k + '.json')), 'faili atbilst index.json');
+  }
+});
+
+test('09.12: vietas — faili ap apli, aplis valstī (pie robežas + tīkls), apvienošana bez atkārtojumiem', () => {
+  const P = require('../places.js');
+  const k3 = P.placeFileKeys(56.95, 24.1, 3000), k15 = P.placeFileKeys(56.95, 24.1, 15000);
+  ok(k3.includes('227_96') && k3.length <= 4, '3 km — ≤ 4 faili: ' + k3);
+  ok(k15.length <= 12 && k3.every(k => k15.includes(k)), '15 km — ≤ 12 faili, ietver 3 km');
+  ok(P.placeFileKeys(-33.87, 151.21, 3000).every(k => /^-\d+_\d+$/.test(k)), 'dienvidu puslode (negatīvi platumi)');
+  const lv = (la, lo) => (lo < 24.5 ? { code: 'LV' } : { code: 'EE' });
+  eq(P.placeCircleIn(56.95, 24.1, 3000, 'LV', lv), true, 'viss aplis Latvijā');
+  eq(P.placeCircleIn(56.95, 24.45, 15000, 'LV', lv), false, 'pie robežas — arī tīkls');
+  eq(P.placeCircleIn(56.95, 24.1, 3000, 'LV', null), false, 'robežas nav ielādētas — arī tīkls');
+  const A = [{ id: 'node1', name: 'A', osmName: 'A', lat: 56.95, lng: 24.1, d: 300 }], B = [{ id: 'node1', name: 'A', osmName: 'A', lat: 56.95, lng: 24.1, d: 300 }, { id: 'node2', name: 'B', osmName: 'B', lat: 57, lng: 24.2, d: 100 }];
+  eq(P.placesMerge(A, B).map(p => p.id).join(), 'node2,node1', 'bez atkārtojumiem, tuvākā pirmā');
+});
+
+test('09.12: vietas — tīkls: Photon 2 s → uzreiz Overpass; kļūda → uzreiz; kopā ≤ 6 s; tad skaidrs paziņojums (tests/places-race.js)', () => {
+  const r = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'places-race.js')], { encoding: 'utf8', timeout: 60000 });
+  ok(r.status === 0, 'placesRace laiki:\n' + (r.stdout || '') + (r.stderr || ''));
+  ok((r.stdout.match(/✓/g) || []).length >= 8 && !/✗/.test(r.stdout), 'visas 8 pārbaudes izpildītas');
+});
+
+test('09.12: vietas — lietotne: vispirms nakts dati, tad kešatmiņa / karte / tīkls; Overpass ar īsu rezervi', () => {
+  const a = czAppSrc(), h = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const loc = fs.readFileSync(path.join(__dirname, '..', 'places-local.js'), 'utf8');
+  const sp = a.slice(a.indexOf('async function showPlaces('), a.indexOf('function goToPlace('));
+  ok(sp.indexOf('placesLocal(catId, c)') > 0 && sp.indexOf('placesLocal(catId, c)') < sp.indexOf("cacheGet('places'"), 'nakts dati pirms kešatmiņas un tīkla');
+  ok(sp.includes('if (!local.edge) return;') && sp.includes('placesMerge(local.places, net.p)'), 'pie robežas — fonā arī tīkls, apvieno');
+  ok(sp.includes('result = await placesNet(catId, c)') && !sp.includes('setTimeout(') && !sp.includes('Promise.any'), 'tīkls — tikai placesRace (laika limiti vienā vietā)');
+  ok(sp.includes("'Vietu meklēšanas serveri šobrīd neatbild. '") && sp.includes("'Mēģināt vēlreiz'") && sp.includes("'Rādītas vietas no kartes (meklēšanas serveri šobrīd neatbild).'"), 'skaidrs paziņojums + „Mēģināt vēlreiz”');
+  ok(a.includes('fetchOverpass(buildPlacesQuery(catId, c.lat, c.lng, r), Math.max(300, Math.min(PLACES_OVERPASS_MS, placesLeft(deadlineAt))), PLACES_OVERPASS_HEDGE_MS)'), 'Overpass: ≤ 4 s, rezerves serveris pēc 1,5 s');
+  ok(a.includes("fetchJson(buildPhotonPlacesUrl(catId, c.lat, c.lng, km, 25), { signal }, Math.max(300, placesLeft(deadlineAt)))"), 'Photon atceļams, ar termiņu');
+  ok(loc.includes("fetch('data/osm-places/index.json', { cache: 'no-cache' })") && loc.includes('at.code !== idx.country') && !/'LV'/.test(loc), 'nakts dati tikai to valstij (no index.json, ne kodā)');
+  ok(h.indexOf('src="places-local.js?v=') > h.indexOf('src="places.js?v=') && h.indexOf('src="places-local.js?v=') < h.indexOf('src="app-places-gl.js?v='), 'places-local.js starp places.js un app-places-gl.js');
+  ok(fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8').includes("'./data/osm-places/index.json'"), 'index.json — arī bez interneta');
+});
+
 Promise.all(pending).then(() => {
   console.log(results.join('\n'));
   console.log(`\n${pass} izdevās, ${fail} neizdevās`);

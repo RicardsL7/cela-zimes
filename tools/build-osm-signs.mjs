@@ -38,7 +38,8 @@ const unesc = s => s.replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&l
 const attrs = s => { const o = {}; for (const m of s.matchAll(/(\w+)="([^"]*)"/g)) o[m[1]] = unesc(m[2]); return o; };
 
 // OSM XML (osmium) → Overpass elementi. Lasa pa rindām (osmium raksta katru elementu / tagu savā rindā).
-export async function czReadOsmXml(lines) {
+// match — kuri elementi vajadzīgi (noklusēti zīmes; „Atrast tuvumā” nakts dati — tools/build-osm-places.mjs)
+export async function czReadOsmXml(lines, match = czSignMatch) {
   const nodes = new Map(), ways = [], rels = [], tagged = [];
   let cur = null;
   const end = () => {
@@ -70,10 +71,10 @@ export async function czReadOsmXml(lines) {
   const geom = ids => ids.map(id => nodes.get(id)).filter(Boolean).map(n => ({ lat: n.lat, lon: n.lon }));
   const wayGeom = new Map(ways.map(w => [w.id, geom(w.nd)]));
   const out = [];
-  for (const n of tagged) if (czSignMatch('node', n.tags)) out.push({ type: 'node', id: n.id, lat: n.lat, lon: n.lon, tags: n.tags });
-  for (const w of ways) if (czSignMatch('way', w.tags)) { const g = wayGeom.get(w.id); if (g.length >= 2) out.push({ type: 'way', id: w.id, tags: w.tags, geometry: g }); }
+  for (const n of tagged) if (match('node', n.tags)) out.push({ type: 'node', id: n.id, lat: n.lat, lon: n.lon, tags: n.tags });
+  for (const w of ways) if (match('way', w.tags)) { const g = wayGeom.get(w.id); if (g.length >= 2) out.push({ type: 'way', id: w.id, tags: w.tags, geometry: g }); }
   for (const r of rels) {
-    if (!czSignMatch('relation', r.tags)) continue;
+    if (!match('relation', r.tags)) continue;
     const members = r.members.map(mb => {
       if (mb.type === 'node') { const n = nodes.get(mb.ref); return n ? { type: 'node', ref: mb.ref, role: mb.role, lat: n.lat, lon: n.lon } : { type: 'node', ref: mb.ref, role: mb.role }; }
       if (mb.type === 'way') { const g = wayGeom.get(mb.ref); return g && g.length ? { type: 'way', ref: mb.ref, role: mb.role, geometry: g } : { type: 'way', ref: mb.ref, role: mb.role }; }

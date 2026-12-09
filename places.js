@@ -464,9 +464,90 @@ function mergePlaceDetails(places, elements, now = new Date(), parse = null) {
   return out;
 }
 
+// ---------- Ātri vienmēr (09.12.2026): Latvijā nakts dati, ārzemēs Photon → Overpass ar laika limitiem ----------
+// Latvijā vietas nāk no data/osm-places (GitHub tos atjauno katru nakti no Latvijas OSM izraksta, tools/build-osm-places.mjs) —
+// tās parādās uzreiz, arī ja Photon un Overpass neatbild. Ārpus Latvijas: Photon; ja tas PLACES_PHOTON_MS laikā neatbild
+// (vai kļūdās) — uzreiz Overpass (ar rezerves serveri); kopā nekad ilgāk par PLACES_DEADLINE_MS, tad skaidrs paziņojums.
+const PLACES_PHOTON_MS = 2000, PLACES_OVERPASS_MS = 4000, PLACES_OVERPASS_HEDGE_MS = 1500, PLACES_DEADLINE_MS = 6000;
+const PLACES_RADII_M = [3000, 15000];             // vispirms 3 km; ja tur < 5 vietas — 15 km (tāpat kā Overpass)
+const PLACE_FILE_CELL = 0.25;                     // nakts datu faili pa 0,25° katrai kategorijai
+
+// Overpass filtrs (PLACE_CATEGORIES q) → pārbaude ar OSM birkām. Viens avots: tas pats vaicājums, ko sūta Overpass,
+// nosaka, kas nonāk nakts datos (tests salīdzina). Atbalsta ["k"], ["k"="v"], ["k"~"re"], ["k"!~"re"].
+function placeFilterParse(q) {
+  const conds = [];
+  for (const m of q.matchAll(/\["([^"]+)"(?:(=|~|!~)"([^"]*)")?\]/g)) conds.push({ k: m[1], op: m[2] || 'has', v: m[3] });
+  return conds;
+}
+const PLACE_FILTERS = PLACE_CATEGORIES.map(c => ({ id: c.id, alts: c.q.map(placeFilterParse) }));
+function placeCondOk(t, d) {
+  const v = t[d.k];
+  if (d.op === 'has') return v != null;
+  if (d.op === '=') return v === d.v;
+  if (d.op === '~') return v != null && new RegExp(d.v).test(v);
+  return v == null || !new RegExp(d.v).test(v);     // !~ (Overpass: arī tad, ja birkas nav)
+}
+// Kurām kategorijām elements atbilst (tieši kā buildPlacesQuery)
+function placeCatsOf(tags) {
+  const t = tags || {};
+  return PLACE_FILTERS.filter(f => f.alts.some(conds => conds.every(d => placeCondOk(t, d)))).map(f => f.id);
+}
+// Nakts datu faili (pa 0,25°), kas pārklāj apli ap punktu
+function placeFileKeys(lat, lng, radiusM, C = PLACE_FILE_CELL) {
+  const dLat = radiusM / 111320, dLng = radiusM / (111320 * Math.max(0.05, Math.cos(lat * Math.PI / 180)));
+  const keys = [];
+  for (let a = Math.floor((lat - dLat) / C); a <= Math.floor((lat + dLat) / C); a++)
+    for (let b = Math.floor((lng - dLng) / C); b <= Math.floor((lng + dLng) / C); b++) keys.push(a + '_' + b);
+  return keys;
+}
+// Vai viss aplis ir valstī `code` (centrs un 8 punkti uz apļa) — ja nē, nakts datiem tiek pievienots arī tīkls
+function placeCircleIn(lat, lng, radiusM, code, countryAt) {
+  if (typeof countryAt !== 'function') return false;
+  const dLat = radiusM / 111320, dLng = radiusM / (111320 * Math.max(0.05, Math.cos(lat * Math.PI / 180)));
+  const pts = [[lat, lng]];
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; pts.push([lat + dLat * Math.sin(a), lng + dLng * Math.cos(a)]); }
+  return pts.every(([la, lo]) => { const k = countryAt(la, lo); return !!k && k.code === code; });
+}
+// Nakts datu elementi → vietas aplī (tuvākās pirmās, bez dublikātiem)
+function placesFromLocal(elements, catId, lat, lng, radiusM, now = new Date(), parse = null) {
+  return parsePlaces(elements, catId, lat, lng, now, parse).filter(p => p.d <= radiusM).map(p => Object.assign(p, { det: true }));
+}
+// Divi saraksti kopā (nakts dati + tīkls pie robežas): pēc OSM id bez atkārtojumiem, tuvākās pirmās
+function placesMerge(a, b) {
+  const seen = new Set(), out = [];
+  for (const p of [...(a || []), ...(b || [])]) { if (seen.has(p.id)) continue; seen.add(p.id); out.push(p); }
+  return placeDedupe(out);
+}
+// Tīkla sacensība: Photon; ja tas photonMs laikā neatbild vai kļūdās — uzreiz Overpass. Uzvar pirmā derīgā atbilde.
+// Kopā ne ilgāk par deadlineMs (tad kļūda code:'timeout'); abi kļūdās — kļūda code:'down'. Funkcijas saņem
+// { signal, deadlineAt } — pēc rezultāta vai termiņa signal tiek atcelts (lieki pieprasījumi apstājas).
+function placesRace(photonFn, overpassFn, opt = {}) {
+  const photonMs = opt.photonMs != null ? opt.photonMs : PLACES_PHOTON_MS;
+  const deadlineMs = opt.deadlineMs != null ? opt.deadlineMs : PLACES_DEADLINE_MS;
+  const ctrl = new AbortController(), deadlineAt = Date.now() + deadlineMs;
+  return new Promise((resolve, reject) => {
+    let done = false, ovp = false, pending = 0, tStart = null, tEnd = null;
+    const finish = (fn, v) => { if (done) return; done = true; clearTimeout(tStart); clearTimeout(tEnd); ctrl.abort(); fn(v); };
+    const run = (fn, via) => {
+      pending++;
+      Promise.resolve().then(() => fn({ signal: ctrl.signal, deadlineAt })).then(p => finish(resolve, { p: p || [], via }), () => {
+        pending--;
+        if (via === 'photon') startOverpass();
+        else if (!pending) finish(reject, Object.assign(new Error(), { code: 'down' }));
+      });
+    };
+    const startOverpass = () => { if (done || ovp) return; ovp = true; clearTimeout(tStart); run(overpassFn, 'overpass'); };
+    tStart = setTimeout(startOverpass, photonMs);
+    tEnd = setTimeout(() => finish(reject, Object.assign(new Error(), { code: 'timeout' })), deadlineMs);
+    run(photonFn, 'photon');
+  });
+}
+
 if (typeof module !== 'undefined') {
   module.exports = { PLACE_CATEGORIES, PLACE_PHOTON_TAGS, buildPlacesQuery, parsePlaces, placeOpenNow, placeIconSvg,
     buildPhotonPlacesUrl, parsePhotonPlaces, buildPlaceDetailsQuery, mergePlaceDetails, parseTilePlaces, resortPlaces, PLACE_TILE_SUBCLASS, placeStatus,
     placeContacts, PLACE_CONTACT_RULES, placePhone, placeWebsite, placeBrand, PLACE_BRANDS, PHOTON_LANG, photonLang, photonLv, photonSearchItem,
-    PLACE_GENERIC_WORDS, isGenericName, placeDisplayName, placeLabelOne, evInfo, placeDedupe };
+    PLACE_GENERIC_WORDS, isGenericName, placeDisplayName, placeLabelOne, evInfo, placeDedupe,
+    PLACES_PHOTON_MS, PLACES_OVERPASS_MS, PLACES_OVERPASS_HEDGE_MS, PLACES_DEADLINE_MS, PLACES_RADII_M, PLACE_FILE_CELL,
+    placeFilterParse, placeCatsOf, placeFileKeys, placeCircleIn, placesFromLocal, placesMerge, placesRace };
 }
