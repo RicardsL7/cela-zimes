@@ -6323,6 +6323,22 @@ test('09.12: nakts OSM dati — rezerve bez Geofabrik (iepriekšējais + OSM ikd
   ok(r.status === 0 && (r.stdout.match(/✓/g) || []).length >= 10, 'avotu un brīdinājuma pārbaude:\n' + r.stdout + r.stderr);
 });
 
+test('10.12 V4: ainavas režīms — paneļi un kartītes kreisajā kolonnā, kamera ņem to vērā; portretā kā līdz šim', () => {
+  const L = require('../layout.js'), css = fs.readFileSync(path.join(__dirname, '..', 'style-gl.css'), 'utf8');
+  eq(L.CZ_LAND_MQ, '(orientation: landscape) and (max-height: 500px)');
+  ok(css.includes('@media (orientation: landscape) and (max-height: 500px) {') && css.includes('.sheet, .rides-sheet, .park-sheet, .garage-sheet {'), 'CSS ainavai');
+  for (const sel of ['.topbar {', '.nav-banner {', '.bottombar {', '.route-card {', '.limit-badge {']) ok(css.slice(css.indexOf('/* ---- V4')).includes(sel), sel);
+  const g = { window: { matchMedia: () => ({ matches: false }), innerHeight: 800 } };
+  const port = new Function('window', 'map', fs.readFileSync(path.join(__dirname, '..', 'layout.js'), 'utf8').replace(/if \(typeof window !== 'undefined' && window\.matchMedia\) \{[\s\S]*?\n\}\n/, '') + '\nreturn { czSheetPad, czSheetOffset, czSideInset };')(g.window, { getContainer: () => ({ clientHeight: 800 }) });
+  eq(port.czSideInset(), 0, 'portretā kolonnas nav');
+  eq(JSON.stringify(port.czSheetPad({ offsetHeight: 300 }, { top: 90, left: 40, right: 90 })), JSON.stringify({ top: 90, bottom: 330, left: 40, right: 90 }), 'portretā — no apakšas, kā līdz šim');
+  eq(JSON.stringify(port.czSheetOffset({ offsetHeight: 400 })), JSON.stringify([0, Math.max(90, (800 - 400) / 2 + 20) - 400]), 'portretā nobīde uz augšu, kā līdz šim');
+  const a = czAppSrc(), pk = fs.readFileSync(path.join(__dirname, '..', 'park-gl.js'), 'utf8'), h = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  ok(a.includes("left: typeof czSideInset === 'function' ? czSideInset() : 0, right: 0 } };"), 'kamera: atkāpe no kolonnas');
+  ok(pk.split('czSheetPad(').length === 3 && pk.split('czSheetOffset(').length === 4, 'stāvēšana: atkāpes / nobīdes caur layout.js');
+  ok(h.indexOf('src="layout.js?v=') > 0 && h.indexOf('src="layout.js?v=') < h.indexOf('src="app-gl.js?v='), 'layout.js lapā pirms app-gl.js');
+});
+
 Promise.all(pending).then(() => {
   console.log(results.join('\n'));
   console.log(`\n${pass} izdevās, ${fail} neizdevās`);

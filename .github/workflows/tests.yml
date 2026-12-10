@@ -107,6 +107,8 @@ jobs:
         run: node tests/search-smoke.js . "$RUNNER_TEMP/search"
       - name: „Atrast tuvumā” (09.12.2026) — Latvijā nakts dati uzreiz; ārzemēs Photon → 2 s Overpass; neviens neatbild → paziņojums ≤ 6 s
         run: node tests/places-smoke.js . "$RUNNER_TEMP/places"
+      - name: Ainavas režīms (V4, 10.12.2026) — paneļi kreisajā kolonnā, bulta un karte redzama; portrets kā līdz šim
+        run: node tests/landscape-smoke.js . "$RUNNER_TEMP/landscape"
       # B15: vietne, kas tiks izvietota — tīra kopija, saspiesti faili, versijas pēc satura; tie paši testi būvētajai vietnei
       - name: Vietnes būvēšana (B15)
         run: |

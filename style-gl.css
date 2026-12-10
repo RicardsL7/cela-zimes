@@ -1353,3 +1353,32 @@ html:has(#results:not([hidden])) #limitBadge, html:has(#results:not([hidden])) .
 .park-sheet.collapsed #parkBody { display: none; }
 .park-sheet.collapsed .sheet-head { margin-bottom: 0; }
 .park-sheet.dragging { animation: none; }
+
+/* ---- V4 (audits 09.12.2026): ainavas režīms — telefons turētājā (augstums ≤ 500 px) ----
+   Meklēšana, navigācijas kartīte, apakšējā josla, maršruta kartīte un paneļi — kreisajā kolonnā; karte (un bulta) — pa labi.
+   Kamera ņem vērā kolonnu (layout.js czSideInset). Portretā nekas nemainās. */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root { --side-w: min(380px, 46vw); --side-l: calc(env(safe-area-inset-left, 0px) + 12px); }
+  .topbar { left: var(--side-l); right: auto; width: var(--side-w); max-width: none; margin: 0; top: calc(env(safe-area-inset-top, 0px) + 8px); }
+  .nav-banner { left: var(--side-l); right: auto; width: var(--side-w); max-width: none; margin: 0; top: calc(env(safe-area-inset-top, 0px) + 8px); }
+  .next-sign { left: calc(var(--side-l) + var(--side-w) + 12px); top: calc(env(safe-area-inset-top, 0px) + 8px); max-width: min(300px, calc(100vw - var(--side-w) - 120px)); }
+  .bottombar { left: var(--side-l); right: auto; width: var(--side-w); max-width: none; margin: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); }
+  .route-card { left: var(--side-l); right: auto; width: var(--side-w); max-width: none; margin: 0;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); max-height: calc(100dvh - 16px); }
+  .limit-badge { left: calc(var(--side-l) + var(--side-w) + 14px); top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); }
+  .sheet, .rides-sheet, .park-sheet, .garage-sheet {
+    left: 0; right: auto; top: 0; bottom: 0; width: calc(var(--side-l) + var(--side-w) + 12px); max-width: none; margin: 0;
+    max-height: none; border-radius: 0 22px 22px 0;
+    padding: calc(env(safe-area-inset-top, 0px) + 12px) 18px calc(env(safe-area-inset-bottom, 0px) + 14px) calc(env(safe-area-inset-left, 0px) + 18px);
+    animation-name: slide-right;
+  }
+  .set-sheet .sheet-head { top: -12px; margin-top: -12px; }
+  .loader { left: calc(var(--side-l) + var(--side-w) + (100vw - var(--side-l) - var(--side-w)) / 2); }
+  .rep-prompt, .drive-lock { left: calc(var(--side-l) + var(--side-w) / 2); width: var(--side-w); bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); }
+  .drive-lock { transform: translateX(-50%); }
+  .navigating .rep-prompt { bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); }
+}
+@keyframes slide-right { from { transform: translateX(-100%); } }
+@media (orientation: landscape) and (max-height: 500px) {
+  .street-box .street-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+}
