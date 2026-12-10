@@ -304,6 +304,8 @@ async function reportAnswer(it, answer) {
     if (coins > 0) czToast(`Paldies! +${coins} monētas`);
     else if (r && r.legacy) czToast('Paldies!');
     else if (state.testMode) czToast('Paldies! (testa režīmā monētas netiek dotas)');
+    else if (r && r.no_coins === 'account_too_new') czToast('Paldies! Monētas par atbildēm — kad kontam būs vismaz 7 dienas.');   // A6
+    else if (r && r.no_coins === 'pair_limit') czToast('Paldies! Par šī lietotāja ziņojumiem monētas šonedēļ jau saņemtas.');      // A6
     else czToast(r && r.daily_left === 0 ? 'Paldies! Šodienas monētu limits (100) ir sasniegts.' : 'Paldies!');
     if (r && r.balance != null && typeof garageSetBalance === 'function') garageSetBalance(+r.balance);
   } catch (e) { czToast(reportErrorText(e.code), true); }

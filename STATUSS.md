@@ -1112,3 +1112,19 @@ brīžiem atbild 0,1–0,3 s, brīžiem atdod „200” ar kļūdas lapu. Lietot
 - Preview ar testa projektu (`CZ_PREVIEW_TESTDB`, tools/build-preview.mjs) — ziņojumi un atbildes strādā kā īstajā lietotnē.
 - Privātuma politikas teikums — `docs/JURISTAM.md` (juridiskais teksts nav mainīts).
 - Testi: run.js „10.12 A4” (2), SQL `tests/ask-after-drive-test.sql` (27), CI `tests/ask-smoke.js`.
+
+## A6 no audita 09.12 — monētu krāpšana (zars `coin-guard`, SQL Nr. 51, 10.12.2026)
+
+- **Problēma:** anonīms konts izveido 10 ziņojumus ik 333 m, otrs konts tos „apstiprina” ar viltotu GPS → 100 monētas dažās
+  sekundēs; ziņojumi citiem izskatās apstiprināti.
+- **Īpašnieka lēmumi (10.12):** A6 = Nr. 51, B3 → Nr. 52; monētas no 7 dienām veciem kontiem; kontu pāris ≤ 3 reizes 7 dienās;
+  jauna konta „JĀ” neskaitās.
+- **SQL (`reports-4-coin-guard.sql`, Nr. 51, pēc A4):** „servera žetons” — A4 garāmbraukšanas atzīme (bez tās atbildi nepieņem);
+  `report_pass` — arī īsi GPS lēcieni (> 300 m ar > 250 km/h; agrāk tikai > 1 km); monētas par atbildi un autora bonuss — tikai
+  kontiem ≥ 7 dienas (`report_account_old`); kontu pāris atbildētājs → autors ≤ 3 reizes 7 dienās (`report_coin_pairs`, 7 d.,
+  `cz-report-pairs`); jauna konta „JĀ” saglabājas ar `counted = false` — neskaitās `still_count` / `yes_w`, nepagarina; „NĒ” skaitās.
+  `report_confirm` atbildē `no_coins`: `account_too_new` / `pair_limit`. Atcelšana — `rollback/reports-4-coin-guard-rollback.sql`.
+- **Lietotne:** paziņojums, kāpēc monētu nav (LV / EN / RU).
+- **Juristam (`docs/JURISTAM.md`):** teikums par pāru ierakstu (7 dienas) un monētu nosacījumiem.
+- **Testi:** `tests/coin-guard-test.sql` (13: jauns konts, jauns autors, 3 + 1 pāris, tīrīšana, lēciens 340 m, tiesības, konta
+  dzēšana), run.js „10.12 A6”. SQL 1576 / 0, JS 348 / 0. Nr. 51 nav palaists nekur.

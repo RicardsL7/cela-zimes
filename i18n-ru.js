@@ -970,6 +970,8 @@
   "Paldies! „{*}” nosūtīts — to redz braucēji tajā pašā virzienā {*}.": "Спасибо! «{*}» отправлено — его видят водители, едущие в том же направлении, {*}.",
   "Paldies! „{*}” šeit jau bija ziņots — tavs apstiprinājums pieskaitīts.": "Спасибо! О «{*}» здесь уже сообщали — ваше подтверждение засчитано.",
   "Paldies! (testa režīmā monētas netiek dotas)": "Спасибо! (в тестовом режиме монеты не начисляются)",
+  "Paldies! Monētas par atbildēm — kad kontam būs vismaz 7 dienas.": "Спасибо! Монеты за ответы — когда аккаунту будет не меньше 7 дней.",
+  "Paldies! Par šī lietotāja ziņojumiem monētas šonedēļ jau saņemtas.": "Спасибо! За отчёты этого пользователя монеты на этой неделе уже получены.",
   "Paldies! +{*} monētas": "Спасибо! +{*} монет",
   "Paldies! Apstiprināts.": "Спасибо! Подтверждено.",
   "Paldies! Braucot tavs ātrums anonīmi palīdzēs sastrēgumu kartei. Izslēgt vari iestatījumos.": "Спасибо! Во время поездки ваша скорость анонимно поможет карте пробок. Выключить можно в настройках.",
