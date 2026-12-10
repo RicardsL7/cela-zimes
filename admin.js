@@ -373,7 +373,9 @@ function admRenderErrors() {
       e.ver ? 'v' + e.ver : null, e.browser || null].filter(Boolean).join(' · ');
     box.append(admEl('article', { class: 'adm-report adm-err' + (e.day === admToday() ? '' : ' st-closed') },
       admEl('div', { class: 'adm-report-top' },
-        admEl('b', { class: 'adm-err-n', text: '×' + admNum(e.n) }),
+        // V6: aizvietojot (Space-Saving) rinda manto retākās kļūdas skaitu — rāda īsto (n − n_base)
+        admEl('b', { class: 'adm-err-n', text: '×' + admNum(e.n - (e.n_base || 0)) + (e.n_base ? ' ~' : ''),
+          title: e.n_base ? 'aizvietoja retāku kļūdu (žurnāls bija pilns)' : '' }),
         admEl('span', { class: 'adm-status', text: meta }),
         admEl('small', { text: when })),
       admEl('p', { class: 'adm-details adm-err-msg', text: e.msg }),

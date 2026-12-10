@@ -1128,3 +1128,15 @@ brīžiem atbild 0,1–0,3 s, brīžiem atdod „200” ar kļūdas lapu. Lietot
 - **Juristam (`docs/JURISTAM.md`):** teikums par pāru ierakstu (7 dienas) un monētu nosacījumiem.
 - **Testi:** `tests/coin-guard-test.sql` (13: jauns konts, jauns autors, 3 + 1 pāris, tīrīšana, lēciens 340 m, tiesības, konta
   dzēšana), run.js „10.12 A6”. SQL 1576 / 0, JS 348 / 0. Nr. 51 nav palaists nekur.
+
+## V6 no audita 09.12 — kļūdu žurnāls (zars `client-errors-guard`, SQL Nr. 52, 10.12.2026)
+
+- **Problēma:** `client_error` (bez konta) ieraksta ≤ 300 jaunas kļūdas dienā, pēc tam jaunas neieraksta — ar 300 izdomātām
+  kļūdām var panākt, ka īstās vairs netiek ierakstītas.
+- **SQL (`client-errors-2-guard.sql`, Nr. 52, pēc A6):** 1) caur API tikai ar lietotnes Origin (growlab.cc, www, preview
+  ricardsl7.github.io, localhost); 2) kad dienā jau 300, jauna kļūda aizvieto retāko šodienas kļūdu un manto tās skaitu
+  (Space-Saving; `n_base`) — bieža īsta kļūda paliek (pārbaudīts: ×50 kļūda paliek pēc 600 viltotām); 3) kopsavilkuma rinda
+  „Žurnāls pārpildīts …” (`pinned`) rāda aizvietojumu skaitu. Personas dati netiek glabāti (nav ID, IP, vietas).
+- **Administrēšana (`admin.js`):** rāda īsto skaitu (n − n_base), aizvietotajām — „~”.
+- **Numurs:** Nr. 52 aiz A6 (tāpat kā A6 — drošības labojums pirms B3); B3 → Nr. 53. Secība: #21 → #25 → V6 → #4.
+- **Testi:** `client-errors-guard-test.sql` 9, run.js „10.12 V6”. Nr. 52 nav palaists nekur.
