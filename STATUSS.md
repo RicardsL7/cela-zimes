@@ -1137,3 +1137,10 @@ brīžiem atbild 0,1–0,3 s, brīžiem atdod „200” ar kļūdas lapu. Lietot
   „dzēšami tagad” 0).
 - Produkcijā 15.12.2026 (īpašnieks): 55 konti / 53 anonīmi; vecākais 2026-10-16; **pirmā iespējamā dzēšana 2027-04-14**; dzēšami 0;
   plānotājs ieslēgts; pēdējā palaišana 15.12 02:23 UTC ok (0 / 0); 7 dienās 7 palaišanas; problēmas 0. Atgādinājums — 2027-04-15.
+
+## Z7 no audita 09.12 — MIGRATIONS.md atbilst produkcijai (zars `migrations-doc`, 10.12.2026)
+
+- `supabase/MIGRATIONS.md` teica „49 — sagatavots, nav palaists”, bet produkcijas `cz_migrations` ir ieraksts
+  `49 shop-1-daily.sql 2026-12-04 18:59` (pārbaudīts 09.12.2026, tikai SELECT). Tagad: „palaisti visi 1–49”, ar datumu.
+- Augstāk (sadaļā „Dienas veikals”, 04.12.2026) rinda „produkcijā NAV palaists” bija patiesa tajā brīdī — 18:59 tas palaists.
+- Tikai dokumentācija; produkcijā nekas nav mainīts.
