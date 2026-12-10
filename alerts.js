@@ -52,13 +52,14 @@ const ALERT_TYPES = {
 //   question    confirmation question shown ~askDistance m before the point
 //   ask         whether drivers are asked to confirm it
 //   reward      coins for answering (server: coin_reward); askOnce — each user is asked once per report
-//   askDistance metres before the point when the question appears (jam: on entering the jam area)
+//   askDistance metres before the point where passing is recorded (jam: on entering the jam area) — A4: report_pass
+//   questionAfter  A4: the question asked AFTER the drive (stopped ≥ 2 min or navigation finished)
 const REPORT_TYPE_CONFIG = {
-  'police':        { label: 'Policija',   ttl: 45, question: 'Vai policija vēl ir šeit?',    ask: true, reward: 10, askOnce: true, askDistance: 300 },
-  'camera-mobile': { label: 'Radars',     ttl: 60, question: 'Vai radars vēl ir šeit?',      ask: true, reward: 10, askOnce: true, askDistance: 300 },
-  'jam':           { label: 'Sastrēgums', ttl: 20, question: 'Vai sastrēgums vēl ir?',       ask: true, reward: 10, askOnce: true, askDistance: 150 },
-  'accident':      { label: 'Avārija',    ttl: 60, question: 'Vai avārija vēl ir šeit?',     ask: true, reward: 10, askOnce: true, askDistance: 300 },
-  'obstacle':      { label: 'Šķērslis',   ttl: 30, question: 'Vai šķērslis vēl ir uz ceļa?', ask: true, reward: 10, askOnce: true, askDistance: 300 },
+  'police':        { label: 'Policija',   ttl: 45, question: 'Vai policija vēl ir šeit?',    questionAfter: 'Vai policija vēl bija tur?', ask: true, reward: 10, askOnce: true, askDistance: 300 },
+  'camera-mobile': { label: 'Radars',     ttl: 60, question: 'Vai radars vēl ir šeit?',      questionAfter: 'Vai radars vēl bija tur?', ask: true, reward: 10, askOnce: true, askDistance: 300 },
+  'jam':           { label: 'Sastrēgums', ttl: 20, question: 'Vai sastrēgums vēl ir?',       questionAfter: 'Vai sastrēgums vēl bija?', ask: true, reward: 10, askOnce: true, askDistance: 150 },
+  'accident':      { label: 'Avārija',    ttl: 60, question: 'Vai avārija vēl ir šeit?',     questionAfter: 'Vai avārija vēl bija tur?', ask: true, reward: 10, askOnce: true, askDistance: 300 },
+  'obstacle':      { label: 'Šķērslis',   ttl: 30, question: 'Vai šķērslis vēl ir uz ceļa?', questionAfter: 'Vai šķērslis vēl bija uz ceļa?', ask: true, reward: 10, askOnce: true, askDistance: 300 },
 };
 // The "Ziņot" picker: these types only, in this order (big buttons, one tap to send).
 const REPORT_PICKER = Object.keys(REPORT_TYPE_CONFIG);

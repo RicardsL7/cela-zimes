@@ -49,7 +49,7 @@ function czCountryRules(code) {
   const own = code && D[code];
   if (!own) return Object.assign({}, base, { code: code || null });
   const out = Object.assign({}, base, own, { code });
-  for (const k of ['speed', 'parking', 'legal', 'money']) if (base[k] && own[k]) out[k] = Object.assign({}, base[k], own[k]);
+  for (const k of ['speed', 'parking', 'legal', 'money', 'reportAsk']) if (base[k] && own[k]) out[k] = Object.assign({}, base[k], own[k]);
   return out;
 }
 
