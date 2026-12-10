@@ -1094,3 +1094,14 @@ brīžiem atbild 0,1–0,3 s, brīžiem atdod „200” ar kļūdas lapu. Lietot
 - Brīdinājums (`tools/osm-stale.sh`, pēc katras palaišanas): ja dati vecāki par 48 h (2 naktis pēc kārtas) — GitHub issue
   ar @pieminējumu (e-pasts) un neizdevies darbs; kad dati atkal svaigi — issue aizveras pats.
 - Tests: `tests/osm-fetch-test.sh` (curl / osmium aizstāti; izsauc run.js).
+
+
+## A3 no audita 09.12 — Mapillary neatbild (zars `mapillary-timeout`, 10.12.2026)
+
+- `fetchMapillaryTile` gaidīja bez ierobežojuma: ja Mapillary neatbildēja, „Ielādē zīmes…” un `mlyLoading` palika uz visu
+  sesiju (zīmes vairs nekad neielādējās), un „Vai drīkstu šeit stāvēt?” palika „Pārbaudu vietu…”.
+- Tagad: flīzēm 8 s termiņš (`MLY_TILE_MS`, ar atbildes saturu, pieprasījums tiek atcelts) → kļūda, un esošā atkārtošana
+  ar pieaugošu pauzi (A13) mēģina vēlreiz; zīmes foto — 10 s (`MLY_PHOTO_MS`), neizdevies foto netiek paturēts kešatmiņā;
+  stāvēšanas pārbaude zīmes gaida ≤ 8 s (`PARK_MLY_MS`), un, ja neielādējās neviena flīze, virzienus negaida — atbilde no OSM.
+- Testi: run.js „10.12 A3”; jauns CI tests `tests/mly-smoke.js` (Mapillary „karājas”): zīmju ielāde 8,0 s, stāvēšanas
+  atbilde 8,0 s (main: zīmes > 20 s un stāvēšana bez atbildes).

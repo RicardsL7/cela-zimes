@@ -143,7 +143,17 @@ function mlyCache() {
   if (!mlyCachePromise) mlyCachePromise = (self.caches ? caches.open(MLY_CACHE) : Promise.reject()).catch(() => null);
   return mlyCachePromise;
 }
-async function fetchMapillaryTile(x, y, token) {
+// A3 (audits 09.12): Mapillary dažreiz neatbild vispār — tad flīzes un stāvēšanas pārbaude „iestrēga” uz visu sesiju.
+// Tagad katram pieprasījumam (ar atbildes saturu) ir termiņš; pēc tā — kļūda, un loadMapillaryForView mēģina vēlāk.
+const MLY_TILE_MS = 8000, MLY_PHOTO_MS = 10000;
+async function mlyFetchBody(url, opt, ms, kind) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), ms);
+  try {
+    const res = await fetch(url, Object.assign({}, opt, { signal: ctl.signal }));
+    return { res, body: res.ok ? await res[kind]() : null };
+  } finally { clearTimeout(timer); }
+}
+async function fetchMapillaryTile(x, y, token, ms = MLY_TILE_MS) {
   const url = MLY_TILE_URL.replace('{z}', MLY_ZOOM).replace('{x}', x).replace('{y}', y) + encodeURIComponent(token);
   const key = `https://cela-zimes.cache/mly/${MLY_ZOOM}/${x}/${y}`; // bez atslēgas
   const cache = await mlyCache();
@@ -155,10 +165,9 @@ async function fetchMapillaryTile(x, y, token) {
     } catch { /* kešatmiņa nav pieejama */ }
   }
   if (!bytes) {
-    const res = await fetch(url);
+    const { res, body: buf } = await mlyFetchBody(url, {}, ms, 'arrayBuffer');
     if (res.status === 401 || res.status === 403) throw Object.assign(new Error('token'), { badToken: true });
     if (!res.ok) throw new Error('HTTP ' + res.status);
-    const buf = await res.arrayBuffer();
     bytes = new Uint8Array(buf);
     if (cache) cache.put(key, new Response(buf, { headers: { 'x-saved': String(Date.now()) } })).catch(() => {});
   }
@@ -247,7 +256,7 @@ async function fetchSignPhoto(featureId, token) {
   if (signPhotoCache.has(featureId)) return signPhotoCache.get(featureId);
   const job = (async () => {
     const H = { headers: { Authorization: 'OAuth ' + token } };
-    const dets = (await (await fetch(`https://graph.mapillary.com/${featureId}/detections?fields=image,geometry&limit=60`, H)).json()).data || [];
+    const dets = ((await mlyFetchBody(`https://graph.mapillary.com/${featureId}/detections?fields=image,geometry&limit=60`, H, MLY_PHOTO_MS, 'json')).body || {}).data || [];
     // Labākais foto: kur zīme ir vislielākā (tuvākā — plāksnīšu teksts salasāms).
     let best = null;
     for (const d of dets) {
@@ -257,12 +266,12 @@ async function fetchSignPhoto(featureId, token) {
       if (!best || area > best.area) best = { area, bb, image: d.image.id };
     }
     if (!best) return null;
-    const im = await (await fetch(`https://graph.mapillary.com/${best.image}?fields=thumb_2048_url,thumb_1024_url,thumb_original_url`, H)).json();
+    const im = (await mlyFetchBody(`https://graph.mapillary.com/${best.image}?fields=thumb_2048_url,thumb_1024_url,thumb_original_url`, H, MLY_PHOTO_MS, 'json')).body || {};
     // Ja zīme 2048 px foto ir maza (< 70 px), ņem oriģinālo izšķirtspēju — citādi plāksnīti nevar izlasīt.
     const small = (best.bb[2] - best.bb[0]) * 2048 < 70;
     const url = (small && im.thumb_original_url) || im.thumb_2048_url || im.thumb_1024_url;
     return url ? { url, bb: best.bb, image: best.image } : null;
-  })().catch(() => null);
+  })().catch(() => { signPhotoCache.delete(featureId); return null; });   // A3: neizdevās (piem. termiņš) — nākamreiz mēģina vēlreiz
   signPhotoCache.set(featureId, job);
   return job;
 }
@@ -375,5 +384,5 @@ function signFitsProfile(sign, profile) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { signFitsProfile, decodeTile, tileToLatLng, tilesForBounds, lngToTileX, latToTileY, classifyMapillary };
+  module.exports = { fetchMapillaryTile, fetchSignPhoto, MLY_TILE_MS, MLY_PHOTO_MS, signFitsProfile, decodeTile, tileToLatLng, tilesForBounds, lngToTileX, latToTileY, classifyMapillary };
 }
