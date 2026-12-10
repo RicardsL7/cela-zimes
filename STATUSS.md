@@ -1275,3 +1275,12 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
   stāvēšanas pārbaude zīmes gaida ≤ 8 s (`PARK_MLY_MS`), un, ja neielādējās neviena flīze, virzienus negaida — atbilde no OSM.
 - Testi: run.js „10.12 A3”; jauns CI tests `tests/mly-smoke.js` (Mapillary „karājas”): zīmju ielāde 8,0 s, stāvēšanas
   atbilde 8,0 s (main: zīmes > 20 s un stāvēšana bez atbildes).
+
+
+## Z1 no audita 09.12 — maršruta alternatīvu teksts EN / RU (zars `route-alt-i18n`, 10.12.2026)
+
+- Maršruta alternatīvu kartītē attālums, sastrēgumi un barjeras bija salīmēti vienā tekstā („1.2 km · bez sastrēgumiem ·
+  bez barjerām”), tāpēc tulkotājs neatrada „· bez sastrēgumiem” un „· bez barjerām” — angliski un krieviski palika latviski.
+- Tagad katra daļa savā `<span>` (`drawAltRoutes`, app-gl.js) — tulkojas: „1.2 km · no traffic jams · no barriers”,
+  „1,2 км · без пробок · без шлагбаумов”. Tulkojumi jau bija vārdnīcās.
+- Tests run.js „10.12 Z1”; Playwright LV / EN / RU pārbaudīts.
