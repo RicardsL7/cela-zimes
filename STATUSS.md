@@ -1245,3 +1245,11 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
   laika noteikumi un brīdinājumi.
 - **V9 pabeigts** (īpašnieka lēmums 14.12.2026).
 - Testi: run.js „11.12 V9” (sw.js kešatmiņas režīmi, robežas pēc „load”), B14 pwa.js (reģistrē pēc „load”); bezsaistes tests ✓.
+
+## Z1 no audita 09.12 — maršruta alternatīvu teksts EN / RU (zars `route-alt-i18n`, 10.12.2026)
+
+- Maršruta alternatīvu kartītē attālums, sastrēgumi un barjeras bija salīmēti vienā tekstā („1.2 km · bez sastrēgumiem ·
+  bez barjerām”), tāpēc tulkotājs neatrada „· bez sastrēgumiem” un „· bez barjerām” — angliski un krieviski palika latviski.
+- Tagad katra daļa savā `<span>` (`drawAltRoutes`, app-gl.js) — tulkojas: „1.2 km · no traffic jams · no barriers”,
+  „1,2 км · без пробок · без шлагбаумов”. Tulkojumi jau bija vārdnīcās.
+- Tests run.js „10.12 Z1”; Playwright LV / EN / RU pārbaudīts.

@@ -6633,6 +6633,22 @@ test('10.12 K2: radara logs — aptuvens ierobežojums ar „≈”, bez sarkan�
   ok(fs.readFileSync(path.join(__dirname, '..', 'app-osm-gl.js'), 'utf8').includes('state.limitApprox = res ? !!res.approx : null;'), 'state.limitApprox no decideSpeedLimit');
 });
 
+test('10.12 Z1: maršruta alternatīvas — „· bez barjerām”, „· ⚠ barjera”, sastrēgumi tulkoti EN / RU (katra daļa savā mezglā)', () => {
+  const vmN = require('vm'), rdN = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const wN = { CZ_I18N_TEST: true }; vmN.runInNewContext(rdN('i18n.js'), { window: wN, globalThis: wN });
+  const dict = lang => { const w = {}; vmN.runInNewContext(rdN('i18n-' + lang + '.js'), { window: w }); return w.CZ_I18N[lang]; };
+  const LV = /[āčēģīķļņšūž]|\bbez\b|barjer/i;
+  for (const lang of ['en', 'ru']) {
+    const tr = wN.CZ_I18N_API.czI18nMake(dict(lang)).tr;
+    for (const p of [' · bez barjerām', ' · ⚠ barjera', ' · bez sastrēgumiem', ' · 🚦 +7 min']) {
+      const out = tr(p);
+      ok(!LV.test(out) && out.startsWith(' · '), lang + ': „' + p + '” → „' + out + '”');
+    }
+  }
+  const a = czAppSrc(), ra = a.slice(a.indexOf("b.className = 'route-alt'"), a.indexOf('function chooseRoute('));
+  ok(ra.includes("[navDist(r.distance), jam, bar].filter(Boolean).map(t =>") && ra.includes("document.createElement('span')") && !ra.includes('navDist(r.distance) + jam + bar'), 'attālums, sastrēgumi un barjeras — atsevišķos <span>');
+});
+
 Promise.all(pending).then(() => {
   console.log(results.join('\n'));
   console.log(`\n${pass} izdevās, ${fail} neizdevās`);
