@@ -6323,6 +6323,33 @@ test('09.12: nakts OSM dati — rezerve bez Geofabrik (iepriekšējais + OSM ikd
   ok(r.status === 0 && (r.stdout.match(/✓/g) || []).length >= 10, 'avotu un brīdinājuma pārbaude:\n' + r.stdout + r.stderr);
 });
 
+test('10.12 V5: braucot (≥ 10 km/h) nevar rakstīt meklēšanā, atvērt iestatījumus un „Braukt kopā”; „Esmu pasažieris” — līdz apstājas', () => {
+  const D = require('../drive-lock.js'), L = D.driveLock;
+  Object.assign(L, { moving: false, slowSince: 0, passenger: false });
+  const T = 1e12;
+  ok(!D.driveLockUpdate(8, T) && !L.moving, '8 km/h — brīvs');
+  ok(D.driveLockUpdate(10, T) && L.moving && D.driveLocked(), '10 km/h — slēgts');
+  ok(!D.driveLockUpdate(4, T + 1000) && L.moving, 'lēni 1 s — vēl slēgts (luksofors)');
+  ok(!D.driveLockUpdate(6, T + 2000) && L.moving && !L.slowSince, '6 km/h — skaitīšana no jauna');
+  D.driveLockUpdate(2, T + 3000); ok(L.moving, '…');
+  ok(D.driveLockUpdate(0, T + 6100) && !L.moving, '< 5 km/h 3 s — brīvs');
+  D.driveLockUpdate(50, T + 7000); L.passenger = true;
+  ok(L.moving && !D.driveLocked(), 'pasažieris — atbloķēts');
+  D.driveLockUpdate(0, T + 8000); D.driveLockUpdate(0, T + 11100);
+  ok(!L.moving && !L.passenger, 'apstājas — „pasažieris” beidzas');
+  D.driveLockUpdate(30, T + 12000);
+  ok(D.driveLocked(), 'nākamais brauciens — atkal slēgts');
+  ok(D.driveLockUpdate(NaN, T + 13000) === false, 'nav ātruma — nemaina uzreiz');
+  Object.assign(L, { moving: false, slowSince: 0, passenger: false });
+  ok(D.czDriveLockBlock('settings') === false, 'stāvot — atļauts');
+  const a = czAppSrc(), r = fs.readFileSync(path.join(__dirname, '..', 'rides-ui.js'), 'utf8'), h = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  ok(a.includes("if (open && typeof czDriveLockBlock === 'function' && czDriveLockBlock('settings')) return;"), 'iestatījumi');
+  ok(r.includes("if (open && typeof czDriveLockBlock === 'function' && czDriveLockBlock('rides')) return;"), '„Braukt kopā”');
+  ok(h.indexOf('src="drive-lock.js?v=') > h.indexOf('src="menu.js?v=') && h.indexOf('src="drive-lock.js?v=') < h.indexOf('src="app-gl.js?v='), 'drive-lock.js lapā');
+  const dl = fs.readFileSync(path.join(__dirname, '..', 'drive-lock.js'), 'utf8');
+  ok(dl.includes("el.id === 'searchInput' || !!el.closest('#settings, #ridesSheet')") && dl.includes("document.addEventListener('focusin'"), 'meklēšanas lauks un formas');
+});
+
 Promise.all(pending).then(() => {
   console.log(results.join('\n'));
   console.log(`\n${pass} izdevās, ${fail} neizdevās`);

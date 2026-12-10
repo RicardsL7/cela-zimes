@@ -1566,4 +1566,7 @@
   "Zvanīt 112": "Позвонить 112",
   "Zvejnieks": "Рыбак",
   "Zviedrija": "Швеция",
+  "Apstājies drošā vietā. Ja esi pasažieris, vari turpināt.": "Остановитесь в безопасном месте. Если вы пассажир, можете продолжить.",
+  "Braucot rakstīt un mainīt iestatījumus nevar.": "Во время движения нельзя вводить текст и менять настройки.",
+  "Esmu pasažieris": "Я пассажир",
 };
