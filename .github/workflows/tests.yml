@@ -5,7 +5,8 @@
 #   js   — node tests/run.js uz Linux UN Windows (rindu beigas / ceļi nedrīkst ietekmēt rezultātu)
 #   sql  — visa datubāzes shēma (supabase/*.sql) tīrā PostgreSQL 16 + drošības scenāriji A01–A04 (tests/run-sql.sh)
 #   map  — kartes dūmu tests ar MapLibre no vendor/ (tests/map-smoke.js, Chromium); A10: arī lapu drošības politika (CSP);
-#          navigācijas aizkave (tests/nav-lag.js), galamērķa meklēšana (tests/search-smoke.js), „Atrast tuvumā” (tests/places-smoke.js)
+#          navigācijas aizkave (tests/nav-lag.js), galamērķa meklēšana (tests/search-smoke.js), „Atrast tuvumā” (tests/places-smoke.js),
+#          ārējie serveri nestrādā / „karājas” (tests/outage-smoke.js)
 #   e2e  — B17: kopbrauciens caur lietotni (2 cilvēki) pret lokālu Supabase Auth + PostgREST + visām migrācijām
 # Neizmanto nekādas slepenās atslēgas un nesaskaras ar Supabase / Stripe produkciju.
 # Linux — fiksēts ubuntu-24.04 (27.11.2026 GitHub noklusētais Linux kļuva 26.04: Playwright 1.56 to neatbalsta, datubāzes kopijas rīks 18 ≠ PostgreSQL 16).
@@ -107,6 +108,8 @@ jobs:
         run: node tests/search-smoke.js . "$RUNNER_TEMP/search"
       - name: „Atrast tuvumā” (09.12.2026) — Latvijā nakts dati uzreiz; ārzemēs Photon → 2 s Overpass; neviens neatbild → paziņojums ≤ 6 s
         run: node tests/places-smoke.js . "$RUNNER_TEMP/places"
+      - name: Serveri nestrādā / „karājas” (Z11, 10.12.2026) — karte, izvēlne un GPS strādā katrā scenārijā (zināmās kļūmes — KNOWN)
+        run: node tests/outage-smoke.js . "$RUNNER_TEMP/outage"
       # B15: vietne, kas tiks izvietota — tīra kopija, saspiesti faili, versijas pēc satura; tie paši testi būvētajai vietnei
       - name: Vietnes būvēšana (B15)
         run: |
