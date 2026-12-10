@@ -89,16 +89,32 @@ function tuneStyle(style, theme) {
 }
 
 // Atgriež { theme, style, vector } izvēlētajam variantam.
-async function loadBasemapStyle(choice) {
+// A2 (audits 09.12): ja OpenFreeMap neatbild BASEMAP_STYLE_MS laikā, uzreiz vienkāršā karte (agrāk — gaidīja bez ierobežojuma).
+const BASEMAP_STYLE_MS = 8000;
+async function loadBasemapStyle(choice, timeoutMs = BASEMAP_STYLE_MS) {
   const theme = normBasemap(choice);
+  const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+  let timer = null;
   try {
-    const res = await fetch(BASEMAP_STYLES[theme].url);
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    return { theme, style: tuneStyle(await res.json(), theme), vector: true };
+    const stop = new Promise((_, rej) => { timer = setTimeout(() => { if (ctl) ctl.abort(); rej(new Error('timeout')); }, timeoutMs); });
+    const style = await Promise.race([stop, (async () => {
+      const res = await fetch(BASEMAP_STYLES[theme].url, ctl ? { signal: ctl.signal } : undefined);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    })()]);
+    return { theme, style: tuneStyle(style, theme), vector: true };
   } catch (err) {
     console.error('Kartes stils neielādējās', err);
     return { theme: 'classic', style: CLASSIC_STYLE, vector: false };
-  }
+  } finally { clearTimeout(timer); }
 }
 
-if (typeof module !== 'undefined') module.exports = { tuneStyle, localizeLabels, isNameLabel, LABEL_LV, czLabelExpr, BASEMAP_STYLES, normBasemap };
+// A2 (audits 09.12): OpenFreeMap nestrādā → vienkāršā karte; lietotājam to pasaka (citādi karte izskatās „salūzusi”).
+// Paziņojums (parkToast) ielādējas vēlāk (lazy.js) — līdz tam gaida (≤ 15 s), citādi ziņu uzreiz pārrakstītu GPS statuss.
+function basemapDownNotice(bm, n = 0) {
+  if (bm.vector || typeof czToast !== 'function' || (n && typeof state !== 'undefined' && state.vector)) return;
+  if (typeof parkToast !== 'function' && n < 15) { setTimeout(() => basemapDownNotice(bm, n + 1), 1000); return; }
+  czToast('Pilnā karte šobrīd nav pieejama — rādu vienkāršo karti. Ceļa zīmes var būt mazāk precīzas.', true);
+}
+
+if (typeof module !== 'undefined') module.exports = { basemapDownNotice, loadBasemapStyle, BASEMAP_STYLE_MS, CLASSIC_STYLE, tuneStyle, localizeLabels, isNameLabel, LABEL_LV, czLabelExpr, BASEMAP_STYLES, normBasemap };
