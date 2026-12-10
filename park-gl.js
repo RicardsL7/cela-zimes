@@ -513,6 +513,8 @@ function parkRender() {
   if (!p) return;
   const v = p.verdict, body = $('parkBody');
   body.textContent = '';
+  // B1 (PREVIEW): „Nofotografē zīmi” — pirmais un lielākais elements (sign-read.js)
+  if (typeof b1Enabled === 'function' && b1Enabled()) body.appendChild(b1Button(p));
   // Galvenā atbilde
   const card = document.createElement('div');
   card.className = 'pk-verdict pk-' + v.state;
@@ -600,7 +602,8 @@ function parkRender() {
   body.appendChild(tip);
   const fine = document.createElement('p');
   fine.className = 'pk-fine';
-  fine.textContent = 'Atbilde balstīta uz ielu foto (Mapillary), OpenStreetMap' + (p.ctx.osmDate ? ' (dati no ' + new Date(p.ctx.osmDate).toLocaleDateString((typeof czLocale === 'function' ? czLocale() : 'lv-LV')) + ')' : '') + ' un Ceļu satiksmes noteikumiem. Dati var būt novecojuši — noteicošās ir zīmes un apzīmējumi uz vietas.';
+  fine.textContent = v.b1 ? 'Atbilde balstīta uz zīmēm, ko AI nolasīja no tava foto, un Ceļu satiksmes noteikumiem. Foto netiek saglabāts. Noteicošās ir zīmes un apzīmējumi uz vietas.'
+    : 'Atbilde balstīta uz ielu foto (Mapillary), OpenStreetMap' + (p.ctx.osmDate ? ' (dati no ' + new Date(p.ctx.osmDate).toLocaleDateString((typeof czLocale === 'function' ? czLocale() : 'lv-LV')) + ')' : '') + ' un Ceļu satiksmes noteikumiem. Dati var būt novecojuši — noteicošās ir zīmes un apzīmējumi uz vietas.';
   body.appendChild(fine);
   parkShowPin(p.lat, p.lng, v.state);
 }
@@ -608,7 +611,7 @@ function parkRender() {
 // Ik pēc 30 s: laiks iet — atbilde var mainīties (piem., 19:00 aizliegums beidzas).
 function parkRefreshLive() {
   if (!parkCur || $('parkSheet').hidden) return;
-  const v = parkVerdict(parkCur.ctx, new Date());
+  const v = parkCur.b1 && typeof b1Decide === 'function' ? b1Decide(parkCur.ctx, parkCur.b1, new Date()) : parkVerdict(parkCur.ctx, new Date());
   const changed = v.state !== parkCur.verdict.state;
   parkCur.verdict = v;
   if (changed) { parkRender(); parkDrawZone(); }
