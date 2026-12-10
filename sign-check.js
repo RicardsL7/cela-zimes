@@ -1,10 +1,10 @@
 // Ceļa Zīmes — B3 (01.12.2026): kopienas zīmju pārbaude par monētām — TIKAI ar stāvošu mašīnu (īpašnieka lēmums).
 //   • Kad mašīna stāv ≥ 10 s (ātrums ≤ 3 km/h, GPS ≤ 50 m, nav navigācijas), apakšā viena kartīte par tuvāko zīmi ≤ 50 m:
 //     „Vai šī zīme ir pareiza?” ✅ / ❌ / „Nav zīmes”. Tiklīdz mašīna sakustas (> 3 km/h) — kartīte pazūd uzreiz.
-//   • Serveris (supabase/signs-1-checks.sql, Nr. 52) pārbauda to pašu vēlreiz; monētas — tikai, kad vismaz 2 citi atbild tāpat.
+//   • Serveris (supabase/signs-1-checks.sql, Nr. 53) pārbauda to pašu vēlreiz; monētas — tikai, kad vismaz 2 citi atbild tāpat.
 //   • Kartē: zīmes, kuras kopiena atzīmējusi kā „nav / nepareiza” (status 'hidden'), netiek zīmētas; „kopienas apstiprināta”
 //     ātruma zīme — B4 ķeksis (✓). Nekas netiek dzēsts — tikai paslēpts (atgriezeniski).
-//   • Ja Nr. 52 serverī vēl nav palaists (404) — funkcija klusi izslēdzas.
+//   • Ja Nr. 53 serverī vēl nav palaists (404) — funkcija klusi izslēdzas.
 //   • K3 (audits 09.12): jautā tikai kontam ar apstiprinātu e-pastu (serveris prasa arī ≥ 7 dienas vecu kontu); drošības zīmes
 //     (pārejas, pārbrauktuves, luksofori, prioritāte, bīstamība, bērni, ātrumvaļņi) kartē NEKAD nepaslēpj, serverim — p_safety.
 // Klasisks skripts pēc app-gl.js daļām; state, signs, reportsApi, czToast, czConsentOk — tikai funkcijās.
