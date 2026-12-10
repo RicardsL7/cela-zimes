@@ -203,6 +203,27 @@ GitHub tos palaiž automātiski katrai izmaiņai (cilne **Actions** → „Testi
 - **Braucot** (≥ 10 km/h) visa Garāža slēgta („Garāža pieejama stāvot”); atveras, kad < 5 km/h vismaz 3 s.
 - „Jauns” uz Garāžas pogas, kamēr šīs dienas piedāvājums nav redzēts. Bez interneta — pēdējais piedāvājums, pirkt nevar.
 - SQL: `supabase/shop-1-daily.sql` (Nr. 49) + `rollback/`; testi `tests/shop-test.sql`, `tests/shop-buy-parallel.sh`.
+## Navigācija: logi pēc laika līdz manevram / objektam (05.12.2026)
+
+- **Pagrieziena logs** (`nav-guide.js` `navBannerUpdate`): ikdienā **nav redzams** (vairs nav „Turpini taisni X km”). Parādās
+  `banner.showS` (30) s pirms pagrieziena pēc pašreizējā ātruma, robežās `minM`…`maxM` (150…1000 m; pilsētā ~400 m). Parādījies —
+  piesaistās manevram līdz pagriezienam (nemirgo, arī stāvot pie luksofora). Tuvāk — 2. brīdinājums un „Tagad” kā līdz šim.
+  Izgaist (`nav-gone`, 0,6 s) `afterTurnM` (25) m pēc pagrieziena. Nākamais pagrieziens < `thenM` (300) m — logā uzreiz „Pēc tam”.
+  Sākumā `startFlashS` (5) s un pēc pārrēķināšanas `rerouteFlashS` (4) s virziens īsi redzams. Apakšējā josla — visu laiku.
+- **Brīdinājuma logs** (`nav-alerts.js`, `#nextSign`): **tikai** ātruma radari / kameras un dzelzceļa pārbrauktuves (`alerts.types`);
+  luksofori, pārejas, ierobežojumi u.c. — tikai kartē. Parādās `alerts.showS` (20) s pirms objekta (250…900 m: pilsētā ~280 m,
+  ārpus ~500 m, šosejā ~720 m), tikai uz mana ceļa manā virzienā (maršrutā `routeSignsAhead`, bez — `signsAheadOnRoad`).
+  Paliek līdz objektam, izgaist `afterM` (30) m aiz tā; nogriežoties — pazūd uzreiz. Divi tuvāk par `groupM` — tuvākais ar „+1”.
+  Radars: attālums, ierobežojums tajā vietā (kameras OSM `maxspeed` → maršruta ātruma zīme pirms tās → OSM ceļš → pašreizējais);
+  ātrāk par atļauto (+`overKmh`) — sarkans un viens signāls. Pārbrauktuve: ar / bez barjeras (OSM `crossing:barrier`).
+  Vidējā ātruma posmi — OSM `type=enforcement` + `enforcement=average_speed` (from / to / maxspeed), tikai navigācijā.
+  K5 — radari tikai, kur atļauts (`alertLegal`). Skaņa (WebAudio): viens maigs signāls parādoties, vēl viens tikai pārsniedzot.
+- OSM kameras `direction` grādos → kameras virziens (pretējās joslas radars netiek rādīts); `forward` / `backward` vēl netiek
+  izmantots (vajag ceļa virzienu) — tādas kameras rāda abos virzienos.
+- Visas robežas — `data/nav-cues.json` (`banner`, `alerts`; jūdzēm — `imperial.banner` / `imperial.alerts`).
+- GPS diagnostikas rinda — tikai `window.CZ_PREVIEW === true` (to iestata tikai `tools/build-preview.mjs`); testi pārbauda.
+- `tests/nav-lag.js` — simulēts brauciens 50 un 90 km/h: logs pēc laika, pazūd pēc pagrieziena, radara logs pirms / aiz radara.
+
 ## Navigācija: pakāpeniski brīdinājumi, bez aizkaves (02.12.2026)
 
 - **Brīdinājumi pa posmiem** (`nav-guide.js`): tālu — „Turpini taisni X km” + „Pēc tam: …”; 1. brīdinājums (sagatavoties);

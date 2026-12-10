@@ -1,7 +1,9 @@
 // Ceļa Zīmes — navigācijas vadība (02.12.2026): pakāpeniski manevru brīdinājumi, pozīcijas paredzēšana, plūstoša bulta,
 // auto-zoom pie pagrieziena, GPS aizkaves rādītājs (tikai preview).
 //
-// 1) Brīdinājumi: tālu — „Turpini taisni X km” (mierīga kartīte), tad 1. brīdinājums (prepare), 2. (turnIn), „Tagad” (now).
+// 1) Pagrieziena logs (05.12.2026): ikdienā NAV redzams (nav „Turpini taisni X km”). Parādās ~30 s pirms pagrieziena pēc
+//    ātruma (150…1000 m), paliek līdz pagriezienam, izgaist ~25 m pēc tā (navBannerUpdate). Kad redzams — 1. brīdinājums
+//    (prepare), 2. (turnIn), „Tagad” (now); tuvs nākamais pagrieziens — „Pēc tam”. Sākumā / pēc pārrēķināšanas — īsi.
 //    Robežas — data/nav-cues.json (attālums UN laiks × ātrums; pilsēta / ārpus pilsētas / šoseja; jūdzēm — savas vērtības).
 // 2) Aizkave: agrāk katrs GPS punkts tika animēts 0,9 s no vecās vietas (bulta atpalika par GPS vecumu + ~1 s). Tagad:
 //    vieta uz maršruta = pēdējais piesaistītais punkts + ātrums × (tagad − punkta laiks), ≤ 2,5 s uz priekšu; bulta, līnija un
@@ -18,7 +20,14 @@ function navCuesPrepare(cfg, imperial) {
     const cue = k => ({ m: imp && imp[k] ? conv(imp[k]) : p[k].m, s: p[k].s });
     out[name] = Object.assign({}, p, { prepare: cue('prepare'), turnIn: cue('turnIn'), now: cue('now') });
   }
-  return Object.assign({}, cfg, { profiles: out });
+  const res = Object.assign({}, cfg, { profiles: out });
+  for (const k of ['banner', 'alerts']) {             // jūdzēm — robežas „apaļos” pēdās / jūdzēs
+    const imp = imperial && cfg.imperial && cfg.imperial[k];
+    if (!cfg[k] || !imp) continue;
+    res[k] = Object.assign({}, cfg[k]);
+    for (const f of ['minM', 'maxM']) if (imp[f]) res[k][f] = conv(imp[f]);
+  }
+  return res;
 }
 // Ceļa tips: šoseja (OSRM motorway, ierobežojums ≥ 100 vai ātrums ≥ 95), ārpus pilsētas (> 60 / ≥ 65), citādi pilsēta
 function navCueProfile(cfg, o) {
@@ -48,7 +57,7 @@ function navNextSignificant(route, along) {
     if (!next) next = st; else { then = st; break; }
   }
   if (!next) next = route.steps[route.steps.length - 1];
-  return { step: next, toNext: Math.max(0, route.cum[next._start] - along), at: route.cum[next._start], then };
+  return { step: next, toNext: Math.max(0, route.cum[next._start] - along), at: route.cum[next._start], then, thenAt: then ? route.cum[then._start] : null };
 }
 // Paredzētā vieta uz maršruta (m no sākuma) pēc pēdējā piesaistītā GPS punkta
 function navPredictAlong(fix, nowMs, cfg) {
@@ -57,13 +66,33 @@ function navPredictAlong(fix, nowMs, cfg) {
   return fix.along + (fix.v >= p.minSpeedMs ? fix.v * dt : 0);
 }
 
+// Pagrieziena loga redzamība. mem — { step, at, flashUntil } (saglabājas starp kadriem). Atgriež
+// { show, step, toNext, then, passed, flash }. Loga attālums: showS × ātrums, robežās minM…maxM. Parādījies — piesaistās
+// manevram (nemirgo, ja ātrums mainās vai stāvu pie luksofora), pēc pagrieziena vēl afterTurnM, tad pazūd.
+function navBannerShowM(b, speedMs) { return Math.min(b.maxM, Math.max(b.minM, (speedMs || 0) * b.showS)); }
+function navBannerUpdate(b, mem, n, along, speedMs, now) {
+  const showM = navBannerShowM(b, speedMs);
+  const near = n.toNext <= showM;
+  if (mem.step && mem.step !== n.step) {
+    // Pagrieziens izbraukts: vecais manevrs vēl afterTurnM (ja nākamais nav jau tuvu — tad uzreiz nākamais)
+    if (!near && along < mem.at + b.afterTurnM) return { show: true, step: mem.step, toNext: 0, then: null, passed: true };
+    mem.step = null;
+  }
+  if (!mem.step && near) { mem.step = n.step; mem.at = n.at; }
+  const then = n.then && n.thenAt != null && n.thenAt - n.at < b.thenM ? n.then : null;
+  if (mem.step === n.step) return { show: true, step: n.step, toNext: n.toNext, then };
+  if (now < (mem.flashUntil || 0)) return { show: true, step: n.step, toNext: n.toNext, then, flash: true };
+  return { show: false, step: n.step, toNext: n.toNext, then: null };
+}
+
 // ---------- Pārlūkā ----------
 let NAV_CUES_RAW = null;
 const NAV_CUES_FALLBACK = { profiles: { urban: { maxLimitKmh: 60, prepare: { m: 800, s: 40 }, turnIn: { m: 250, s: 15 }, now: { m: 50, s: 5 }, zoomTurn: 17.3 },
   rural: { maxLimitKmh: 90, prepare: { m: 800, s: 40 }, turnIn: { m: 250, s: 15 }, now: { m: 50, s: 5 }, zoomTurn: 17 },
   highway: { prepare: { m: 800, s: 40 }, turnIn: { m: 250, s: 15 }, now: { m: 50, s: 5 }, zoomTurn: 16.4 } },
   highwaySpeedKmh: 95, ruralSpeedKmh: 65, hysteresis: 0.1, minNowM: 12, afterTurnM: 30,
-  predict: { maxAheadS: 2.5, minSpeedMs: 0.8, correctS: 0.3, maxBackM: 30 }, zoomEaseS: 1.2 };   // ja konfigurāciju neizdodas ielādēt
+  predict: { maxAheadS: 2.5, minSpeedMs: 0.8, correctS: 0.3, maxBackM: 30 }, zoomEaseS: 1.2,
+  banner: { showS: 30, minM: 150, maxM: 1000, afterTurnM: 25, thenM: 300, startFlashS: 5, rerouteFlashS: 4, fadeS: 0.6 } };   // ja konfigurāciju neizdodas ielādēt
 function navCuesLoad() {
   if (navCuesLoad._p) return navCuesLoad._p;
   return (navCuesLoad._p = fetch('data/nav-cues.json').then(r => r.json()).then(j => { NAV_CUES_RAW = j; }).catch(() => { NAV_CUES_RAW = null; }));
@@ -74,10 +103,16 @@ function navCues() {
 }
 
 const navG = { fix: null, shown: null, raf: 0, lastT: 0, lastCard: 0, lastDraw: 0, phase: 'far', stepRef: null, zoom: null, bearing: null,
-  turnAt: null, lag: null };
+  turnAt: null, lag: null, ban: { step: null, at: 0, flashUntil: 0 } };
 function navGuideReset() {
   cancelAnimationFrame(navG.raf);
-  Object.assign(navG, { fix: null, shown: null, raf: 0, lastT: 0, phase: 'far', stepRef: null, zoom: null, bearing: null, turnAt: null });
+  Object.assign(navG, { fix: null, shown: null, raf: 0, lastT: 0, phase: 'far', stepRef: null, zoom: null, bearing: null, turnAt: null,
+    ban: { step: null, at: 0, flashUntil: 0 } });
+}
+// Brauciena sākumā / pēc pārrēķināšanas — pirmais virziens īsi redzams (app-gl.js startNav, reroute)
+function navBannerFlash(kind) {
+  const b = navCues().banner;
+  navG.ban.flashUntil = Date.now() + (kind === 'reroute' ? b.rerouteFlashS : b.startFlashS) * 1000;
 }
 // Kamera pieder navigācijas kadriem (bulta uz maršruta, svaigs GPS punkts)
 function navGuideOwnsCamera() {
@@ -142,21 +177,34 @@ function navRenderCard(along) {
   const phase = navCuePhase(n.toNext, navCueThresholds(cfg, prof, speedMs), navG.phase, cfg.hysteresis);
   navG.phase = phase; navG.prof = prof;
   if (phase === 'turnIn' || phase === 'now') navG.turnAt = n.at;
-  const arrive = navManeuverKind(n.step) === 'arrive';
+  const ban = navBannerUpdate(cfg.banner, navG.ban, n, along, speedMs, Date.now());
   const banner = $('navBanner');
-  for (const ph of NAV_PHASES) banner.classList.toggle('nav-' + ph, ph === phase);
-  const far = phase === 'far' && !(arrive && n.toNext < 300);
-  $('navIcon').innerHTML = maneuverIcon(far ? { maneuver: { type: 'continue', modifier: 'straight' } } : n.step);
-  $('navDist').textContent = phase === 'now' && !arrive ? 'Tagad' : navDist(n.toNext);
-  $('navInstr').textContent = far ? 'Turpini taisni' : maneuverText(n.step);
-  const then = $('navThen');
-  if (then) {
-    then.hidden = !far;
-    if (far) then.querySelector('.nav-then-t').textContent = maneuverText(n.step);
+  navBannerVisible(banner, ban.show);
+  if (ban.show) {
+    const st = ban.step, arrive = navManeuverKind(st) === 'arrive';
+    const shownPhase = ban.passed ? 'now' : phase === 'far' ? 'prepare' : phase;    // redzams logs — vismaz 1. brīdinājums
+    for (const ph of NAV_PHASES) banner.classList.toggle('nav-' + ph, ph === shownPhase);
+    $('navIcon').innerHTML = maneuverIcon(st);
+    $('navDist').textContent = shownPhase === 'now' && !arrive ? 'Tagad' : navDist(ban.toNext);
+    $('navInstr').textContent = maneuverText(st);
+    const then = $('navThen');
+    if (then) {
+      then.hidden = !ban.then;
+      if (ban.then) then.querySelector('.nav-then-t').textContent = maneuverText(ban.then);
+    }
   }
+  document.documentElement.classList.toggle('nav-then-on', !!(ban.show && ban.then));
   setTurnArrow(phase === 'turnIn' || phase === 'now' ? turnArrowGeom(route, n.step, Math.min(n.toNext, TURN_ARROW_SHOW_M), along) : null);
   state.nav.toNext = n.toNext;
   state.nav.phase = phase;
+}
+// Logs parādās / izgaist (bez lēciena): klase nav-gone (CSS pāreja), html.nav-ban-off — brīdinājuma logs paceļas augšā
+function navBannerVisible(el, on) {
+  if (!el || el.hidden) return;
+  if (el.classList.contains('nav-gone') === !on) return;
+  el.classList.toggle('nav-gone', !on);
+  el.setAttribute('aria-hidden', on ? 'false' : 'true');
+  document.documentElement.classList.toggle('nav-ban-off', !on);
 }
 // GPS aizkaves rādītājs — tikai preview (mērījumiem braucot)
 function navLagShow(pred) {
@@ -168,4 +216,4 @@ function navLagShow(pred) {
   if (el.textContent !== txt) el.textContent = txt;
 }
 
-if (typeof module !== 'undefined') module.exports = { navCuesPrepare, navCueProfile, navCueThresholds, navCuePhase, navNextSignificant, navPredictAlong, NAV_PHASES };
+if (typeof module !== 'undefined') module.exports = { navCuesPrepare, navCueProfile, navCueThresholds, navCuePhase, navNextSignificant, navPredictAlong, navBannerShowM, navBannerUpdate, NAV_PHASES };
