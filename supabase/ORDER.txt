@@ -53,3 +53,4 @@
 50 reports-3-ask-after-drive.sql
 51 reports-4-coin-guard.sql
 52 client-errors-2-guard.sql
+53 signs-1-checks.sql

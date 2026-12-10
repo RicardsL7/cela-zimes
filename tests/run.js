@@ -1189,6 +1189,53 @@ test('10.12 A6: monētu krāpšana — monētas tikai veciem kontiem, kontu pār
   ok(app.includes("r.no_coins === 'account_too_new'") && app.includes("r.no_coins === 'pair_limit'"), 'lietotne paskaidro, kāpēc monētu nav');
   ok(rd('tools/restore-cron.sql').includes("'cz-report-pairs'") && rd('docs/JURISTAM.md').includes('## A6'), 'nakts tīrīšana atjaunojama; juristam');
 });
+
+test('B3: kopienas zīmju pārbaude — tikai stāvot (klients: kad jautāt, atslēga; serveris: Nr. 49 pārbauda vēlreiz)', () => {
+});
+
+test('B3: kopienas zīmju pārbaude — tikai stāvot (klients: kad jautāt, atslēga; serveris: Nr. 53 pārbauda vēlreiz)', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'sign-check.js'), 'utf8');
+  const c2 = vm.createContext({ Math, Date, JSON, Object, isNaN, console });
+  vm.runInContext(src.replace(/\nif \(typeof window[\s\S]*$/, '\n') + ';globalThis.X = { scCanAsk, scKey, SC_STOP_MS, SC_DAY_MAX };', c2);
+  const X = vm.runInContext('X', c2), now = 1e12;
+  const o = (p = {}) => Object.assign({ consent: true, off: false, account: true, me: { speedKmh: 0, accuracy: 8 }, nav: false, busy: false, since: now - 11000, now, shownAt: 0, today: 0 }, p);
+  ok(X.scCanAsk(o()), 'stāv ≥ 10 s — jautā');
+  ok(!X.scCanAsk(o({ me: { speedKmh: 4, accuracy: 8 } })), 'brauc (> 3 km/h) — nejautā');
+  ok(!X.scCanAsk(o({ me: { speedKmh: null, accuracy: 8 } })), 'ātrums nezināms — nejautā');
+  ok(!X.scCanAsk(o({ me: { speedKmh: 0, accuracy: 80 } })), 'slikts GPS — nejautā');
+  ok(!X.scCanAsk(o({ since: now - 5000 })), 'stāv < 10 s — vēl nejautā');
+  ok(!X.scCanAsk(o({ nav: true })), 'navigācijā (piem. pie luksofora) — nejautā');
+  ok(!X.scCanAsk(o({ busy: true })) && !X.scCanAsk(o({ consent: false })) && !X.scCanAsk(o({ off: true })), 'cits jautājums / bez piekrišanas / serverī nav Nr. 53 — nejautā');
+  ok(!X.scCanAsk(o({ shownAt: now - 60000 })) && !X.scCanAsk(o({ today: X.SC_DAY_MAX })), '≤ reizi 2 min, ≤ 20 dienā');
+  eq(X.scKey({ mid: '123456' }), 'm:123456'); eq(X.scKey({ oid: 987 }), 'o:987'); eq(X.scKey({ mid: 'abc' }), null); eq(X.scKey({}), null);
+  ok(/if \(!stopped\) \{ scState\.since = 0; if \(scState\.cur\) scHide\(\); return; \}/.test(src), 'sakustoties — kartīte pazūd uzreiz');
+  // Serveris pārbauda to pašu; preview — nesūta
+  const sql = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'signs-1-checks.sql'), 'utf8'), rep = fs.readFileSync(path.join(__dirname, '..', 'reports.js'), 'utf8');
+  ok(sql.includes("if p_speed_kmh is null or p_speed_kmh > 3 then raise exception 'not_stopped'; end if;") && sql.includes("if same >= 3 then"), 'serveris: tikai stāvot; monētas pēc 2 citiem');
+  ok(/async signCheck\(key, verdict, ev = \{\}\) \{\n    if \(czIsPreview\(\)\) return \{ coins: 0, preview: true \};/.test(rep), 'PREVIEW — atbildes serverim nesūta');
+  ok(/<script defer src="sign-check\.js\?v=\d+"><\/script>/.test(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8')), 'sign-check.js lapā');
+});
+test('10.12 K3: B3 — viltus anonīmie konti nevar paslēpt zīmes (tikai īsti konti ≥ 7 d.; drošības zīmes nekad; ātruma ✓ tikai ar OSM)', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'sign-check.js'), 'utf8');
+  const c2 = vm.createContext({ Math, Date, JSON, Object, isNaN, console, String });
+  vm.runInContext(src.replace(/\nif \(typeof window[\s\S]*$/, '\n') + ';globalThis.X = { scCanAsk, scSafety, scAccountOk };', c2);
+  const X = vm.runInContext('X', c2), now = 1e12;
+  const o = (p = {}) => Object.assign({ consent: true, off: false, account: true, me: { speedKmh: 0, accuracy: 8 }, nav: false, busy: false, since: now - 11000, now, shownAt: 0, today: 0 }, p);
+  ok(X.scCanAsk(o()) && !X.scCanAsk(o({ account: false })), 'bez konta ar apstiprinātu e-pastu — nejautā');
+  ok(!X.scAccountOk(), 'nav maka (Garāža nav ielādēta) — nav konta');
+  for (const s of [{ cat: 'crossing' }, { cat: 'rail' }, { cat: 'signals' }, { cat: 'priority' }, { cat: 'calming' },
+    { cat: 'other', value: 'warning--children--g1' }, { cat: 'other', value: 'regulatory--stop--g1' }, { cat: 'other', value: 'regulatory--yield--g1' }])
+    ok(X.scSafety(s), 'drošības zīme: ' + JSON.stringify(s));
+  ok(!X.scSafety({ cat: 'other', value: 'regulatory--no-parking--g1' }) && !X.scSafety({ cat: 'speed', value: 'regulatory--maximum-speed-limit-50--g1' }) && !X.scSafety(null), 'pārējās — nav drošības');
+  ok(src.includes("signs.hideOnMap = s => (!!s.ccHidden && !scSafety(s)) || (base ? base(s) : false);"), 'kartē drošības zīmi kopiena nepaslēpj');
+  ok(src.includes("safety: scSafety(s) });") && src.includes("if (code === 'need_account' || code === 'account_too_new') scState.off = true;"), 'serverim — safety; bez konta — šajā sesijā vairs nejautā');
+  const rep = fs.readFileSync(path.join(__dirname, '..', 'reports.js'), 'utf8'), osm = fs.readFileSync(path.join(__dirname, '..', 'app-osm-gl.js'), 'utf8');
+  ok(rep.includes("p_safety: !!ev.safety }"), 'reports.js sūta p_safety');
+  ok(osm.includes("(mem.s.ccOk && explicitOsm && explicitOsm.limit === mem.limit)") && !osm.includes("mem.s.source === 'verified' || mem.s.ccOk)"), 'ātruma zīmes ✓ no kopienas — tikai, ja OSM saka to pašu');
+  const sql = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'signs-1-checks.sql'), 'utf8');
+  ok(sql.includes("when not wallet_can_spend(u) then 'need_account'") && sql.includes("then 'account_too_new'") && sql.includes("$$ select 7 $$")
+    && sql.includes("when not s.safety and s.n_no >= 3"), 'serveris: īsts konts ≥ 7 d.; drošības zīme nekad hidden');
+});
 test('A3 noraidīts (īpašnieks, 01.12.2026): kartē zīmes ap lietotāju nerāda — tikai brīdinājumi (v145)', () => {
   const sg = fs.readFileSync(path.join(__dirname, '..', 'signs-gl.js'), 'utf8'), app = czAppSrc();
   ok(!/nearbyFor|_addNearby|SIGNS_NEAR_|signsNearRef/.test(sg + app), '„zīmes ap mani” kods nav atgriezts');

@@ -11,3 +11,4 @@ select cron.schedule('cz-cleanup', '*/5 * * * *', 'select public.cz_cleanup()');
 select cron.schedule('cz-client-errors', '51 2 * * *', 'select public.cz_client_errors_cleanup()');
 select cron.schedule('cz-radar-votes', '37 2 * * *', 'select public.cz_radar_votes_cleanup()');
 select cron.schedule('cz-report-pairs', '47 2 * * *', 'select public.cz_report_pairs_cleanup()');
+select cron.schedule('cz-sign-checks', '43 2 * * *', 'select public.cz_sign_checks_cleanup()');

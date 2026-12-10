@@ -253,6 +253,46 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
     await pg.click('#consentGate [data-act="back"]'); await pg.waitForTimeout(200);
     await pg.click('#consentGate [data-act="accept"]'); await pg.waitForTimeout(300); c.accepted = await g(); c.errs = errs;
     res.a11y.consent = c; await ctx2.close(); }
+  // B3: zīmes pārbaude — tikai stāvot ≥ 10 s; sakustoties pazūd; atbilde → serverim (aizvietots); kopienas „nav” → kartē nezīmē
+  res.b3 = await page.evaluate(async () => {
+    try {
+      const r = {}, at = [56.9601, 24.1302];
+      for (let i = 0; i < 40 && !applySignVisibility._sc; i++) await new Promise(ok => setTimeout(ok, 100));
+      r.init = !!applySignVisibility._sc;
+      try { localStorage.removeItem('cz.signcheck'); } catch { /* */ }
+      const s = addSign(at[0] + 0.0001, at[1], { cat: 'other', kind: 'other', title: 'Stāvēt aizliegts' }, 'regulatory--no-parking--g1', '998877665544');
+      const me0 = state.me, sent = [];
+      const api0 = reportsApi.signCheck;
+      reportsApi.signCheck = async (k, v, ev) => { sent.push({ k, v, speed: ev.speedKmh, safety: ev.safety }); return { coins: 0, pending: true, status: 'hidden' }; };
+      state.me = { lat: at[0], lng: at[1], speedKmh: 0, accuracy: 6 };
+      // K3: bez konta ar apstiprinātu e-pastu — nejautā vispār
+      const gw0 = garage.wallet;
+      garage.wallet = { balance: 0, owned: [], equipped: null, can_spend: false };
+      scState.shownAt = 0; scState.since = 0; scState.cur = null;
+      const ta = Date.now() - 60000;
+      scTick(ta); scTick(ta + 11000); r.anonAsked = !!scState.cur; scHide();
+      garage.wallet = { balance: 0, owned: [], equipped: null, can_spend: true };
+      scState.shownAt = 0; scState.since = 0; scState.cur = null;
+      const t0 = Date.now();
+      scTick(t0); scTick(t0 + 5000); r.after5s = !!scState.cur;
+      scTick(t0 + 11000); r.after11s = !!scState.cur && scState.cur === s;
+      r.box = !!document.querySelector('#signPrompt.show') && document.querySelectorAll('#signPrompt .rp-btn').length === 3;
+      state.me.speedKmh = 12; scTick(t0 + 12000); r.movingHidden = !scState.cur && !document.querySelector('#signPrompt.show');
+      state.me.speedKmh = 0; scState.since = 0; scState.shownAt = 0;
+      try { localStorage.removeItem('cz.signcheck'); } catch { /* */ }
+      scTick(t0 + 20000); scTick(t0 + 31000);
+      document.querySelector('#signPrompt .rp-btn.no:not(.none)').click();
+      await new Promise(ok => setTimeout(ok, 300));
+      r.sent = sent; r.hiddenFlag = !!s.ccHidden;
+      r.hideOnMap = signs.hideOnMap(s);
+      // K3: drošības zīme (gājēju pāreja) ar kopienas „nav” — kartē paliek
+      const sx = addSign(at[0] + 0.0003, at[1], { cat: 'crossing', kind: 'crossing', title: 'Gājēju pāreja' }, 'information--pedestrians-crossing--g1', '998877665545');
+      sx.ccHidden = true; r.safetyHidden = signs.hideOnMap(sx); r.safetyFlag = scSafety(sx);
+      garage.wallet = gw0;
+      reportsApi.signCheck = api0; state.me = me0; scState.cur = null;
+      return r;
+    } catch (e) { return 'ERR ' + e.message; }
+  });
   // A4: Latvijas nakts dati bez Overpass, saglabātie Overpass kļūmē (paziņojums), meklēšana / maršruts — „serveris neatbild”
   res.a4 = await page.evaluate(async () => {
     try {
@@ -584,6 +624,12 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
       || !/verified/.test(B.v.cls) || !/✓/.test(B.v.after) || /approx|verified/.test(B.n.cls) || !/^(none|normal)$/.test(B.n.after)
       || typeof B.tapStop !== 'string' || !/^≈ 50 km\/h — Aptuveni: apdzīvotā vietā — likumā noteiktais \(CSN 101\); zīme nav zināma$/.test(B.tapStop) || B.tapDrive !== false)
       bad.push('B4 ātruma zīmes uzticamība: ' + JSON.stringify(B)); }
+  // B3
+  { const B = res.b3 || {};
+    if (typeof B === 'string' || !B.init || B.after5s || !B.after11s || !B.box || !B.movingHidden || !B.sent || B.sent.length !== 1
+      || B.sent[0].k !== 'm:998877665544' || B.sent[0].v !== 'no' || B.sent[0].speed !== 0 || !B.hiddenFlag || B.hideOnMap !== true
+      || B.anonAsked !== false || B.sent[0].safety !== false || B.safetyHidden !== false || B.safetyFlag !== true)
+      bad.push('B3 zīmes pārbaude: ' + JSON.stringify(B)); }
   // A4
   { const A = res.a4 || {};
     if (typeof A === 'string' || A.done !== '5695:2410,5695:2411' || !(A.added >= 1) || !A.loaded || !A.way || !A.cached || A.stale !== true || !/rādu saglabātās/.test(A.staleMsg)

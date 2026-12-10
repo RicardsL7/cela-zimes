@@ -199,6 +199,18 @@ class ReportsApi {
     }
   }
 
+  // ---- B3: kopienas zīmju pārbaude (tikai stāvot; serveris pārbauda vēlreiz — signs-1-checks.sql) ----
+  async signCheck(key, verdict, ev = {}) {
+    if (czIsPreview()) return { coins: 0, preview: true };   // PREVIEW: atbildes serverim nesūta
+    const num = v => (v == null || !isFinite(v) ? null : +v);
+    const r = await this._rpc('sign_check', { p_key: key, p_verdict: verdict, p_lat: num(ev.lat), p_lng: num(ev.lng),
+      p_sign_lat: num(ev.signLat), p_sign_lng: num(ev.signLng), p_speed_kmh: num(ev.speedKmh), p_accuracy: num(ev.accuracy),
+      p_mock: !!ev.mock, p_safety: !!ev.safety }, { account: true });   // K3: drošības zīme — serveris nekad nepaslēpj
+    if (r && r.error) throw Object.assign(new Error(r.error), { code: r.error });
+    return r;
+  }
+  async signCheckList(bbox) { return (await this._rpc('sign_check_list', bbox)) || []; }
+
   // ---- Coins and the Garage ----
   // Wallet: { balance, earned_today, daily_cap, equipped, can_spend, owned: [...] }.
   // Without a session returns null (no account is created just to look).
