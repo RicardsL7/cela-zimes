@@ -200,6 +200,8 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
     r.closedExpanded = await page.getAttribute('#' + btn, 'aria-expanded');
     res.a11y[sheet] = r;
   }
+  // V5: augstāk „brauca” 30–40 km/h — iestatījumi braucot neatveras (drive-lock.js); mašīna apstājusies:
+  await page.evaluate(() => { if (state.me) state.me.speedKmh = 0; if (typeof driveLock !== 'undefined') Object.assign(driveLock, { moving: false, slowSince: 0, passenger: false }); });
   // Iestatījumi caur ☰: atveras galvenā lapa ar fokusu panelī, apakšlapa un atpakaļ, Esc → fokuss uz ☰
   await page.click('#menuBtn'); await page.waitForTimeout(400);
   await page.click('#settingsBtn'); await page.waitForTimeout(500);
