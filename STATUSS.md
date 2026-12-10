@@ -1094,3 +1094,11 @@ brīžiem atbild 0,1–0,3 s, brīžiem atdod „200” ar kļūdas lapu. Lietot
 - Brīdinājums (`tools/osm-stale.sh`, pēc katras palaišanas): ja dati vecāki par 48 h (2 naktis pēc kārtas) — GitHub issue
   ar @pieminējumu (e-pasts) un neizdevies darbs; kad dati atkal svaigi — issue aizveras pats.
 - Tests: `tests/osm-fetch-test.sh` (curl / osmium aizstāti; izsauc run.js).
+
+
+## Z7 no audita 09.12 — MIGRATIONS.md atbilst produkcijai (zars `migrations-doc`, 10.12.2026)
+
+- `supabase/MIGRATIONS.md` teica „49 — sagatavots, nav palaists”, bet produkcijas `cz_migrations` ir ieraksts
+  `49 shop-1-daily.sql 2026-12-04 18:59` (pārbaudīts 09.12.2026, tikai SELECT). Tagad: „palaisti visi 1–49”, ar datumu.
+- Augstāk (sadaļā „Dienas veikals”, 04.12.2026) rinda „produkcijā NAV palaists” bija patiesa tajā brīdī — 18:59 tas palaists.
+- Tikai dokumentācija; produkcijā nekas nav mainīts.
