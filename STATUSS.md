@@ -1094,3 +1094,16 @@ brīžiem atbild 0,1–0,3 s, brīžiem atdod „200” ar kļūdas lapu. Lietot
 - Brīdinājums (`tools/osm-stale.sh`, pēc katras palaišanas): ja dati vecāki par 48 h (2 naktis pēc kārtas) — GitHub issue
   ar @pieminējumu (e-pasts) un neizdevies darbs; kad dati atkal svaigi — issue aizveras pats.
 - Tests: `tests/osm-fetch-test.sh` (curl / osmium aizstāti; izsauc run.js).
+
+
+## Z11 no audita 09.12 — CI scenāriji, kad serveri nestrādā vai „karājas” (zars `ci-outages`, 10.12.2026)
+
+- Jauns CI tests `tests/outage-smoke.js` (Playwright): 9 ārējie serveri (kartes stils, Google Fonts, Supabase, Overpass,
+  laikapstākļi, Photon, Nominatim, OSRM, OSM API) × „503” un „neatbild” + visi vienlaikus = 20 scenāriji, ~1 min. Katrā:
+  karte gatava ≤ 15 s, izvēlne atveras ≤ 3 s, GPS mērījums apstrādāts, nav lapas kļūdu.
+- `KNOWN` — 5 scenāriji, kas main zarā vēl neiziet, jo labojumi gaida apvienošanu: fonts hang (A1, PR #14), style err /
+  style hang (A2, PR #15), all err / all hang (A1 + A2). Ja zināmais scenārijs sāk strādāt, tests krīt — labojuma PR to izņem
+  no saraksta. Pārbaudīts: main + PR #14 + #15 — visi 5 iziet.
+- Pārējie Z11 punkti jau ir savos PR: Mapillary „karājas” — `tests/mly-smoke.js` (PR #16), „zīme beidzas krustojumā” —
+  run.js „10.12 K1” (PR #13).
+- Tests run.js „10.12 Z11”.
