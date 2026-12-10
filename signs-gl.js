@@ -392,7 +392,7 @@ class SignStore {
   facesChanged() { if (this.route) this._routeDirty = true; this._freeDirty = true; this.refresh(); }
   setRoads(idx) {
     this.roads = idx; this._gen++;
-    this.tracker = typeof RoadTracker !== 'undefined' ? new RoadTracker(idx) : null;
+    this.tracker = idx && typeof RoadTracker !== 'undefined' ? new RoadTracker(idx) : null;   // A2: bez ceļiem — bez piesaistes
     this.pos = null;
     for (const list of this.grid.values()) for (const s of list) s._m = undefined;
     this.refresh();

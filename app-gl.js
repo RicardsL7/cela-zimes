@@ -1776,6 +1776,7 @@ function wireSettingsSheet() {
 async function applyBasemap(choice) {
   const bm = await loadBasemapStyle(choice);
   state.vector = bm.vector;
+  basemapDownNotice(bm);
   setAlertTheme(bm.theme === 'dark' ? 'dark' : 'light');   // v121: zīmes T1 (tumšā) / G1 (gaišā); attēli pārlādējas pēc setStyle
   map.setStyle(bm.style, { diff: false });
 }
@@ -1954,6 +1955,7 @@ async function init() {
   }
   signs = new SignStore(map);
   signs.decorate = signTimeInfo;
+  basemapDownNotice(bm);
   // Radari — savā īpašajā slānī; pārējie brīdinājumi — kopējos punktos
   signs.onDots = feats => {
     radarSignDots = feats.filter(f => isRadarCode(f.properties.code));

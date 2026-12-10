@@ -1252,3 +1252,15 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
   `font-src 'self'`, bez Google. Pārbaudīts: Google „karājas” → karte gatava 0,6 s, burti ielādēti, 0 pieprasījumu Google.
 - Privātuma politikā (2. un 7. punkts) Google Fonts vēl minēts — juridisks teksts, mainīt tikai ar īpašnieka atļauju.
 - Tests run.js „10.12 A1”.
+
+
+## A2 no audita 09.12 — kartes stils neielādējas (zars `map-style-down`, 10.12.2026)
+
+- Ja OpenFreeMap stils atbildēja ar kļūdu (piem. 503), lietotne pārgāja uz vienkāršo (rastra) karti, bet `RoadTracker`
+  saņēma `null` ceļu indeksu → katrā GPS mērījumā TypeError (`roads-gl.js`), `onFix` pārtrūka (ātrums, navigācija, satiksme).
+  Ja stils neatbildēja vispār, karte gaidīja bez ierobežojuma (Playwright: > 30 s).
+- Tagad: `RoadTracker.update` un `SignStore.setRoads` bez ceļu indeksa strādā bez piesaistes; stilam 8 s termiņš
+  (`BASEMAP_STYLE_MS`, pieprasījums tiek atcelts), tad vienkāršā karte; lietotājam paziņojums „Pilnā karte šobrīd nav
+  pieejama — rādu vienkāršo karti…” (LV/EN/RU) — startā un mainot stilu.
+- Pārbaudīts Playwright: 503 → karte 2,3 s, 0 kļūdu, GPS apstrāde turpinās, ziņa redzama; neatbild → vienkāršā karte ~9 s.
+- Tests run.js „10.12 A2”.

@@ -391,7 +391,8 @@ class RoadTracker {
   update(lat, lng, heading, accuracy = 10) {
     const idx = this.index;
     if (accuracy == null || isNaN(accuracy)) accuracy = 10;
-    if (!idx.ready || !idx.covers(lat, lng)) return this.cur;
+    // A2 (audits 09.12): bez vektoru kartes (OpenFreeMap nestrādā → vienkāršā karte) ceļu indeksa nav — GPS apstrāde turpinās bez piesaistes.
+    if (!idx || !idx.ready || !idx.covers(lat, lng)) return this.cur;
     if (accuracy > 40 && this.cur) return this.cur;                  // vājš signāls — ceļu nemaina
     // Pašreizējo ceļu meklē plašāk (lai GPS lēciena brīdī to varētu paturēt).
     const extra = Math.min(30, Math.max(0, accuracy - 10));

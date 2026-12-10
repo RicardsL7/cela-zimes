@@ -1164,6 +1164,7 @@
   "Piezīme (neobligāti)": "Примечание (необязательно)",
   "Piezīme ir par garu (līdz 200 zīmēm).": "Примечание слишком длинное (до 200 символов).",
   "Piezīme, piem. “ar mazu somu”": "Примечание, напр. «с небольшой сумкой»",
+  "Pilnā karte šobrīd nav pieejama — rādu vienkāršo karti. Ceļa zīmes var būt mazāk precīzas.": "Полная карта сейчас недоступна — показываю упрощённую карту. Дорожные знаки могут быть менее точными.",
   "Pilns ārējo karšu pakalpojumu saraksts un to valstis.": "Полный список внешних картографических сервисов и их стран.",
   "Pilots": "Пилот",
   "Pingvīns": "Пингвин",

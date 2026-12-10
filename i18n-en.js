@@ -1164,6 +1164,7 @@
   "Piezīme (neobligāti)": "Note (optional)",
   "Piezīme ir par garu (līdz 200 zīmēm).": "The note is too long (up to 200 characters).",
   "Piezīme, piem. “ar mazu somu”": "Note, e.g. “with a small bag”",
+  "Pilnā karte šobrīd nav pieejama — rādu vienkāršo karti. Ceļa zīmes var būt mazāk precīzas.": "The full map isn't available right now — showing a simple map. Road signs may be less accurate.",
   "Pilns ārējo karšu pakalpojumu saraksts un to valstis.": "Full list of external map services and their countries.",
   "Pilots": "Pilot",
   "Pingvīns": "Penguin",
