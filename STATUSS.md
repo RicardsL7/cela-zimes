@@ -1094,3 +1094,12 @@ brīžiem atbild 0,1–0,3 s, brīžiem atdod „200” ar kļūdas lapu. Lietot
 - Brīdinājums (`tools/osm-stale.sh`, pēc katras palaišanas): ja dati vecāki par 48 h (2 naktis pēc kārtas) — GitHub issue
   ar @pieminējumu (e-pasts) un neizdevies darbs; kad dati atkal svaigi — issue aizveras pats.
 - Tests: `tests/osm-fetch-test.sh` (curl / osmium aizstāti; izsauc run.js).
+
+## V12 no audita 09.12 — monitorings (zars `monitor-reliable`, 11.12.2026)
+
+- **Problēma:** GitHub „Uzraudzība” (`23 * * * *`) reāli palaiž ik ~10 h (min 5,2 h, max 26 h; 10.12. 09:49 → nākamā > 14 h).
+- **Īpašnieka lēmums (11.12):** ārējais uzraugs — UptimeRobot (bezmaksas, ik 5 min, e-pasts); kontu reģistrē īpašnieks pats.
+- **Kas izdarīts:** `docs/UZRAUDZIBA.md` — precīzi iestatījumi (Keyword monitors uz `cz_health` ar GET `?apikey=` publisko atslēgu,
+  „Keyword does not exist”, 5 min; otrs — growlab.cc). Pārbaudīts: GET ar `?apikey=` strādā (testa projekts → `cleanup_ok: true`).
+  GitHub darbs paliek kā rezerve (komentārs), MIGRATIONS.md atjaunots. Tests „10.12 V12”: adrese dokumentā sakrīt ar `rides-config.js`.
+- **Jādara īpašniekam:** izveidot UptimeRobot kontu un 2 monitorus pēc `docs/UZRAUDZIBA.md`.

@@ -1170,6 +1170,15 @@ test('A4: Latvijas zīmju dati bez Overpass — tools/build-osm-signs.mjs (tas p
   ok(loc.includes('OSM_STALE_MAX_AGE = 14 * 24 * 3600 * 1000') && czAppSrc().includes('cachePrune(14 * 24 * 3600 * 1000)'), 'saglabātie — 14 dienas (arī tīrīšana)');
   ok(czAppSrc().includes('osmPrefetchRoute(route);'), 'maršruta koridors iepriekš');
 });
+test('10.12 V12: ārējā uzraudzība (UptimeRobot) — adrese ar publisko atslēgu no rides-config.js, GitHub — rezerve', () => {
+  const rd = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const doc = rd('docs/UZRAUDZIBA.md'), cfg = rd('rides-config.js');
+  const url = (/url: '(https:\/\/[a-z0-9]+\.supabase\.co)'/.exec(cfg) || [])[1], key = (/anonKey: '([^']+)'/.exec(cfg) || [])[1];
+  ok(url && key && doc.includes(url + '/rest/v1/rpc/cz_health?apikey=' + key + '`'), 'uzrauga adrese sakrīt ar rides-config.js (mainot atslēgu — atjaunot)');
+  ok(doc.includes('`"cleanup_ok": true`') && doc.includes('**Keyword does not exist**') && doc.includes('**5 minutes**'), 'atslēgvārds un intervāls');
+  ok(!doc.includes('service_role') && !doc.includes('sb_secret_'), 'tikai publiskā atslēga');
+  ok(rd('.github/workflows/monitor.yml').includes('docs/UZRAUDZIBA.md') && rd('supabase/MIGRATIONS.md').includes('docs/UZRAUDZIBA.md'), 'GitHub darbs — rezerve, dokumentēts');
+});
 test('A3 noraidīts (īpašnieks, 01.12.2026): kartē zīmes ap lietotāju nerāda — tikai brīdinājumi (v145)', () => {
   const sg = fs.readFileSync(path.join(__dirname, '..', 'signs-gl.js'), 'utf8'), app = czAppSrc();
   ok(!/nearbyFor|_addNearby|SIGNS_NEAR_|signsNearRef/.test(sg + app), '„zīmes ap mani” kods nav atgriezts');

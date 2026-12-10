@@ -1,3 +1,5 @@
+# V12 (audits 09.12): GitHub ieplānotos darbus aizkavē (reāli ik ~10 h, līdz 26 h) — GALVENĀ uzraudzība ir UptimeRobot ik 5 min
+# (docs/UZRAUDZIBA.md); šis darbs paliek kā rezerve.
 # A11: uzraudzība — reizi stundā pārbauda, vai produkcijā strādā vecu datu tīrīšana (supabase/cleanup-1.sql, pg_cron).
 # Izsauc tikai public.cz_health() ar lapas publisko atslēgu no rides-config.js (tā pati, ko redz katrs pārlūks);
 # atbildē nav datu — tikai „strādā / nestrādā” un pirms cik minūtēm pēdējo reizi izdevās.
