@@ -1342,3 +1342,14 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
   (atbloķē līdz apstāšanās brīdim) un „Labi”. Braucot ievadīts teksts (ārēja tastatūra, IME) tiek atcelts.
 - Neskarts: karte, navigācija, „Ziņot” (atlikts līdz A5), „Atrast tuvumā”, „Vai drīkstu šeit stāvēt?”, Garāžas slēgšana.
 - Testi: run.js „10.12 V5”, CI `tests/drive-lock-smoke.js`.
+
+
+## V4 no audita 09.12 — ainavas režīms (zars `landscape`, 10.12.2026)
+
+- Ainavā (telefons turētājā, 844×390) paneļi aizsedza gandrīz visu karti un bultu; navigācijā bulta bija zem apakšējās joslas.
+- Tagad (`@media (orientation: landscape) and (max-height: 500px)`, style-gl.css „V4”): meklēšana, navigācijas kartīte,
+  apakšējā josla, maršruta kartīte, jautājumu kartītes un visi paneļi — kreisajā kolonnā (min(380 px, 46 %)); spidometrs —
+  kartes daļas apakšā pa kreisi. `layout.js`: kartes atkāpe no kreisās = kolonna (kamera, maršruta un stāvēšanas skati,
+  „Atrast tuvumā”), mainot orientāciju — atjauno. Portretā nekas nemainās (pārbaudīts ar to pašu testu).
+- Pārbaudīts Playwright 844×390 un 667×375: bulta redzama visos 9 stāvokļos, redzami 40–80 % kartes (agrāk 31–36 % ar paneli,
+  navigācijā bulta paslēpta). Testi: run.js „10.12 V4”, CI `tests/landscape-smoke.js`.

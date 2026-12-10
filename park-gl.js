@@ -69,13 +69,13 @@ function parkBearing(a, b) {           // [lng, lat] → grādi
 // Novieto vietu redzamajā kartes daļā virs kartītes. Atgriež true, ja karte kustas.
 function parkFrame(lat, lng, force) {
   const H = map.getContainer().clientHeight, W = map.getContainer().clientWidth;
-  const sheetH = $('parkSheet').hidden ? 0 : Math.min($('parkSheet').offsetHeight || H * 0.5, H * 0.62);
-  const targetY = Math.max(90, (H - sheetH) / 2 + 30);
+  const side = czSideInset();                                        // V4: ainavā panelis kreisajā kolonnā, nevis apakšā
+  const sheetH = side || $('parkSheet').hidden ? 0 : Math.min($('parkSheet').offsetHeight || H * 0.5, H * 0.62);
   const pt = map.project([lng, lat]);
-  if (!force && map.getZoom() >= 16.2 && map.getPitch() <= 5 && pt.y > 70 && pt.y < H - sheetH - 30 && pt.x > 40 && pt.x < W - 90) return false;
+  if (!force && map.getZoom() >= 16.2 && map.getPitch() <= 5 && pt.y > 70 && pt.y < H - sheetH - 30 && pt.x > 40 + side && pt.x < W - 90) return false;
   state.follow = false;
   map.easeTo({ center: [lng, lat], zoom: Math.max(17.2, Math.min(map.getZoom(), 18)), pitch: 0, duration: 650,
-    offset: [0, targetY - H / 2], essential: true });
+    offset: side ? czSheetOffset(null) : [0, Math.max(90, (H - sheetH) / 2 + 30) - H / 2], essential: true });
   return true;
 }
 async function parkEnsureView(lat, lng) {
@@ -452,14 +452,12 @@ function setParkSheetCollapsed(on) {
 function parkFrameMap(collapsed) {
   const P = typeof pdState !== 'undefined' && pdState ? pdState.dest : parkCur;
   if (!P || P.lat == null) return;
-  const H = map.getContainer().clientHeight, sh = $('parkSheet').offsetHeight || 0;
   if (collapsed && typeof pdState !== 'undefined' && pdState) {
     const R = (typeof PD_RADIUS === 'number' ? PD_RADIUS : 260) / 111320, k = Math.cos(P.lat * Math.PI / 180);
     map.fitBounds([[P.lng - R / k, P.lat - R], [P.lng + R / k, P.lat + R]],
-      { padding: { top: 90, bottom: Math.min(sh + 24, H - 200), left: 30, right: 80 }, pitch: 0, bearing: 0, duration: 600, maxZoom: 17.5 });
+      { padding: czSheetPad($('parkSheet'), { top: 90, left: 30, right: 80, extra: 24 }), pitch: 0, bearing: 0, duration: 600, maxZoom: 17.5 });   // V4
   } else {
-    const shh = Math.min(sh || H * 0.5, H * 0.62);
-    map.easeTo({ center: [P.lng, P.lat], duration: 500, offset: [0, Math.max(90, (H - shh) / 2 + 20) - H / 2] });
+    map.easeTo({ center: [P.lng, P.lat], duration: 500, offset: czSheetOffset($('parkSheet')) });
   }
 }
 function installParkGrip() {
@@ -568,7 +566,7 @@ function parkRender() {
     li.querySelector('.pk-rs').textContent = [r.detail, r.src].filter(Boolean).join(' · ');
     if (r.ref) {
       li.classList.add('tap');
-      li.addEventListener('click', () => { const H = map.getContainer().clientHeight, sh = Math.min($('parkSheet').offsetHeight, H * 0.62); map.easeTo({ center: [r.ref.lng, r.ref.lat], duration: 500, offset: [0, Math.max(90, (H - sh) / 2 + 30) - H / 2] }); parkFlashSign(r.ref); });
+      li.addEventListener('click', () => { map.easeTo({ center: [r.ref.lng, r.ref.lat], duration: 500, offset: czSheetOffset($('parkSheet'), 30) }); parkFlashSign(r.ref); });   // V4
     }
     ul.appendChild(li);
   }
@@ -757,7 +755,7 @@ async function parkWalkToCar(car, label) {
   const lngs = coords.map(c => c[0]), lats = coords.map(c => c[1]);
   state.follow = false;
   map.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]],
-    { padding: { top: 90, bottom: Math.min($('parkSheet').offsetHeight + 30, window.innerHeight - 220), left: 50, right: 90 }, maxZoom: 18, pitch: 0, duration: 800 });
+    { padding: czSheetPad($('parkSheet'), { top: 90, left: 50, right: 90, reserve: 220 }), maxZoom: 18, pitch: 0, duration: 800 });   // V4
   const dTxt = czDistUnit() === 'mph' ? czDist(dist, 'mph') : dist < 1000 ? Math.round(dist / 10) * 10 + ' m' : (dist / 1000).toFixed(1).replace('.', ',') + ' km';   // A2
   label.textContent = `Kājām ${dTxt} · ~${Math.max(1, Math.round(dur / 60))} min` + (real ? '' : ' (taisnā līnijā)');
 }
