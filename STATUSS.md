@@ -1241,3 +1241,14 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
 - **Navigācija:** `signs.routeSpeedSign(along)` aizstāj `lastRouteSignBefore(…, 2000)`: ņem vērā arī beigu un apdzīvotas vietas
   zīmes (agrāk navigācijā ignorētas) un krustojumu aiz zīmes. Kad zīme beidzas — OSM vai valsts noklusējums (≈, nebrīdina).
 - Testi: run.js „10.12 K1” (5), F7 testi — valstij bez datiem.
+
+
+## A1 no audita 09.12 — burti no lietotnes pašas lapas (zars `fonts-local`, 10.12.2026)
+
+- Google Fonts `<link>` (index.html, admin.html) bloķēja visu skriptu izpildi, ja fonts.googleapis.com neatbildēja (Playwright:
+  DOMContentLoaded > 30 s, tukšs ekrāns), un nosūtīja IP adresi Google jau pirms piekrišanas.
+- Tagad `fonts/` — Barlow 400/500/600/700 un Barlow Condensed 600/700 (jpt/barlow, SIL OFL 1.1), apgriezti latin + latin-ext
+  (196 KB kopā; pārlūks ielādē tikai vajadzīgo); `@font-face` ar `font-display: swap` — `style-gl.css`, `admin.css`; CSP
+  `font-src 'self'`, bez Google. Pārbaudīts: Google „karājas” → karte gatava 0,6 s, burti ielādēti, 0 pieprasījumu Google.
+- Privātuma politikā (2. un 7. punkts) Google Fonts vēl minēts — juridisks teksts, mainīt tikai ar īpašnieka atļauju.
+- Tests run.js „10.12 A1”.
