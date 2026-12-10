@@ -1566,4 +1566,7 @@
   "Zvanīt 112": "Call 112",
   "Zvejnieks": "Fisherman",
   "Zviedrija": "Sweden",
+  "Apstājies drošā vietā. Ja esi pasažieris, vari turpināt.": "Stop in a safe place. If you are a passenger, you can continue.",
+  "Braucot rakstīt un mainīt iestatījumus nevar.": "You can't type or change settings while driving.",
+  "Esmu pasažieris": "I'm a passenger",
 };

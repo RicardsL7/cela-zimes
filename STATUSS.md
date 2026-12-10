@@ -1094,3 +1094,13 @@ brīžiem atbild 0,1–0,3 s, brīžiem atdod „200” ar kļūdas lapu. Lietot
 - Brīdinājums (`tools/osm-stale.sh`, pēc katras palaišanas): ja dati vecāki par 48 h (2 naktis pēc kārtas) — GitHub issue
   ar @pieminējumu (e-pasts) un neizdevies darbs; kad dati atkal svaigi — issue aizveras pats.
 - Tests: `tests/osm-fetch-test.sh` (curl / osmium aizstāti; izsauc run.js).
+
+
+## V5 no audita 09.12 — braucot nevar rakstīt un mainīt iestatījumus (zars `drive-lock`, 10.12.2026)
+
+- Agrāk braucot varēja rakstīt meklēšanā, mainīt iestatījumus un aizpildīt „Braukt kopā” formas / čatu (slēgta bija tikai Garāža).
+- Tagad `drive-lock.js`: kad brauc (≥ 10 km/h; brīvs, kad < 5 km/h ≥ 3 s — kā Garāžai), meklēšanā rakstīt nevar, iestatījumi
+  un „Braukt kopā” neatveras (atvērti — aizveras); kartīte „Braucot rakstīt un mainīt iestatījumus nevar” ar „Esmu pasažieris”
+  (atbloķē līdz apstāšanās brīdim) un „Labi”. Braucot ievadīts teksts (ārēja tastatūra, IME) tiek atcelts.
+- Neskarts: karte, navigācija, „Ziņot” (atlikts līdz A5), „Atrast tuvumā”, „Vai drīkstu šeit stāvēt?”, Garāžas slēgšana.
+- Testi: run.js „10.12 V5”, CI `tests/drive-lock-smoke.js`.

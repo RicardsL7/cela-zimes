@@ -107,6 +107,8 @@ jobs:
         run: node tests/search-smoke.js . "$RUNNER_TEMP/search"
       - name: „Atrast tuvumā” (09.12.2026) — Latvijā nakts dati uzreiz; ārzemēs Photon → 2 s Overpass; neviens neatbild → paziņojums ≤ 6 s
         run: node tests/places-smoke.js . "$RUNNER_TEMP/places"
+      - name: Braucot slēgts (V5, 10.12.2026) — meklēšana, iestatījumi, „Braukt kopā”; „Esmu pasažieris” līdz apstājas
+        run: node tests/drive-lock-smoke.js . "$RUNNER_TEMP/drive-lock"
       # B15: vietne, kas tiks izvietota — tīra kopija, saspiesti faili, versijas pēc satura; tie paši testi būvētajai vietnei
       - name: Vietnes būvēšana (B15)
         run: |

@@ -118,6 +118,7 @@ async function ridesShareLocation() {
   }
 }
 function ridesOpen(open) {
+  if (open && typeof czDriveLockBlock === 'function' && czDriveLockBlock('rides')) return;      // V5: braucot — nē (drive-lock.js)
   rides.open = open;
   $('ridesSheet').hidden = !open;
   if (open) {
