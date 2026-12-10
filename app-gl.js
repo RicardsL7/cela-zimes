@@ -1480,6 +1480,7 @@ function updateNav() {
     $('navDist').textContent = 'Esi klāt!';
     $('navInstr').textContent = state.nav.dest ? state.nav.dest.name : 'Galamērķis sasniegts';
     stopSimulation();
+    if (typeof reportNavArrived === 'function') reportNavArrived();   // A4: jautājums pēc brauciena
     clearTimeout(updateNav._end);
     updateNav._end = setTimeout(endNav, 6000);
     return;

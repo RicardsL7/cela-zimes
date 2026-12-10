@@ -50,3 +50,4 @@
 47 global-5-radar-error-codes.sql
 48 global-6-coin-day-tz.sql
 49 shop-1-daily.sql
+50 reports-3-ask-after-drive.sql

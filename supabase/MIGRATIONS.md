@@ -67,9 +67,20 @@ atkārtoti pilnā datubāzē un salīdzinot visas funkcijas, politikas, trigerus
 | 47 | global-5-radar-error-codes.sql | `radar_report` / `radar_bad` kļūdas kā kodi (`no_auth`, `bad_input`) — lietotne tulko. Atcelšana — `rollback/global-5-radar-error-codes-rollback.sql` | jā |
 | 48 | global-6-coin-day-tz.sql | **Z4:** monētu diena pēc lietotāja joslas, ko nosaka serveris pēc ziņojuma vietas (`cz_tz_at`: Latvija + 10 km — vienmēr Europe/Riga; citur 0,5° režģis no tz-lookup); joslas maiņa ≤ reizi 7 dienās, maiņa skaitītāju nenodzēš. Atcelšana — `rollback/global-6-coin-day-tz-rollback.sql` | jā |
 | 49 | shop-1-daily.sql | **Dienas veikals (itemshop, 1. posms):** retuma līmeņi datos (`shop_rarities`: Parasts 150–300, Rets 400–700, Epic 900–1500, Leģendārs 2000+), `skins.tier` + trigeris (cena līmeņa diapazonā); cenas bez pieauguma (350 → 300, 750 / 800 → 700), starpība agrākajiem pircējiem (`coin_ledger` `refund`); dienas piedāvājums 1 + 5, vienāds visiem, maiņa lietotāja vietējā pusnaktī (`shop_get`, `shop_days`, slepena sēkla); pirkt tikai šodienas piedāvājumā (`shop_buy` ar `request_id`; vecais `skin_buy` — tas pats); dienas sērija +5…+50 (`streak_checkin`); `wallet_merge` — sērijas monētas tikai no viena (lielākā) konta; atsaukšana `admin_purchase_refund`. Atcelšana — `rollback/shop-1-daily-rollback.sql` | jā |
+| 50 | reports-3-ask-after-drive.sql | **A4 (audits 09.12):** par citu ziņojumiem jautā tikai PĒC brauciena. Braucot — `report_pass` (garāmbraukšanas atzīme `report_passes`: ziņojums, lietotājs, laiks, ātrums, virziens — bez koordinātām; pārbaudes kā agrāk atbildei: tuvumā, 5–220 km/h, virziens, GPS); `report_confirm` (tas pats paraksts) — tikai stāvot (≤ 3 km/h vai nav zināms) un ≤ 60 min pēc garāmbraukšanas (`not_stopped`, `not_passed`, `too_late`); „JĀ” pagarina no garāmbraukšanas brīža; atzīmes > 2 h dzēš. Monētas kā līdz šim. Atcelšana — `rollback/reports-3-ask-after-drive-rollback.sql` | jā |
 
-**Produkcijā:** palaisti visi 1–48 (49 — sagatavots, nav palaists) (48 — 30.11.2026 pēc rezerves kopijas #24, `status.sql` — VISS KĀRTĪBĀ; 43 — 29.11.2026, palaida īpašnieks pēc rezerves kopijas #21; 44–47 — 30.11.2026 pēc rezerves kopijas #23, pa vienam, pēc katra `status.sql` — VISS KĀRTĪBĀ; 22–31 — 08.11.2026, 32–35 — 10.11.2026, 36 — 11.11.2026, 37 — 27.11.2026, 38 — 28.11.2026, 39–42 — 29.11.2026, ar īpašnieka atļauju; pēc tam `status.sql` — VISS KĀRTĪBĀ). Jaunus failus — tikai pēc kārtas no `ORDER.txt`.
+**Produkcijā:** palaisti visi 1–48 (49 — sagatavots, nav palaists; 50 — sagatavots, nav palaists) (48 — 30.11.2026 pēc rezerves kopijas #24, `status.sql` — VISS KĀRTĪBĀ; 43 — 29.11.2026, palaida īpašnieks pēc rezerves kopijas #21; 44–47 — 30.11.2026 pēc rezerves kopijas #23, pa vienam, pēc katra `status.sql` — VISS KĀRTĪBĀ; 22–31 — 08.11.2026, 32–35 — 10.11.2026, 36 — 11.11.2026, 37 — 27.11.2026, 38 — 28.11.2026, 39–42 — 29.11.2026, ar īpašnieka atļauju; pēc tam `status.sql` — VISS KĀRTĪBĀ). Jaunus failus — tikai pēc kārtas no `ORDER.txt`.
 Faili ar `cz_migration_begin` (27–…) atkārtoti palaižami tikai, kamēr nav palaists jaunāks (tad tie paši atsakās).
+
+## Jautājums pēc brauciena — Nr. 50 (audits A4, sagatavots 10.12.2026)
+
+Palaiž **pēc īpašnieka atļaujas**, pēc rezerves kopijas; pēc tam `status.sql` → „VISS KĀRTĪBĀ”. **Secība izvietojot: VISPIRMS SQL,
+tad lietotne.** Jaunā lietotne ar serveri bez Nr. 50 par ziņojumiem nejautā vispār (`report_pass` → 404). Vecā lietotne (no kešatmiņas)
+pēc Nr. 50: atbilde braucot → `not_stopped` (īpašnieka lēmums — bez pārejas perioda), monētas netiek dotas.
+B3 (kopienas zīmju pārbaude, PR #4) — pēc šī kā Nr. 51; jautājumi stāvot kopīgi ievēro ≥ 2 min starpu (`CZ_STOP_ASK`, reports.js).
+
+**Pārbaude pēc palaišanas:** `select to_regprocedure('public.report_pass(uuid, float8, float8, int, float8, float8, boolean)');` — nav null;
+`select count(*) from report_passes;` — skaitlis (tabula ir).
 
 ## Dienas veikals — Nr. 49 (itemshop, sagatavots 04.12.2026)
 

@@ -14,6 +14,7 @@
 //            'restricted' un 'forbidden' → lietotne tos nerāda, neziņo un nedalās (K5, country.js czEnforcementAllowed) ·
 //            ridePayments: vai „Braukt kopā” maksas braucieni lietotnē atļauti (tikai pārbaudītām valstīm)
 //   money    currency (ISO 4217) maksājumiem
+//   reportAsk A4: kad jautāt par citu ziņojumiem (tikai pēc brauciena) — sk. _default
 // Braukšanas puse un ātruma vienība nāk no robežu datiem (data/borders.json), te tās vajag tikai, ja jālabo.
 const CZ_COUNTRY_DATA = {
   // Nezināma valsts: nekas netiek pieņemts. Ātruma noklusējumu nav (rāda tikai zīmes / OSM tiešās vērtības), stāvēšanas
@@ -25,6 +26,10 @@ const CZ_COUNTRY_DATA = {
     legal: { speedCameraAlerts: 'unknown', policeAlerts: 'unknown', ridePayments: false },
     money: null,
     sources: [],
+    // A4 (īpašnieka lēmums 10.12.2026; lietotnes noteikums, nevis likums): par citu ziņojumiem jautā tikai pēc brauciena —
+    // stāv ≥ stopS s vai navigācija pabeigta (afterNavEnd), ≤ windowMin min pēc garāmbraukšanas (serveris: ≤ 60), ≤ maxRow
+    // pēc kārtas, starp jautājumiem stāvot ≥ gapS s. Valstij var ierakstīt savu (piem. stingrāku), reports.js reportAskRules.
+    reportAsk: { stopS: 120, afterNavEnd: true, windowMin: 60, maxRow: 3, gapS: 120 },
   },
 
   LV: {
