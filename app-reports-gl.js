@@ -53,10 +53,12 @@ function czEnforcementCountryChanged(e) {
 
 // ---------- Kopīgi ziņojumi (F10, reports.js + supabase/reports.sql) ----------
 let reportsApi = null;
-const reportsState = { timer: null, seq: 0, sending: false, watch: null, asked: new Set(), warned: new Set(),
+const reportsState = { timer: null, seq: 0, sending: false, watch: null, warned: new Set(),
   pending: new Map(),          // v124: low-trust reports waiting for YES — not drawn, but drivers are asked
-  odo: 0, lastAskOdo: null,    // v124: metres driven; odometer value at the last prompt
-  prompt: null };              // v124: the prompt on screen { it, timer }
+  odo: 0,                      // v124: metres driven
+  // A4: garāmbrauktie (serveris atzīmi pieņēma) → jautā pēc brauciena
+  passed: new Set(), queue: [], stoppedSince: 0, stopAt: null, navEndedAt: 0, askedInRow: 0, serverOld: false,
+  prompt: null };              // jautājums ekrānā { it, box, q }
 
 // Uznirstošs paziņojums virs visa (nevis statusa joslā aiz loga)
 function czToast(text, loud) { if (typeof parkToast === 'function') parkToast(text, loud); else setStatus(text); }
@@ -72,6 +74,7 @@ function reportsInit() {
   const start = () => { loadReports(true); migrateOldReports(); };
   if (typeof czWhenConsent === 'function') czWhenConsent(start); else start();
   setInterval(() => { if (!document.hidden) loadReports(true); }, REPORT_REFRESH_MS);
+  setInterval(reportAskTick, REPORT_ASK_TICK_MS);                       // A4: jautājums pēc brauciena
   document.addEventListener('visibilitychange', () => { if (!document.hidden) loadReports(true); });
 }
 function loadReportsSoon() { clearTimeout(reportsState.timer); reportsState.timer = setTimeout(() => loadReports(false), 700); }
@@ -174,7 +177,7 @@ function reportPopupActions(el, it, popup, infoEl) {
   } else {
     const vote = v => async () => {
       const r = await reportsApi.vote(it.rid, v);
-      reportsState.asked.add(it.id);
+      reportsState.passed.add(it.id); reportsState.queue = reportsState.queue.filter(q => q.it.id !== it.id);   // jau atbildēts — nejautā
       if (r && r.hidden) { alerts.items.delete(it.id); refreshAlerts(); popup.remove(); czToast('Paldies! Ziņojums noņemts no kartes.'); return; }
       it.myVote = v; it.still = r ? r.still : it.still;
       if (r && r.expires_at) it.expiresAt = Date.parse(r.expires_at);
@@ -195,72 +198,100 @@ function reportWatchAhead(a) {
   if (a && a.it.source === 'shared' && !a.it.mine && !reportsState.warned.has(a.it.id)) {
     reportsState.warned.add(a.it.id); reportAheadAlert(a.it, a.dist);
   }
-  reportPromptTick();
+  reportPassTick();
 }
 // Hook for a spoken warning (F8). The "next" card already shows it visually.
 function reportAheadAlert(it, dist) { /* e.g. voiceSay(`Pēc ${Math.round(dist / 50) * 50} metriem — ${it.title}`) */ }
 
-// ---------- v124: confirmation prompt "Vai policija vēl ir šeit?" — JĀ / NĒ ----------
-// Shown ~300 m before the point (jam: when entering it) for reports of other drivers in my direction,
-// including pending ones that are not drawn yet. One at a time, max one per ~1 km, never right before
-// a turn, hides itself after 7 s, sits above the bottom bar and never covers the turn instructions.
-const REPORT_PROMPT_MS = 7000;
-function reportPromptTick() {
-  if (!alerts || !state.me) return;
+// ---------- A4 (audits 09.12, īpašnieka lēmumi 10.12.2026): jautājums par ziņojumu tikai PĒC brauciena ----------
+// Braucot: ~300 m pirms cita ziņojuma (sastrēgumam — iebraucot) lietotne bez jebkāda paziņojuma nosūta report_pass
+// (serveris pārbauda vietu, ātrumu, virzienu). Jautā tikai, kad mašīna stāv ≥ 2 min vai navigācija pabeigta
+// (reportAskPick, reports.js; robežas — valstu datos), ≤ 60 min pēc garāmbraukšanas, ≤ 3 pēc kārtas, viens reizē.
+// Bez skaitītāja: atbildēt var mierīgi. Mašīna sāk braukt → kartīte pazūd (jautājums paliek nākamajai apstāšanās reizei).
+const REPORT_ASK_TICK_MS = 3000;
+function reportPassTick() {
+  if (!alerts || !state.me || !reportsApi || reportsState.serverOld) return;
   const cands = [...alerts.list().filter(it => it.source === 'shared' && !it.mine), ...reportsState.pending.values()];
   if (!cands.length) return;
   const a = nextAlertAhead(cands);
-  const block = reportAskBlock(a, {
-    asked: reportsState.asked, busy: !!reportsState.prompt, odo: reportsState.odo, lastAskOdo: reportsState.lastAskOdo,
-    toTurn: state.nav.active ? state.nav.toNext : null, speedKmh: state.me.speedKmh,
-  });
-  if (block) return;
-  reportsState.asked.add(a.it.id);
-  reportsState.lastAskOdo = reportsState.odo;
-  reportPromptShow(a.it);
+  if (reportPassBlock(a, { passed: reportsState.passed, speedKmh: state.me.speedKmh })) return;
+  const it = a.it, me = state.me;
+  reportsState.passed.add(it.id);
+  reportsApi.pass(it.rid, { lat: me.lat, lng: me.lng, heading: state.heading, speedKmh: me.speedKmh, accuracy: me.accuracy, mock: !!state.testMode })
+    .then(r => {
+      if (r && r.old) { reportsState.serverOld = true; return; }          // serveris bez Nr. 50 — nejautā vispār
+      reportsState.queue.push({ it, at: Date.now() });
+    })
+    .catch(() => { /* braucot nekādu ziņu: neder (par tālu, virziens …) — vienkārši nejautās */ });
 }
+// Stāv? (ātrums ≤ 3 km/h vai nav zināms un vieta ≤ 40 m no apstāšanās vietas)
+function reportStopTrack(now) {
+  const me = state.me;
+  if (!me) return;
+  const sp = me.speedKmh, a = reportsState.stopAt;
+  const moving = (sp != null && sp > 5) || (a && distM(a.lat, a.lng, me.lat, me.lng) > 40);
+  if (moving) {
+    reportsState.stoppedSince = 0; reportsState.stopAt = null; reportsState.askedInRow = 0;
+    if (reportsState.prompt && (sp == null || sp > 10 || !a)) reportPromptHide();
+  } else if (sp == null || sp <= 3) {
+    if (!reportsState.stoppedSince) { reportsState.stoppedSince = now; reportsState.stopAt = { lat: me.lat, lng: me.lng }; }
+  }
+}
+function reportAskTick() {
+  if (!reportsApi || reportsState.serverOld || !state.me) return;
+  const now = Date.now();
+  reportStopTrack(now);
+  const rules = reportAskRules(state.me.lat, state.me.lng);
+  reportsState.queue = reportAskPrune(reportsState.queue, now, rules);
+  if (!reportsState.queue.length) return;
+  const p = reportAskPick(reportsState.queue, { now, speedKmh: state.me.speedKmh, stoppedSince: reportsState.stoppedSince,
+    navEndedAt: reportsState.navEndedAt && now - reportsState.navEndedAt <= 300000 ? reportsState.navEndedAt : 0,
+    lastAskAt: CZ_STOP_ASK.lastAt, askedInRow: reportsState.askedInRow, busy: !!reportsState.prompt, rules });
+  if (!p.item) return;
+  CZ_STOP_ASK.lastAt = now;
+  reportsState.askedInRow++;
+  reportPromptShow(p.item);
+}
+// Navigācija pabeigta (galamērķis sasniegts) — app-gl.js updateNav
+function reportNavArrived() { reportsState.navEndedAt = Date.now(); }
 function reportPromptHide() {
   const p = reportsState.prompt;
   if (!p) return;
-  clearTimeout(p.timer); cancelAnimationFrame(p.raf);
   p.box.classList.remove('show');
   reportsState.prompt = null;
 }
-function reportPromptShow(it) {
-  const cfg = REPORT_TYPE_CONFIG[it.type];
+function reportPromptShow(q) {
+  const it = q.it, cfg = REPORT_TYPE_CONFIG[it.type];
   let box = $('repPrompt');
   if (!box) {
     box = document.createElement('div'); box.id = 'repPrompt'; box.className = 'rep-prompt';
-    box.setAttribute('role', 'alertdialog'); box.setAttribute('aria-live', 'assertive');
+    box.setAttribute('role', 'dialog'); box.setAttribute('aria-live', 'polite');
     document.body.appendChild(box);
   }
   box.textContent = '';
   const head = document.createElement('div'); head.className = 'rp-head';
   const img = document.createElement('img'); img.src = alertDataUrl(it.type); img.alt = ''; img.width = 44; img.height = 44;
-  const q = document.createElement('div'); q.className = 'rp-q'; q.textContent = cfg.question;
+  const q2 = document.createElement('div'); q2.className = 'rp-q';
+  const t = document.createElement('span'); t.textContent = cfg.questionAfter;
+  const ago = document.createElement('small'); ago.className = 'rp-ago';
+  ago.textContent = `Pabrauci garām pirms ${Math.max(1, Math.round((Date.now() - q.at) / 60000))} min`;
+  q2.append(t, ago);
   const coin = document.createElement('div'); coin.className = 'rp-coin'; coin.textContent = '+' + cfg.reward;
   coin.title = 'Monētas par atbildi';
-  head.append(img, q, coin);
+  head.append(img, q2, coin);
   const btns = document.createElement('div'); btns.className = 'rp-btns';
+  const done = () => { reportPromptHide(); reportsState.queue = reportsState.queue.filter(x => x !== q); CZ_STOP_ASK.lastAt = Date.now(); };
   const mk = (text, cls, answer) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'rp-btn ' + cls; b.textContent = text;
-    b.addEventListener('click', () => { reportPromptHide(); reportAnswer(it, answer); });
+    b.addEventListener('click', () => { done(); if (answer) reportAnswer(it, answer); });
     btns.appendChild(b);
   };
-  mk('JĀ', 'yes', 'yes'); mk('NĒ', 'no', 'no');
-  const bar = document.createElement('div'); bar.className = 'rp-bar'; const fill = document.createElement('i'); bar.appendChild(fill);
-  box.append(head, btns, bar);
+  mk('JĀ', 'yes', 'yes'); mk('NĒ', 'no', 'no'); mk('Nezinu', 'skip', null);
+  box.append(head, btns);
   box.classList.add('show');
-  const t0 = performance.now();
-  const p = { it, box, timer: setTimeout(reportPromptHide, REPORT_PROMPT_MS), raf: 0 };
-  const tick = () => {                                               // countdown bar
-    if (reportsState.prompt !== p) return;
-    fill.style.transform = `scaleX(${Math.max(0, 1 - (performance.now() - t0) / REPORT_PROMPT_MS)})`;
-    p.raf = requestAnimationFrame(tick);
-  };
-  reportsState.prompt = p; tick();
+  reportsState.prompt = { it, box, q };
 }
-// Sends the answer with the evidence the server validates (position, speed, heading, GPS accuracy).
+// Atbilde (stāvot): serveris pārbauda, ka stāvu un ka pabraucu garām (report_pass ≤ 60 min).
 async function reportAnswer(it, answer) {
   const me = state.me || {};
   try {

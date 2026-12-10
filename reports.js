@@ -31,6 +31,10 @@ function reportErrorText(code) {
     case 'already_answered': return 'Uz šo jautājumu tu jau atbildēji.';
     case 'not_nearby':     return 'Atbildēt var tikai, braucot garām šai vietai.';
     case 'not_driving':    return 'Atbildēt var tikai braucot.';
+    // A4 (Nr. 50): atbilde tikai stāvot, pēc garāmbraukšanas
+    case 'not_stopped':    return 'Atbildēt var tikai stāvot — pēc brauciena.';
+    case 'not_passed':     return 'Atbildēt var tikai par ziņojumu, kuram pabrauci garām.';
+    case 'too_late':       return 'Atbildēt var stundas laikā pēc garāmbraukšanas.';
     case 'wrong_direction': return 'Tu brauc citā virzienā — atbilde netika ieskaitīta.';
     case 'poor_gps':       return 'Pārāk neprecīzs GPS — atbilde netika ieskaitīta.';
     case 'gps_suspect':    return 'Atrašanās vieta izskatās nepareiza — atbilde netika ieskaitīta.';
@@ -123,6 +127,9 @@ function reportsToMigrate(list, now = Date.now()) {
 // PREVIEW / TESTS versija (tools/build-preview.mjs ieliek preview.js, kas uzliek window.CZ_PREVIEW) — tā pati produkcijas
 // datubāze, tāpēc: ziņojumi ≤ 2 min, atbildes uz citu ziņojumiem un sava vieta citu kartē serverim netiek sūtītas.
 function czIsPreview() { return typeof window !== 'undefined' && window.CZ_PREVIEW === true; }
+// Preview ar produkcijas datubāzi: ziņojumi īsi, atbildes nesūta. Preview ar TESTA projektu (tools/build-preview.mjs czPreviewDb →
+// CZ_PREVIEW_TESTDB) — viss kā īstajā lietotnē, lai var pārbaudīt arī atbildes un monētas (A4).
+function czPreviewProdDb() { return czIsPreview() && window.CZ_PREVIEW_TESTDB !== true; }
 
 class ReportsApi {
   // auth — CzAuth (auth.js): sesija, url un atslēga
@@ -149,19 +156,34 @@ class ReportsApi {
     return j;
   }
   create(type, lat, lng, heading, minutes = null) {
-    if (czIsPreview()) minutes = Math.min(minutes || 2, 2);   // PREVIEW / TESTS: ziņojums dzīvo ≤ 2 min — netraucē īstiem lietotājiem
+    if (czPreviewProdDb()) minutes = Math.min(minutes || 2, 2);   // PREVIEW / TESTS: ziņojums dzīvo ≤ 2 min — netraucē īstiem lietotājiem
     return this._rpc('report_create', { p_type: type, p_lat: lat, p_lng: lng,
       p_heading: heading == null || !isFinite(heading) ? null : Math.round(heading), p_minutes: minutes }, { account: true });
   }
   async list(bbox) { return ((await this._rpc('report_list', bbox)) || []).map(reportFromRow); }
-  vote(rid, vote) { if (czIsPreview()) return Promise.resolve({ preview: true }); return this._rpc('report_vote', { p_id: rid, p_vote: vote }, { account: true }); }
+  vote(rid, vote) { if (czPreviewProdDb()) return Promise.resolve({ preview: true }); return this._rpc('report_vote', { p_id: rid, p_vote: vote }, { account: true }); }
   remove(rid) { return this._rpc('report_delete', { p_id: rid }, { account: true }); }
 
-  // v124: answer the confirmation prompt. ev — evidence the server checks before paying coins:
-  // { lat, lng, heading, speedKmh, accuracy, mock }. If the server does not have report_confirm yet
-  // (coins SQL not installed → 404), falls back to the legacy vote without coins.
+  // A4: braucot — „pabraucu garām” (bez lietotāja darbības). ev — { lat, lng, heading, speedKmh, accuracy, mock }, ko serveris
+  // pārbauda (tuvumā, brauc, virziens). Serveris bez Nr. 50 (404) → { old: true }: tad par ziņojumiem nejautā vispār.
+  async pass(rid, ev = {}) {
+    if (czPreviewProdDb()) return { ok: true, preview: true };
+    const num = v => (v == null || !isFinite(v) ? null : +v);
+    try {
+      const r = await this._rpc('report_pass', {
+        p_id: rid, p_lat: num(ev.lat), p_lng: num(ev.lng), p_heading: num(ev.heading) == null ? null : Math.round(ev.heading),
+        p_speed_kmh: num(ev.speedKmh), p_accuracy: num(ev.accuracy), p_mock: !!ev.mock }, { account: true });
+      if (r && r.error) throw Object.assign(new Error(r.error), { code: r.error });   // gps_suspect (atgriezts, ne izmests)
+      return r;
+    } catch (e) {
+      if (e.status === 404) return { old: true };
+      throw e;
+    }
+  }
+  // Atbilde uz jautājumu (A4: tikai stāvot, pēc garāmbraukšanas; ev — { speedKmh, mock }). Serverim bez report_confirm
+  // (monētu SQL nav — 404) — vecais balsojums bez monētām.
   async confirm(rid, answer, ev = {}) {
-    if (czIsPreview()) return { coins: 0, preview: true };   // PREVIEW: atbildes uz īstiem ziņojumiem serverim nesūta
+    if (czPreviewProdDb()) return { coins: 0, preview: true };   // PREVIEW ar produkcijas datubāzi: atbildes nesūta
     const num = v => (v == null || !isFinite(v) ? null : +v);
     try {
       const r = await this._rpc('report_confirm', {
@@ -207,27 +229,57 @@ class ReportsApi {
   }
 }
 
-// v124: the confirmation prompt — is this report worth asking about right now?
-//   a   — { it, dist } from nextAlertAhead() (dist = metres ahead along my road)
-//   ctx — { asked:Set, odo, lastAskOdo, toTurn, speedKmh, busy }
-// Returns '' when the prompt should be shown, otherwise the reason it is not (for tests / debugging).
-const REPORT_ASK_MIN_GAP_M = 1000;      // at most one prompt per ~1 km driven
-const REPORT_ASK_TURN_M = 250;          // never right before a turn / intersection on the route
-function reportAskBlock(a, ctx) {
+// A4 (audits 09.12; īpašnieka lēmumi 10.12.2026): par citu ziņojumiem NEKAD nejautā braucot. Braucot lietotne tikai
+// atzīmē, ka pabrauca garām (report_pass — serveris pārbauda vietu, ātrumu, virzienu), bet jautā PĒC brauciena:
+// kad mašīna stāv ≥ stopS sekundes vai navigācija pabeigta, ≤ windowMin min pēc garāmbraukšanas, ≤ maxRow jautājumi
+// pēc kārtas, viens reizē, starp jautājumiem (kopā ar citiem jautājumiem stāvot, piem. B3 zīmju pārbaudi) ≥ gapS sekundes.
+// Robežas — valstu datos (data/countries.js reportAsk), šeit tikai rezerve.
+const REPORT_ASK_DEFAULT = { stopS: 120, afterNavEnd: true, windowMin: 60, maxRow: 3, gapS: 120 };
+// Kopīgs visiem jautājumiem stāvot (pēdējā jautājuma laiks) — lai divi dažādi jautājumi neparādās viens pēc otra.
+const CZ_STOP_ASK = { lastAt: 0 };
+function reportAskRules(lat, lng) {
+  const c = typeof czCountryAt === 'function' ? czCountryAt(lat, lng) : null;
+  const r = c && c.rules ? c.rules : (typeof czCountryRules === 'function' ? czCountryRules(null) : null);
+  return Object.assign({}, REPORT_ASK_DEFAULT, r && r.reportAsk);
+}
+
+// Garāmbraukšana: vai šo ziņojumu tagad atzīmēt kā „pabraucu garām”. '' — atzīmēt, citādi iemesls (testiem).
+//   a   — { it, dist } no nextAlertAhead() (dist — metri uz priekšu pa manu ceļu)
+//   ctx — { passed: Set (jau atzīmētie), speedKmh }
+function reportPassBlock(a, ctx) {
   if (!a || !a.it || a.it.source !== 'shared') return 'none';
   const it = a.it, cfg = typeof REPORT_TYPE_CONFIG !== 'undefined' ? REPORT_TYPE_CONFIG[it.type] : null;
   if (!cfg || !cfg.ask) return 'type';
   if (it.mine) return 'mine';
   if (it.myVote) return 'voted';
-  if (ctx.asked && ctx.asked.has(it.id)) return 'asked';
-  if (ctx.busy) return 'busy';
+  if (ctx.passed && ctx.passed.has(it.id)) return 'passed';
   if (a.dist > cfg.askDistance || a.dist < 40) return 'distance';
   if (!(ctx.speedKmh >= 5)) return 'speed';
-  if (ctx.toTurn != null && ctx.toTurn < REPORT_ASK_TURN_M) return 'turn';
-  if (ctx.lastAskOdo != null && ctx.odo - ctx.lastAskOdo < REPORT_ASK_MIN_GAP_M) return 'gap';
   return '';
 }
 
+// Jautājums pēc brauciena: { item } — par ko jautāt tagad, vai { reason } — kāpēc ne.
+//   queue — [{ it, at }] garāmbrauktie ziņojumi (serveris atzīmi pieņēma), at — garāmbraukšanas laiks (ms)
+//   ctx   — { now, speedKmh, stoppedSince (ms vai 0), navEndedAt (ms vai 0), lastAskAt (ms, kopīgs), askedInRow, busy, rules }
+function reportAskPick(queue, ctx) {
+  const R = Object.assign({}, REPORT_ASK_DEFAULT, ctx.rules), now = ctx.now;
+  if (ctx.busy) return { reason: 'busy' };
+  if (ctx.speedKmh != null && ctx.speedKmh > 3) return { reason: 'moving' };
+  const stopped = ctx.stoppedSince && now - ctx.stoppedSince >= R.stopS * 1000;
+  const navDone = R.afterNavEnd && ctx.navEndedAt && ctx.navEndedAt <= now;
+  if (!stopped && !navDone) return { reason: 'not_stopped' };
+  if (ctx.lastAskAt && now - ctx.lastAskAt < R.gapS * 1000) return { reason: 'gap' };
+  if ((ctx.askedInRow || 0) >= R.maxRow) return { reason: 'row' };
+  const ok = (queue || []).filter(q => q && q.it && !q.it.myVote && now - q.at <= R.windowMin * 60000 && !(q.it.expiresAt && q.it.expiresAt <= now));
+  if (!ok.length) return { reason: 'none' };
+  return { item: ok.reduce((a, b) => (b.at > a.at ? b : a)) };            // jaunākais
+}
+// Rinda: tikai ≤ windowMin vecie un neatbildētie (pārējos izmet)
+function reportAskPrune(queue, now, rules) {
+  const R = Object.assign({}, REPORT_ASK_DEFAULT, rules);
+  return (queue || []).filter(q => q && q.it && !q.it.myVote && now - q.at <= R.windowMin * 60000);
+}
+
 if (typeof module !== 'undefined') {
-  module.exports = { ReportsApi, reportAskBlock, REPORT_ASK_MIN_GAP_M, REPORT_ASK_TURN_M, reportErrorText, reportFromRow, reportInfo, reportBBox, reportBoxesCover, reportsToMigrate, reportAgo, reportDur };
+  module.exports = { ReportsApi, reportPassBlock, reportAskPick, reportAskPrune, reportAskRules, REPORT_ASK_DEFAULT, CZ_STOP_ASK, reportErrorText, reportFromRow, reportInfo, reportBBox, reportBoxesCover, reportsToMigrate, reportAgo, reportDur };
 }

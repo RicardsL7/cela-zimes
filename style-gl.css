@@ -1150,7 +1150,7 @@ html.navigating .alt-bubble { display: none; }
 .report-legal-note { margin: 10px 2px 0; font-size: 13px; line-height: 1.4; color: var(--muted, #6b7280); }
 .report-btn[hidden] { display: none; }
 
-/* Jautājums braucot: virs apakšējās joslas, neaizsedz pagrieziena norādes augšā */
+/* A4: jautājums pēc brauciena (stāvot): virs apakšējās joslas */
 .rep-prompt {
   position: fixed; z-index: 58; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 104px);
   width: min(420px, calc(100vw - 24px)); transform: translate(-50%, 24px); opacity: 0; pointer-events: none;
@@ -1164,13 +1164,14 @@ html.navigating .alt-bubble { display: none; }
 .rp-coin { flex: none; display: flex; align-items: center; gap: 4px; padding: 4px 9px; border-radius: 99px;
   background: #fff4d6; color: #8a5a00; font: 800 14px var(--font-body); }
 .rp-coin::before { content: ''; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffe27a, #f2b01e 60%, #c98a00); }
+.rp-q small.rp-ago { display: block; margin-top: 2px; font: 500 14px/1.2 var(--font-body); color: var(--muted, #6b7280); }
 .rp-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 12px; }
+.rp-btn.skip { grid-column: 1 / -1; min-height: 44px; font: 700 17px var(--font-body); letter-spacing: 0; color: var(--fg);
+  background: none; border: 1.5px solid var(--line); }
 .rp-btn { border: 0; border-radius: 16px; min-height: 64px; font: 800 26px var(--font-body); letter-spacing: .04em; color: #fff; cursor: pointer; }
 .rp-btn.yes { background: var(--go); }
 .rp-btn.no { background: var(--danger); }
 .rp-btn:active { transform: scale(.97); }
-.rp-bar { height: 4px; margin: 0 -12px; background: color-mix(in srgb, var(--fg) 10%, transparent); }
-.rp-bar i { display: block; height: 100%; background: var(--accent); transform-origin: left; }
 .navigating .rep-prompt { bottom: calc(env(safe-area-inset-bottom, 0px) + 112px); }
 
 /* Monēta */

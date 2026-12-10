@@ -1187,6 +1187,7 @@ test('PREVIEW / TESTS: uzraksts, un ar produkcijas datubāzi — ziņojumi ≤ 2
     try { P.czPreviewDb(d, 'https://imhewfxwxkxfdxxenugz.supabase.co', 'sb_secret_xyz'); } catch { thrown++; }
     try { P.czPreviewDb(d, 'http://evil.example', 'sb_publishable_x'); } catch { thrown++; }
     eq(thrown, 2, 'secret atslēgu un ne-Supabase adresi atsaka');
+    fs.writeFileSync(path.join(d, 'preview.js'), 'window.CZ_PREVIEW = true;\n');
     P.czPreviewDb(d, 'https://imhewfxwxkxfdxxenugz.supabase.co', 'sb_publishable_TEST');
     const rc = fs.readFileSync(path.join(d, 'rides-config.js'), 'utf8'), ih = fs.readFileSync(path.join(d, 'index.html'), 'utf8');
     ok(rc.includes("url: 'https://imhewfxwxkxfdxxenugz.supabase.co'") && rc.includes("anonKey: 'sb_publishable_TEST'") && rc.includes("captchaSiteKey: ''"), 'rides-config.js → testa projekts');
@@ -1195,6 +1196,7 @@ test('PREVIEW / TESTS: uzraksts, un ar produkcijas datubāzi — ziņojumi ≤ 2
     P.czPreviewDb(d, 'https://imhewfxwxkxfdxxenugz.supabase.co', 'sb_publishable_TEST');
     const rm = fs.readFileSync(path.join(d, 'rides-config.js'), 'utf8');
     ok(rm.includes("url:'https://imhewfxwxkxfdxxenugz.supabase.co'") && rm.includes("anonKey:'sb_publishable_TEST'") && rm.includes("captchaSiteKey:''") && !rm.includes('PROD'), 'saspiestā rides-config.js (--minify) — arī nomaina');
+    eq(fs.readFileSync(path.join(d, 'preview.js'), 'utf8').split('window.CZ_PREVIEW_TESTDB = true;').length, 2, 'A4: testa projekts → CZ_PREVIEW_TESTDB (vienreiz) — atbildes un monētas strādā');
   }
   ok(h.indexOf('<script src="preview.js?v=abc1234"></script>') < h.indexOf('<title>') && h.includes('<title>PREVIEW · Ceļa Zīmes</title>'), 'preview.js pirmais, nosaukums');
   ok(h.includes('<meta name="robots" content="noindex, nofollow">'), 'noindex');
@@ -2645,8 +2647,8 @@ test('v123: statusa josla tikai GPS problēmai; poga „Es” paslēpta, „Cent
 });
 
 // ---------- v124: Ziņot (5 veidi), jautājums JĀ/NĒ, Garāža, citi braucēji ----------
-test('v124: ziņošanas veidi = report_types; jautājuma noteikumi (300 m, 1 km, ne pirms pagrieziena)', () => {
-  const C = G('REPORT_TYPE_CONFIG'), PK = G('REPORT_PICKER'), T = G('ALERT_TYPES'), block = G('reportAskBlock');
+test('v124 → A4: ziņošanas veidi = report_types; garāmbraukšanas atzīme (300 m, sastrēgums 150 m, tikai braucot)', () => {
+  const C = G('REPORT_TYPE_CONFIG'), PK = G('REPORT_PICKER'), T = G('ALERT_TYPES'), block = G('reportPassBlock');
   const sql = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'coins-1.sql'), 'utf8');
   eq(PK.join(), 'police,camera-mobile,jam,accident,obstacle', 'izvēlē tikai 5 veidi');
   for (const m of sql.matchAll(/\('([a-z-]+)',\s+'([^']+)',\s+'[a-z-]+',\s+(\d+),\s+'([^']+)',\s+\d+,\s+(\d+)\)/g)) {
@@ -2657,20 +2659,15 @@ test('v124: ziņošanas veidi = report_types; jautājuma noteikumi (300 m, 1 km,
     ok(c.ask && c.reward === 10 && c.askOnce, id + ': jautā, 10 monētas, vienreiz');
   }
   const it = { id: 'rep:1', rid: '1', type: 'police', source: 'shared', mine: false, myVote: null };
-  const ctx = (o = {}) => Object.assign({ asked: new Set(), odo: 5000, lastAskOdo: null, toTurn: null, speedKmh: 50, busy: false }, o);
-  eq(block({ it, dist: 280 }, ctx()), '', '280 m priekšā — jautā');
+  const ctx = (o = {}) => Object.assign({ passed: new Set(), speedKmh: 50 }, o);
+  eq(block({ it, dist: 280 }, ctx()), '', '280 m priekšā — atzīmē garāmbraukšanu');
   eq(block({ it, dist: 450 }, ctx()), 'distance', 'par tālu');
   eq(block({ it, dist: 20 }, ctx()), 'distance', 'jau garām');
   eq(block({ it: { ...it, type: 'jam' }, dist: 200 }, ctx()), 'distance', 'sastrēgums — tikai iebraucot (150 m)');
   eq(block({ it: { ...it, type: 'jam' }, dist: 120 }, ctx()), '', 'sastrēgums 120 m');
-  eq(block({ it: { ...it, mine: true }, dist: 200 }, ctx()), 'mine', 'savu nejautā');
+  eq(block({ it: { ...it, mine: true }, dist: 200 }, ctx()), 'mine', 'savu ne');
   eq(block({ it: { ...it, myVote: 'still' }, dist: 200 }, ctx()), 'voted', 'jau atbildēts');
-  eq(block({ it, dist: 200 }, ctx({ asked: new Set(['rep:1']) })), 'asked', 'vienreiz par ziņojumu');
-  eq(block({ it, dist: 200 }, ctx({ busy: true })), 'busy', 'viens jautājums vienlaikus');
-  eq(block({ it, dist: 200 }, ctx({ toTurn: 180 })), 'turn', 'ne pirms pagrieziena');
-  eq(block({ it, dist: 200 }, ctx({ toTurn: 600 })), '', 'pagrieziens tālu');
-  eq(block({ it, dist: 200 }, ctx({ lastAskOdo: 4400 })), 'gap', 'ne biežāk kā reizi ~1 km');
-  eq(block({ it, dist: 200 }, ctx({ lastAskOdo: 3900 })), '', 'pēc 1,1 km — atkal drīkst');
+  eq(block({ it, dist: 200 }, ctx({ passed: new Set(['rep:1']) })), 'passed', 'vienreiz par ziņojumu');
   eq(block({ it, dist: 200 }, ctx({ speedKmh: 2 })), 'speed', 'tikai braucot');
   eq(block({ it: { ...it, type: 'pothole' }, dist: 200 }, ctx()), 'type', 'veidam bez jautājuma — nejautā');
   eq(block({ it: { ...it, source: 'osm' }, dist: 200 }, ctx()), 'none', 'tikai lietotāju ziņojumi');
@@ -2774,7 +2771,7 @@ test('v124: citi braucēji — tikai ar „Palīdzēt citiem” (jaunā versija)
   }
   const app = czAppSrc();
   ok(/for \(const type of REPORT_PICKER\)/.test(app), 'izvēlē REPORT_PICKER');
-  ok(/REPORT_PROMPT_MS = 7000/.test(app) && /mk\('JĀ', 'yes', 'yes'\); mk\('NĒ', 'no', 'no'\)/.test(app), 'JĀ / NĒ, 7 s');
+  ok(app.includes("mk('JĀ', 'yes', 'yes'); mk('NĒ', 'no', 'no'); mk('Nezinu', 'skip', null);") && !app.includes('REPORT_PROMPT_MS'), 'A4: JĀ / NĒ / Nezinu, bez 7 s skaitītāja');
   ok(/mock: !!state\.testMode/.test(app), 'testa režīmā — bez monētām');
   ok(/it\.pending && !it\.mine\) reportsState\.pending\.set/.test(app), 'neapstiprinātos nezīmē, bet par tiem jautā');
   ok(!/reportAskStill|reportPassed/.test(app), 'vecais „Vēl ir?” pēc garāmbraukšanas noņemts');
@@ -6930,6 +6927,81 @@ test('10.12 Z11: CI — scenāriji, kad ārējie serveri nestrādā / „karāja
   ok(src.includes('if ((r.ok && known) || (!r.ok && !known)) bad++;'), 'zināmā kļūme, kas sāk strādāt, arī ir kļūda (jāizņem no KNOWN)');
   const known = src.slice(src.indexOf('const KNOWN = {'), src.indexOf('};', src.indexOf('const KNOWN = {')));
   for (const line of known.split('\n').slice(1).filter(l => l.trim())) ok(line.includes('PR #'), 'KNOWN ieraksts bez PR atsauces: ' + line.trim());
+});
+
+test('10.12 A4: jautājums par ziņojumu tikai pēc brauciena — stāv ≥ 2 min vai navigācija pabeigta, ≤ 60 min, ≤ 3 pēc kārtas, ≥ 2 min starpa', () => {
+  const pick = G('reportAskPick'), prune = G('reportAskPrune'), rulesAt = G('reportAskRules'), D = G('REPORT_ASK_DEFAULT');
+  eq(JSON.stringify(D), JSON.stringify({ stopS: 120, afterNavEnd: true, windowMin: 60, maxRow: 3, gapS: 120 }), 'noklusējums');
+  const R = rulesAt(56.95, 24.1);
+  ok(R.stopS === 120 && R.windowMin === 60 && R.maxRow === 3 && R.gapS === 120 && R.afterNavEnd === true, 'Latvijā — no valstu datiem (_default.reportAsk)');
+  const cd = require('../data/countries.js').CZ_COUNTRY_DATA;
+  ok(cd._default.reportAsk && cd._default.reportAsk.stopS === 120, 'robežas valstu datos');
+  ok(fs.readFileSync(path.join(__dirname, '..', 'country.js'), 'utf8').includes("for (const k of ['speed', 'parking', 'legal', 'money', 'reportAsk'])"), 'valsts var mainīt atsevišķus laukus');
+  const T0 = 1e12, min = 60000, it = (id, o = {}) => Object.assign({ id, rid: id, type: 'police', expiresAt: T0 + 60 * min }, o);
+  const q = [{ it: it('a'), at: T0 - 30 * min }, { it: it('b'), at: T0 - 5 * min }];
+  const c = (o = {}) => Object.assign({ now: T0, speedKmh: 0, stoppedSince: T0 - 3 * min, navEndedAt: 0, lastAskAt: 0, askedInRow: 0, busy: false }, o);
+  eq(pick(q, c()).item.it.id, 'b', 'stāv 3 min → jautā par jaunāko');
+  eq(pick(q, c({ speedKmh: 40 })).reason, 'moving', 'braucot — nekad');
+  eq(pick(q, c({ speedKmh: 4 })).reason, 'moving', '4 km/h — brauc');
+  eq(pick(q, c({ stoppedSince: T0 - 90000 })).reason, 'not_stopped', 'luksofors / sastrēgums (1,5 min) — nejautā');
+  eq(pick(q, c({ stoppedSince: 0 })).reason, 'not_stopped', 'nestāv');
+  eq(pick(q, c({ stoppedSince: 0, navEndedAt: T0 - 10000 })).item.it.id, 'b', 'navigācija pabeigta — uzreiz (stāvot)');
+  eq(pick(q, c({ stoppedSince: 0, navEndedAt: T0 - 10000, speedKmh: 12 })).reason, 'moving', 'pabeigta, bet vēl brauc — nē');
+  eq(pick(q, c({ stoppedSince: 0, navEndedAt: T0 - 10000, rules: { afterNavEnd: false } })).reason, 'not_stopped', 'valsts var izslēgt „pēc navigācijas”');
+  eq(pick(q, c({ speedKmh: null })).item.it.id, 'b', 'ātrums nav zināms — stāvēšanu nosaka vieta (app)');
+  eq(pick(q, c({ lastAskAt: T0 - 60000 })).reason, 'gap', 'starp jautājumiem ≥ 2 min (arī B3)');
+  eq(pick(q, c({ lastAskAt: T0 - 121000 })).item.it.id, 'b', 'pēc 2 min — atkal');
+  eq(pick(q, c({ askedInRow: 3 })).reason, 'row', '≤ 3 pēc kārtas');
+  eq(pick(q, c({ busy: true })).reason, 'busy', 'viens reizē');
+  eq(pick([{ it: it('a'), at: T0 - 61 * min }], c()).reason, 'none', '> 60 min — vairs nejautā');
+  eq(pick([{ it: it('a', { expiresAt: T0 - 1 }), at: T0 - 5 * min }], c()).reason, 'none', 'ziņojums beidzies — nejautā (serveris atteiktu)');
+  eq(pick([{ it: it('a', { myVote: 'gone' }), at: T0 - 5 * min }], c()).reason, 'none', 'jau atbildēts — nē');
+  eq(pick(q, c({ stoppedSince: T0 - 70000, rules: { stopS: 60 } })).item.it.id, 'b', 'valsts dati: cits stāvēšanas laiks');
+  eq(prune([{ it: it('a'), at: T0 - 61 * min }, { it: it('b'), at: T0 - 1 * min }, { it: it('c', { myVote: 'still' }), at: T0 }], T0).map(x => x.it.id).join(), 'b', 'rinda: vecie un atbildētie izmesti');
+  // Lietotne: braucot tikai atzīme (nekāda kartīte), kartīte tikai no reportAskTick; bez skaitītāja; sākot braukt — pazūd
+  const app = czAppSrc();
+  const pass = app.slice(app.indexOf('function reportPassTick('), app.indexOf('function reportStopTrack('));
+  ok(pass.includes('reportsApi.pass(it.rid,') && !pass.includes('reportPromptShow') && !pass.includes('czToast'), 'braucot — tikai report_pass, ne kartīte, ne ziņa');
+  const tick = app.slice(app.indexOf('function reportAskTick('), app.indexOf('function reportNavArrived('));
+  ok(tick.includes('reportAskPick(reportsState.queue,') && tick.includes('reportPromptShow(p.item)') && tick.includes('CZ_STOP_ASK.lastAt = now'), 'kartīte — tikai pēc reportAskPick');
+  ok(app.split('reportPromptShow(').length === 3, 'kartīti rāda tikai viena vieta');
+  const st = app.slice(app.indexOf('function reportStopTrack('), app.indexOf('function reportAskTick('));
+  ok(st.includes('distM(a.lat, a.lng, me.lat, me.lng) > 40') && st.includes('reportPromptHide()') && st.includes('reportsState.askedInRow = 0'), 'brauc (ātrums vai > 40 m) → kartīte pazūd, skaitītājs no jauna');
+  ok(app.includes('setInterval(reportAskTick, REPORT_ASK_TICK_MS)') && app.includes("if (typeof reportNavArrived === 'function') reportNavArrived();"), 'pārbauda regulāri; navigācijas beigas');
+  ok(app.includes("if (r && r.old) { reportsState.serverOld = true; return; }"), 'serveris bez Nr. 50 — nejautā vispār');
+  const C = G('REPORT_TYPE_CONFIG');
+  for (const k of ['police', 'camera-mobile', 'jam', 'accident', 'obstacle']) ok(C[k].questionAfter.includes('bija'), k + ': jautājums pagātnē');
+});
+
+test('10.12 A4: ReportsApi.pass — pierādījumi serverim; 404 → vecs serveris; preview ar testa projektu sūta, ar produkcijas — nē', async () => {
+  const CzAuth = G('CzAuth'), ReportsApi = G('ReportsApi');
+  const mem = (init = {}) => { const m = new Map(Object.entries(init)); return { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
+  const consent = JSON.stringify({ terms: G('CZ_TERMS_VERSION'), privacy: G('CZ_PRIVACY_VERSION'), at: 'x' });
+  const sess = JSON.stringify({ access_token: 'eyJ0.eyJzdWIiOiJ1MSJ9.x', refresh_token: 'r', expires_at: Date.now() + 3600e3, user_id: 'u1' });
+  const mk = handler => { const calls = []; const f = async (url, o = {}) => { calls.push({ url, body: o.body }); const [st, b] = handler(url) || [200, {}];
+    return { ok: st < 400, status: st, text: async () => JSON.stringify(b), json: async () => b }; }; f.calls = calls; return f; };
+  const cfg = { url: 'https://x.supabase.co', anonKey: 'anon' };
+  const api = f => new ReportsApi(new CzAuth(cfg, { storage: mem({ 'cz.consent': consent, 'cz.auth.session': sess }), fetch: f }));
+  let f = mk(u => u.includes('report_pass') ? [200, { ok: true }] : [201, {}]);
+  eq((await api(f).pass('r1', { lat: 56.9, lng: 24.1, heading: 91.6, speedKmh: 54, accuracy: 8, mock: true })).ok, true);
+  const b = JSON.parse(f.calls.find(c => c.url.includes('rpc/report_pass')).body);
+  ok(b.p_id === 'r1' && b.p_heading === 92 && b.p_speed_kmh === 54 && b.p_lat === 56.9 && b.p_mock === true, 'pierādījumi');
+  f = mk(u => u.includes('report_pass') ? [404, { message: 'Could not find the function' }] : [201, {}]);
+  ok((await api(f).pass('r1', {})).old, 'serveris bez Nr. 50 → old');
+  f = mk(u => u.includes('report_pass') ? [200, { error: 'gps_suspect' }] : [201, {}]);
+  let code = null; try { await api(f).pass('r1', {}); } catch (e) { code = e.code; } eq(code, 'gps_suspect');
+  const errText = G('reportErrorText');
+  for (const k of ['not_stopped', 'not_passed', 'too_late']) ok(errText(k) && errText(k) !== errText('xyz'), k + ' — saprotams teksts');
+  // preview: ar produkcijas datubāzi — nesūta; ar testa projektu — sūta
+  vm.runInContext('globalThis.window = globalThis.window || {}; window.CZ_PREVIEW = true; window.CZ_PREVIEW_TESTDB = undefined;', ctx);
+  f = mk(() => [200, { ok: true }]);
+  const r1 = await api(f).pass('r1', {}), r2 = await api(f).confirm('r1', 'yes', {});
+  ok(r1.preview && r2.preview && !f.calls.length, 'preview ar produkcijas datubāzi — nekas netiek sūtīts');
+  vm.runInContext('window.CZ_PREVIEW_TESTDB = true;', ctx);
+  f = mk(u => u.includes('report_confirm') ? [200, { coins: 10 }] : [200, { ok: true }]);
+  await api(f).pass('r1', {}); const r3 = await api(f).confirm('r1', 'yes', {});
+  ok(r3.coins === 10 && f.calls.some(c => c.url.includes('report_pass')) && f.calls.some(c => c.url.includes('report_confirm')), 'preview ar testa projektu — sūta kā īstā lietotne');
+  vm.runInContext('window.CZ_PREVIEW = undefined; window.CZ_PREVIEW_TESTDB = undefined;', ctx);
 });
 
 Promise.all(pending).then(() => {

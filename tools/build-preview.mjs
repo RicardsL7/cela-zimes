@@ -87,6 +87,9 @@ export function czPreviewDb(dir, url, key) {
     .replace(/(captchaSiteKey\s*:\s*)(["'])[^"']*\2/, "$1''");
   if (!cfg.includes(key) || cfg.includes(prod)) throw new Error('rides-config.js: neizdevās nomainīt');
   fs.writeFileSync(rc, cfg);
+  // A4: preview ar testa projektu — atbildes un monētas strādā kā īstajā lietotnē (reports.js czPreviewProdDb)
+  const pj = path.join(dir, 'preview.js');
+  if (fs.existsSync(pj) && !fs.readFileSync(pj, 'utf8').includes('CZ_PREVIEW_TESTDB')) fs.appendFileSync(pj, '\nwindow.CZ_PREVIEW_TESTDB = true;\n');
   for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.html') || f === 'sw.js')) {
     const p = path.join(dir, f);
     const h = fs.readFileSync(p, 'utf8');

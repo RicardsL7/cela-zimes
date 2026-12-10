@@ -1314,3 +1314,21 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
 - Pārējie Z11 punkti jau ir savos PR: Mapillary „karājas” — `tests/mly-smoke.js` (PR #16), „zīme beidzas krustojumā” —
   run.js „10.12 K1” (PR #13).
 - Tests run.js „10.12 Z11”.
+
+
+## A4 no audita 09.12 — jautājums par ziņojumu tikai pēc brauciena (zars `ask-after-drive`, 10.12.2026)
+
+- Īpašnieka lēmumi (10.12.2026): jautāt TIKAI pēc brauciena — mašīna stāv > 2 min vai navigācija pabeigta; pie luksofora /
+  sastrēgumā nekā; robežas valstu datos (`data/countries.js` `_default.reportAsk`); logs 60 min, ≤ 3 pēc kārtas, viens reizē,
+  starp jautājumiem (arī ar B3) ≥ 2 min; garāmbraukšanas atzīme serverī; vecās versijas atbildes braucot — noraidīt uzreiz;
+  sastrēgums — tāpat kā pārējie; „Ziņot” braucot — vēlāk ar A5; monētas +10 kā līdz šim.
+- SQL Nr. 50 `supabase/reports-3-ask-after-drive.sql` (+ atcelšana): `report_pass` (braucot, bez lietotāja darbības; pārbaudes kā
+  agrāk atbildei), `report_passes` (bez koordinātām, ≤ 2 h), `report_confirm` — tikai stāvot un ≤ 60 min pēc garāmbraukšanas
+  (`not_stopped`, `not_passed`, `too_late`); „JĀ” pagarina no garāmbraukšanas brīža. B3 → Nr. 51.
+- Lietotne: `reports.js` (`reportPassBlock`, `reportAskPick`, `reportAskRules`, `ReportsApi.pass`, kopīgs `CZ_STOP_ASK`),
+  `app-reports-gl.js` (garāmbraukšana fonā; stāvēšana pēc ātruma un vietas ≤ 40 m; kartīte JĀ / NĒ / Nezinu bez skaitītāja;
+  sākot braukt — pazūd), `alerts.js` (`questionAfter`), `app-gl.js` (navigācija pabeigta → `reportNavArrived`).
+  Serveris bez Nr. 50 → jaunā lietotne nejautā vispār. Izvietošana: vispirms SQL, tad lietotne.
+- Preview ar testa projektu (`CZ_PREVIEW_TESTDB`, tools/build-preview.mjs) — ziņojumi un atbildes strādā kā īstajā lietotnē.
+- Privātuma politikas teikums — `docs/JURISTAM.md` (juridiskais teksts nav mainīts).
+- Testi: run.js „10.12 A4” (2), SQL `tests/ask-after-drive-test.sql` (27), CI `tests/ask-smoke.js`.
