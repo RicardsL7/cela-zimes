@@ -33,7 +33,11 @@ function jpegInfo(b) {
   const res = { steps: {}, errors: [] };
   const authSrc = fs.readFileSync(path.join(__dirname, '..', 'auth.js'), 'utf8');   // avots (būvētajā vietnē saspiests)
   const consentV = { terms: (authSrc.match(/CZ_TERMS_VERSION = '([^']+)'/) || [])[1], privacy: (authSrc.match(/CZ_PRIVACY_VERSION = '([^']+)'/) || [])[1] };
-  let reply = null, lastBody = null, calls = 0;
+  let reply = null, lastBody = null, lastHeaders = null, calls = 0;
+  // A7: anonīms konts (GoTrue signup) un piekrišanas ieraksts (user_consents) — aizvietoti
+  const b64u = o => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const JWT = b64u({ alg: 'HS256', typ: 'JWT' }) + '.' + b64u({ sub: 'b1000000-0000-0000-0000-00000000000a', is_anonymous: true, role: 'authenticated', exp: 4102444800 }) + '.c2ln';
+  const consents = [];
   const run = async preview => {
     const ctx = await browser.newContext({ timezoneId: 'Europe/Riga', serviceWorkers: 'block', viewport: { width: 420, height: 860 },
       geolocation: { latitude: 56.95, longitude: 24.11 }, permissions: ['geolocation'] });
@@ -50,10 +54,18 @@ function jpegInfo(b) {
         return route.fulfill({ status: 200, body, headers: { 'content-type': mime(f) } });
       }
       if (u.hostname === 'tiles.openfreemap.org' && u.pathname.startsWith('/styles/')) return route.fulfill({ status: 200, body: JSON.stringify(STYLE), headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' } });
+      const sbh = { 'access-control-allow-origin': 'https://app.test', 'access-control-allow-headers': 'content-type, apikey, authorization, x-client-info, prefer', 'access-control-allow-methods': 'GET, POST, OPTIONS', 'content-type': 'application/json' };
+      if (/\.supabase\.co$/.test(u.hostname) && (u.pathname === '/auth/v1/signup' || u.pathname === '/rest/v1/user_consents')) {
+        if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: sbh });
+        if (u.pathname === '/auth/v1/signup') return route.fulfill({ status: 200, headers: sbh,
+          body: JSON.stringify({ access_token: JWT, token_type: 'bearer', expires_in: 3600, refresh_token: 'r1', user: { id: 'b1000000-0000-0000-0000-00000000000a', is_anonymous: true } }) });
+        consents.push(JSON.parse(route.request().postData() || '{}'));
+        return route.fulfill({ status: 201, body: '', headers: sbh });
+      }
       if (u.hostname === 'imhewfxwxkxfdxxenugz.supabase.co' && u.pathname === '/functions/v1/b1-read') {
-        const h = { 'access-control-allow-origin': 'https://app.test', 'access-control-allow-headers': 'content-type', 'content-type': 'application/json' };
+        const h = sbh;
         if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: h });
-        calls++; lastBody = JSON.parse(route.request().postData() || '{}');
+        calls++; lastBody = JSON.parse(route.request().postData() || '{}'); lastHeaders = route.request().headers();
         return route.fulfill({ status: reply.status || 200, body: JSON.stringify(reply.body), headers: h });
       }
       return route.fulfill({ status: 503, body: '', headers: { 'access-control-allow-origin': '*' } });
@@ -62,6 +74,7 @@ function jpegInfo(b) {
     page.on('pageerror', e => res.errors.push((preview ? 'P ' : 'N ') + String(e && e.message || e).slice(0, 300)));
     await page.goto('https://app.test/index.html');
     await page.waitForFunction(() => typeof parkCheck === 'function' && typeof b1Decide === 'function' && typeof b1Start === 'function', null, { timeout: 40000 });
+    await page.evaluate(() => { const a = typeof czAuthGet === 'function' && czAuthGet(); if (a) a.captcha = async () => 'smoke-captcha'; });   // A7: Turnstile aizvietots
     await page.evaluate(() => { roadIndex.covers = () => true; parkEnsureView = async () => true; parkLoadSigns = async () => true; parkLoadOsm = async () => null; });
     await page.evaluate(() => parkCheck(56.95, 24.11, { own: false }));
     await page.waitForSelector('#parkBody .pk-verdict', { timeout: 20000 });
@@ -112,11 +125,14 @@ function jpegInfo(b) {
   reply = { body: { ok: true, prompt: 'p2', read: { unreadable: false, signs: [S({ kind: 'no_stopping' }), S({ kind: 'other', name: 'speed limit 30' })] } } };
   await shoot();
   await page.waitForFunction(() => /NĒ — apstāties aizliegts/.test(document.querySelector('#parkBody .pk-head').textContent), null, { timeout: 15000 })
-    .catch(async e => { console.error('DEBUG', calls, res.errors, await page.evaluate(() => [document.querySelector('#parkBody .pk-head').textContent, (document.getElementById('parkToast') || {}).textContent, window.__csp, !!document.querySelector('.b1-notice'), !!document.querySelector('.b1-wait')])); throw e; });
+    .catch(async e => { console.error('DEBUG', calls, res.errors, await page.evaluate(() => [document.querySelector('#parkBody .pk-head').textContent, (document.getElementById('parkToast') || {}).textContent, window.__csp, !!document.querySelector('.b1-notice'), !!document.querySelector('.b1-wait')]), await page.evaluate(async () => { const a = czAuthGet(); try { return [!!a, typeof RIDES_CONFIG !== 'undefined' && RIDES_CONFIG.url, !!(a && a.captcha), await a.token({ create: true })]; } catch (x) { return ['ERR', x.code, x.message, x.status]; } })); throw e; });
   const sent = Buffer.from(lastBody.image, 'base64'), info = jpegInfo(sent);
   res.steps.sentJpeg = info.jpeg; res.steps.sentNoExif = !info.exif && !sent.includes(Buffer.from('GPS 56.95'));
   res.steps.sentSize = [info.w, info.h]; res.steps.sentMax1280 = Math.max(info.w, info.h) <= 1280 && info.w > 0;
   res.steps.onlyImageSent = JSON.stringify(Object.keys(lastBody)) === '["image"]';
+  // A7: ar konta JWT un piekrišanu serverī (parking_photo) — pirms foto sūtīšanas
+  res.steps.sentJwt = lastHeaders.authorization === 'Bearer ' + JWT && !!lastHeaders.apikey;
+  res.steps.consentSaved = consents.some(c => c.kind === 'parking_photo' && c.accepted === true);
   res.steps.reasonFromPhoto = await page.evaluate(() => [...document.querySelectorAll('#parkBody .pk-rs')].some(e => /tavs foto/.test(e.textContent)));
   res.steps.fineB1 = await page.evaluate(() => /AI nolasīja no tava foto/.test(document.querySelector('#parkBody .pk-fine').textContent));
   res.steps.noticeOnce = await page.evaluate(() => localStorage.getItem('cz.b1.notice') === '1');
@@ -141,6 +157,15 @@ function jpegInfo(b) {
   await shoot();
   await page.waitForFunction(() => /limits ir sasniegts/.test((document.getElementById('parkToast') || {}).textContent || ''), null, { timeout: 15000 });
   res.steps.limitToast = true;
+  // e) A7: serverī nav piekrišanas — atkal piekrišanas teksts (nevis kļūda)
+  reply = { status: 403, body: { error: 'no_consent' } };
+  {
+    const fc = page.waitForEvent('filechooser', { timeout: 10000 });
+    await page.click('#parkBody .pk-photo');
+    await (await fc).setFiles({ name: 'zime.jpg', mimeType: 'image/jpeg', buffer: photo });
+  }
+  await page.waitForSelector('#parkBody .b1-notice', { timeout: 15000 });
+  res.steps.noConsentAsks = await page.evaluate(() => localStorage.getItem('cz.b1.notice') === null);
   res.steps.calls = calls;
   res.steps.previewCsp = await page.evaluate(() => window.__csp);
   await page.screenshot({ path: OUT + '.png' });
@@ -151,7 +176,8 @@ function jpegInfo(b) {
   const d = s.design || {};
   const designOk = d.first && d.bg === 'rgb(255, 198, 26)' && d.color === 'rgb(42, 31, 0)' && d.h >= 56 && d.wide && /Nofotografē zīmi/.test(d.text) && d.isNew && d.weight >= 700 && d.size >= 18;
   const ok = designOk && s.newGone && s.prodNoButton && !s.prodCsp && s.previewButton && s.notice && s.photoHasExif && s.sentJpeg && s.sentNoExif && s.sentMax1280 && s.onlyImageSent
-    && s.reasonFromPhoto && s.fineB1 && s.noticeOnce && s.yesUntil && s.reminder && s.carSaved && s.liveKeepsB1 && s.unsure && s.limitToast && s.calls === 4
+    && s.reasonFromPhoto && s.fineB1 && s.noticeOnce && s.yesUntil && s.reminder && s.carSaved && s.liveKeepsB1 && s.unsure && s.limitToast && s.calls === 5
+    && s.sentJwt && s.consentSaved && s.noConsentAsks
     && !s.previewCsp.length && !res.errors.length;
   console.log(ok ? 'B1 tests: viss kārtībā' : 'B1 tests: KĻŪDA ' + JSON.stringify(res));
   process.exit(ok ? 0 : 1);

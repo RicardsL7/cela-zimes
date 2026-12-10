@@ -6335,7 +6335,7 @@ test('09.12: nakts OSM dati — rezerve bez Geofabrik (iepriekšējais + OSM ikd
     ok(ph.length >= 25, '≥ 25 atvērtie foto'); eq(new Set(ph.map(p => p.id)).size, ph.length, 'id unikāli');
     eq(JSON.stringify(ph.map(p => p.id).sort()), JSON.stringify(Object.keys(tr.photos).filter(k => k.startsWith('c')).sort()), 'katram foto ir pareizā atbilde (un otrādi)');
     for (const p of ph) {
-      ok(/^CC BY(-SA)? [234]\.0$/.test(p.license) && /^https:\/\/creativecommons\.org\/licenses\/by(-sa)?\/[234]\.0$/.test(p.licenseUrl), p.id + ' licence');
+      ok(['2', '3', '4'].some(v => [['CC BY ' + v + '.0', 'by/' + v + '.0'], ['CC BY-SA ' + v + '.0', 'by-sa/' + v + '.0']].some(([l, u]) => p.license === l && p.licenseUrl === 'https://creativecommons.org/licenses/' + u)), p.id + ' licence');
       ok(p.author && p.page.startsWith('https://commons.wikimedia.org/wiki/File:') && p.src.startsWith('https://upload.wikimedia.org/wikipedia/commons/'), p.id + ' autors un avots');
       ok(p.crop === null || (p.crop.length === 4 && p.crop.every(v => v >= 0 && v <= 1) && p.crop[0] < p.crop[2] && p.crop[1] < p.crop[3]), p.id + ' crop');
     }
@@ -6419,9 +6419,9 @@ test('09.12: nakts OSM dati — rezerve bez Geofabrik (iepriekšējais + OSM ikd
     ok(C.RUN_RE.test('r1') && !C.RUN_RE.test('../x'), 'run nosaukums drošs');
     ok(C.shouldRetry(403, 'Access requires an eligible paid billing account in a supported region') && C.shouldRetry(429, '') && !C.shouldRetry(403, 'Permission denied') && !C.shouldRetry(400, 'bad'), 'atkārto tikai ātruma ierobežojumu (izmēģinājuma konts)');
     ok(ts.includes('if (n) await new Promise(res => setTimeout(res, B1_PACE_MS));'), 'pauze starp foto');
-    ok(ts.includes("if (!isServiceRole(req)) return json(") && ts.includes('SB_KEYS.some(k => (bearer && sameStr(bearer, k)) || (apikey && sameStr(apikey, k)))') && !/\.role === 'service_role'/.test(ts), 'tikai ar servera atslēgu (salīdzina, netic JWT saturam)');
-    ok(!/console\.(log|error|warn)/.test(ts), 'nekas netiek rakstīts žurnālā');
-    ok(ts.includes("Deno.env.get('B1_GOOGLE_SA_JSON')") && !/private_key"\s*:/.test(ts), 'atslēga tikai no Secrets');
+    ok(ts.includes("if (!isServiceRole(req)) return json(") && ts.includes('SB_KEYS.some(k => (bearer && sameStr(bearer, k)) || (apikey && sameStr(apikey, k)))') && !ts.includes(".role === 'service_role'"), 'tikai ar servera atslēgu (salīdzina, netic JWT saturam)');
+    ok(!['console.log', 'console.error', 'console.warn'].some(x => ts.includes(x)), 'nekas netiek rakstīts žurnālā');
+    ok(ts.includes("Deno.env.get('B1_GOOGLE_SA_JSON')") && !ts.replace(/\s+/g, '').includes('private_key":'), 'atslēga tikai no Secrets');
     ok(ts.includes('if (!mime || hasExif(img))'), 'ja EXIF palicis — foto netiek sūtīts');
     ok(ts.includes('NEKAD neizvieto produkcijas projektā'), 'brīdinājums failā');
   });
@@ -6491,7 +6491,7 @@ test('09.12: nakts OSM dati — rezerve bez Geofabrik (iepriekšējais + OSM ikd
     ok(src.includes("cv.toBlob(res, 'image/jpeg', q)") && src.includes("imageOrientation: 'from-image'") && src.includes('JSON.stringify({ image: await b1Base64(blob) })'), 'pārkodēts JPEG (bez EXIF), sūta tikai attēlu');
     ok((src.match(/localStorage\.setItem\(/g) || []).length === 2 && src.includes("localStorage.setItem(B1_NOTICE_KEY, '1')") && src.includes("localStorage.setItem(B1_NEW_KEY, '1')") && !src.includes('indexedDB') && !src.includes('caches.open'), 'foto netiek saglabāts telefonā');
   });
-  test('B1 serveris: b1-read — p2 + Gemini eu, Origin, kvota ar SHA-256 (bez IP), nekas netiek saglabāts; deploy.ts aktuāls', async () => {
+  test('B1 serveris: b1-read — p2 + Gemini eu; A7: konts (JWT), piekrišana serverī, kvota pie konta (HMAC, 1 diena); nekas netiek saglabāts', async () => {
     const F = path.join(__dirname, '..', 'supabase', 'functions');
     const ts = fs.readFileSync(path.join(F, 'b1-read', 'index.ts'), 'utf8'), sh = fs.readFileSync(path.join(F, '_shared', 'b1-gemini.ts'), 'utf8');
     const { b1Bundle } = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'tools', 'b1-bundle.mjs')).href);
@@ -6504,11 +6504,24 @@ test('09.12: nakts OSM dati — rezerve bez Geofabrik (iepriekšējais + OSM ikd
       core = require('module').stripTypeScriptTypes(ts.match(/\/\/ <b1-read-core>[^\n]*\n([\s\S]*?)\/\/ <\/b1-read-core>/)[1]);
       shared = require('module').stripTypeScriptTypes(sh.replace(/^export /gm, ''));
     } finally { process.emitWarning = warn; }
-    const R = new Function(core + '\nreturn { originOk, clientIp, quotaKey, B1_MAX_BYTES };')();
+    const R = new Function(core + '\nreturn { originOk, bearer, rigaDay, quotaKey, B1_MAX_BYTES };')();
     ok(R.originOk('https://ricardsl7.github.io') && R.originOk('http://localhost:8080') && !R.originOk('https://growlab.cc') && !R.originOk('https://evil.example') && !R.originOk(null), 'tikai preview lapa (un lokāli)');
-    eq(R.clientIp(new Headers({ 'x-forwarded-for': '1.2.3.4, 10.0.0.1' })), '1.2.3.4');
-    const k1 = await R.quotaKey('1.2.3.4', '2026-12-01'), k2 = await R.quotaKey('1.2.3.4', '2026-12-02');
-    ok(/^[0-9a-f]{32}$/.test(k1) && k1 !== k2 && !k1.includes('1.2.3.4'), 'kvotas atslēga — SHA-256 ar datumu, IP netiek glabāta');
+    const jwt = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.c2lnbmF0dXJlLXNpZ25hdHVyZQ';
+    ok(R.bearer(new Headers({ authorization: 'Bearer ' + jwt })) === jwt && R.bearer(new Headers({})) === '' && R.bearer(new Headers({ authorization: 'Basic abc' })) === '', 'A7: JWT tikai no Authorization: Bearer');
+    eq(R.rigaDay(new Date('2026-12-01T22:30:00Z')), '2026-12-02', 'A7: kvotas diena — Rīgas laikā (kā b1_take)');
+    const u = '11111111-2222-3333-4444-555555555555', salt = 'x'.repeat(32);
+    const k1 = await R.quotaKey(salt, u, '2026-12-01'), k2 = await R.quotaKey(salt, u, '2026-12-02'), k3 = await R.quotaKey('y'.repeat(32), u, '2026-12-01');
+    ok(k1.length === 32 && k1 !== k2 && k1 !== k3 && !k1.includes('11111111'), 'A7: kvotas atslēga — HMAC ar slepenu sāli, cita katru dienu, konta id netiek glabāts');
+    let short = false; try { await R.quotaKey('short', u, '2026-12-01'); } catch { short = true; }
+    ok(short, 'A7: bez sāls (vai par īsu) — kvotas atslēgu neveido');
+    ok(!ts.includes('x-forwarded-for') && !ts.includes('cf-connecting-ip'), 'A7: IP netiek lietota');
+    ok(ts.includes("if (!userId) return json(o, { error: 'need_account' }, 401);") && ts.includes('`${SB_URL}/auth/v1/user`')
+      && ts.includes("if (t === 'no_consent') return json(o, { error: 'no_consent' }, 403);")
+      && ts.indexOf("error: 'need_account'") < ts.indexOf('await req.json()') && ts.indexOf("error: 'no_consent'") < ts.indexOf('googleToken(sa)'),
+      'A7: konts pārbaudīts pirms foto lasīšanas, piekrišana un kvota — pirms Gemini');
+    const sr = fs.readFileSync(path.join(__dirname, '..', 'sign-read.js'), 'utf8');
+    ok(sr.includes("authorization: 'Bearer ' + au.token") && sr.includes('await a.syncConsent(B1_CONSENT_KIND, B1_CONSENT_VERSION, true)') && sr.includes("const B1_CONSENT_KIND = 'parking_photo'"),
+      'A7: lietotne sūta JWT, piekrišanu ieraksta serverī (parking_photo — kā consents.js)');
     const S = new Function(shared + '\nreturn { geminiBody, b1ReadOk, stripExif, hasExif, vertexUrl };')();
     const P = b1json(path.join(F, 'b1-pilot', 'prompt.json'));
     eq(S.vertexUrl('eu', 'p', 'gemini-3.1-flash-lite'), 'https://aiplatform.eu.rep.googleapis.com/v1/projects/p/locations/eu/publishers/google/models/gemini-3.1-flash-lite:generateContent');

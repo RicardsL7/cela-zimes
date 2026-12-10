@@ -1142,9 +1142,8 @@ brīžiem atbild 0,1–0,3 s, brīžiem atdod „200” ar kļūdas lapu. Lietot
 - **Pirmajā reizē** — īss paziņojums (Google Gemini ES, foto netiek saglabāts) ar atzīmi „Melnraksts — galīgo tekstu apstiprinās
   jurists”. Juridiskie teksti nav mainīti.
 - **Serveris:** `supabase/functions/b1-read` (+ `_shared/b1-gemini.ts`; izvietošanai `deploy.ts` — `node tools/b1-bundle.mjs`):
-  tikai Origin `ricardsl7.github.io` (un localhost), JPEG ≤ 1,2 MB bez EXIF, kvotas — 30 dienā no IP (glabā tikai SHA-256(IP+datums))
-  un 300 dienā kopā (`b1-pilot/sql/b1-read-quota.sql`, tikai testa projektam; tests `tests/b1-quota-test.sql`). Produkcijai vēlāk
-  vajadzēs: pieteikšanās pārbaudi, piekrišanu serverī, kvotas uz kontu, jurista tekstus.
+  tikai Origin `ricardsl7.github.io` (un localhost), JPEG ≤ 1,2 MB bez EXIF; kvotas un aizsardzība — skat. „A7” zemāk
+  (`b1-pilot/sql/b1-read-quota.sql`, tikai testa projektam; tests `tests/b1-quota-test.sql`).
 - **Testi:** run.js +3 (lēmums = pilottesta lēmums visiem 31 foto × 3 laiki un r2 atbildēm; tikai preview; serveris), SQL +6
   (kvotas), jauns pārlūka tests `tests/b1-smoke.js` (avots un būvētā vietne; CI): kamera → uz serveri aiziet JPEG 1280×960 bez EXIF/GPS,
   kartītes, atgādinājums, „Te noliku mašīnu”, limits, nav CSP pārkāpumu; produkcijā pogas nav.
@@ -1153,3 +1152,25 @@ brīžiem atbild 0,1–0,3 s, brīžiem atdod „200” ar kļūdas lapu. Lietot
   ≈ 12:1, 20 px, treknraksts, ≥ 64 px augsta) stāvēšanas loga augšā kā pirmais elements; „Nofotografē zīmi” / pēc foto „Nofotografē
   vēlreiz”; „Jauns” stūrī līdz pirmajai izmantošanai (`cz.b1.used`). LV/EN/RU; šauriem ekrāniem (≤ 360 px) 18 px. b1-smoke pārbauda
   krāsas, izmēru, vietu un „Jauns” pazušanu.
+
+## A7 no audita 09.12 — B1 aizsardzība servera pusē (zars `b1-feature`, 10.12.2026)
+
+- **Problēma:** `b1-read` sargāja tikai Origin (viltojams — svešinieks varēja iztērēt dienas 300) un kvota pie IP
+  (`x-forwarded-for[0]`, SHA-256(datums+IP) — IPv4 atgūstama ar pārlasi); privātuma politika (PR #7) saka „pie konta, 1 diena”.
+- **Serveris (`b1-read/index.ts`, `deploy.ts`):** 1) tikai pieteicies konts — lietotāja JWT pārbauda Supabase Auth (`/auth/v1/user`),
+  citādi 401 `need_account` (anonīms konts der — tā veidošanai ir CAPTCHA); 2) piekrišana serverī — pēdējais `user_consents`
+  `parking_photo` ar `accepted = true`, citādi 403 `no_consent`; 3) kvota pie konta: HMAC-SHA256(slepena sāls, Rīgas datums + konta id),
+  sāls — `B1_QUOTA_SALT` vai atvasināta no servera atslēgas (jauna atslēga nav vajadzīga); glabā tikai šodienu (vakardienu dzēš).
+  IP vairs netiek lietota. Origin paliek kā papildu pārbaude. Pārbaudes — pirms foto lasīšanas / pirms Gemini.
+- **SQL (`b1-pilot/sql/b1-read-quota.sql`, tikai testa projektam):** `user_consents` veids `parking_photo`; `b1_consent_ok`;
+  `b1_take(p_user, p_key, …)` → `ok` / `no_consent` / `daily_limit`; vecā `b1_take(text, int, int)` dzēsta.
+- **Lietotne (`sign-read.js`):** pirms sūtīšanas konta atslēga (vajadzības gadījumā — anonīms konts) un piekrišanas ieraksts serverī
+  (`parking_photo`, versija 1 — tas pats id kā consents.js PR #7); `no_consent` → atkal piekrišanas teksts.
+- **Politika un kods tagad sakrīt** („pie konta 1 dienu”) — juridiskie teksti NAV mainīti.
+- **Vertex AI „zero data retention”** — kodā to nevar ieslēgt: Google Cloud projektā jāpārbauda/jāizslēdz datu kešošana un jāpieprasa
+  izņēmums no ļaunprātības uzraudzības žurnāliem; jurista sarakstā (pirms B1 produkcijā).
+- **Kas jāizdara, lai preview strādā ar jauno aizsardzību (īpašnieks):** testa projektā palaist `b1-pilot/sql/b1-read-quota.sql` un
+  izvietot jauno `b1-read` (`deploy.ts`). Līdz tam vecā funkcija strādā kā līdz šim (lietotne sūta arī JWT — vecajai tas netraucē).
+- **Testi:** b1-quota-test.sql 8 (bez piekrišanas, atsaukta, kvota pie konta, nav konta id, tikai šodiena), run.js B1 serveris
+  (JWT, Rīgas diena, HMAC ar sāli, nav IP, secība), b1-smoke (JWT + apikey, piekrišana `parking_photo`, `no_consent` → piekrišana).
+  Zars pārbāzēts uz main; i18n lieki atslēgas un B17 skaits salaboti.
