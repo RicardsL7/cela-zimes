@@ -107,6 +107,9 @@ STEPS=(
   t:shop-test.sql p:shop-buy-parallel.sh t:global-coin-tz-test.sql t:grants-test.sql
   # Z9: anonīmo kontu dzēšanas pārbaude (tools/anon-cleanup-check.sql) atbilst tam, ko dzēš cz_anon_cleanup()
   t:anon-cleanup-check-test.sql
+  # A4 (Nr. 50; palaižama atkārtoti): jautājums par ziņojumu tikai pēc brauciena — garāmbraukšanas atzīme, atbilde stāvot ≤ 60 min
+  s:reports-3-ask-after-drive.sql s:reports-3-ask-after-drive.sql
+  t:ask-after-drive-test.sql t:grants-test.sql
 )
 
 fail=0; pass=0

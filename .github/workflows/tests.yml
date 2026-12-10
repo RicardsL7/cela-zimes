@@ -128,6 +128,8 @@ jobs:
         run: node tests/landscape-smoke.js . "$RUNNER_TEMP/landscape"
       - name: Teksti mazos ekrānos (Z2) — LV / EN / RU, 360 / 375 / 390 px
         run: node tests/ui-fit.js . "$RUNNER_TEMP/ui-fit"
+      - name: Jautājums pēc brauciena (A4, 10.12.2026) — braucot nekā, stāvot ≥ 2 min / pēc navigācijas — kartīte, atbilde stāvot
+        run: node tests/ask-smoke.js . "$RUNNER_TEMP/ask"
       # B15: vietne, kas tiks izvietota — tīra kopija, saspiesti faili, versijas pēc satura; tie paši testi būvētajai vietnei
       - name: Vietnes būvēšana (B15)
         run: |
