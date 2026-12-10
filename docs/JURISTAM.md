@@ -16,3 +16,16 @@ Juridiskos tekstus (`privacy*.html`, `terms*.html`) bez īpašnieka atļaujas ne
 2. Vai jautāt tikai pēc brauciena (stāv ≥ 2 min vai navigācija pabeigta) pietiek attiecībā uz noteikumiem par telefona
    lietošanu, vadot transportlīdzekli (Latvijā un citur)? Robežas ir valstu datos (`data/countries.js` → `reportAsk`), tās
    var mainīt pa valstīm.
+
+## A6 — monētu krāpšanas aizsardzība (Nr. 51, 10.12.2026)
+
+**Teikums privātuma politikai (melnraksts, LV — EN / RU pēc apstiprināšanas):**
+> Lai novērstu monētu krāpšanu, kad saņem monētas par atbildi uz cita lietotāja ziņojumu, serveris 7 dienas saglabā, ka tu
+> atbildēji uz šī lietotāja ziņojumu (tu, ziņojuma autors, ziņojums un laiks — bez atrašanās vietas). Monētas par atbildēm
+> un autora bonuss tiek doti tikai kontiem, kas izveidoti vismaz pirms 7 dienām. Pamats — leģitīmās intereses (krāpšanas
+> novēršana).
+
+**Jautājumi:**
+1. Vai teikums pietiekams (3. punkts — dati, 8. punkts — glabāšana 7 dienas; 5. punkts — monētas)?
+2. Vai noteikumos (monētas) jāpiemin, ka jauniem kontiem (< 7 dienas) un vairāk nekā 3 reizes nedēļā par viena lietotāja
+   ziņojumiem monētas netiek dotas?
