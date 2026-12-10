@@ -2,31 +2,49 @@
 //
 // Principi (F1):
 //   • Atverot lietotni, konts NETIEK veidots. Esoša sesija tiek tikai atjaunota.
-//   • Jaunu (anonīmu) kontu izveido tikai pēc lietotāja darbības — atverot „Kopā”, ziņojot par
-//     notikumu vai ieslēdzot ātruma dalīšanu — un tikai tad, ja lietotājs ir piekritis noteikumiem un privātuma politikai.
+//   • Jaunu (anonīmu) kontu izveido tikai, kad tas vajadzīgs — atverot „Kopā”, ziņojot par notikumu, ieslēdzot brīvprātīgu
+//     funkciju (ātruma dalīšana, „Rādīt mani citu kartē”) vai ierīcei ziņojot par atrastu radaru (B08, neredzami) — un tikai
+//     tad, ja lietotājs ir piekritis noteikumiem un privātuma politikai.
 //   • Anonīmu kontu var „saglabāt” ar e-pastu (Magic Link) vai Google — lietotāja ID nemainās.
 //   • Ja e-pasts jau pieder citam kontam: pieslēdzas tam, un anonīmā konta dati tiek pārcelti
 //     ar vienreizēju pārcelšanas kodu (SQL funkcijas supabase/rides-7-account.sql).
 // Viena sesija visām funkcijām: localStorage "cz.auth.session" (vecās cz.rides.session /
 // cz.traffic.session tiek pārņemtas, nevis izmestas).
 
-const CZ_TERMS_VERSION = '2026-11-29';        // tarifs licencētiem pārvadātājiem (iepr. 2026-11-08b — B03 izdevumu dalīšana)
-const CZ_PRIVACY_VERSION = '2026-11-29';      // pārvadātāja licences dati, maršruta garums (iepr. 2026-11-10c — B08 radaru balsis)
-// B23: piekrišanu prasošās izmaiņas — tās pašas, kas privacy.html / terms.html „Izmaiņas” (tests pārbauda; jaunākā augšā).
-// Piekrišanas logs (ja agrāk piekrita vecākai versijai) parāda, kas mainījies kopš tās — lai nav „Piekrītu” bez lasīšanas.
-// KĀRTĪBA: nebūtisks precizējums → lapā ieraksts „(precizējums, bez jaunas piekrišanas)”, versiju NEMAINA, šeit nepievieno.
-// Būtiskas izmaiņas krāj un izlaiž kopā (abus dokumentus vienā dienā): starp laidieniem ≥ 14 dienas (tests). README — B23.
+const CZ_TERMS_VERSION = '2026-12-05';        // monētas un tēli, B1 beta atruna, izmaiņu kārtība (iepr. 2026-11-29 — tarifs licencētiem pārvadātājiem)
+const CZ_PRIVACY_VERSION = '2026-12-05';      // juridiskie pamati, brīvprātīgās funkcijas, B3 / B1 (iepr. 2026-11-29 — licences dati)
+// Piekrišanas modelis (05.12.2026; jurists apstiprināja 09.12.2026 ar labojumiem):
+//   • Pirmajā atvēršanā — viens ekrāns: īss teksts, valoda, „Pēc izvēles” slēdži (noklusēti izslēgti) un „Piekrītu un turpināt”.
+//   • Ikdienā — nekādu logu un joslu.
+//   • material: true — privātuma politikas izmaiņa, kas precizē esošo apstrādi (vai cita būtiska izmaiņa bez piekrišanas):
+//     nebloķējoša josla „Kas mainījies” bez jaunas piekrišanas, redzama, līdz lietotājs to aizver („Sapratu” vai ×).
+//   • material: false — redakcionāls labojums: nekas netiek rādīts; ieraksts dokumentā un „Privātums” → „Kas mainījies”.
+//   • Jauns, nesavietojams nolūks vai jauns datu saņēmējs: informē PIRMS apstrādes (josla, un funkcija sāk darboties tikai
+//     pēc tam); ja funkcija balstās uz piekrišanu — piekrišana no jauna (funkcijas versija consents.js / TR_SHARE_VERSION →
+//     „Piekrītu un …” vai slēdzis).
+//   • consent: true — noteikumu izmaiņa, kas būtiski pasliktina lietotāja tiesības / pienākumus: piekrišanas ekrāns no jauna
+//     nākamajā atvēršanā (skaidra piekrišana vai „Nepiekrītu” — pārtraukt lietošanu). Mehānisms paliek; lemj jurists.
+//   • Brīvprātīgās funkcijas (ātruma dalīšana, „Rādīt mani citu kartē”, vēlāk B3, B1) — pirmajā ekrānā, iestatījumos
+//     „Privātums” vai kopā ar darbību „Piekrītu un …” (consents.js).
+// Saraksts = privacy.html / terms.html „Izmaiņas” (tests pārbauda; jaunākā augšā). Ierakstā lapā: material: true →
+// „(paziņojums, bez jaunas piekrišanas)”, material: false → „(precizējums, bez jaunas piekrišanas)”.
 const CZ_POLICY_CHANGES = [
-  { doc: 'terms', v: '2026-11-29', text: 'Braucieni ar licencētiem pārvadātājiem — cena pēc tarifa (iekāpšana + km + minūtes); kopbraucieni bez licences — kā līdz šim.' },
-  { doc: 'privacy', v: '2026-11-29', text: 'Pārvadātāja licences dati (ja šoferis tos iesniedz); maršruta garums un laiks cenas aprēķinam.' },
-  { doc: 'privacy', v: '2026-11-10c', text: 'Ziņot par radariem var tikai ar (anonīmu) kontu; ieraksts, kurš konts ziņoja, glabājas 30 dienas.' },
-  { doc: 'privacy', v: '2026-11-10b', text: 'Pārbaude, ka neesi robots (Cloudflare Turnstile); anonīmi konti, kas 180 dienas nav lietoti, tiek dzēsti.' },
-  { doc: 'privacy', v: '2026-11-10', text: 'Pilns ārējo karšu pakalpojumu saraksts un to valstis.' },
-  { doc: 'privacy', v: '2026-11-08b', text: 'Tava vieta citu kartē — atsevišķa izvēle, noklusēti izslēgta.' },
-  { doc: 'terms', v: '2026-11-08b', text: 'Kopbrauciens — ceļa izdevumu dalīšana; cena ne vairāk kā ~12 c/km.' },
-  { doc: 'privacy', v: '2026-11-08', text: 'Kas pēc konta dzēšanas paliek otram brauciena dalībniekam.' },
-  { doc: 'terms', v: '2026-11-08', text: 'Konta dzēšana — kas paliek otram dalībniekam un kad kontu uz laiku nevar dzēst.' },
+  { doc: 'terms', v: '2026-12-05', consent: false, material: true, text: 'Monētas un tēli — bez naudas vērtības, kļūdas vai krāpšanas gadījumā koriģējami; foto nolasīšana (vēl nedarbojas); izmaiņu kārtība.' },
+  { doc: 'privacy', v: '2026-12-05', consent: false, material: true, text: 'Juridiskie pamati; brīvprātīgās funkcijas, atsaukšana; meklēšanā aptuvena vieta; monētu laika josla; zīmju pārbaude, foto (vēl nedarbojas).' },
+  { doc: 'terms', v: '2026-11-29', consent: true, text: 'Braucieni ar licencētiem pārvadātājiem — cena pēc tarifa (iekāpšana + km + minūtes); kopbraucieni bez licences — kā līdz šim.' },
+  { doc: 'privacy', v: '2026-11-29', consent: true, text: 'Pārvadātāja licences dati (ja šoferis tos iesniedz); maršruta garums un laiks cenas aprēķinam.' },
+  { doc: 'privacy', v: '2026-11-10c', consent: true, text: 'Ziņot par radariem var tikai ar (anonīmu) kontu; ieraksts, kurš konts ziņoja, glabājas 30 dienas.' },
+  { doc: 'privacy', v: '2026-11-10b', consent: true, text: 'Pārbaude, ka neesi robots (Cloudflare Turnstile); anonīmi konti, kas 180 dienas nav lietoti, tiek dzēsti.' },
+  { doc: 'privacy', v: '2026-11-10', consent: true, text: 'Pilns ārējo karšu pakalpojumu saraksts un to valstis.' },
+  { doc: 'privacy', v: '2026-11-08b', consent: true, text: 'Tava vieta citu kartē — atsevišķa izvēle, noklusēti izslēgta.' },
+  { doc: 'terms', v: '2026-11-08b', consent: true, text: 'Kopbrauciens — ceļa izdevumu dalīšana; cena ne vairāk kā ~12 c/km.' },
+  { doc: 'privacy', v: '2026-11-08', consent: true, text: 'Kas pēc konta dzēšanas paliek otram brauciena dalībniekam.' },
+  { doc: 'terms', v: '2026-11-08', consent: true, text: 'Konta dzēšana — kas paliek otram dalībniekam un kad kontu uz laiku nevar dzēst.' },
 ];
+// Jaunākā versija, kurai vajag piekrišanu (consent: true); vecāka saglabātā piekrišana → logs
+function czConsentNeed(doc) {
+  return CZ_POLICY_CHANGES.filter(c => c.doc === doc && c.consent).map(c => c.v).sort().pop() || '';
+}
 // Kas mainījies kopš agrāk apstiprinātās versijas (versijas salīdzina kā tekstu: 2026-11-08 < 2026-11-08b < 2026-11-10)
 // A1 (01.12.2026): „ir mainīti” un saraksts — tikai, ja saglabātā piekrišana ir īsta (abas versijas „GGGG-MM-DD[burts]”,
 // ne jaunākas par pašreizējo). Bojāts, tukšs vai svešs ieraksts (piem. cita lietotne tajā pašā adresē) → kā jaunam lietotājam.
@@ -36,9 +54,10 @@ function czConsentPrevValid(prev) {
   const ok = (v, cur) => typeof v === 'string' && CZ_VER_RE.test(v) && v <= cur;
   return ok(prev.terms, CZ_TERMS_VERSION) && ok(prev.privacy, CZ_PRIVACY_VERSION);
 }
-function czPolicyChangesSince(prev) {
+// onlyNotice — tikai būtiskie paziņojumi (consent: false, material: true), joslai; nebūtiskās joslā nekad nerāda
+function czPolicyChangesSince(prev, onlyNotice = false) {
   if (!czConsentPrevValid(prev)) return [];
-  return CZ_POLICY_CHANGES.filter(c => c.v > String((c.doc === 'terms' ? prev.terms : prev.privacy) || ''));
+  return CZ_POLICY_CHANGES.filter(c => (!onlyNotice || (!c.consent && c.material === true)) && c.v > String((c.doc === 'terms' ? prev.terms : prev.privacy) || ''));
 }
 const CZ_AUTH_KEY = 'cz.auth.session';
 // A1: preview (ricardsl7.github.io) glabā savu piekrišanu — nesajaucas ar veco vietni tajā pašā adresē
@@ -49,9 +68,27 @@ const CZ_TRANSFER_KEY = 'cz.auth.transfer';
 function czConsentGet(storage) {
   try { return JSON.parse(storage.getItem(CZ_CONSENT_KEY) || 'null'); } catch { return null; }
 }
+// Derīga piekrišana: ne vecāka par jaunāko piekrišanu prasošo izmaiņu (consent: true) un ne jaunāka par pašreizējo versiju
 function czConsentOk(storage = (typeof localStorage !== 'undefined' ? localStorage : null)) {
   const c = storage && czConsentGet(storage);
-  return !!(c && c.terms === CZ_TERMS_VERSION && c.privacy === CZ_PRIVACY_VERSION);
+  return !!(c && czConsentPrevValid(c) && c.terms >= czConsentNeed('terms') && c.privacy >= czConsentNeed('privacy'));
+}
+// ---------- Paziņojums par izmaiņām bez jaunas piekrišanas (josla) ----------
+const CZ_SEEN_KEY = (typeof window !== 'undefined' && window.CZ_PREVIEW === true) ? 'cz.preview.policy.seen' : 'cz.policy.seen';
+// Redzētais: lielākais no piekrišanas un pēdējās aizvērtās joslas
+function czPolicySeen(storage) {
+  const c = czConsentGet(storage) || {};
+  let s = null; try { s = JSON.parse(storage.getItem(CZ_SEEN_KEY) || 'null'); } catch { /* */ }
+  const pick = k => [c[k], s && s[k]].filter(v => typeof v === 'string' && CZ_VER_RE.test(v)).sort().pop();
+  return { terms: pick('terms'), privacy: pick('privacy') };
+}
+// Kas joslā jārāda (tukšs — josla nav vajadzīga)
+function czPolicyNoticeItems(storage = (typeof localStorage !== 'undefined' ? localStorage : null)) {
+  if (!storage || !czConsentOk(storage)) return [];
+  return czPolicyChangesSince(czPolicySeen(storage), true);
+}
+function czPolicySeenSave(storage) {
+  try { storage.setItem(CZ_SEEN_KEY, JSON.stringify({ terms: CZ_TERMS_VERSION, privacy: CZ_PRIVACY_VERSION, at: new Date().toISOString() })); } catch { /* */ }
 }
 function czConsentSave(storage) {
   const c = { terms: CZ_TERMS_VERSION, privacy: CZ_PRIVACY_VERSION, at: new Date().toISOString() };
@@ -305,10 +342,12 @@ class CzAuth {
     this._consentBusy.set(key, job);
     return job;
   }
+  // Serverim — tā versija, kurai lietotājs tiešām piekrita (paziņojuma josla nav piekrišana)
   async syncTermsConsent() {
     if (!czConsentOk(this.storage)) return;
-    await this.syncConsent('terms', CZ_TERMS_VERSION);
-    await this.syncConsent('privacy', CZ_PRIVACY_VERSION);
+    const c = czConsentGet(this.storage);
+    await this.syncConsent('terms', c.terms);
+    await this.syncConsent('privacy', c.privacy);
   }
 }
 
@@ -362,15 +401,48 @@ function czConsentGate() {
       try { if (!localStorage.getItem('cz.lang') && typeof window.czLang === 'function') localStorage.setItem('cz.lang', window.czLang()); } catch { /* */ }
       gate.hidden = true;
       document.documentElement.classList.remove('consent-open');
+      if (typeof czGateFeaturesApply === 'function') czGateFeaturesApply();   // tikai paša ieslēgtās „Pēc izvēles”
       const a = czAuthGet();
       if (a && a.hasSession()) a.syncTermsConsent().catch(() => {});
       for (const fn of czConsentWaiters.splice(0)) { try { fn(); } catch (e) { console.warn(e); } }
-    } else if (b.dataset.act === 'decline') show('declined');
+    } else if (b.dataset.act === 'decline') {
+      // Jurists (09.12.2026): noteikumu izmaiņai, kurai vajag piekrišanu, — iespēja nepiekrist un pārtraukt lietošanu.
+      // Ja agrāk jau piekrita (konts var būt), teksts saka, ka konts paliek un kā to dzēst.
+      const again = czConsentPrevValid(prev);
+      const pNew = gate.querySelector('.declined-new'), pOld = gate.querySelector('.declined-again');
+      if (pNew) pNew.hidden = again;
+      if (pOld) pOld.hidden = !again;
+      show('declined');
+    }
     else if (b.dataset.act === 'back') show('ask');
   });
 }
+// Josla „Kas mainījies” — būtiskām izmaiņām (material: true); nebloķējoša; līdz lietotājs to aizver; tad saglabājas redzētā versija (tikai ierīcē)
+function czPolicyNotice() {
+  const bar = document.getElementById('policyNotice');
+  if (!bar) return;
+  const items = czPolicyNoticeItems();
+  bar.hidden = !items.length;
+  if (!items.length) return;
+  const list = document.getElementById('policyNoticeList');
+  if (list) list.replaceChildren(...items.map(c => { const li = document.createElement('li'); li.textContent = c.text; return li; }));
+  const docs = new Set(items.map(c => c.doc)), t = bar.querySelector('.pn-t');
+  if (t) t.textContent = docs.size > 1 ? 'Atjaunināti noteikumi un privātuma politika' : docs.has('terms') ? 'Atjaunināti lietošanas noteikumi' : 'Atjaunināta privātuma politika';
+  // Jurists (09.12.2026): josla redzama, līdz lietotājs to aktīvi aizver („Sapratu” vai ×) — redzētā versija
+  // saglabājas TIKAI tad (nevis parādīšanās brīdī); neaizvērta josla parādās arī nākamajā atvēršanā.
+  if (bar.dataset.ready) return;
+  bar.dataset.ready = '1';
+  bar.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-act]');
+    if (!b) return;
+    if (b.dataset.act === 'more') { const d = document.getElementById('policyNoticeMore'); if (d) d.hidden = !d.hidden; b.setAttribute('aria-expanded', String(!d.hidden)); return; }
+    czPolicySeenSave(localStorage);
+    bar.hidden = true;
+  });
+}
 if (typeof document !== 'undefined') {
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', czConsentGate); else czConsentGate();
+  const start = () => { czConsentGate(); czWhenConsent(czPolicyNotice); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 }
 
 // Viena kopīga instance lietotnē
@@ -383,5 +455,6 @@ function czAuthGet() {
 function czReturnUrl() { return location.origin + location.pathname; }
 
 if (typeof module !== 'undefined') {
-  module.exports = { CzAuth, czParseAuthReturn, czAuthErrorText, czConsentOk, czConsentSave, czJwt, czEmailOk, CZ_TERMS_VERSION, CZ_PRIVACY_VERSION, CZ_POLICY_CHANGES, czPolicyChangesSince, czConsentPrevValid };
+  module.exports = { CzAuth, czParseAuthReturn, czAuthErrorText, czConsentOk, czConsentSave, czJwt, czEmailOk, CZ_TERMS_VERSION, CZ_PRIVACY_VERSION, CZ_POLICY_CHANGES, czPolicyChangesSince, czConsentPrevValid,
+    czConsentNeed, czPolicyNoticeItems, czPolicySeenSave, czPolicySeen };
 }

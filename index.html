@@ -397,6 +397,11 @@
         <span class="set-txt"><b>Konts un dati</b><small>Saglabāt kontu, izrakstīties, dzēst</small></span>
         <svg class="set-chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
+      <button type="button" class="set-row set-link" data-set-page="privacy">
+        <svg class="set-ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3 19.5 6v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m8.8 12 2.2 2.2 4.2-4.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="set-txt"><b>Privātums</b><small>Brīvprātīgās funkcijas, piekrišanas</small></span>
+        <svg class="set-chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
       <button type="button" class="set-row set-link" data-set-page="about">
         <svg class="set-ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v5.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="7.8" r="1.2" fill="currentColor"/></svg>
         <span class="set-txt"><b>Par lietotni</b><small>Noteikumi, privātums, datu avoti, palīdzība</small></span>
@@ -549,6 +554,34 @@
 
     </div>
 
+    <!-- Jaunais piekrišanas modelis (05.12.2026): brīvprātīgās funkcijas vienā vietā — ieslēgt / atsaukt (consents.js) -->
+    <div class="set-page" data-page="privacy" data-title="Privātums" hidden>
+      <div class="set-group">
+        <p class="set-note">Šīs funkcijas ir brīvprātīgas un darbojas tikai ar tavu piekrišanu. Izslēdzot piekrišana tiek atsaukta un funkcija apstājas. Pārējā lietotne strādā tāpat.</p>
+        <div id="featConsents"></div>
+        <p id="featConsentsNone" class="set-note" hidden>Brīvprātīgu funkciju pašlaik nav.</p>
+      </div>
+      <div class="set-group">
+        <a class="set-row set-link" href="privacy.html" target="_blank" rel="noopener">
+          <svg class="set-ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          <span class="set-txt"><b>Privātuma politika</b><small>Kādus datus apstrādājam un kāpēc</small></span>
+          <svg class="set-chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <a class="set-row set-link" href="terms.html" target="_blank" rel="noopener">
+          <svg class="set-ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20z M14 3.5V8h4 M9.5 12h6 M9.5 15.5h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+          <span class="set-txt"><b>Lietošanas noteikumi</b><small>Kā lietot lietotni</small></span>
+          <svg class="set-chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+      </div>
+      <!-- Visas izmaiņas (arī nebūtiskās) — tikai šeit un dokumentos, bez joslām (consents.js czPolicyChangesRender) -->
+      <div class="set-group">
+        <details class="pc-wrap">
+          <summary class="set-row"><span class="set-txt"><b>Kas mainījies</b><small>Noteikumu un privātuma politikas izmaiņas</small></span></summary>
+          <ul id="policyChanges" class="pc-list"></ul>
+        </details>
+      </div>
+    </div>
+
     <div class="set-page" data-page="about" data-title="Par lietotni" hidden>
       <div class="set-group">
       <a class="set-row set-link" href="terms.html" target="_blank" rel="noopener">
@@ -576,6 +609,20 @@
     </div>
   </section>
 
+  <!-- Izmaiņas bez jaunas piekrišanas — nebloķējoša josla (auth.js czPolicyNotice) -->
+  <div id="policyNotice" class="policy-notice" role="status" hidden>
+    <div class="pn-row">
+      <span class="pn-t">Atjaunināta privātuma politika</span>
+      <button type="button" class="pn-more" data-act="more" aria-expanded="false" aria-controls="policyNoticeMore">Kas mainījies</button>
+      <button type="button" class="pn-x" data-act="close" aria-label="Aizvērt">×</button>
+    </div>
+    <div id="policyNoticeMore" class="pn-body" hidden>
+      <ul id="policyNoticeList"></ul>
+      <p class="pn-links"><a href="privacy.html#izmainas" target="_blank" rel="noopener">Privātuma politika</a> · <a href="terms.html#izmainas" target="_blank" rel="noopener">Lietošanas noteikumi</a></p>
+      <button type="button" class="btn small primary" data-act="ok">Sapratu</button>
+    </div>
+  </div>
+
   <!-- Piekrišana noteikumiem (pirmajā atvēršanā) -->
   <div id="consentGate" class="consent-gate" hidden role="dialog" aria-modal="true" aria-labelledby="consentTitle">
     <div class="consent-card" data-step="ask">
@@ -594,26 +641,32 @@
       <ul class="consent-short">
         <li>Ceļa zīmes, ātrums un radari, maršruts un kopbraucieni.</li>
         <li>Atrašanās vieta — kartei, navigācijai un brīdinājumiem; maršrutam un meklēšanai tā tiek nosūtīta karšu pakalpojumiem.</li>
-        <li>Konts — tikai „Kopā”, ziņošanai vai ātruma dalīšanai.</li>
+        <li>Konts (anonīms, bez e-pasta) — „Kopā”, ziņošanai, radaru sarakstam un brīvprātīgajām funkcijām.</li>
       </ul>
       <details class="consent-more">
         <summary>Lasīt vairāk</summary>
         <p>Ceļa Zīmes rāda ceļa zīmes, ātruma ierobežojumus un radarus, ved pa maršrutu un palīdz braukt kopā. Lai lietotu lietotni, jāpiekrīt lietošanas noteikumiem un privātuma politikai.</p>
         <ul class="consent-list">
           <li>Atrašanās vietu lietotne izmanto kartei, navigācijai un brīdinājumiem; maršruta aprēķinam un meklēšanai vieta tiek nosūtīta karšu pakalpojumiem.</li>
-          <li>Konts tiek izveidots tikai tad, ja izmanto „Kopā” (kopbraucienus), ziņo par notikumu uz ceļa vai pats ieslēdz ātruma dalīšanu.</li>
-          <li>Ātruma dalīšana sastrēgumu kartei ir atsevišķa, brīvprātīga izvēle — to vari ieslēgt vai izslēgt jebkurā brīdī.</li>
+          <li>Konts tiek izveidots tikai tad, ja izmanto „Kopā” (kopbraucienus), ziņo par notikumu uz ceļa, ierīce ziņo par atrastu radaru vai pats ieslēdz brīvprātīgu funkciju. Sākumā tas ir anonīms (bez e-pasta).</li>
+          <li>Ātruma dalīšana sastrēgumu kartei un „Rādīt mani citu kartē” ir atsevišķas, brīvprātīgas izvēles — tās vari ieslēgt vai izslēgt jebkurā brīdī.</li>
         </ul>
       </details>
       <p class="consent-links"><a href="terms.html" target="_blank" rel="noopener">Lietošanas noteikumi</a> · <a href="privacy.html" target="_blank" rel="noopener">Privātuma politika</a></p>
+      <!-- 05.12.2026: brīvprātīgās funkcijas tajā pašā ekrānā — noklusēti izslēgtas, nav obligātas (consents.js czGateFeaturesRender) -->
+      <div id="gateOptional" class="gate-opt" hidden>
+        <div class="gate-opt-h">Pēc izvēles <small>— vari ieslēgt arī vēlāk iestatījumos „Privātums”</small></div>
+        <div id="gateFeatures"></div>
+      </div>
       <div class="consent-btns">
-        <button type="button" class="btn ghost" data-act="decline">Nepiekrītu</button>
-        <button type="button" class="btn primary" data-act="accept">Piekrītu un turpināt</button>
+        <button type="button" class="consent-decline" data-act="decline">Nepiekrītu</button>
+        <button type="button" class="btn primary consent-go" data-act="accept">Piekrītu un turpināt</button>
       </div>
     </div>
     <div class="consent-card" data-step="declined" hidden>
       <h2>Bez piekrišanas lietotni izmantot nevar</h2>
-      <p>Ceļa Zīmes nevar darboties, ja nepiekrīti lietošanas noteikumiem un privātuma politikai. Konts netika izveidots, un tava atrašanās vieta netika izmantota.</p>
+      <p class="declined-new">Ceļa Zīmes nevar darboties, ja nepiekrīti lietošanas noteikumiem un privātuma politikai. Konts netika izveidots, un tava atrašanās vieta netika izmantota.</p>
+      <p class="declined-again" hidden>Bez piekrišanas jaunajai versijai lietotni turpināt lietot nevar — vari pārtraukt lietošanu. Ja tev ir konts, tas un tavi dati paliek līdz dzēšanai; dzēst tos vari, rakstot uz support.travel24@gmail.com.</p>
       <div class="consent-btns"><button type="button" class="btn primary" data-act="back">Pārskatīt vēlreiz</button></div>
     </div>
   </div>
@@ -647,7 +700,8 @@
   <script defer src="rides-config.js?v=164"></script>
   <script defer src="app-native.js?v=156"></script>
   <script defer src="captcha.js?v=163"></script>
-  <script defer src="auth.js?v=165"></script>
+  <script defer src="auth.js?v=167"></script>
+  <script defer src="consents.js?v=2"></script>
   <script defer src="mly-config.js?v=93"></script>
   <script defer src="traffic.js?v=93"></script>
   <script defer src="lazy.js?v=168"></script>
