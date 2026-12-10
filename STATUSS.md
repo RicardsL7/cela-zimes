@@ -1226,3 +1226,18 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
 - **Testi:** b1-quota-test.sql 8 (bez piekrišanas, atsaukta, kvota pie konta, nav konta id, tikai šodiena), run.js B1 serveris
   (JWT, Rīgas diena, HMAC ar sāli, nav IP, secība), b1-smoke (JWT + apikey, piekrišana `parking_photo`, `no_consent` → piekrišana).
   Zars pārbāzēts uz main; i18n lieki atslēgas un B17 skaits salaboti.
+
+
+## K1 no audita 09.12 — ātruma zīmes darbība līdz tuvākajam krustojumam (zars `speed-junction`, 10.12.2026)
+
+- Likums (LV, CSN 269. p.): 323. zīme darbojas no zīmes līdz tuvākajam krustojumam aiz tās; ja krustojuma nav — līdz 520. / 556.
+  zīmei; zīme pirms apdzīvotas vietas — līdz 519. / 555. zīmei; nebeidzas pie izbrauktuvēm no pagalma / stāvvietas / DUS un
+  lauku / meža ceļiem. Agrāk lietotne zīmi turēja līdz nogriešanās (brīvi) vai 2 km (navigācijā) — arī aiz krustojumiem.
+- **Valsts dati:** `data/countries.js` LV `speed.signZone: 'junction'` (avots — CSN 269); `slSignZoneAt()`. Citām valstīm datu
+  nav — tur kā līdz šim (jauna valsts = jauns datu ieraksts).
+- **Krustojumi:** `signs-gl.js` `_trackJunctions()` — ceļu indeksa `walk()` (vairāk par vienu turpinājumu, bez `service` un
+  lauku ceļiem) → garām pabraukto krustojumu žurnāls; `_junctionAfter()` — krustojums aiz zīmes braukšanas virzienā.
+- **Brīvā braukšana:** atmiņa beidzas krustojumā aiz zīmes; apdzīvotas vietas sākuma zīme to tur līdz beigām.
+- **Navigācija:** `signs.routeSpeedSign(along)` aizstāj `lastRouteSignBefore(…, 2000)`: ņem vērā arī beigu un apdzīvotas vietas
+  zīmes (agrāk navigācijā ignorētas) un krustojumu aiz zīmes. Kad zīme beidzas — OSM vai valsts noklusējums (≈, nebrīdina).
+- Testi: run.js „10.12 K1” (5), F7 testi — valstij bez datiem.

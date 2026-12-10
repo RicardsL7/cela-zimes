@@ -1959,12 +1959,13 @@ test('W. Kopbraucienu cena: griesti — ceļa izdevumu daļa (B03), ievade, komi
   });
   test('F7: nogriežoties uz citu ceļu, iepriekšējā zīme vairs nav spēkā; taisni (cits kartes fragments) — paliek', () => {
     roadIndex.setSegments([...road(-200, 0, 500, 0, 'A'), ...road(500, 0, 900, 0, 'A2'), ...road(500, 0, 500, 400, 'B')], COVER);
-    const st = store(); st.add(sp(100, -7, 30, 270));
+    const st = store(); st.signZoneAt = () => null;           // valsts bez zīmes darbības zonas datiem (K1 — sk. 10.12 testus)
+    st.add(sp(100, -7, 30, 270));
     run(st, 0, 480);
     ok(st.speedMemory() && st.speedMemory().limit === 30, 'uz A');
     run(st, 520, 700);
     ok(st.speedMemory() && st.speedMemory().limit === 30, 'taisni uz A2 — paliek');
-    const st2 = store(); st2.add(sp(100, -7, 30, 270));
+    const st2 = store(); st2.signZoneAt = () => null; st2.add(sp(100, -7, 30, 270));
     run(st2, 0, 480);
     ok(st2.speedMemory() && st2.speedMemory().limit === 30, 'pirms nogriešanās');
     drive(st2, 500, 30, 0);
@@ -2076,7 +2077,7 @@ test('W. Kopbraucienu cena: griesti — ceļa izdevumu daļa (B03), ievade, komi
     ok(/resolveSpeedLimit\(\)/.test(ul) && !/state\.nav\.active/.test(ul), 'updateLimit nav atkarīgs no navigācijas');
     ok(/isOverspeed\(state\.me\.speedKmh, res, state\.warn\)/.test(ul) && /speedHold\.update/.test(ul));
     ok(/'speedlimitchange'/.test(ul) && /'overspeed'/.test(ul) && !/setStatus/.test(ul + rs), 'notikumi, nav setStatus');
-    ok(/signs\.speedMemory/.test(rs) && /lastRouteSignBefore/.test(rs) && /decideSpeedLimit/.test(rs));
+    ok(/signs\.speedMemory/.test(rs) && /signs\.routeSpeedSign\(state\.nav\.along\)/.test(rs) && /decideSpeedLimit/.test(rs));
     ok(/onFix\(la, lo, state\.testSpeed, hd, 300\)/.test(app), 'klikšķis — testa ātrums un kurss');
     ok(/LIMIT_MATCH_M = 20/.test(app) && /\["maxspeed:type"\]/.test(app) && /"living_street"/.test(app));
     ok(/classList\.toggle\('has-limit'/.test(ul), 'nākamās zīmes kartīte neaizsedz plāksnīti');
@@ -6760,6 +6761,62 @@ test('10.12 K2: radara logs — aptuvens ierobežojums ar „≈”, bez sarkan�
     eq(b1CropRect(675, 1200, null).dh, 1200, 'mazāks par 1280 — nemaina');
   });
 }
+// ---------- 10.12.2026 K1: ātruma zīmes darbība līdz tuvākajam krustojumam aiz zīmes (LV, CSN 269) ----------
+{
+  const speedSignKind = G('speedSignKind');
+  const sp = (x, y, n, face) => sign(x, y, `regulatory--maximum-speed-limit-${n}--g1`, face, 'speed');
+  const run = (st, from, to, y = 0, step = 20) => { for (let x = from; x <= to; x += step) drive(st, x, y, 90); };
+  const lim = st => st.speedMemory() && st.speedMemory().limit;
+  test('10.12 K1: valsts dati — Latvijā zīmes darbība līdz krustojumam (speed.signZone), citur nav zināms', () => {
+    eq(G('slSignZoneAt')(56.95, 24.10), 'junction', 'Rīga');
+    eq(G('slSignZoneAt')(52.52, 13.405), null, 'Berlīne — nav datu (kā līdz šim)');
+    eq(G('slSignZoneAt')(51.5, -0.12), null, 'Londona');
+    const src = fs.readFileSync(path.join(__dirname, '..', 'data', 'countries.js'), 'utf8');
+    ok(src.includes("signZone: 'junction',") && src.includes('ātruma zīmes darbības zona — 269. p.'), 'LV: avots CSN 269');
+  });
+  test('10.12 K1: brīvā braukšana — 30 zīme beidzas krustojumā (taisni cauri); bez valsts datiem — kā līdz šim', () => {
+    roadIndex.setSegments([...road(-200, 0, 500, 0, 'A'), ...road(500, 0, 900, 0, 'A2'), ...road(500, 0, 500, 400, 'B')], COVER);
+    const st = store(); st.add(sp(100, -7, 30, 270));
+    run(st, 0, 480); eq(lim(st), 30, 'pirms krustojuma');
+    run(st, 500, 700); eq(st.speedMemory(), null, 'aiz krustojuma — zīme vairs nav spēkā');
+    const st0 = store(); st0.signZoneAt = () => null; st0.add(sp(100, -7, 30, 270));
+    run(st0, 0, 700); eq(lim(st0), 30, 'valsts bez datiem — paliek līdz beigu zīmei / nogriešanās (kā līdz šim)');
+  });
+  test('10.12 K1: izbrauktuve no pagalma / stāvvietas (service) un krustojums PIRMS zīmes zīmes darbību nebeidz', () => {
+    roadIndex.setSegments([...road(-200, 0, 900, 0, 'A'), ...road(300, 0, 300, 120, 'S', { cls: 'service' })], COVER);
+    const st = store(); st.add(sp(100, -7, 30, 270));
+    run(st, 0, 700); eq(lim(st), 30, 'izbrauktuve nav krustojums (CSN 269 izņēmums)');
+    roadIndex.setSegments([...road(-200, 0, 900, 0, 'A'), ...road(100, 0, 100, 300, 'C')], COVER);
+    const st2 = store(); st2.add(sp(130, -7, 30, 270));
+    run(st2, 0, 700); eq(lim(st2), 30, 'zīme uzreiz aiz krustojuma — darbojas līdz nākamajam');
+  });
+  test('10.12 K1: zīme pirms apdzīvotas vietas — darbojas līdz apdzīvotas vietas beigām (krustojumi to nebeidz)', () => {
+    roadIndex.setSegments([...road(-200, 0, 500, 0, 'A'), ...road(500, 0, 1200, 0, 'A2'), ...road(500, 0, 500, 400, 'B')], COVER);
+    const st = store(); st.add(sp(100, -7, 70, 270)); st.add(sign(200, -7, 'information--built-up-area--g1', 270, 'other'));
+    st.add(sign(900, -7, 'information--end-of-built-up-area--g1', 270, 'other'));
+    run(st, 0, 700); eq(lim(st), 70, 'apdzīvotā vietā aiz krustojuma — 70');
+    run(st, 720, 1100); eq(st.speedMemory(), null, 'pēc apdzīvotas vietas beigām');
+  });
+  test('10.12 K1: navigācijā — maršruta zīme beidzas krustojumā; beigu / apdzīvotas vietas zīme; bez datiem — kā līdz šim', () => {
+    roadIndex.setSegments([...road(-200, 0, 500, 0, 'A'), ...road(500, 0, 1200, 0, 'A2'), ...road(500, 0, 500, 400, 'B')], COVER);
+    const mk = zone => { const st = store(); if (zone === null) st.signZoneAt = () => null; st.add(sp(100, -7, 30, 270)); st.setRoute(makeRoute([[-150, 0], [1100, 0]])); st._rebuildRouteList(); return st; };
+    const go = (st, from, to) => { for (let x = from; x <= to; x += 20) { drive(st, x, 0, 90); st.setRouteProgress(x + 150); } };
+    let st = mk();
+    go(st, -100, 400); eq(st.routeSpeedSign(550) && st.routeSpeedSign(550).limit, 30, 'pirms krustojuma');
+    go(st, 420, 700); eq(st.routeSpeedSign(850), null, 'aiz krustojuma — nav');
+    st = mk(null); go(st, -100, 700); eq(st.routeSpeedSign(850).limit, 30, 'valsts bez datiem — paliek');
+    // Beigu zīme navigācijā tagad arī beidz (agrāk lastRouteSignBefore to neņēma vērā)
+    st = mk(null); st.add(sign(300, -7, 'regulatory--end-of-maximum-speed-limit-30--g1', 270, 'other')); st._rebuildRouteList();
+    go(st, -100, 450); eq(st.routeSpeedSign(600), null, 'pēc beigu zīmes');
+    // Apdzīvotas vietas sākums: bez datiem — iepriekšējā zīme beidzas; LV — zīme pirms apdzīvotas vietas paliek
+    st = mk(null); st.add(sign(200, -7, 'information--built-up-area--g1', 270, 'other')); st._rebuildRouteList();
+    go(st, -100, 700); eq(st.routeSpeedSign(850), null, 'bez datiem — apdzīvotas vietas zīme beidz');
+    st = mk(); st.add(sign(200, -7, 'information--built-up-area--g1', 270, 'other')); st._rebuildRouteList();
+    go(st, -100, 700); const r = st.routeSpeedSign(850); ok(r && r.limit === 30 && r.settlement, 'LV — līdz apdzīvotas vietas beigām: ' + JSON.stringify(r && { l: r.limit, s: r.settlement }));
+    eq(typeof speedSignKind, 'function');
+  });
+}
+
 Promise.all(pending).then(() => {
   console.log(results.join('\n'));
   console.log(`\n${pass} izdevās, ${fail} neizdevās`);

@@ -284,7 +284,7 @@ function placeUrban(lat, lng) {
 //   a) garām pabraukta ātruma zīme uz mana ceļa manā virzienā (bez maršruta — SignStore atmiņa);
 //   b) OSM maxspeed ceļam, uz kura esmu;
 //   c) valsts noklusējums (aptuveni; tikai pārbaudītām valstīm — data/countries.js; LV: 50 / 90 / 20).
-// Navigācijā kā līdz šim: vispirms OSM, tad pēdējā maršruta zīme (lastRouteSignBefore), tad noklusējums.
+// Navigācijā: vispirms OSM, tad spēkā esošā maršruta zīme (signs.routeSpeedSign — K1: līdz krustojumam), tad noklusējums.
 const speedMemoOsm = { s: null, limit: null };   // v128: OSM limit at the moment the remembered sign was passed
 function resolveSpeedLimit() {
   if (!state.me) return null;
@@ -294,8 +294,9 @@ function resolveSpeedLimit() {
   let sign = null, signApprox = false, signVerified = false;
   if (state.nav.active) {
     if (!explicitOsm && state.nav.along != null) {
-      const last = signs.lastRouteSignBefore(state.nav.along + 10, 2000, x => x.cat === 'speed' && x.limit);
-      if (last) { sign = last.s.limit; signApprox = last.s.unitKnown === false; }
+      // K1: spēkā esošā maršruta zīme — ar beigu / apdzīvotas vietas zīmēm un krustojumu aiz zīmes (valsts dati)
+      const last = signs.routeSpeedSign(state.nav.along);
+      if (last) { sign = last.limit; signApprox = !!last.approx; }
     }
   } else {
     const mem = signs.speedMemory && signs.speedMemory();
