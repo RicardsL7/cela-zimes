@@ -6323,6 +6323,31 @@ test('09.12: nakts OSM dati — rezerve bez Geofabrik (iepriekšējais + OSM ikd
   ok(r.status === 0 && (r.stdout.match(/✓/g) || []).length >= 10, 'avotu un brīdinājuma pārbaude:\n' + r.stdout + r.stderr);
 });
 
+test('10.12 A3: Mapillary neatbild → flīzei un foto termiņš (kļūda, nevis mūžīga gaidīšana); stāvēšanas pārbaude zīmes gaida ≤ 8 s', async () => {
+  const M = require('../mapillary.js'), f0 = global.fetch, s0 = global.self;
+  global.self = {};                                                   // bez Cache API (kā vecos pārlūkos)
+  try {
+    let aborted = 0;
+    global.fetch = (u, o) => new Promise((_, rej) => { if (o && o.signal) o.signal.addEventListener('abort', () => { aborted++; rej(new Error('abort')); }); });
+    const t0 = Date.now();
+    const err = await M.fetchMapillaryTile(1, 2, 'x', 80).then(() => null, e => e);
+    ok(err && Date.now() - t0 < 1500 && aborted === 1, 'flīze: neatbild → kļūda pēc termiņa, pieprasījums atcelts');
+    ok(M.MLY_TILE_MS > 0 && M.MLY_TILE_MS <= 10000 && M.MLY_PHOTO_MS > 0 && M.MLY_PHOTO_MS <= 15000, 'termiņi ≤ 10 s / 15 s');
+    global.fetch = async () => ({ ok: false, status: 403 });
+    const bad = await M.fetchMapillaryTile(1, 2, 'x').then(() => null, e => e);
+    ok(bad && bad.badToken, '403 → nederīga atslēga, kā līdz šim');
+    let n = 0;
+    global.fetch = async () => { n++; throw new Error('down'); };
+    eq(await M.fetchSignPhoto('f1', 'x'), null, 'foto: kļūda → null');
+    await M.fetchSignPhoto('f1', 'x');
+    eq(n, 2, 'neizdevies foto netiek paturēts kešatmiņā — nākamreiz mēģina vēlreiz');
+  } finally { global.fetch = f0; if (s0 === undefined) delete global.self; else global.self = s0; }
+  const src = fs.readFileSync(path.join(__dirname, '..', 'mapillary.js'), 'utf8'), pk = fs.readFileSync(path.join(__dirname, '..', 'park-gl.js'), 'utf8');
+  ok(src.split('await fetch(').length === 3 && src.includes('await fetch(url, Object.assign({}, opt, { signal: ctl.signal }))') && src.includes('signal: ctrl.signal })'), 'mapillary.js: katram fetch ir termiņš');
+  const pl = pk.slice(pk.indexOf('async function parkLoadSigns('), pk.indexOf('function parkOsmQuery('));
+  ok(pk.includes('const PARK_MLY_MS = 8000;') && pl.includes('Promise.race([loadMlyTiles(tiles), parkSleep(PARK_MLY_MS)])') && pl.includes('Date.now() < until'), 'stāvēšana: zīmes gaida ≤ 8 s');
+});
+
 Promise.all(pending).then(() => {
   console.log(results.join('\n'));
   console.log(`\n${pass} izdevās, ${fail} neizdevās`);
