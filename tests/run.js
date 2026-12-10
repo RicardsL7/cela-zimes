@@ -6323,6 +6323,22 @@ test('09.12: nakts OSM dati — rezerve bez Geofabrik (iepriekšējais + OSM ikd
   ok(r.status === 0 && (r.stdout.match(/✓/g) || []).length >= 10, 'avotu un brīdinājuma pārbaude:\n' + r.stdout + r.stderr);
 });
 
+test('10.12 A1: burti no lietotnes pašas lapas — nekādu Google Fonts (HTML, CSP, CSS); faili un licence ir', () => {
+  const rd = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  for (const f of ['index.html', 'admin.html', 'style-gl.css', 'admin.css']) {
+    const h = rd(f);
+    ok(!h.includes('fonts.googleapis.com') && !h.includes('fonts.gstatic.com'), f + ': bez Google Fonts');
+  }
+  for (const f of ['index.html', 'admin.html']) ok(rd(f).includes("style-src 'self' 'unsafe-inline'; font-src 'self';"), f + ': CSP — burti tikai no savas lapas');
+  for (const f of ['style-gl.css', 'admin.css']) {
+    const urls = [...rd(f).matchAll(/url\('(fonts\/[a-z-]+\.woff2)\?v=\d+'\)/g)].map(m => m[1]);
+    eq(urls.length, 12, f + ': 6 svari × (latin + ext)');
+    for (const u of urls) ok(fs.existsSync(path.join(__dirname, '..', u)) && fs.statSync(path.join(__dirname, '..', u)).size > 5000, u);
+    ok(rd(f).includes("font-family: 'Barlow Condensed'; font-style: normal; font-weight: 700; font-display: swap;"), f + ': font-display swap');
+  }
+  ok(rd('fonts/OFL.txt').includes('SIL Open Font License') && rd('fonts/README.md').includes('dc2940e2e04ef4ec96c07e23e0f02aefbddd343b'), 'licence un avots');
+});
+
 Promise.all(pending).then(() => {
   console.log(results.join('\n'));
   console.log(`\n${pass} izdevās, ${fail} neizdevās`);
