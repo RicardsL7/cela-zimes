@@ -54,3 +54,4 @@
 51 reports-4-coin-guard.sql
 52 client-errors-2-guard.sql
 51 signs-1-checks.sql
+52 signs-1-checks.sql

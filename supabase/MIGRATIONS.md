@@ -79,7 +79,7 @@ Faili ar `cz_migration_begin` (27–…) atkārtoti palaižami tikai, kamēr nav
 Palaiž **pēc īpašnieka atļaujas**, pēc rezerves kopijas; pēc tam `status.sql` → „VISS KĀRTĪBĀ”. **Secība izvietojot: VISPIRMS SQL,
 tad lietotne.** Jaunā lietotne ar serveri bez Nr. 50 par ziņojumiem nejautā vispār (`report_pass` → 404). Vecā lietotne (no kešatmiņas)
 pēc Nr. 50: atbilde braucot → `not_stopped` (īpašnieka lēmums — bez pārejas perioda), monētas netiek dotas.
-B3 (kopienas zīmju pārbaude, PR #4) — pēc šī kā Nr. 51; jautājumi stāvot kopīgi ievēro ≥ 2 min starpu (`CZ_STOP_ASK`, reports.js).
+B3 (kopienas zīmju pārbaude, PR #4) — pēc A6 (Nr. 51) kā Nr. 52; jautājumi stāvot kopīgi ievēro ≥ 2 min starpu (`CZ_STOP_ASK`, reports.js).
 
 **Pārbaude pēc palaišanas:** `select to_regprocedure('public.report_pass(uuid, float8, float8, int, float8, float8, boolean)');` — nav null;
 `select count(*) from report_passes;` — skaitlis (tabula ir).

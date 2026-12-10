@@ -1,8 +1,8 @@
 -- Ceļa Zīmes — B3: kopienas zīmju pārbaude par monētām (features-v2, īpašnieka lēmums 01.12.2026: tikai ar stāvošu mašīnu).
 --
 -- KĀ PALAIST: VISPIRMS rezerves kopija (supabase/MIGRATIONS.md). Supabase → SQL Editor → New query → ielīmē visu šo failu → Run.
--- Var palaist atkārtoti (kamēr nav jaunāku). Palaist PĒC reports-3-ask-after-drive.sql (secība — supabase/ORDER.txt, Nr. 51).
--- K4 (audits 09.12): Nr. 49 ir veikals (produkcijā kopš 04.12), Nr. 50 — A4; monētu iemeslu ierobežojumā paliek arī veikala
+-- Var palaist atkārtoti (kamēr nav jaunāku). Palaist PĒC reports-4-coin-guard.sql (secība — supabase/ORDER.txt, Nr. 52).
+-- K4 (audits 09.12): Nr. 49 ir veikals (produkcijā kopš 04.12), Nr. 50 — A4, Nr. 51 — A6 (īpašnieka lēmums 10.12: B3 → Nr. 52); monētu iemeslu ierobežojumā paliek arī veikala
 -- 'streak' un 'refund' (agrāk B3 tos izmeta — sērija un atmaksa kristu, un ar esošiem ierakstiem migrācija neizdotos).
 -- K3 (audits 09.12, „sybil”): agrāk 3 jauni anonīmi konti ar viltotu GPS varēja paslēpt jebkuru zīmi un dabūt monētas.
 --   • atbildēt drīkst TIKAI konts ar apstiprinātu e-pastu (wallet_can_spend), kas izveidots ≥ 7 dienas atpakaļ
@@ -31,11 +31,11 @@
 
 do $$ begin
   if to_regprocedure('public.cz_migration_begin(integer, text)') is null
-     or not exists (select 1 from public.cz_migrations where seq = 50) then
-    raise exception 'Vispirms palaid visus iepriekšējos failus līdz reports-3-ask-after-drive.sql (secība — supabase/ORDER.txt, Nr. 50).';
+     or not exists (select 1 from public.cz_migrations where seq = 51) then
+    raise exception 'Vispirms palaid visus iepriekšējos failus līdz reports-4-coin-guard.sql (secība — supabase/ORDER.txt, Nr. 51).';
   end if;
 end $$;
-select public.cz_migration_begin(51, 'signs-1-checks.sql');
+select public.cz_migration_begin(52, 'signs-1-checks.sql');
 
 -- ---------- 1) Tabulas ----------
 create table if not exists public.sign_checks (
@@ -229,7 +229,7 @@ $$;
 revoke all on function public.cz_sign_checks_cleanup() from public, anon, authenticated;
 select cron.schedule('cz-sign-checks', '43 2 * * *', 'select public.cz_sign_checks_cleanup()');
 
-select public.cz_migration_done(51, 'signs-1-checks.sql');
+select public.cz_migration_done(52, 'signs-1-checks.sql');
 
 -- PĀRBAUDE PĒC PALAIŠANAS:
 --   supabase/status.sql → „VISS KĀRTĪBĀ”
