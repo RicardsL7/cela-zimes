@@ -17,14 +17,22 @@ end $$;
 create temp table res (j jsonb);
 grant all on res to authenticated, anon;
 -- Atbilde no lietotāja u pie zīmes (56.95, 24.10); lietotājs dlat metrus uz ziemeļiem; ātrums sp; precizitāte acc
-create or replace function pg_temp.chk(u uuid, k text, v text, dm float8 default 10, sp real default 0, acc real default 8, mock boolean default false) returns text language sql as $$
-  select pg_temp.as_user(u, format('insert into res select sign_check(%L, %L, %s, 24.10, 56.95, 24.10, %s, %s, %L)',
-    k, v, 56.95 + dm / 111320.0, sp, acc, mock)) $$;
+create or replace function pg_temp.chk(u uuid, k text, v text, dm float8 default 10, sp real default 0, acc real default 8, mock boolean default false,
+    safety boolean default false) returns text language sql as $$
+  select pg_temp.as_user(u, format('insert into res select sign_check(%L, %L, %s, 24.10, 56.95, 24.10, %s, %s, %L, %L)',
+    k, v, 56.95 + dm / 111320.0, sp, acc, mock, safety)) $$;
 create or replace function pg_temp.last() returns jsonb language sql as $$ select j from res order by ctid desc limit 1 $$;
 
 begin;
-insert into auth.users (id, is_anonymous) select ('5c000000-0000-0000-0000-0000000000' || lpad(i::text, 2, '0'))::uuid, true from generate_series(1, 12) i;
--- u01..u12; u10..u12 — augsta uzticamība
+-- K3: u01..u12 — īsti konti (apstiprināts e-pasts, 30 dienas veci); u13 — anonīms, u14 — e-pasts nav apstiprināts, u15 — 2 dienas vecs
+insert into auth.users (id, is_anonymous, email, email_confirmed_at, created_at)
+  select ('5c000000-0000-0000-0000-0000000000' || lpad(i::text, 2, '0'))::uuid, false, 'sc' || i || '@example.test', now() - interval '30 days',
+    now() - interval '30 days' from generate_series(1, 12) i;
+insert into auth.users (id, is_anonymous, email, email_confirmed_at, created_at) values
+  ('5c000000-0000-0000-0000-000000000013', true, null, null, now() - interval '60 days'),
+  ('5c000000-0000-0000-0000-000000000014', false, 'sc14@example.test', null, now() - interval '60 days'),
+  ('5c000000-0000-0000-0000-000000000015', false, 'sc15@example.test', now() - interval '2 days', now() - interval '2 days');
+-- u10..u12 — augsta uzticamība
 insert into user_wallet (user_id, trust) select id, case when id::text > '5c000000-0000-0000-0000-000000000009' then 0.9 else 0.7 end from auth.users
   where id::text like '5c000000-%' on conflict (user_id) do update set trust = excluded.trust;
 
@@ -33,6 +41,18 @@ select pg_temp.ok('B3: anon nevar atbildēt; tabulas lietotnei nav redzamas',
   pg_temp.as_user(null, $q$select sign_check('m:1', 'yes', 56.95, 24.1, 56.95, 24.1, 0, 5)$q$, 'anon') ~ 'permission denied'
   and not has_table_privilege('authenticated', 'public.sign_checks', 'SELECT') and not has_table_privilege('anon', 'public.sign_check_sum', 'SELECT')
   and has_function_privilege('anon', 'public.sign_check_list(float8, float8, float8, float8)', 'execute'));
+
+-- ---------- K3: tikai īsti konti (e-pasts apstiprināts, ≥ 7 dienas) ----------
+select pg_temp.ok('K3: anonīms konts — need_account, nekas netiek ierakstīts',
+  pg_temp.chk('5c000000-0000-0000-0000-000000000013', 'm:100', 'no') ~ 'need_account'
+  and not exists (select 1 from sign_checks where user_id = '5c000000-0000-0000-0000-000000000013')
+  and not exists (select 1 from sign_check_sum where sign_key = 'm:100'));
+select pg_temp.ok('K3: e-pasts nav apstiprināts — need_account', pg_temp.chk('5c000000-0000-0000-0000-000000000014', 'm:100', 'no') ~ 'need_account');
+select pg_temp.ok('K3: konts jaunāks par 7 dienām — account_too_new', pg_temp.chk('5c000000-0000-0000-0000-000000000015', 'm:100', 'no') ~ 'account_too_new'
+  and not exists (select 1 from sign_checks where sign_key = 'm:100'));
+select pg_temp.ok('K3: robeža 7 dienas — sign_check_min_account_days()', sign_check_min_account_days() = 7
+  and not has_function_privilege('anon', 'public.sign_check_account_err(uuid)', 'execute')
+  and not has_function_privilege('authenticated', 'public.sign_check_account_err(uuid)', 'execute'));
 
 -- ---------- Tikai stāvot, tuvu, ar labu GPS, pareizi dati ----------
 select pg_temp.ok('B3: braucot (≥ 4 km/h) — not_stopped', pg_temp.chk('5c000000-0000-0000-0000-000000000001', 'm:100', 'yes', 10, 20) ~ 'not_stopped');
@@ -97,6 +117,17 @@ select pg_temp.ok('B3: atbildes > 12 mēn. — dzēš; kopsavilkums paliek', (se
   and not exists (select 1 from sign_checks where sign_key = 'o:200') and exists (select 1 from sign_check_sum where sign_key = 'o:200'));
 select account_erase('5c000000-0000-0000-0000-000000000001');
 select pg_temp.ok('B3: konta dzēšana — atbildes dzēstas', not exists (select 1 from sign_checks where user_id = '5c000000-0000-0000-0000-000000000001'));
+-- ---------- K3: drošības zīmi kopiena nevar paslēpt ----------
+select pg_temp.chk(('5c000000-0000-0000-0000-0000000000' || i)::uuid, 'o:500', 'none', 10, 0, 8, false, true) from generate_series(10, 12) i;
+select pg_temp.ok('K3: 3 „nav zīmes” drošības zīmei (pāreja u.c.) — paliek „ok”, sarakstā nav',
+  (select status from sign_check_sum where sign_key = 'o:500') = 'ok' and (select safety from sign_check_sum where sign_key = 'o:500')
+  and (select count(*) from sign_check_list(56.9, 24.0, 57.0, 24.2) where sign_key = 'o:500') = 0);
+select pg_temp.chk('5c000000-0000-0000-0000-000000000010', 'o:600', 'no', 10, 0, 8, false, false),
+       pg_temp.chk('5c000000-0000-0000-0000-000000000011', 'o:600', 'no', 10, 0, 8, false, true),
+       pg_temp.chk('5c000000-0000-0000-0000-000000000012', 'o:600', 'none', 10, 0, 8, false, false);
+select pg_temp.ok('K3: drošības atzīme paliek (viltus „nav drošības” pēc tam to nenoņem) — nav „hidden”',
+  (select safety and status = 'ok' from sign_check_sum where sign_key = 'o:600'));
+
 -- ---------- K4: pēc Nr. 51 veikala sērija un atmaksa joprojām strādā ----------
 select pg_temp.ok('K4: monētu iemeslos ir streak, refund un sign_check',
   (select pg_get_constraintdef(oid) from pg_constraint where conname = 'coin_ledger_reason_check') ~ 'streak'
