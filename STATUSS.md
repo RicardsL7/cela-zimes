@@ -1119,3 +1119,13 @@ precizēts: meklēšanā Photon / Nominatim saņem aptuvenu vietu (~1 km), kļū
 konts arī ieslēdzot „Rādīt mani citu kartē”, monētām — laika josla un dienu sērija; noteikumu 3. punkts par konta izveidi.
 Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (tagad — josla). **Merge — pēc īpašnieka testa.**
 
+
+
+## K5 no audita 09.12 — sūdzības par lietotājiem privātuma politikā (PR #7, 10.12.2026)
+
+- Privātuma politikas 3. punktā (LV / EN / RU) jauns apakšpunkts „Ziņojumi par problēmu ar citu dalībnieku” (`user_reports`):
+  kas tiek glabāts (ziņotājs, par ko, brauciens, 5 iemesli, teksts ≤ 500 zīmes, laiks, statuss), kas redz (ziņotājs un
+  nodrošinātājs; tas, par kuru ziņots, neredz), ≤ 10 dienā, pamats — leģitīmās intereses. 8. punktā termiņš: līdz ziņotāja
+  konta dzēšanai; dzēšot ziņoto kontu — paliek bez saites. Versija 2026-12-05 (vēl nav publicēta) — ieraksts papildināts.
+- Teksts nav jurista apstiprināts — jāiesniedz juristam. Atsevišķs glabāšanas termiņš kodā nav (ieteikums auditā).
+- Zars pārbāzēts uz main (A8). Tests run.js „10.12 K5”.
