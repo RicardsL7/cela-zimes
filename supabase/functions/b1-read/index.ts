@@ -1,15 +1,21 @@
 // Ceļa Zīmes — B1: zīmju nolasīšana no lietotāja foto (Supabase Edge Function "b1-read"). 01.12.2026.
 //
 // PAGAIDĀM TIKAI TESTA PROJEKTĀ (cela-zimes-test) UN PREVIEW VERSIJAI. Produkcijā netiek izvietota, kamēr nav jurista
-// apstiprinājuma un īpašnieka atļaujas (tad — pieteikšanās pārbaude, piekrišana serverī, kvotas uz kontu).
+// apstiprinājuma un īpašnieka atļaujas.
 //
 // KO DARA: saņem vienu jau samazinātu JPEG (lietotne: ≤ 1280 px, pārkodēts — EXIF nav), vēlreiz noņem EXIF, nosūta
 // Gemini 3.1 Flash-Lite Vertex AI ES galapunktā (`eu`) ar instrukciju p2 (b1-pilot/prompt.json) un atdod nolasītās zīmes
 // JSON. Lēmumu „drīkst / nedrīkst” pieņem lietotne (b1-core.js + parking.js). Foto netiek saglabāts un nenonāk žurnālā.
 //
-// AIZSARDZĪBA (preview): tikai atļautās lapas (Origin); ≤ B1_USER_DAY nolasījumi dienā no vienas IP (glabāta tikai SHA-256 ar
-// dienas sāli) un ≤ B1_TOTAL_DAY kopā dienā (b1-pilot/sql/b1-read-quota.sql); foto ≤ 1,2 MB. Atslēga — tikai Secrets.
-// Iestatījumi (Secrets): B1_GOOGLE_SA_JSON (obligāts); B1_LOCATION ('eu'); B1_GEMINI_MODEL; B1_USER_DAY (30); B1_TOTAL_DAY (300).
+// AIZSARDZĪBA (A7, audits 09.12 — Origin viens pats nav aizsardzība, to var viltot):
+//   1) pieteicies konts — lietotāja JWT (Authorization: Bearer …) pārbauda Supabase Auth (/auth/v1/user); bez tā — 401;
+//   2) piekrišana SERVERĪ — pēdējais user_consents 'parking_photo' ar accepted = true (b1_take); bez tās — 403 'no_consent';
+//   3) kvota pie KONTA: ≤ B1_USER_DAY dienā kontam un ≤ B1_TOTAL_DAY kopā (b1-pilot/sql/b1-read-quota.sql). Glabā tikai
+//      HMAC-SHA256(slepena sāls, Rīgas datums + konta id) — bez sāls nevar uzzināt kontu; tikai šodiena (privātuma politika: 1 diena).
+//      IP netiek lietota un netiek glabāta;
+//   4) tikai atļautās lapas (Origin) — papildus; foto ≤ 1,2 MB, tikai JPEG bez EXIF. Atslēgas — tikai Secrets.
+// Iestatījumi (Secrets): B1_GOOGLE_SA_JSON (obligāts); B1_LOCATION ('eu'); B1_GEMINI_MODEL; B1_USER_DAY (30); B1_TOTAL_DAY (300);
+//   B1_QUOTA_SALT (nav obligāts — ja nav, sāli atvasina no servera atslēgas, kas jau ir Secrets).
 import PROMPT from '../b1-pilot/prompt.json' with { type: 'json' };
 import { b1ReadOk, b64, geminiBody, geminiParse, googleToken, hasExif, mimeOf, shouldRetry, stripExif, unb64, vertexUrl } from '../_shared/b1-gemini.ts';
 
@@ -29,12 +35,20 @@ const B1_MAX_BYTES = 1_200_000;
 function originOk(o: string | null): boolean {
   return !!o && (B1_ORIGINS.includes(o) || B1_LOCAL.test(o));
 }
-function clientIp(h: Headers): string {
-  return (h.get('cf-connecting-ip') || (h.get('x-forwarded-for') || '').split(',')[0] || '').trim() || 'unknown';
+// Lietotāja JWT no Authorization galvenes (publiskā atslēga / anon JWT — nav lietotājs; to izšķir Supabase Auth)
+function bearer(h: Headers): string {
+  const m = /^Bearer\s+([A-Za-z0-9._~+/=-]{20,4096})$/.exec((h.get('authorization') || '').trim());
+  return m ? m[1] : '';
 }
-// IP netiek glabāta: tikai SHA-256(IP + datums) — nākamajā dienā vairs nav saistāma
-async function quotaKey(ip: string, day: string): Promise<string> {
-  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('b1|' + day + '|' + ip)));
+// Kvotas diena — Rīgas laikā (tā pati, ko b1_take)
+function rigaDay(d: Date): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Riga', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+}
+// Konta id netiek glabāts: HMAC-SHA256(slepena sāls, datums + konts) — bez sāls nav saistāms ne ar kontu, ne ar citu dienu
+async function quotaKey(salt: string, userId: string, day: string): Promise<string> {
+  if (!salt || salt.length < 16) throw new Error('salt');
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(salt), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const d = new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode('b1|' + day + '|' + userId)));
   return Array.from(d.slice(0, 16), x => x.toString(16).padStart(2, '0')).join('');
 }
 // </b1-read-core>
@@ -43,14 +57,33 @@ const cors = (o: string | null) => ({ 'Access-Control-Allow-Origin': originOk(o)
   'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Vary': 'Origin' });
 const json = (o: string | null, body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors(o), 'content-type': 'application/json', 'cache-control': 'no-store' } });
 
-async function takeQuota(key: string): Promise<boolean> {
+// Sāls: B1_QUOTA_SALT vai atvasināta no servera atslēgas (tā jau ir Secrets; nekur netiek sūtīta)
+async function quotaSalt(): Promise<string> {
+  const own = (Deno.env.get('B1_QUOTA_SALT') ?? '').trim();
+  if (own.length >= 16) return own;
+  const sk = serverKey();
+  if (!sk) return '';
+  const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('cz-b1-quota-salt|' + sk)));
+  return Array.from(d, x => x.toString(16).padStart(2, '0')).join('');
+}
+// Kas ir pieteicies: Supabase Auth pārbauda JWT (parakstu, derīgumu, atsaukumu). null — nav derīga lietotāja.
+async function userOf(jwt: string, apikey: string): Promise<string | null> {
+  if (!jwt || !apikey) return null;
+  const r = await fetch(`${SB_URL}/auth/v1/user`, { headers: { authorization: 'Bearer ' + jwt, apikey }, signal: AbortSignal.timeout(8000) });
+  if (r.status === 401 || r.status === 403) return null;
+  if (!r.ok) throw new Error('auth ' + r.status);
+  // deno-lint-ignore no-explicit-any
+  const u: any = await r.json().catch(() => null);
+  return typeof u?.id === 'string' && /^[0-9a-f-]{36}$/.test(u.id) ? u.id : null;
+}
+async function takeQuota(userId: string, key: string): Promise<string> {
   const sk = serverKey();
   const r = await fetch(`${SB_URL}/rest/v1/rpc/b1_take`, {
     method: 'POST', headers: { authorization: 'Bearer ' + sk, apikey: sk, 'content-type': 'application/json' },
-    body: JSON.stringify({ p_key: key, p_user_max: Number(Deno.env.get('B1_USER_DAY') || 30), p_total_max: Number(Deno.env.get('B1_TOTAL_DAY') || 300) }),
+    body: JSON.stringify({ p_user: userId, p_key: key, p_user_max: Number(Deno.env.get('B1_USER_DAY') || 30), p_total_max: Number(Deno.env.get('B1_TOTAL_DAY') || 300) }),
   });
   if (!r.ok) throw new Error('quota ' + r.status);
-  return (await r.json()) === true;
+  return String(await r.json());
 }
 
 Deno.serve(async req => {
@@ -59,14 +92,22 @@ Deno.serve(async req => {
   if (req.method !== 'POST') return json(o, { error: 'method' }, 405);
   if (!originOk(o)) return json(o, { error: 'origin' }, 403);
   if (Number(req.headers.get('content-length') || 0) > B1_MAX_BYTES * 1.4 + 1000) return json(o, { error: 'too_large' }, 413);
+  // A7: tikai pieteicies konts (JWT pārbauda Supabase Auth)
+  let userId: string | null;
+  try { userId = await userOf(bearer(req.headers), (Deno.env.get('SUPABASE_ANON_KEY') || req.headers.get('apikey') || '').trim()); }
+  catch { return json(o, { error: 'unavailable' }, 503); }
+  if (!userId) return json(o, { error: 'need_account' }, 401);
   // deno-lint-ignore no-explicit-any
   const body: any = await req.json().catch(() => null);
   if (!body || typeof body.image !== 'string' || body.image.length > B1_MAX_BYTES * 1.4) return json(o, { error: 'bad_input' }, 400);
   let img: Uint8Array;
   try { img = stripExif(unb64(body.image)); } catch { return json(o, { error: 'bad_input' }, 400); }
   if (mimeOf(img) !== 'image/jpeg' || hasExif(img) || img.length > B1_MAX_BYTES || img.length < 1000) return json(o, { error: 'bad_image' }, 400);
+  // A7: piekrišana un kvota serverī (pie konta)
   try {
-    if (!(await takeQuota(await quotaKey(clientIp(req.headers), new Date().toISOString().slice(0, 10))))) return json(o, { error: 'daily_limit' }, 429);
+    const t = await takeQuota(userId, await quotaKey(await quotaSalt(), userId, rigaDay(new Date())));
+    if (t === 'no_consent') return json(o, { error: 'no_consent' }, 403);
+    if (t !== 'ok') return json(o, { error: 'daily_limit' }, 429);
   } catch { return json(o, { error: 'unavailable' }, 503); }
   // deno-lint-ignore no-explicit-any
   let sa: any = null;
