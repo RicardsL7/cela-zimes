@@ -317,7 +317,7 @@ GitHub tos palaiž automātiski katrai izmaiņai (cilne **Actions** → „Testi
   rides.js); citur „Braukt kopā” ir bezmaksas kopbrauciens. Jauna valsts ar maksājumiem = datu ieraksts pēc juridiskas pārbaudes.
 - **Audits, plāns un statuss:** `docs/GLOBAL-AUDIT.md`.
 
-### Kopienas zīmju pārbaude (B3, 01.12.2026 — SQL Nr. 51, vēl nav produkcijā)
+### Kopienas zīmju pārbaude (B3, 01.12.2026 — SQL Nr. 52, vēl nav produkcijā)
 
 Tikai ar stāvošu mašīnu: stāvot ≥ 10 s lietotne var vienreiz pajautāt par tuvāko zīmi (≤ 50 m) — „Pareiza / Nepareiza /
 Nav zīmes”. Serveris (`supabase/signs-1-checks.sql`) pārbauda to pašu (stāv, attālums, GPS, limiti); monētas — tikai, kad vēl

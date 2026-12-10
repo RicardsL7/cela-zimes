@@ -1193,7 +1193,7 @@ test('10.12 A6: monētu krāpšana — monētas tikai veciem kontiem, kontu pār
 test('B3: kopienas zīmju pārbaude — tikai stāvot (klients: kad jautāt, atslēga; serveris: Nr. 49 pārbauda vēlreiz)', () => {
 });
 
-test('B3: kopienas zīmju pārbaude — tikai stāvot (klients: kad jautāt, atslēga; serveris: Nr. 51 pārbauda vēlreiz)', () => {
+test('B3: kopienas zīmju pārbaude — tikai stāvot (klients: kad jautāt, atslēga; serveris: Nr. 52 pārbauda vēlreiz)', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'sign-check.js'), 'utf8');
   const c2 = vm.createContext({ Math, Date, JSON, Object, isNaN, console });
   vm.runInContext(src.replace(/\nif \(typeof window[\s\S]*$/, '\n') + ';globalThis.X = { scCanAsk, scKey, SC_STOP_MS, SC_DAY_MAX };', c2);
@@ -1205,7 +1205,7 @@ test('B3: kopienas zīmju pārbaude — tikai stāvot (klients: kad jautāt, ats
   ok(!X.scCanAsk(o({ me: { speedKmh: 0, accuracy: 80 } })), 'slikts GPS — nejautā');
   ok(!X.scCanAsk(o({ since: now - 5000 })), 'stāv < 10 s — vēl nejautā');
   ok(!X.scCanAsk(o({ nav: true })), 'navigācijā (piem. pie luksofora) — nejautā');
-  ok(!X.scCanAsk(o({ busy: true })) && !X.scCanAsk(o({ consent: false })) && !X.scCanAsk(o({ off: true })), 'cits jautājums / bez piekrišanas / serverī nav Nr. 51 — nejautā');
+  ok(!X.scCanAsk(o({ busy: true })) && !X.scCanAsk(o({ consent: false })) && !X.scCanAsk(o({ off: true })), 'cits jautājums / bez piekrišanas / serverī nav Nr. 52 — nejautā');
   ok(!X.scCanAsk(o({ shownAt: now - 60000 })) && !X.scCanAsk(o({ today: X.SC_DAY_MAX })), '≤ reizi 2 min, ≤ 20 dienā');
   eq(X.scKey({ mid: '123456' }), 'm:123456'); eq(X.scKey({ oid: 987 }), 'o:987'); eq(X.scKey({ mid: 'abc' }), null); eq(X.scKey({}), null);
   ok(/if \(!stopped\) \{ scState\.since = 0; if \(scState\.cur\) scHide\(\); return; \}/.test(src), 'sakustoties — kartīte pazūd uzreiz');
