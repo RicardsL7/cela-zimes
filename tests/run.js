@@ -6922,6 +6922,16 @@ test('10.12 Z5: aizvēršanas pogas un „Beigt” — pieskāriena laukums ≥ 
   ok(end.includes('min-height: 44px'), 'navigācija „Beigt”: 44 px (bija 39)');
 });
 
+test('10.12 Z11: CI — scenāriji, kad ārējie serveri nestrādā / „karājas” (tests/outage-smoke.js); zināmās kļūmes tikai ar PR atsauci', () => {
+  const src = fs.readFileSync(path.join(__dirname, 'outage-smoke.js'), 'utf8'), wf = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'tests.yml'), 'utf8');
+  ok(wf.includes('run: node tests/outage-smoke.js . "$RUNNER_TEMP/outage"'), 'CI solis');
+  for (const s of ['style', 'fonts', 'supabase', 'overpass', 'meteo', 'photon', 'nominatim', 'osrm', 'osmapi']) ok(src.includes('\n  ' + s + ': u =>'), 'serveris ' + s);
+  ok(src.includes("for (const m of ['err', 'hang'])") && src.includes("SCEN.push({ name: 'all ' + m"), 'katram — 503 un „karājas”, arī visi vienlaikus');
+  ok(src.includes('if ((r.ok && known) || (!r.ok && !known)) bad++;'), 'zināmā kļūme, kas sāk strādāt, arī ir kļūda (jāizņem no KNOWN)');
+  const known = src.slice(src.indexOf('const KNOWN = {'), src.indexOf('};', src.indexOf('const KNOWN = {')));
+  for (const line of known.split('\n').slice(1).filter(l => l.trim())) ok(line.includes('PR #'), 'KNOWN ieraksts bez PR atsauces: ' + line.trim());
+});
+
 Promise.all(pending).then(() => {
   console.log(results.join('\n'));
   console.log(`\n${pass} izdevās, ${fail} neizdevās`);

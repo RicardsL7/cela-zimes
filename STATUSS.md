@@ -1301,3 +1301,16 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
   `49 shop-1-daily.sql 2026-12-04 18:59` (pārbaudīts 09.12.2026, tikai SELECT). Tagad: „palaisti visi 1–49”, ar datumu.
 - Augstāk (sadaļā „Dienas veikals”, 04.12.2026) rinda „produkcijā NAV palaists” bija patiesa tajā brīdī — 18:59 tas palaists.
 - Tikai dokumentācija; produkcijā nekas nav mainīts.
+
+
+## Z11 no audita 09.12 — CI scenāriji, kad serveri nestrādā vai „karājas” (zars `ci-outages`, 10.12.2026)
+
+- Jauns CI tests `tests/outage-smoke.js` (Playwright): 9 ārējie serveri (kartes stils, Google Fonts, Supabase, Overpass,
+  laikapstākļi, Photon, Nominatim, OSRM, OSM API) × „503” un „neatbild” + visi vienlaikus = 20 scenāriji, ~1 min. Katrā:
+  karte gatava ≤ 15 s, izvēlne atveras ≤ 3 s, GPS mērījums apstrādāts, nav lapas kļūdu.
+- `KNOWN` — 5 scenāriji, kas main zarā vēl neiziet, jo labojumi gaida apvienošanu: fonts hang (A1, PR #14), style err /
+  style hang (A2, PR #15), all err / all hang (A1 + A2). Ja zināmais scenārijs sāk strādāt, tests krīt — labojuma PR to izņem
+  no saraksta. Pārbaudīts: main + PR #14 + #15 — visi 5 iziet.
+- Pārējie Z11 punkti jau ir savos PR: Mapillary „karājas” — `tests/mly-smoke.js` (PR #16), „zīme beidzas krustojumā” —
+  run.js „10.12 K1” (PR #13).
+- Tests run.js „10.12 Z11”.
