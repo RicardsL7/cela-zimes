@@ -1,10 +1,10 @@
 // Ceļa Zīmes — B3 (01.12.2026): kopienas zīmju pārbaude par monētām — TIKAI ar stāvošu mašīnu (īpašnieka lēmums).
 //   • Kad mašīna stāv ≥ 10 s (ātrums ≤ 3 km/h, GPS ≤ 50 m, nav navigācijas), apakšā viena kartīte par tuvāko zīmi ≤ 50 m:
 //     „Vai šī zīme ir pareiza?” ✅ / ❌ / „Nav zīmes”. Tiklīdz mašīna sakustas (> 3 km/h) — kartīte pazūd uzreiz.
-//   • Serveris (supabase/signs-1-checks.sql, Nr. 49) pārbauda to pašu vēlreiz; monētas — tikai, kad vismaz 2 citi atbild tāpat.
+//   • Serveris (supabase/signs-1-checks.sql, Nr. 51) pārbauda to pašu vēlreiz; monētas — tikai, kad vismaz 2 citi atbild tāpat.
 //   • Kartē: zīmes, kuras kopiena atzīmējusi kā „nav / nepareiza” (status 'hidden'), netiek zīmētas; „kopienas apstiprināta”
 //     ātruma zīme — B4 ķeksis (✓). Nekas netiek dzēsts — tikai paslēpts (atgriezeniski).
-//   • Ja Nr. 49 serverī vēl nav palaists (404) — funkcija klusi izslēdzas.
+//   • Ja Nr. 51 serverī vēl nav palaists (404) — funkcija klusi izslēdzas.
 // Klasisks skripts pēc app-gl.js daļām; state, signs, reportsApi, czToast, czConsentOk — tikai funkcijās.
 const SC_STOP_MS = 10000, SC_NEAR_M = 50, SC_REASK_MS = 30 * 864e5, SC_GAP_MS = 120000, SC_DAY_MAX = 20;
 const scState = { since: 0, shownAt: 0, box: null, cur: null, off: false, status: new Map(), listKey: '', listTimer: 0 };
