@@ -26,11 +26,8 @@ const SERVICES = {
 };
 // Zināmās kļūmes main zarā → audita atradums / PR, kas to labo
 const KNOWN = {
-  'style err': 'A2 (PR #15): GPS apstrāde krīt bez ceļu indeksa',
-  'style hang': 'A2 (PR #15): stilam nav termiņa',
-  'all err': 'A2 (PR #15)',
-  'all hang': 'A2 (PR #15)',   // A1 (PR #14) — izlabots: burti no savas lapas
-};
+  // A1 (PR #14) un A2 (PR #15) — izlaboti; jaunas zināmās kļūmes — tikai ar PR atsauci
+}
 const SCEN = [];
 for (const m of ['err', 'hang']) {
   for (const s of Object.keys(SERVICES)) SCEN.push({ name: s + ' ' + m, down: { [s]: m } });

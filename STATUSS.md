@@ -1175,3 +1175,14 @@ brīžiem atbild 0,1–0,3 s, brīžiem atdod „200” ar kļūdas lapu. Lietot
   Compressed ≈ Barlow Condensed (+1 %). Avots un apgriešana — `fonts/README.md`.
 - WOFF (nevis WOFF2) — īpašnieka lēmums 15.12.2026: WOFF pietiek (atbalsta visi pārlūki, ~10 KB), WOFF2 nevajag.
 - Testi: run.js „15.12 Z3”; vizuāli — ui-fit krieviski (Z2) ekrānuzņēmumi: virsraksti vienā stilā.
+
+## A2 no audita 09.12 — kartes stils neielādējas (zars `map-style-down`, 10.12.2026)
+
+- Ja OpenFreeMap stils atbildēja ar kļūdu (piem. 503), lietotne pārgāja uz vienkāršo (rastra) karti, bet `RoadTracker`
+  saņēma `null` ceļu indeksu → katrā GPS mērījumā TypeError (`roads-gl.js`), `onFix` pārtrūka (ātrums, navigācija, satiksme).
+  Ja stils neatbildēja vispār, karte gaidīja bez ierobežojuma (Playwright: > 30 s).
+- Tagad: `RoadTracker.update` un `SignStore.setRoads` bez ceļu indeksa strādā bez piesaistes; stilam 8 s termiņš
+  (`BASEMAP_STYLE_MS`, pieprasījums tiek atcelts), tad vienkāršā karte; lietotājam paziņojums „Pilnā karte šobrīd nav
+  pieejama — rādu vienkāršo karti…” (LV/EN/RU) — startā un mainot stilu.
+- Pārbaudīts Playwright: 503 → karte 2,3 s, 0 kļūdu, GPS apstrāde turpinās, ziņa redzama; neatbild → vienkāršā karte ~9 s.
+- Tests run.js „10.12 A2”.
