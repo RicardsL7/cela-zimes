@@ -7153,6 +7153,22 @@ test('10.12 A4: ReportsApi.pass — pierādījumi serverim; 404 → vecs serveri
   vm.runInContext('window.CZ_PREVIEW = undefined; window.CZ_PREVIEW_TESTDB = undefined;', ctx);
 });
 
+test('10.12 K5: privātuma politikā aprakstīti ziņojumi par problēmu ar citu dalībnieku (user_reports) — LV / EN / RU, kā kodā', () => {
+  const rd = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const sql = rd('supabase/rides-9-ratings.sql'), del = rd('supabase/account-1-delete.sql'), rides = rd('rides.js');
+  // Kods: 5 iemesli, ≤ 500 zīmes, redz tikai ziņotājs (RLS), ≤ 10 dienā, ziņotāja konta dzēšana — dzēš, ziņotā — set null
+  ok(sql.includes("reason in ('dangerous_driving', 'behaviour', 'no_show', 'payment', 'other')") && sql.includes('char_length(details) <= 500'), 'kods: iemesli un garums');
+  ok(sql.includes('using (reporter_id = auth.uid())') && sql.includes(">= 10 then"), 'kods: redz tikai ziņotājs; 10 dienā');
+  ok(del.includes('delete from user_reports where reporter_id = me;') && del.includes('update user_reports set reported_id = null where reported_id = me;'), 'kods: dzēšana');
+  ok(rides.includes("['behaviour', 'Neatbilstoša uzvedība']") && rides.includes("['payment', 'Problēma ar maksājumu']"), 'lietotnes iemeslu nosaukumi');
+  const T = {
+    'privacy.html': ['Ziņojumi par problēmu ar citu dalībnieku</b>', 'līdz 500 zīmēm', 'tas, par kuru ziņots, to neredz', 'Ne vairāk kā 10 ziņojumi dienā', 'leģitīmās intereses', '— līdz ziņotāja konta dzēšanai', '(3. un 8. punkts).</p>'],
+    'privacy-en.html': ['Reports of a problem with another participant</b>', 'up to 500 characters', 'the person reported does not see it', 'No more than 10 reports a day', 'legitimate interests', '— until the reporter’s account is deleted', '(sections 3 and 8).</p>'],
+    'privacy-ru.html': ['Сообщения о проблеме с другим участником</b>', 'до 500 знаков', 'тот, о ком сообщили, его не видит', 'Не более 10 сообщений в день', 'законные интересы', '— до удаления аккаунта сообщившего', '(пункты 3 и 8).</p>'],
+  };
+  for (const [f, need] of Object.entries(T)) { const h = rd(f); for (const n of need) ok(h.includes(n), f + ': ' + n); }
+});
+
 Promise.all(pending).then(async () => {
   for (const t of lateTests) {
     try { await t.fn(); pass++; results[t.idx] = '  ✓ ' + t.name; }
