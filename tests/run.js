@@ -1170,6 +1170,14 @@ test('A4: Latvijas zīmju dati bez Overpass — tools/build-osm-signs.mjs (tas p
   ok(loc.includes('OSM_STALE_MAX_AGE = 14 * 24 * 3600 * 1000') && czAppSrc().includes('cachePrune(14 * 24 * 3600 * 1000)'), 'saglabātie — 14 dienas (arī tīrīšana)');
   ok(czAppSrc().includes('osmPrefetchRoute(route);'), 'maršruta koridors iepriekš');
 });
+test('10.12 V6: kļūdu žurnālu nevar piepildīt — Origin, retāko aizvieto, pārpilde redzama (SQL Nr. 52)', () => {
+  const rd = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const sql = rd('supabase/client-errors-2-guard.sql'), adm = rd('admin.js');
+  ok(rd('supabase/ORDER.txt').includes('52 client-errors-2-guard.sql') && sql.includes("select public.cz_migration_begin(52, 'client-errors-2-guard.sql');"), 'Nr. 52 pēc A6');
+  ok(sql.includes("if not client_error_origin_ok() then return false; end if;") && sql.includes("'https://growlab.cc', 'https://www.growlab.cc', 'https://ricardsl7.github.io'"), 'tikai no lietotnes lapas');
+  ok(sql.includes('order by n, last_at limit 1 for update') && sql.includes('n_base = victim.n') && !sql.includes('>= 300 then return false'), 'pilns — aizvieto retāko, nevis atsaka');
+  ok(adm.includes("admNum(e.n - (e.n_base || 0))"), 'administrēšanā — īstais skaits');
+});
 test('10.12 A6: monētu krāpšana — monētas tikai veciem kontiem, kontu pāru limits, jauna konta JĀ neskaitās (SQL Nr. 51)', () => {
   const rd = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   const sql = rd('supabase/reports-4-coin-guard.sql'), ord = rd('supabase/ORDER.txt'), app = rd('app-reports-gl.js');

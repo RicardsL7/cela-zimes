@@ -111,6 +111,9 @@ STEPS=(
   # A6: monētu krāpšanas aizsardzība (Nr. 51; palaižama atkārtoti): jauni konti, kontu pāri, īsi GPS lēcieni
   s:reports-4-coin-guard.sql s:reports-4-coin-guard.sql
   t:coin-guard-test.sql t:grants-test.sql
+  # V6: kļūdu žurnāla aizsardzība (Nr. 52; palaižama atkārtoti): Origin, retāko aizvieto, pārpilde redzama
+  s:client-errors-2-guard.sql s:client-errors-2-guard.sql
+  t:client-errors-guard-test.sql t:grants-test.sql
 )
 
 fail=0; pass=0

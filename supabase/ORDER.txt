@@ -52,3 +52,4 @@
 49 shop-1-daily.sql
 50 reports-3-ask-after-drive.sql
 51 reports-4-coin-guard.sql
+52 client-errors-2-guard.sql
