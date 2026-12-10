@@ -679,7 +679,7 @@ function camOpts(center, bearing) {
   const tilt = cam.view === '3d' || (cam.view === 'auto' && driving);
   return { center, bearing: cam.northUp ? 0 : driving && bearing != null ? bearing : map.getBearing(), pitch: tilt ? 55 : 0,
     zoom: driving && cam.autoZoom ? (v > 80 ? 15.8 : v > 50 ? 16.4 : 17) : Math.max(map.getZoom(), 15),
-    padding: driving && tilt ? { top: h * 0.42, bottom: 0, left: 0, right: 0 } : { top: 0, bottom: 0, left: 0, right: 0 } };
+    padding: { top: driving && tilt ? h * 0.42 : 0, bottom: 0, left: typeof czSideInset === 'function' ? czSideInset() : 0, right: 0 } };   // V4: ainavā — pa labi no kolonnas
 }
 function followCamera(dur = 900) {
   if (!state.follow || !state.me || navGuideOwnsCamera()) return;   // navigācijā uz maršruta kameru vada nav-guide.js katrā kadrā
@@ -1301,9 +1301,10 @@ function fitRoute() {
   const lngs = pts.map(c => c[0]), lats = pts.map(c => c[1]);
   const card = $('routeCard').hidden ? 0 : $('routeCard').offsetHeight;
   const h = map.getContainer().clientHeight;
-  const top = 150, bottom = Math.min(card + 50, h - top - 100); // augšā vieta meklēšanai un galamērķa adatai
+  const side = typeof czSideInset === 'function' ? czSideInset() : 0;   // V4: ainavā kartīte kreisajā kolonnā
+  const top = side ? 40 : 150, bottom = side ? 40 : Math.min(card + 50, h - top - 100); // augšā vieta meklēšanai un galamērķa adatai
   document.documentElement.style.setProperty('--card-h', card + 'px');
-  map.easeTo({ padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration: 0 });
+  map.easeTo({ padding: { top: 0, bottom: 0, left: side, right: 0 }, duration: 0 });   // V4: kolonna — kartes atkāpe
   map.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]],
     { padding: { top, bottom, left: 50, right: 90 }, pitch: 0, bearing: 0, duration: 800, maxZoom: 17 });
 }
@@ -1431,7 +1432,7 @@ function endNav() {
   $('searchInput').value = '';
   $('clearSearch').hidden = true;
   showCounts();
-  map.easeTo({ pitch: 0, bearing: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration: 800 });
+  map.easeTo({ pitch: 0, bearing: 0, padding: { top: 0, bottom: 0, left: typeof czSideInset === 'function' ? czSideInset() : 0, right: 0 }, duration: 800 });
 }
 
 // v122: iela, pa kuru brauc (maršruta pašreizējais posms); bez nosaukuma — ceļa numurs vai „Ceļš bez nosaukuma”
