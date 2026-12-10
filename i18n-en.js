@@ -970,6 +970,8 @@
   "Paldies! „{*}” nosūtīts — to redz braucēji tajā pašā virzienā {*}.": "Thanks! “{*}” sent — drivers going the same way see it {*}.",
   "Paldies! „{*}” šeit jau bija ziņots — tavs apstiprinājums pieskaitīts.": "Thanks! “{*}” was already reported here — your confirmation was added.",
   "Paldies! (testa režīmā monētas netiek dotas)": "Thanks! (no coins in test mode)",
+  "Paldies! Monētas par atbildēm — kad kontam būs vismaz 7 dienas.": "Thanks! Coins for answers start once your account is at least 7 days old.",
+  "Paldies! Par šī lietotāja ziņojumiem monētas šonedēļ jau saņemtas.": "Thanks! You've already received this week's coins for this user's reports.",
   "Paldies! +{*} monētas": "Thanks! +{*} coins",
   "Paldies! Apstiprināts.": "Thanks! Confirmed.",
   "Paldies! Braucot tavs ātrums anonīmi palīdzēs sastrēgumu kartei. Izslēgt vari iestatījumos.": "Thanks! While you drive, your speed will anonymously help the traffic map. You can turn it off in Settings.",

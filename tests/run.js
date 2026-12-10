@@ -1170,6 +1170,17 @@ test('A4: Latvijas zīmju dati bez Overpass — tools/build-osm-signs.mjs (tas p
   ok(loc.includes('OSM_STALE_MAX_AGE = 14 * 24 * 3600 * 1000') && czAppSrc().includes('cachePrune(14 * 24 * 3600 * 1000)'), 'saglabātie — 14 dienas (arī tīrīšana)');
   ok(czAppSrc().includes('osmPrefetchRoute(route);'), 'maršruta koridors iepriekš');
 });
+test('10.12 A6: monētu krāpšana — monētas tikai veciem kontiem, kontu pāru limits, jauna konta JĀ neskaitās (SQL Nr. 51)', () => {
+  const rd = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const sql = rd('supabase/reports-4-coin-guard.sql'), ord = rd('supabase/ORDER.txt'), app = rd('app-reports-gl.js');
+  ok(ord.includes('51 reports-4-coin-guard.sql') && sql.includes("select public.cz_migration_begin(51, 'reports-4-coin-guard.sql');"), 'Nr. 51 pēc A4');
+  ok(sql.includes('$$ select 7 $$') && sql.includes('$$ select 3 $$') && sql.includes('$$ select 300 $$'), 'robežas: 7 dienas, 3 reizes, 300 m');
+  ok(sql.includes("pay := false; why := 'account_too_new';") && sql.includes("pay := false; why := 'pair_limit';")
+    && sql.includes("if v = 'still' and r.user_id is not null and pay and report_account_old(r.user_id) then"), 'monētas un autora bonuss — tikai veciem kontiem, ar pāru limitu');
+  ok(sql.includes("cnt := p_vote <> 'still' or report_account_old(p_user);") && sql.includes("filter (where vote = 'still' and counted)"), 'jauna konta JĀ neskaitās');
+  ok(app.includes("r.no_coins === 'account_too_new'") && app.includes("r.no_coins === 'pair_limit'"), 'lietotne paskaidro, kāpēc monētu nav');
+  ok(rd('tools/restore-cron.sql').includes("'cz-report-pairs'") && rd('docs/JURISTAM.md').includes('## A6'), 'nakts tīrīšana atjaunojama; juristam');
+});
 test('A3 noraidīts (īpašnieks, 01.12.2026): kartē zīmes ap lietotāju nerāda — tikai brīdinājumi (v145)', () => {
   const sg = fs.readFileSync(path.join(__dirname, '..', 'signs-gl.js'), 'utf8'), app = czAppSrc();
   ok(!/nearbyFor|_addNearby|SIGNS_NEAR_|signsNearRef/.test(sg + app), '„zīmes ap mani” kods nav atgriezts');

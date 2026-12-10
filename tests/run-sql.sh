@@ -108,6 +108,9 @@ STEPS=(
   # A4 (Nr. 50; palaižama atkārtoti): jautājums par ziņojumu tikai pēc brauciena — garāmbraukšanas atzīme, atbilde stāvot ≤ 60 min
   s:reports-3-ask-after-drive.sql s:reports-3-ask-after-drive.sql
   t:ask-after-drive-test.sql t:grants-test.sql
+  # A6: monētu krāpšanas aizsardzība (Nr. 51; palaižama atkārtoti): jauni konti, kontu pāri, īsi GPS lēcieni
+  s:reports-4-coin-guard.sql s:reports-4-coin-guard.sql
+  t:coin-guard-test.sql t:grants-test.sql
 )
 
 fail=0; pass=0
