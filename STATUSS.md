@@ -1018,14 +1018,14 @@ bezmaksas) → B3 (SQL Nr. 51) → B1 (SQL Nr. 52, AI pēc pilottesta) → B2. M
   „atļauts {*}”, „atļauts aptuveni {*}”, „{*} km/h”). Pirmā nakts datu palaišana zarā: 76 471 elements, 2400 faili, ~30 MB.
 - **Apvienots ar main (01.12.2026, `2fb9570`, iepriekšējais `d7ad937`):** A1, A2, B4, A4 (A3 noraidīts). growlab.cc pārbaudīts
   (karte, ātrums, meklēšana, maršruts, errlog tukšs); nakts datu darbplūsma uz main izdodas (Geofabrik, 2400 faili).
-- **B3 — kopienas zīmju pārbaude (zars `signs-b3`, SQL Nr. 49 — NAV palaists produkcijā):** tikai ar stāvošu mašīnu.
+- **B3 — kopienas zīmju pārbaude (zars `signs-b3`, SQL Nr. 51 — NAV palaists produkcijā):** tikai ar stāvošu mašīnu.
   Lietotne (`sign-check.js`): stāv ≥ 10 s (≤ 3 km/h, GPS ≤ 50 m, nav navigācijas, nav cita jautājuma / atvērta paneļa) →
   kartīte par tuvāko zīmi ≤ 50 m „Vai šī zīme te ir un ir pareiza?” Pareiza / Nepareiza / Nav zīmes / ×; sakustoties —
   pazūd uzreiz; ≤ reizi 2 min, ≤ 20 dienā, viena zīme ≤ reizi 30 d. Serveris (`signs-1-checks.sql`) pārbauda to pašu vēlreiz
   (stāv, ≤ 80 m, GPS, GPS lēciens, limiti); monētas (2) — tikai, kad vēl ≥ 2 citi atbild tāpat; trust ±. Zīmes statuss:
   `hidden` (≥ 3 pret, ≥ 70 % svara) — kartē nezīmē (atgriezeniski); `community` (≥ 5 ✅ no trust ≥ 0,8) — ātruma zīmei B4 ✓
-  (nevis „pārbaudīta”). OSM zīmēm tagad saglabā OSM id (`s.oid`). Preview — atbildes serverim nesūta. Ja Nr. 49 serverī nav —
-  funkcija klusi izslēdzas (404). **Pirms Nr. 49 produkcijā — privātuma politikas papildinājums (jauns apstrādes mērķis) un
+  (nevis „pārbaudīta”). OSM zīmēm tagad saglabā OSM id (`s.oid`). Preview — atbildes serverim nesūta. Ja Nr. 51 serverī nav —
+  funkcija klusi izslēdzas (404). **Pirms Nr. 51 produkcijā — privātuma politikas papildinājums (jauns apstrādes mērķis) un
   jauna piekrišana (B23)** — teksts īpašniekam apstiprināšanai. Testi: SQL 22 scenāriji (sign-checks-test.sql) + rollback
   ķēde, run.js (B3), kartes tests (B3), E2E 31/31.
 
@@ -1154,3 +1154,14 @@ brīžiem atbild 0,1–0,3 s, brīžiem atdod „200” ar kļūdas lapu. Lietot
 - **Testi:** `client-errors-guard-test.sql` 9, run.js „10.12 V6”. Nr. 52 nav palaists nekur.
 - **Testa projektā palaists 11.12.2026 ~00:05 (ar īpašnieka atļauju):** Nr. 51 (A6) un Nr. 52 (V6), pēc tam `status.sql` —
   VISS KĀRTĪBĀ. Pārbaude: `client_error` no svešas lapas (supabase.com) → `false`, no preview lapas → `true`.
+## K4 no audita 09.12 — B3 migrācija pārlikta uz Nr. 51 (zars `signs-b3`, PR #4, 10.12.2026)
+
+- **Problēma:** B3 (`signs-1-checks.sql`) bija Nr. 49 — tas pats numurs, kas veikalam (`shop-1-daily.sql`, produkcijā kopš 04.12).
+  Jaunais `coin_ledger_reason_check` neietvēra `streak` un `refund` — produkcijā migrācija neizdotos (esoši ieraksti) vai,
+  ja izdotos, salauztu dienas sēriju un atmaksas.
+- **Labojums:** zars pārbāzēts uz `ask-after-drive` (A4, Nr. 50); B3 tagad **Nr. 51** (kā nolemts A4 plānā: „A4 Nr. 50, B3 vēlāk Nr. 51”).
+  Priekšnoteikums — Nr. 50 ir palaists. Ierobežojumā visi iemesli: `answer, author_bonus, purchase, merge, admin, streak, refund, sign_check`.
+  Atcelšana atjauno veikala sarakstu (ar `streak`, `refund`). `ORDER.txt`, `status.sql` (ģenerēts no jauna), `MIGRATIONS.md`, `run-sql.sh` atjaunoti.
+- **Testi:** `sign-checks-test.sql` + K4: pēc Nr. 51 `streak_checkin()` dod bonusu un `streak` ierakstu, `refund` ieraksts tiek pieņemts.
+  SQL testi: 1602 / 0.
+- **Secība:** PR #4 jāapvieno PĒC PR #21 (A4, Nr. 50). Nr. 51 nav palaists ne testa projektā, ne produkcijā.
