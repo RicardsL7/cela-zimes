@@ -1284,3 +1284,12 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
 - Tagad katra daļa savā `<span>` (`drawAltRoutes`, app-gl.js) — tulkojas: „1.2 km · no traffic jams · no barriers”,
   „1,2 км · без пробок · без шлагбаумов”. Tulkojumi jau bija vārdnīcās.
 - Tests run.js „10.12 Z1”; Playwright LV / EN / RU pārbaudīts.
+
+
+## Z5 no audita 09.12 — pieskāriena laukums ≥ 44 px (zars `touch-targets`, 10.12.2026)
+
+- Aizvēršanas pogas („Aizvērt” 6 logos) bija 30 px augstas, iestatījumu „Gatavs” — 34 px, navigācijas „Beigt” — 39 px.
+- Tagad visas ≥ 44 px augstas (style-gl.css). Negatīvā atkāpe kompensē papildu augstumu — logu galvas augstums nemainās
+  (30 / 48 / 52 px kā līdz šim); `flex-shrink: 0`, lai garā virsrakstā poga nesaraujas. „Beigt” pati kļuvusi 5 px augstāka,
+  navigācijas josla — tā pati (58–59 px).
+- Pārbaudīts Playwright: LV / RU 375 px, EN 412 px — visas 8 pogas 44 px. Tests run.js „10.12 Z5”.
