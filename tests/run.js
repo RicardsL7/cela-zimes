@@ -6404,6 +6404,8 @@ test('10.12 K5: privātuma politikā aprakstīti ziņojumi par problēmu ar citu
     'privacy-ru.html': ['Сообщения о проблеме с другим участником</b>', 'до 500 знаков', 'тот, о ком сообщили, его не видит', 'Не более 10 сообщений в день', 'законные интересы', '— до удаления аккаунта сообщившего', '(пункты 3 и 8).</p>'],
   };
   for (const [f, need] of Object.entries(T)) { const h = rd(f); for (const n of need) ok(h.includes(n), f + ': ' + n); }
+});
+
 // ---------- Navigācija 05.12.2026: pagrieziena logs pēc laika, brīdinājuma logs tikai radariem un pārbrauktuvēm ----------
 {
   const NG = require('../nav-guide.js'), NA = require('../nav-alerts.js');
@@ -6813,6 +6815,7 @@ test('10.12 K2: radara logs — aptuvens ierobežojums ar „≈”, bez sarkan�
     eq(typeof speedSignKind, 'function');
   });
 }
+
 
 test('10.12 A1: burti no lietotnes pašas lapas — nekādu Google Fonts (HTML, CSP, CSS); faili un licence ir', () => {
   const rd = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
