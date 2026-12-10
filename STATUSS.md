@@ -1094,3 +1094,12 @@ brīžiem atbild 0,1–0,3 s, brīžiem atdod „200” ar kļūdas lapu. Lietot
 - Brīdinājums (`tools/osm-stale.sh`, pēc katras palaišanas): ja dati vecāki par 48 h (2 naktis pēc kārtas) — GitHub issue
   ar @pieminējumu (e-pasts) un neizdevies darbs; kad dati atkal svaigi — issue aizveras pats.
 - Tests: `tests/osm-fetch-test.sh` (curl / osmium aizstāti; izsauc run.js).
+
+
+## Z1 no audita 09.12 — maršruta alternatīvu teksts EN / RU (zars `route-alt-i18n`, 10.12.2026)
+
+- Maršruta alternatīvu kartītē attālums, sastrēgumi un barjeras bija salīmēti vienā tekstā („1.2 km · bez sastrēgumiem ·
+  bez barjerām”), tāpēc tulkotājs neatrada „· bez sastrēgumiem” un „· bez barjerām” — angliski un krieviski palika latviski.
+- Tagad katra daļa savā `<span>` (`drawAltRoutes`, app-gl.js) — tulkojas: „1.2 km · no traffic jams · no barriers”,
+  „1,2 км · без пробок · без шлагбаумов”. Tulkojumi jau bija vārdnīcās.
+- Tests run.js „10.12 Z1”; Playwright LV / EN / RU pārbaudīts.

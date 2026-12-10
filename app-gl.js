@@ -1100,7 +1100,8 @@ function drawAltRoutes() {
     b.querySelector('.ra-time').textContent = navTime(routeEta(r));
     b.querySelector('.ra-lbl').textContent = l;
     const bar = !r.barriers ? '' : r.barriers.length ? ' · ⚠ barjera' : ' · bez barjerām';
-    b.querySelector('.ra-meta').textContent = navDist(r.distance) + jam + bar;
+    // Z1 (audits 09.12): katra daļa savā mezglā — tulkojums (i18n.js) atrod „· bez barjerām” u.c. (salīmētu ar attālumu — neatrada)
+    b.querySelector('.ra-meta').append(...[navDist(r.distance), jam, bar].filter(Boolean).map(t => { const s = document.createElement('span'); s.textContent = t; return s; }));
     b.addEventListener('click', () => chooseRoute(i, true));
     box.append(b);
   });
