@@ -194,9 +194,8 @@ function renderPlaces(places, catId, c, fit) {
     state.follow = false;
     const pts = places.slice(0, 8).map(p => [p.lng, p.lat]).concat([[c.lng, c.lat]]);
     const lngs = pts.map(q => q[0]), lats = pts.map(q => q[1]);
-    const sheetH = $('placesSheet').offsetHeight;
     map.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]],
-      { padding: { top: 90, bottom: Math.min(sheetH + 30, map.getContainer().clientHeight - 200), left: 40, right: 90 }, maxZoom: 16, pitch: 0, bearing: 0, duration: 800 });
+      { padding: czSheetPad($('placesSheet'), { top: 90, left: 40, right: 90 }), maxZoom: 16, pitch: 0, bearing: 0, duration: 800 });   // V4
   }
 }
 async function showPlaces(catId) {

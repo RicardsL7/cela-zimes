@@ -72,9 +72,8 @@ async function pdOpen() {
   $('parkBody').querySelector('.pk-lt').textContent = `Pārbaudu ielas ap „${dest.name}” ierašanās laikam ${pkWhen(eta, new Date())}…`;
   const prog = k => { const b = document.querySelector('#parkBody .pd-prog span'); if (b) b.style.width = Math.round(k * 100) + '%'; };
   // Karte: galamērķis redzams ar ~250 m apkārtni (ceļu indekss nāk no redzamās kartes).
-  const H = map.getContainer().clientHeight, sh = Math.min($('parkSheet').offsetHeight || H * 0.5, H * 0.62);
   state.follow = false;
-  map.easeTo({ center: [dest.lng, dest.lat], zoom: 16, pitch: 0, bearing: 0, duration: 700, offset: [0, Math.max(90, (H - sh) / 2 + 20) - H / 2], essential: true });
+  map.easeTo({ center: [dest.lng, dest.lat], zoom: 16, pitch: 0, bearing: 0, duration: 700, offset: czSheetOffset($('parkSheet')), essential: true });   // V4
   await Promise.race([new Promise(r => map.once('moveend', r)), parkSleep(1600)]);
   for (let i = 0; i < 40 && seq === pdSeq; i++) {
     let loaded = false;
