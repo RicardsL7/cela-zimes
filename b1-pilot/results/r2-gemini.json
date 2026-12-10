@@ -1,0 +1,1387 @@
+{
+ "run": "r2",
+ "prompt": "p2",
+ "model": "gemini-3.1-flash-lite",
+ "location": "eu",
+ "date": "2026-12-01",
+ "note": "Saglabāti tikai lauki, kas atšķiras no noklusējuma (citām zīmēm — kind + name); pārējais = shēmas noklusējums",
+ "results": [
+  {
+   "id": "c00",
+   "model": "gemini",
+   "prompt": "p2",
+   "ok": true,
+   "ms": 2335,
+   "tries": 0,
+   "usage": {
+    "in": 2462,
+    "out": 184
+   },
+   "out": {
+    "unreadable": false,
+    "signs": [
+     {
+      "when": "Mo-Fr 07:00-18:00",
+      "only_for": [
+       "permit"
+      ],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 0.95,
+      "name": "",
+      "kind": "parking"
+     }
+    ]
+   }
+  },
+  {
+   "id": "c04",
+   "model": "gemini",
+   "prompt": "p2",
+   "ok": true,
+   "ms": 1262,
+   "tries": 0,
+   "usage": {
+    "in": 2449,
+    "out": 239
+   },
+   "out": {
+    "unreadable": false,
+    "signs": [
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "no_trucks",
+      "kind": "other"
+     },
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "",
+      "kind": "no_stopping"
+     }
+    ]
+   }
+  },
+  {
+   "id": "c05",
+   "model": "gemini",
+   "prompt": "p2",
+   "ok": true,
+   "ms": 1132,
+   "tries": 0,
+   "usage": {
+    "in": 2433,
+    "out": 239
+   },
+   "out": {
+    "unreadable": false,
+    "signs": [
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "",
+      "kind": "no_stopping"
+     },
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "Speed limit 40",
+      "kind": "other"
+     }
+    ]
+   }
+  },
+  {
+   "id": "c06",
+   "model": "gemini",
+   "prompt": "p2",
+   "ok": true,
+   "ms": 2006,
+   "tries": 0,
+   "usage": {
+    "in": 2452,
+    "out": 813
+   },
+   "out": {
+    "unreadable": false,
+    "signs": [
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "no_trucks",
+      "kind": "other"
+     },
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": 150,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "",
+      "kind": "no_stopping"
+     },
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "hump_bridge",
+      "kind": "other"
+     },
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "children_crossing",
+      "kind": "other"
+     },
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "speed_limit_30",
+      "kind": "other"
+     },
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "pedestrian_crossing",
+      "kind": "other"
+     },
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "hump_bridge",
+      "kind": "other"
+     }
+    ]
+   }
+  },
+  {
+   "id": "c07",
+   "model": "gemini",
+   "prompt": "p2",
+   "ok": true,
+   "ms": 890,
+   "tries": 0,
+   "usage": {
+    "in": 2440,
+    "out": 143
+   },
+   "out": {
+    "unreadable": false,
+    "signs": [
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": 100,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "",
+      "kind": "no_stopping"
+     }
+    ]
+   }
+  },
+  {
+   "id": "c09",
+   "model": "gemini",
+   "prompt": "p2",
+   "ok": true,
+   "ms": 1167,
+   "tries": 0,
+   "usage": {
+    "in": 2452,
+    "out": 238
+   },
+   "out": {
+    "unreadable": false,
+    "signs": [
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "no_vehicles",
+      "kind": "other"
+     },
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "",
+      "kind": "no_stopping"
+     }
+    ]
+   }
+  },
+  {
+   "id": "c10",
+   "model": "gemini",
+   "prompt": "p2",
+   "ok": true,
+   "ms": 688,
+   "tries": 0,
+   "usage": {
+    "in": 2416,
+    "out": 17
+   },
+   "out": {
+    "unreadable": false,
+    "signs": []
+   }
+  },
+  {
+   "id": "c11",
+   "model": "gemini",
+   "prompt": "p2",
+   "ok": true,
+   "ms": 1192,
+   "tries": 0,
+   "usage": {
+    "in": 2440,
+    "out": 253
+   },
+   "out": {
+    "unreadable": false,
+    "signs": [
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": true,
+      "confidence": 0.9,
+      "name": "",
+      "kind": "no_stopping"
+     },
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "Pedestrian crossing warning sign",
+      "kind": "other"
+     }
+    ]
+   }
+  },
+  {
+   "id": "c12",
+   "model": "gemini",
+   "prompt": "p2",
+   "ok": true,
+   "ms": 979,
+   "tries": 0,
+   "usage": {
+    "in": 2424,
+    "out": 135
+   },
+   "out": {
+    "unreadable": false,
+    "signs": [
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "",
+      "kind": "no_stopping"
+     }
+    ]
+   }
+  },
+  {
+   "id": "c13",
+   "model": "gemini",
+   "prompt": "p2",
+   "ok": true,
+   "ms": 759,
+   "tries": 0,
+   "usage": {
+    "in": 2449,
+    "out": 17
+   },
+   "out": {
+    "unreadable": false,
+    "signs": []
+   }
+  },
+  {
+   "id": "c17",
+   "model": "gemini",
+   "prompt": "p2",
+   "ok": true,
+   "ms": 1157,
+   "tries": 0,
+   "usage": {
+    "in": 2460,
+    "out": 258
+   },
+   "out": {
+    "unreadable": false,
+    "signs": [
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "no_trucks",
+      "kind": "other"
+     },
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "",
+      "kind": "no_stopping"
+     }
+    ]
+   }
+  },
+  {
+   "id": "c19",
+   "model": "gemini",
+   "prompt": "p2",
+   "ok": true,
+   "ms": 1236,
+   "tries": 0,
+   "usage": {
+    "in": 2464,
+    "out": 241
+   },
+   "out": {
+    "unreadable": false,
+    "signs": [
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "speed_limit_30",
+      "kind": "other"
+     },
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "",
+      "kind": "no_stopping"
+     }
+    ]
+   }
+  },
+  {
+   "id": "c20",
+   "model": "gemini",
+   "prompt": "p2",
+   "ok": true,
+   "ms": 1182,
+   "tries": 0,
+   "usage": {
+    "in": 2464,
+    "out": 348
+   },
+   "out": {
+    "unreadable": false,
+    "signs": [
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "",
+      "kind": "no_stopping"
+     },
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "",
+      "kind": "no_stopping"
+     },
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "bus_stop",
+      "kind": "other"
+     }
+    ]
+   }
+  },
+  {
+   "id": "c23",
+   "model": "gemini",
+   "prompt": "p2",
+   "ok": true,
+   "ms": 886,
+   "tries": 0,
+   "usage": {
+    "in": 2448,
+    "out": 130
+   },
+   "out": {
+    "unreadable": false,
+    "signs": [
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "",
+      "kind": "no_stopping"
+     }
+    ]
+   }
+  },
+  {
+   "id": "c24",
+   "model": "gemini",
+   "prompt": "p2",
+   "ok": true,
+   "ms": 1032,
+   "tries": 0,
+   "usage": {
+    "in": 2448,
+    "out": 130
+   },
+   "out": {
+    "unreadable": false,
+    "signs": [
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "",
+      "kind": "no_stopping"
+     }
+    ]
+   }
+  },
+  {
+   "id": "c26",
+   "model": "gemini",
+   "prompt": "p2",
+   "ok": true,
+   "ms": 1403,
+   "tries": 0,
+   "usage": {
+    "in": 2438,
+    "out": 240
+   },
+   "out": {
+    "unreadable": false,
+    "signs": [
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "",
+      "kind": "no_stopping"
+     },
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "",
+      "kind": "no_stopping"
+     }
+    ]
+   }
+  },
+  {
+   "id": "c27",
+   "model": "gemini",
+   "prompt": "p2",
+   "ok": true,
+   "ms": 1197,
+   "tries": 0,
+   "usage": {
+    "in": 2467,
+    "out": 238
+   },
+   "out": {
+    "unreadable": false,
+    "signs": [
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "",
+      "kind": "no_stopping"
+     },
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "residential_zone",
+      "kind": "other"
+     }
+    ]
+   }
+  },
+  {
+   "id": "c34",
+   "model": "gemini",
+   "prompt": "p2",
+   "ok": true,
+   "ms": 1270,
+   "tries": 0,
+   "usage": {
+    "in": 2435,
+    "out": 258
+   },
+   "out": {
+    "unreadable": false,
+    "signs": [
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "",
+      "kind": "no_stopping"
+     },
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "speed_limit_zone_30",
+      "kind": "other"
+     }
+    ]
+   }
+  },
+  {
+   "id": "c35",
+   "model": "gemini",
+   "prompt": "p2",
+   "ok": true,
+   "ms": 1430,
+   "tries": 0,
+   "usage": {
+    "in": 2467,
+    "out": 418
+   },
+   "out": {
+    "unreadable": false,
+    "signs": [
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "speed_limit_30",
+      "kind": "other"
+     },
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "",
+      "kind": "no_stopping"
+     },
+     {
+      "when": "Mo-Fr 08:00-20:00; Sa 09:00-17:00",
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": true,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 0.95,
+      "name": "",
+      "kind": "parking"
+     }
+    ]
+   }
+  },
+  {
+   "id": "c42",
+   "model": "gemini",
+   "prompt": "p2",
+   "ok": true,
+   "ms": 1367,
+   "tries": 0,
+   "usage": {
+    "in": 2440,
+    "out": 238
+   },
+   "out": {
+    "unreadable": false,
+    "signs": [
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "no overtaking",
+      "kind": "other"
+     },
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "",
+      "kind": "no_stopping"
+     }
+    ]
+   }
+  },
+  {
+   "id": "c45",
+   "model": "gemini",
+   "prompt": "p2",
+   "ok": true,
+   "ms": 1291,
+   "tries": 0,
+   "usage": {
+    "in": 2460,
+    "out": 343
+   },
+   "out": {
+    "unreadable": false,
+    "signs": [
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "Give way",
+      "kind": "other"
+     },
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "",
+      "kind": "no_stopping"
+     },
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "Give way",
+      "kind": "other"
+     }
+    ]
+   }
+  },
+  {
+   "id": "c50",
+   "model": "gemini",
+   "prompt": "p2",
+   "ok": true,
+   "ms": 945,
+   "tries": 0,
+   "usage": {
+    "in": 2424,
+    "out": 129
+   },
+   "out": {
+    "unreadable": false,
+    "signs": [
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "",
+      "kind": "no_stopping"
+     }
+    ]
+   }
+  },
+  {
+   "id": "c58",
+   "model": "gemini",
+   "prompt": "p2",
+   "ok": true,
+   "ms": 899,
+   "tries": 0,
+   "usage": {
+    "in": 2440,
+    "out": 142
+   },
+   "out": {
+    "unreadable": false,
+    "signs": [
+     {
+      "when": null,
+      "only_for": [
+       "ev"
+      ],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": 5,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "",
+      "kind": "parking"
+     }
+    ]
+   }
+  },
+  {
+   "id": "c60",
+   "model": "gemini",
+   "prompt": "p2",
+   "ok": true,
+   "ms": 2489,
+   "tries": 0,
+   "usage": {
+    "in": 2462,
+    "out": 924
+   },
+   "out": {
+    "unreadable": false,
+    "signs": [
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "",
+      "kind": "no_stopping"
+     },
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "Danger sign - Children",
+      "kind": "other"
+     },
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "No entry",
+      "kind": "other"
+     },
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "Speed limit 30",
+      "kind": "other"
+     },
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "Danger sign - Road works/other",
+      "kind": "other"
+     },
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "Speed limit 30",
+      "kind": "other"
+     },
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "Danger sign - Children",
+      "kind": "other"
+     },
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "Speed limit 30",
+      "kind": "other"
+     }
+    ]
+   }
+  },
+  {
+   "id": "c68",
+   "model": "gemini",
+   "prompt": "p2",
+   "ok": true,
+   "ms": 1072,
+   "tries": 0,
+   "usage": {
+    "in": 2440,
+    "out": 247
+   },
+   "out": {
+    "unreadable": false,
+    "signs": [
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "no_trucks",
+      "kind": "other"
+     },
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "",
+      "kind": "no_stopping"
+     }
+    ]
+   }
+  },
+  {
+   "id": "c78",
+   "model": "gemini",
+   "prompt": "p2",
+   "ok": true,
+   "ms": 945,
+   "tries": 0,
+   "usage": {
+    "in": 2462,
+    "out": 150
+   },
+   "out": {
+    "unreadable": false,
+    "signs": [
+     {
+      "when": null,
+      "only_for": [
+       "embassy"
+      ],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "",
+      "kind": "parking"
+     }
+    ]
+   }
+  },
+  {
+   "id": "c80",
+   "model": "gemini",
+   "prompt": "p2",
+   "ok": true,
+   "ms": 986,
+   "tries": 0,
+   "usage": {
+    "in": 2424,
+    "out": 146
+   },
+   "out": {
+    "unreadable": false,
+    "signs": [
+     {
+      "when": null,
+      "only_for": [
+       "permit"
+      ],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "",
+      "kind": "parking"
+     }
+    ]
+   }
+  },
+  {
+   "id": "c81",
+   "model": "gemini",
+   "prompt": "p2",
+   "ok": true,
+   "ms": 1079,
+   "tries": 0,
+   "usage": {
+    "in": 2467,
+    "out": 175
+   },
+   "out": {
+    "unreadable": false,
+    "signs": [
+     {
+      "when": "06:00-24:00",
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": true,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "",
+      "kind": "parking"
+     }
+    ]
+   }
+  },
+  {
+   "id": "c82",
+   "model": "gemini",
+   "prompt": "p2",
+   "ok": true,
+   "ms": 1042,
+   "tries": 0,
+   "usage": {
+    "in": 2440,
+    "out": 155
+   },
+   "out": {
+    "unreadable": false,
+    "signs": [
+     {
+      "when": null,
+      "only_for": [
+       "permit"
+      ],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "",
+      "kind": "parking"
+     }
+    ]
+   }
+  },
+  {
+   "id": "c85",
+   "model": "gemini",
+   "prompt": "p2",
+   "ok": true,
+   "ms": 946,
+   "tries": 0,
+   "usage": {
+    "in": 2448,
+    "out": 167
+   },
+   "out": {
+    "unreadable": false,
+    "signs": [
+     {
+      "when": null,
+      "only_for": [
+       "permit"
+      ],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": 50,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "",
+      "kind": "parking"
+     }
+    ]
+   }
+  },
+  {
+   "id": "c87",
+   "model": "gemini",
+   "prompt": "p2",
+   "ok": true,
+   "ms": 1208,
+   "tries": 0,
+   "usage": {
+    "in": 2449,
+    "out": 249
+   },
+   "out": {
+    "unreadable": false,
+    "signs": [
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "Children crossing warning sign",
+      "kind": "other"
+     },
+     {
+      "when": null,
+      "only_for": [],
+      "except_for": [],
+      "max_stay_min": null,
+      "paid": false,
+      "tow": false,
+      "distance_m": null,
+      "plate_texts": [],
+      "plates_unreadable": false,
+      "confidence": 1,
+      "name": "",
+      "kind": "parking"
+     }
+    ]
+   }
+  }
+ ]
+}

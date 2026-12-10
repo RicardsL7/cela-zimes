@@ -1,0 +1,133 @@
+{
+ "version": "p2",
+ "note": "B1 pilottests: viena instrukcija un viena JSON shēma visiem pakalpojumiem. Mainot — jāmaina version (rezultātos redzams, ar kuru instrukciju iegūti).",
+ "system": "You read road signs in ONE photo taken in Latvia, for a parking app. Latvian signs follow the Vienna convention and Latvian traffic rules (MK noteikumi Nr. 279). Report ONLY signs that you can actually see in the photo. Never guess and never add signs that are not visible. If you are not sure about a sign or about any of its plates, lower its confidence. Plate texts are usually in Latvian.",
+ "user": "List every road sign visible in this photo.\n\nFor each MAIN sign give `kind`:\n- no_stopping: round, blue background, red border, red X (Apstāties aizliegts)\n- no_parking: round, blue background, red border, one red diagonal (Stāvēt aizliegts)\n  (a round sign with a WHITE inside and red border is NOT no_parking / no_stopping — it is `other`, e.g. no vehicles, no entry)\n- no_parking_odd / no_parking_even: no_parking with one / two white vertical bars (odd / even days of the month)\n- parking: blue square with white P (Stāvvieta)\n- paid_zone: only the rectangular zone-entry sign of a paid / tariff zone. A P sign with payment plates (parking meter, \"Tarifu zona\") is `parking` with paid = true\n- zone_end: end of a parking zone\n- restriction_end: end of no-stopping / no-parking (sign crossed out)\n- other: any other sign (write a short English name in `name`)\n\nAdditional plates (papildzīmes) directly below a main sign belong to THAT sign. The plain grey BACK side of another sign is not a plate — ignore it:\n- `when`: when the sign applies, in OpenStreetMap opening_hours syntax, local time, e.g. \"Mo-Fr 08:00-18:00; Sa 08:00-15:00\". Crossed hammers symbol = working days (Mo-Fr). A time without day symbols applies every day (e.g. \"06:00-24:00\"). null if there is no time plate.\n- `only_for`: the sign applies ONLY to these (from plate pictograms or text such as \"Tikai ar atļaujām\", \"Tikai vēstniecību transportam\", disabled symbol, EV charging symbol): disabled, ev, taxi, bus, truck, motorcycle, residents, permit, embassy, customers, other. Empty list if none.\n- `except_for`: the sign does NOT apply to these (plate \"izņemot …\"), same values. Empty list if none.\n- `max_stay_min`: maximum parking time in minutes (e.g. \"2 h\" = 120), or null.\n- `paid`: true if a plate or symbol shows payment (parking meter, \"maksas\", \"Tarifu zona\", \"Samaksa\"), else false.\n- `tow`: true if a tow-truck plate is present, else false.\n- `distance_m`: distance from an arrow/distance plate (e.g. \"↑ 100 m\" = 100), or null.\n- `plate_texts`: the exact texts you read on the plates below this sign (empty list if none).\n- `plates_unreadable`: true if this sign has plates that you cannot read.\n- `confidence`: 0..1 — how sure you are about the kind AND all fields of this sign.\n\nSet `unreadable` = true only if the whole photo is unusable (too dark, blurred, no road scene). If there are no signs, return an empty `signs` list.",
+ "schema": {
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+   "signs",
+   "unreadable"
+  ],
+  "properties": {
+   "unreadable": {
+    "type": "boolean"
+   },
+   "signs": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "kind",
+      "name",
+      "when",
+      "only_for",
+      "except_for",
+      "max_stay_min",
+      "paid",
+      "tow",
+      "distance_m",
+      "plate_texts",
+      "plates_unreadable",
+      "confidence"
+     ],
+     "properties": {
+      "kind": {
+       "type": "string",
+       "enum": [
+        "no_stopping",
+        "no_parking",
+        "no_parking_odd",
+        "no_parking_even",
+        "parking",
+        "paid_zone",
+        "zone_end",
+        "restriction_end",
+        "other"
+       ]
+      },
+      "name": {
+       "type": "string"
+      },
+      "when": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "only_for": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "enum": [
+         "disabled",
+         "ev",
+         "taxi",
+         "bus",
+         "truck",
+         "motorcycle",
+         "residents",
+         "permit",
+         "embassy",
+         "customers",
+         "other"
+        ]
+       }
+      },
+      "except_for": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "enum": [
+         "disabled",
+         "ev",
+         "taxi",
+         "bus",
+         "truck",
+         "motorcycle",
+         "residents",
+         "permit",
+         "embassy",
+         "customers",
+         "other"
+        ]
+       }
+      },
+      "max_stay_min": {
+       "type": [
+        "integer",
+        "null"
+       ]
+      },
+      "paid": {
+       "type": "boolean"
+      },
+      "tow": {
+       "type": "boolean"
+      },
+      "distance_m": {
+       "type": [
+        "integer",
+        "null"
+       ]
+      },
+      "plate_texts": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "plates_unreadable": {
+       "type": "boolean"
+      },
+      "confidence": {
+       "type": "number"
+      }
+     }
+    }
+   }
+  }
+ }
+}

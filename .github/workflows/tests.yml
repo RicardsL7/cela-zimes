@@ -107,6 +107,8 @@ jobs:
         run: node tests/search-smoke.js . "$RUNNER_TEMP/search"
       - name: „Atrast tuvumā” (09.12.2026) — Latvijā nakts dati uzreiz; ārzemēs Photon → 2 s Overpass; neviens neatbild → paziņojums ≤ 6 s
         run: node tests/places-smoke.js . "$RUNNER_TEMP/places"
+      - name: B1 zīmes no foto (preview)
+        run: node tests/b1-smoke.js . "$RUNNER_TEMP/b1"
       # B15: vietne, kas tiks izvietota — tīra kopija, saspiesti faili, versijas pēc satura; tie paši testi būvētajai vietnei
       - name: Vietnes būvēšana (B15)
         run: |
@@ -117,6 +119,7 @@ jobs:
         run: |
           node tests/map-smoke.js "$RUNNER_TEMP/site" "$RUNNER_TEMP/smoke-site"
           node tests/offline-smoke.js "$RUNNER_TEMP/site" "$RUNNER_TEMP/offline-site"
+          node tests/b1-smoke.js "$RUNNER_TEMP/site" "$RUNNER_TEMP/b1-site"
       - uses: actions/upload-artifact@v4
         with:
           name: vietne

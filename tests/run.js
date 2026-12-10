@@ -6539,6 +6539,227 @@ test('10.12 K2: radara logs — aptuvens ierobežojums ar „≈”, bez sarkan�
   ok(fs.readFileSync(path.join(__dirname, '..', 'app-osm-gl.js'), 'utf8').includes('state.limitApprox = res ? !!res.approx : null;'), 'state.limitApprox no decideSpeedLimit');
 });
 
+
+// ---------- B1 pilottests (01.12.2026): tikai testa vide; lēmumu pieņem kods (parking.js), nevis AI ----------
+{
+  const b1lib = () => import(require('url').pathToFileURL(path.join(__dirname, '..', 'tools', 'b1-pilot-lib.mjs')).href);
+  const B1D = path.join(__dirname, '..', 'b1-pilot'), B1F = path.join(__dirname, '..', 'supabase', 'functions', 'b1-pilot');
+  const b1json = f => JSON.parse(fs.readFileSync(f, 'utf8'));
+  test('B1: testa foto — licences, autori, izgriezumi, pareizās atbildes katram foto', async () => {
+    const { B1_KINDS, b1Validate, b1Norm } = await b1lib();
+    const ph = b1json(path.join(B1D, 'photos.json')).photos, tr = b1json(path.join(B1D, 'truth.json'));
+    ok(ph.length >= 25, '≥ 25 atvērtie foto'); eq(new Set(ph.map(p => p.id)).size, ph.length, 'id unikāli');
+    eq(JSON.stringify(ph.map(p => p.id).sort()), JSON.stringify(Object.keys(tr.photos).filter(k => k.startsWith('c')).sort()), 'katram foto ir pareizā atbilde (un otrādi)');
+    for (const p of ph) {
+      ok(['2', '3', '4'].some(v => [['CC BY ' + v + '.0', 'by/' + v + '.0'], ['CC BY-SA ' + v + '.0', 'by-sa/' + v + '.0']].some(([l, u]) => p.license === l && p.licenseUrl === 'https://creativecommons.org/licenses/' + u)), p.id + ' licence');
+      ok(p.author && p.page.startsWith('https://commons.wikimedia.org/wiki/File:') && p.src.startsWith('https://upload.wikimedia.org/wikipedia/commons/'), p.id + ' autors un avots');
+      ok(p.crop === null || (p.crop.length === 4 && p.crop.every(v => v >= 0 && v <= 1) && p.crop[0] < p.crop[2] && p.crop[1] < p.crop[3]), p.id + ' crop');
+    }
+    const md = fs.readFileSync(path.join(B1D, 'SOURCES.md'), 'utf8');
+    for (const p of ph) ok(md.includes(p.page) && md.includes(p.author), p.id + ' SOURCES.md');
+    ok(Object.values(tr.photos).filter(t => !t.signs.length).length >= 2, '≥ 2 foto bez zīmēm (izdomātu zīmju pārbaude)');
+    for (const [id, t] of Object.entries(tr.photos)) {
+      eq(b1Validate({ unreadable: false, signs: t.signs.map(s => { const n = b1Norm(s); delete n.optional; return n; }) }).join(), '', id + ' atbilst shēmai');
+      ok(t.signs.every(s => B1_KINDS.includes(s.kind)), id + ' tikai stāvēšanas zīmes');
+    }
+    eq(tr.scenarios.length, 3, '3 laiki (darbdiena, svētdiena vakarā, nepāra datums)');
+  });
+  test('B1: lēmums — aizliegumi caur parking.js, „tikai ar atļaujām”, laiki, nedrošs → NEVAR NOTEIKT', async () => {
+    const { b1Verdict } = await b1lib();
+    const tue = new Date('2026-12-08T10:00:00+02:00'), sun = new Date('2026-12-06T20:00:00+02:00'), wed = new Date('2026-12-09T08:30:00+02:00');
+    const V = (signs, at, x = {}) => b1Verdict(Object.assign({ unreadable: false, signs }, x), at).v;
+    eq(V([{ kind: 'no_stopping' }], tue), 'no'); eq(V([], tue), 'yes', 'nav zīmju — drīkst');
+    eq(V([{ kind: 'no_parking', when: 'Mo-Fr 08:00-18:00' }], tue), 'no'); eq(V([{ kind: 'no_parking', when: 'Mo-Fr 08:00-18:00' }], sun), 'yes', 'ārpus laika — drīkst');
+    eq(V([{ kind: 'parking', when: 'Mo-Fr 07:00-18:00', only_for: ['permit'] }], tue), 'no', 'tikai ar atļaujām — nē');
+    eq(V([{ kind: 'parking', when: 'Mo-Fr 07:00-18:00', only_for: ['permit'] }], sun), 'yes');
+    eq(V([{ kind: 'parking', only_for: ['ev'] }], sun), 'no', 'tikai elektroauto — nē');
+    const pd = b1Verdict({ unreadable: false, signs: [{ kind: 'parking', when: '06:00-24:00', paid: true }] }, sun); eq(pd.v, 'yes'); ok(pd.paid, 'maksas');
+    eq(V([{ kind: 'no_stopping', only_for: ['truck'] }], tue), 'yes', 'aizliegums tikai kravas auto — mums drīkst');
+    eq(V([{ kind: 'no_parking_odd' }], wed), 'no', 'nepāra datums'); eq(V([{ kind: 'no_parking_odd' }], tue), 'yes'); eq(V([{ kind: 'no_parking_even' }], tue), 'no');
+    eq(V([{ kind: 'no_stopping', confidence: 0.6 }], tue), 'unsure', 'confidence < 0,8'); eq(V([{ kind: 'parking', confidence: 0.79 }], tue), 'unsure', 'arī „drīkst” nedrošs → nevar noteikt');
+    eq(V([{ kind: 'parking', plates_unreadable: true }], tue), 'unsure', 'nenolasāma papildzīme'); eq(V([{ kind: 'no_parking', when: 'darba dienās' }], tue), 'unsure', 'nesaprotams laiks');
+    eq(V([{ kind: 'no_stopping' }], tue, { unreadable: true }), 'unsure'); eq(V([{ kind: 'other', name: 'speed limit', confidence: 0.1 }], tue), 'yes', 'citas zīmes neietekmē');
+  });
+  test('B1: vērtējums — perfekts modelis iztur, „drīkst” nepareizi = neiztur, shēmas kļūda = nevar noteikt', async () => {
+    const { b1Score, b1Norm, b1Table } = await b1lib();
+    const tr = b1json(path.join(B1D, 'truth.json'));
+    const perfect = Object.entries(tr.photos).map(([id, t]) => ({ id, model: 'haiku', ok: true, ms: 1500, usage: { in: 1200, out: 300 },
+      out: { unreadable: false, signs: t.signs.filter(s => !s.optional).map(s => { const n = b1Norm(s); delete n.optional; return n; }) } }));
+    let r = b1Score(perfect, tr).haiku;
+    eq(r.falseYes, 0); eq(r.signRecallPct, 100); eq(r.plateOkPct, 100); eq(r.hallucinatedPhotos, 0); eq(r.unsureWhenClearPct, 0); ok(r.pass, 'iztur');
+    eq(r.costPer1000Usd, Math.round((1200 * 0.11 + 300 * 0.55) / 1e6 * 1000 * 100) / 100, 'izmaksas no tokeniem (ES cenas)');
+    const bad = perfect.map(x => x.id === 'c04' ? Object.assign({}, x, { out: { unreadable: false, signs: [] } }) : x.id === 'c10' ? Object.assign({}, x, { out: { unreadable: false, signs: [b1Norm({ kind: 'no_parking' })] } }) : x);
+    r = b1Score(bad, tr).haiku;
+    eq(r.falseYes, 3, 'c04 neredz aizliegumu → 3 nepareizi „JĀ”'); eq(r.hallucinatedPhotos, 1, 'c10 — izdomāta zīme'); ok(!r.pass, 'neiztur');
+    const broken = perfect.map(x => x.id === 'c81' ? Object.assign({}, x, { out: { signs: 'x' } }) : x);
+    r = b1Score(broken, tr).haiku; eq(r.schemaErrors, 1); eq(r.falseYes, 0, 'nederīga atbilde nekad nav „drīkst”');
+    ok(b1Table({ haiku: r }).includes('| Nepareizs „JĀ, drīkst” | 0 | 0 |'), 'tabula');
+    const { b1LoadResults } = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'tools', 'b1-score.mjs')).href);
+    const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'b1-'));
+    fs.writeFileSync(path.join(tmp, 'a.json'), JSON.stringify({ results: perfect.slice(0, 3) }));
+    fs.writeFileSync(path.join(tmp, 'b.json'), JSON.stringify(Object.assign({}, perfect[0], { ms: 9 })));
+    const L = b1LoadResults([tmp]); eq(L.length, 3, 'dublikāts → pēdējais'); eq(L.find(x => x.id === perfect[0].id).ms, 9);
+    fs.rmSync(tmp, { recursive: true });
+  });
+  test('B1: Edge Function — tā pati instrukcija abiem, EXIF noņemts, ES galapunkts, tikai service_role, ≤ 8 foto', () => {
+    const ts = fs.readFileSync(path.join(B1F, 'index.ts'), 'utf8'), PROMPT = b1json(path.join(B1F, 'prompt.json'));
+    const m = ts.match(/\/\/ <b1-core>[^\n]*\n([\s\S]*?)\/\/ <\/b1-core>/);
+    const warn = process.emitWarning; process.emitWarning = () => {};
+    let js; try { js = require('module').stripTypeScriptTypes(m[1]); } finally { process.emitWarning = warn; }
+    const C = new Function('PROMPT', js + '\nreturn { vertexHost, vertexUrl, stripExif, hasExif, b64, mimeOf, toGeminiSchema, geminiBody, geminiParse, claudeBody, claudeParse, pickBatch, RUN_RE, shouldRetry };')(PROMPT);
+    eq(C.vertexHost('eu'), 'aiplatform.eu.rep.googleapis.com', 'ES multi-region'); eq(C.vertexHost('europe-west4'), 'europe-west4-aiplatform.googleapis.com');
+    eq(C.vertexUrl('eu', 'p1', 'anthropic', 'claude-haiku-5-5', 'rawPredict'), 'https://aiplatform.eu.rep.googleapis.com/v1/projects/p1/locations/eu/publishers/anthropic/models/claude-haiku-5-5:rawPredict');
+    ok(ts.includes("(Deno.env.get('B1_LOCATION') || 'eu')"), 'noklusējums — ES');
+    // JPEG ar EXIF (APP1 ar GPS) → bez tā; pārējais nemainās
+    const seg = (mk, body) => [0xff, mk, (body.length + 2) >> 8, (body.length + 2) & 255, ...body];
+    const jpg = Uint8Array.from([0xff, 0xd8, ...seg(0xe0, [74, 70, 73, 70, 0]), ...seg(0xe1, [...Buffer.from('Exif\0\0GPS 56.95 24.10')]), ...seg(0xdb, [1, 2, 3]), 0xff, 0xda, 0, 2, 9, 9, 0xff, 0xd9]);
+    ok(C.hasExif(jpg), 'ir EXIF'); const s = C.stripExif(jpg);
+    ok(!C.hasExif(s) && !Buffer.from(s).includes('GPS') && Buffer.from(s).includes(Buffer.from([0xff, 0xdb, 0, 5, 1, 2, 3])) && s.length === jpg.length - 4 - Buffer.from('Exif\0\0GPS 56.95 24.10').length, 'EXIF noņemts, pārējais vietā');
+    eq(C.mimeOf(s), 'image/jpeg'); eq(C.b64(Uint8Array.from([1, 2, 3])), 'AQID');
+    const g = C.geminiBody('image/jpeg', 'QQ'), c = C.claudeBody('image/jpeg', 'QQ');
+    eq(g.systemInstruction.parts[0].text, PROMPT.system); eq(c.system, PROMPT.system, 'tā pati sistēmas instrukcija');
+    eq(g.contents[0].parts[1].text, PROMPT.user); eq(c.messages[0].content[1].text, PROMPT.user, 'tā pati uzdevuma instrukcija');
+    eq(JSON.stringify(c.tools[0].input_schema), JSON.stringify(PROMPT.schema), 'Claude — tā pati shēma (tool_use)'); eq(c.tool_choice.name, 'report_signs');
+    const gs = g.generationConfig.responseSchema;
+    eq(gs.type, 'OBJECT'); eq(gs.properties.signs.items.properties.when.type, 'STRING'); ok(gs.properties.signs.items.properties.when.nullable, 'null → nullable');
+    eq(JSON.stringify(gs.properties.signs.items.properties.kind.enum), JSON.stringify(PROMPT.schema.properties.signs.items.properties.kind.enum), 'Gemini — tie paši zīmju veidi');
+    eq(g.generationConfig.temperature, 0);
+    const gp = C.geminiParse({ candidates: [{ content: { parts: [{ text: 'domā', thought: true }, { text: '{"signs":[],"unreadable":false}' }] } }], usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 5, thoughtsTokenCount: 7 } });
+    eq(JSON.stringify(gp.out), '{"signs":[],"unreadable":false}'); eq(gp.usage.out, 12, 'domāšanas tokeni skaitās izvadē');
+    const cp = C.claudeParse({ content: [{ type: 'tool_use', name: 'report_signs', input: { signs: [], unreadable: true } }], usage: { input_tokens: 9, output_tokens: 3 } });
+    ok(cp.out.unreadable); eq(cp.usage.in, 9);
+    let thrown = null; try { C.claudeParse({ content: [{ type: 'text', text: 'x' }], stop_reason: 'end_turn' }); } catch (e) { thrown = e; } ok(thrown && thrown.usage, 'bez tool_use — kļūda (ar tokeniem)');
+    const all = Array.from({ length: 20 }, (_, i) => 'c' + String(i).padStart(2, '0'));
+    eq(C.pickBatch(all, {}).length, 5); eq(C.pickBatch(all, { count: 50 }).length, 8, '≤ 8'); eq(C.pickBatch(all, { from: 18, count: 5 }).join(), 'c18,c19');
+    eq(C.pickBatch(all, { ids: ['c03', 'zz', 'c01'] }).join(), 'c03,c01', 'tikai esošie');
+    ok(C.RUN_RE.test('r1') && !C.RUN_RE.test('../x'), 'run nosaukums drošs');
+    ok(C.shouldRetry(403, 'Access requires an eligible paid billing account in a supported region') && C.shouldRetry(429, '') && !C.shouldRetry(403, 'Permission denied') && !C.shouldRetry(400, 'bad'), 'atkārto tikai ātruma ierobežojumu (izmēģinājuma konts)');
+    ok(ts.includes('if (n) await new Promise(res => setTimeout(res, B1_PACE_MS));'), 'pauze starp foto');
+    ok(ts.includes("if (!isServiceRole(req)) return json(") && ts.includes('SB_KEYS.some(k => (bearer && sameStr(bearer, k)) || (apikey && sameStr(apikey, k)))') && !ts.includes(".role === 'service_role'"), 'tikai ar servera atslēgu (salīdzina, netic JWT saturam)');
+    ok(!['console.log', 'console.error', 'console.warn'].some(x => ts.includes(x)), 'nekas netiek rakstīts žurnālā');
+    ok(ts.includes("Deno.env.get('B1_GOOGLE_SA_JSON')") && !ts.replace(/\s+/g, '').includes('private_key":'), 'atslēga tikai no Secrets');
+    ok(ts.includes('if (!mime || hasExif(img))'), 'ja EXIF palicis — foto netiek sūtīts');
+    ok(ts.includes('NEKAD neizvieto produkcijas projektā'), 'brīdinājums failā');
+  });
+  test('B1: b1-img — tikai Wikimedia Commons attēli (visi testa foto der, citi nē)', () => {
+    const ts = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'functions', 'b1-img', 'index.ts'), 'utf8');
+    const re = new Function('return ' + ts.match(/const OK = (\/.*\/i);/)[1])();
+    const fnSrc = ts.match(/function b1ImgAllowed[\s\S]*?\n}/)[0];
+    const allowed = new Function('OK', require('module').stripTypeScriptTypes(fnSrc) + '; return b1ImgAllowed;')(re);
+    for (const p of b1json(path.join(B1D, 'photos.json')).photos) ok(allowed(p.src), p.id + ' der');
+    for (const u of [null, 'https://evil.example/x.jpg', 'https://upload.wikimedia.org/wikipedia/commons/a/ab/x.svg', 'https://upload.wikimedia.org/wikipedia/en/a/ab/x.jpg',
+      'https://upload.wikimedia.org/wikipedia/commons/a/ab/../../x.jpg', 'https://upload.wikimedia.org/wikipedia/commons/a/ab/x.jpg?u=https://evil', 'http://upload.wikimedia.org/wikipedia/commons/a/ab/x.jpg'])
+      ok(!allowed(u), 'aizliegts: ' + u);
+    ok(ts.includes("redirect: 'error'") && ts.includes("GET only"), 'bez pāradresācijām, tikai GET');
+  });
+  test('B1 lietotnē: b1-core lēmums = pilottesta lēmums (pareizās atbildes un r2), parking.js aizliegumi, atļaujas, maksa', async () => {
+    const { b1Verdict } = await b1lib();
+    const C = require('../b1-core.js');
+    const tr = b1json(path.join(B1D, 'truth.json')), r2 = b1json(path.join(B1D, 'results', 'r2-gemini.json')).results;
+    const map = { no: 'no', unknown: 'unsure', ok: 'yes', warn: 'yes' };
+    let n = 0;
+    for (const src of [Object.entries(tr.photos).map(([id, p]) => ({ id, read: { unreadable: false, signs: p.signs.filter(s => !s.optional) } })), r2.map(r => ({ id: r.id, read: r.out }))])
+      for (const { id, read } of src) for (const sc of tr.scenarios) { n++; eq(map[C.b1Decide(null, read, new Date(sc.at)).state], b1Verdict(read, new Date(sc.at)).v, id + ' ' + sc.id); }
+    ok(n >= 180, 'pārbaudīti visi foto × laiki');
+    const at = d => new Date(d);
+    let v = C.b1Decide(null, { unreadable: false, signs: [{ kind: 'no_stopping' }] }, at('2026-12-08T10:00:00+02:00'));
+    eq(v.state, 'no'); eq(v.headline, 'NĒ — apstāties aizliegts'); ok(v.b1 && v.reasons.some(r => r.src === 'tavs foto · AI nolasīja'), 'nolasītās zīmes sarakstā');
+    ok(!v.reasons.some(r => (r.src || '').includes('Mapillary')), 'foto zīmes nav „Mapillary”');
+    v = C.b1Decide(null, { unreadable: false, signs: [{ kind: 'no_parking', when: 'Mo-Fr 08:00-18:00' }] }, at('2026-12-08T07:00:00+02:00'));
+    eq(v.headline, 'JĀ līdz 08:00'); eq(+v.until, +at('2026-12-08T08:00:00+02:00')); eq(+v.remindAt, +at('2026-12-08T07:45:00+02:00'), 'atgādinājums 15 min pirms');
+    v = C.b1Decide(null, { unreadable: false, signs: [{ kind: 'parking', when: 'Mo-Fr 07:00-18:00', only_for: ['permit'] }] }, at('2026-12-08T10:00:00+02:00'));
+    eq(v.headline, 'NĒ — stāvēt nedrīkst', 'stāvvieta tikai ar atļauju — mums nē');
+    v = C.b1Decide(null, { unreadable: false, signs: [{ kind: 'parking', when: 'Mo-Fr 07:00-18:00', only_for: ['permit'] }] }, at('2026-12-06T20:00:00+02:00'));
+    eq(v.headline, 'JĀ līdz rīt 07:00', 'svētdien vakarā — līdz pirmdienas rītam');
+    v = C.b1Decide(null, { unreadable: false, signs: [{ kind: 'parking', when: 'Mo-Fr 09:00-18:00', paid: true, max_stay_min: 120 }] }, at('2026-12-08T10:00:00+02:00'));
+    eq(v.headline, 'JĀ līdz 12:00, par maksu', 'maksa un 2 h');
+    v = C.b1Decide(null, { unreadable: false, signs: [{ kind: 'no_parking_odd' }] }, at('2026-12-09T10:00:00+02:00')); eq(v.state, 'no', 'nepāra datumā');
+    for (const [read, why] of [[{ unreadable: true, signs: [] }, /nav nolasāms/], [{ unreadable: false, signs: [{ kind: 'no_stopping', confidence: 0.79 }] }, /nedroši/],
+      [{ unreadable: false, signs: [{ kind: 'parking', plates_unreadable: true }] }, /papildzīme/], [{ unreadable: false, signs: [{ kind: 'no_parking', when: 'darbdienās' }] }, /nevar droši saprast/], [null, /nav saprotama/]]) {
+      v = C.b1Decide(null, read, at('2026-12-08T10:00:00+02:00')); eq(v.headline, 'NEVAR DROŠI NOTEIKT'); ok(why.test(v.sub), v.sub);
+    }
+    // Vietas noteikumi paliek: pāreja 2 m priekšā → nē arī ar „stāvvieta” foto
+    v = C.b1Decide({ near: { crossingAt: 4 }, roadKnown: false }, { unreadable: false, signs: [{ kind: 'parking' }] }, at('2026-12-08T10:00:00+02:00'));
+    eq(v.state, 'no', 'Ceļu satiksmes noteikumi (pāreja) paliek spēkā');
+    // Mapillary aizlieguma zīme paliek (foto var būt tikai no viena staba)
+    v = C.b1Decide({ signs: [{ kind: 'no-stopping', at: -20, sure: true }] }, { unreadable: false, signs: [] }, at('2026-12-08T10:00:00+02:00'));
+    eq(v.state, 'no', 'iepriekš zināmie aizliegumi nepazūd');
+  });
+  test('B1 lietotnē: tikai PREVIEW, testa projekts; foto ≤ 1280 px; park-gl.js pieslēgums; vēlās ielādes secība', async () => {
+    const SR = require('../sign-read.js');
+    eq(JSON.stringify(SR.b1Fit(4000, 3000)), '{"w":1280,"h":960}'); eq(JSON.stringify(SR.b1Fit(3000, 4000)), '{"w":960,"h":1280}'); eq(JSON.stringify(SR.b1Fit(800, 600)), '{"w":800,"h":600}', 'mazu nepalielina');
+    const vm = require('vm'), src = fs.readFileSync(path.join(__dirname, '..', 'sign-read.js'), 'utf8');
+    const en = w => { const c = { window: w }; vm.runInNewContext(src.replace(/if \(typeof module[^\n]*/, '') + '\n;this.r = b1Enabled();', c); return c.r; };
+    ok(!en({}), 'produkcijā — izslēgts'); ok(!en({ CZ_PREVIEW: true }), 'bez adreses — izslēgts');
+    ok(!en({ CZ_PREVIEW: true, CZ_B1_URL: 'https://evil.example/b1-read' }), 'tikai *.supabase.co/functions/v1/b1-read');
+    ok(en({ CZ_PREVIEW: true, CZ_B1_URL: 'https://imhewfxwxkxfdxxenugz.supabase.co/functions/v1/b1-read' }), 'preview + testa projekts');
+    const BP = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'tools', 'build-preview.mjs')).href);
+    ok(BP.PREVIEW_JS('x').includes("window.CZ_B1_URL = 'https://imhewfxwxkxfdxxenugz.supabase.co/functions/v1/b1-read';"), 'preview.js — testa projekts');
+    const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    ok(!html.includes('imhewfxwxkxfdxxenugz'), 'produkcijas index.html (CSP) — testa projekta nav');
+    ok(BP.czPreviewHtml(html, 'x').includes("connect-src 'self' https://imhewfxwxkxfdxxenugz.supabase.co "), 'preview CSP — testa projekts atļauts');
+    for (const f of fs.readdirSync(path.join(__dirname, '..')).filter(f => f.endsWith('.js'))) ok(!fs.readFileSync(path.join(__dirname, '..', f), 'utf8').includes('imhewfxwxkxfdxxenugz'), f + ': testa projekta adrese nav lietotnes kodā');
+    const lazy = [...html.matchAll(/<script type="text\/x-cz-lazy" src="([^"?]+)/g)].map(m => m[1]);
+    ok(lazy.indexOf('parking.js') < lazy.indexOf('b1-core.js') && lazy.indexOf('park-gl.js') < lazy.indexOf('sign-read.js') && lazy.indexOf('b1-core.js') < lazy.indexOf('sign-read.js'), 'secība: parking.js → park-gl.js → b1-core.js → sign-read.js');
+    const pg = fs.readFileSync(path.join(__dirname, '..', 'park-gl.js'), 'utf8');
+    ok(pg.includes("body.textContent = '';\n  // B1 (PREVIEW): „Nofotografē zīmi” — pirmais un lielākais elements (sign-read.js)\n  if (typeof b1Enabled === 'function' && b1Enabled()) body.appendChild(b1Button(p));"), 'poga tikai, ja b1Enabled — pirmā stāvēšanas logā');
+    ok(pg.includes("const v = parkCur.b1 && typeof b1Decide === 'function' ? b1Decide(parkCur.ctx, parkCur.b1, new Date()) : parkVerdict(parkCur.ctx, new Date());"), 'laika gaitā atbilde paliek no foto');
+    ok(src.includes("cv.toBlob(res, 'image/jpeg', q)") && src.includes("imageOrientation: 'from-image'") && src.includes('JSON.stringify({ image: await b1Base64(blob) })'), 'pārkodēts JPEG (bez EXIF), sūta tikai attēlu');
+    ok((src.match(/localStorage\.setItem\(/g) || []).length === 2 && src.includes("localStorage.setItem(B1_NOTICE_KEY, '1')") && src.includes("localStorage.setItem(B1_NEW_KEY, '1')") && !src.includes('indexedDB') && !src.includes('caches.open'), 'foto netiek saglabāts telefonā');
+  });
+  test('B1 serveris: b1-read — p2 + Gemini eu; A7: konts (JWT), piekrišana serverī, kvota pie konta (HMAC, 1 diena); nekas netiek saglabāts', async () => {
+    const F = path.join(__dirname, '..', 'supabase', 'functions');
+    const ts = fs.readFileSync(path.join(F, 'b1-read', 'index.ts'), 'utf8'), sh = fs.readFileSync(path.join(F, '_shared', 'b1-gemini.ts'), 'utf8');
+    const { b1Bundle } = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'tools', 'b1-bundle.mjs')).href);
+    eq(fs.readFileSync(path.join(F, 'b1-read', 'deploy.ts'), 'utf8'), b1Bundle(), 'deploy.ts aktuāls (node tools/b1-bundle.mjs)');
+    ok(ts.includes("import PROMPT from '../b1-pilot/prompt.json'") && b1json(path.join(F, 'b1-pilot', 'prompt.json')).version === 'p2', 'tā pati instrukcija p2 kā pilottestā');
+    ok(ts.includes("(Deno.env.get('B1_LOCATION') || 'eu')") && ts.includes("'gemini-3.1-flash-lite'"), 'Gemini Flash-Lite, ES galapunkts');
+    const warn = process.emitWarning; process.emitWarning = () => {};
+    let core, shared;
+    try {
+      core = require('module').stripTypeScriptTypes(ts.match(/\/\/ <b1-read-core>[^\n]*\n([\s\S]*?)\/\/ <\/b1-read-core>/)[1]);
+      shared = require('module').stripTypeScriptTypes(sh.replace(/^export /gm, ''));
+    } finally { process.emitWarning = warn; }
+    const R = new Function(core + '\nreturn { originOk, bearer, rigaDay, quotaKey, B1_MAX_BYTES };')();
+    ok(R.originOk('https://ricardsl7.github.io') && R.originOk('http://localhost:8080') && !R.originOk('https://growlab.cc') && !R.originOk('https://evil.example') && !R.originOk(null), 'tikai preview lapa (un lokāli)');
+    const jwt = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.c2lnbmF0dXJlLXNpZ25hdHVyZQ';
+    ok(R.bearer(new Headers({ authorization: 'Bearer ' + jwt })) === jwt && R.bearer(new Headers({})) === '' && R.bearer(new Headers({ authorization: 'Basic abc' })) === '', 'A7: JWT tikai no Authorization: Bearer');
+    eq(R.rigaDay(new Date('2026-12-01T22:30:00Z')), '2026-12-02', 'A7: kvotas diena — Rīgas laikā (kā b1_take)');
+    const u = '11111111-2222-3333-4444-555555555555', salt = 'x'.repeat(32);
+    const k1 = await R.quotaKey(salt, u, '2026-12-01'), k2 = await R.quotaKey(salt, u, '2026-12-02'), k3 = await R.quotaKey('y'.repeat(32), u, '2026-12-01');
+    ok(k1.length === 32 && k1 !== k2 && k1 !== k3 && !k1.includes('11111111'), 'A7: kvotas atslēga — HMAC ar slepenu sāli, cita katru dienu, konta id netiek glabāts');
+    let short = false; try { await R.quotaKey('short', u, '2026-12-01'); } catch { short = true; }
+    ok(short, 'A7: bez sāls (vai par īsu) — kvotas atslēgu neveido');
+    ok(!ts.includes('x-forwarded-for') && !ts.includes('cf-connecting-ip'), 'A7: IP netiek lietota');
+    ok(ts.includes("if (!userId) return json(o, { error: 'need_account' }, 401);") && ts.includes('`${SB_URL}/auth/v1/user`')
+      && ts.includes("if (t === 'no_consent') return json(o, { error: 'no_consent' }, 403);")
+      && ts.indexOf("error: 'need_account'") < ts.indexOf('await req.json()') && ts.indexOf("error: 'no_consent'") < ts.indexOf('googleToken(sa)'),
+      'A7: konts pārbaudīts pirms foto lasīšanas, piekrišana un kvota — pirms Gemini');
+    const sr = fs.readFileSync(path.join(__dirname, '..', 'sign-read.js'), 'utf8');
+    ok(sr.includes("authorization: 'Bearer ' + au.token") && sr.includes('await a.syncConsent(B1_CONSENT_KIND, B1_CONSENT_VERSION, true)') && sr.includes("const B1_CONSENT_KIND = 'parking_photo'"),
+      'A7: lietotne sūta JWT, piekrišanu ieraksta serverī (parking_photo — kā consents.js)');
+    const S = new Function(shared + '\nreturn { geminiBody, b1ReadOk, stripExif, hasExif, vertexUrl };')();
+    const P = b1json(path.join(F, 'b1-pilot', 'prompt.json'));
+    eq(S.vertexUrl('eu', 'p', 'gemini-3.1-flash-lite'), 'https://aiplatform.eu.rep.googleapis.com/v1/projects/p/locations/eu/publishers/google/models/gemini-3.1-flash-lite:generateContent');
+    // Tas pats pieprasījums kā pilottestā (b1-pilot/index.ts)
+    const pts = fs.readFileSync(path.join(F, 'b1-pilot', 'index.ts'), 'utf8'), pm = pts.match(/\/\/ <b1-core>[^\n]*\n([\s\S]*?)\/\/ <\/b1-core>/);
+    process.emitWarning = () => {};
+    let pj; try { pj = require('module').stripTypeScriptTypes(pm[1]); } finally { process.emitWarning = warn; }
+    const PC = new Function('PROMPT', pj + '\nreturn { geminiBody };')(P);
+    eq(JSON.stringify(S.geminiBody(P, 'image/jpeg', 'QQ')), JSON.stringify(PC.geminiBody('image/jpeg', 'QQ')), 'Gemini pieprasījums = pilottesta r2');
+    const KINDS = P.schema.properties.signs.items.properties.kind.enum.filter(k => k !== 'other');
+    ok(S.b1ReadOk({ unreadable: false, signs: [{ kind: 'no_stopping', confidence: 1 }] }, KINDS) && !S.b1ReadOk({ signs: [] }, KINDS) && !S.b1ReadOk({ unreadable: false, signs: [{ kind: 'x', confidence: 1 }] }, KINDS), 'atbildes pārbaude');
+    ok(ts.includes('if (!originOk(o)) return json(o, { error: \'origin\' }, 403);') && ts.includes("{ error: 'daily_limit' }, 429") && ts.includes('if (mimeOf(img) !== \'image/jpeg\' || hasExif(img)'), 'Origin, kvota, tikai JPEG bez EXIF');
+    ok(!(ts + sh).includes('console.') && !ts.includes('/storage/v1/object') && !ts.toLowerCase().includes('insert'), 'foto netiek saglabāts, nekas žurnālā');
+    ok(ts.includes('PAGAIDĀM TIKAI TESTA PROJEKTĀ'), 'brīdinājums failā');
+  });
+  test('B1: foto sagatavošana pārlūkā — izgriezums un ≤ 1280 px', () => {
+    const { b1CropRect } = require('../tools/b1-prepare.js');
+    eq(JSON.stringify(b1CropRect(1920, 1440, [0.5, 0.5, 0.75, 1])), JSON.stringify({ sx: 960, sy: 720, sw: 480, sh: 720, dw: 480, dh: 720 }), 'mazs izgriezums — bez palielināšanas');
+    eq(JSON.stringify(b1CropRect(1920, 1440, null)), JSON.stringify({ sx: 0, sy: 0, sw: 1920, sh: 1440, dw: 1280, dh: 960 }), 'viss foto → 1280 px');
+    eq(b1CropRect(675, 1200, null).dh, 1200, 'mazāks par 1280 — nemaina');
+  });
+}
 Promise.all(pending).then(() => {
   console.log(results.join('\n'));
   console.log(`\n${pass} izdevās, ${fail} neizdevās`);
