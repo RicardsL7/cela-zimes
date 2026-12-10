@@ -5,7 +5,10 @@
 //   • Pirms sūtīšanas foto tiek pagriezts pēc EXIF orientācijas, samazināts līdz ≤ 1280 px un pārkodēts JPEG — EXIF (arī GPS,
 //     ierīce, laiks) NEPALIEK; serveris to pārbauda vēlreiz. Foto netiek saglabāts ne telefonā, ne serverī.
 //   • Lēmums — b1-core.js (parking.js parkVerdict); kartīte, atgādinājums, kalendārs un „Te noliku mašīnu” — park-gl.js.
+//   • A7 (audits 09.12): sūta tikai ar kontu (lietotāja JWT) un pēc piekrišanas, kas ierakstīta serverī (user_consents
+//     'parking_photo'); serveris pārbauda abus un skaita kvotu pie konta.
 // Klasisks skripts (vēlā ielāde) pēc park-gl.js un b1-core.js.
+const B1_CONSENT_KIND = 'parking_photo', B1_CONSENT_VERSION = '1';
 const B1_MAX_PX = 1280, B1_MAX_BYTES = 1100000, B1_NOTICE_KEY = 'cz.b1.notice';
 const B1_CAM_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8.5 5.5 9.8 4h4.4l1.3 1.5H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7.5a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><circle cx="12" cy="12.6" r="3.6" fill="none" stroke="currentColor" stroke-width="1.9"/></svg>';
 const B1_ERR = {
@@ -13,6 +16,7 @@ const B1_ERR = {
   bad_image: 'Foto neizdevās sagatavot — nofotografē vēlreiz.',
   too_large: 'Foto ir par lielu — nofotografē vēlreiz.',
   origin: 'Foto nolasīšana šajā versijā nav pieejama.',
+  need_account: 'Foto nolasīšanai vajag kontu — mēģini vēlreiz pēc brīža.',
 };
 
 function b1Enabled() {
@@ -63,8 +67,18 @@ function b1Pick() {
     inp.click();
   });
 }
+// A7: konts (anonīms ir derīgs) un piekrišana serverī — pirms sūtīšanas
+async function b1Auth() {
+  const a = typeof czAuthGet === 'function' ? czAuthGet() : null;
+  let token = null;
+  try { token = a && await a.token({ create: true }); } catch { token = null; }
+  if (!a || !token) throw Object.assign(new Error('need_account'), { code: 'need_account' });
+  try { await a.syncConsent(B1_CONSENT_KIND, B1_CONSENT_VERSION, true); } catch { /* serveris pateiks no_consent */ }
+  return { token, apikey: (typeof RIDES_CONFIG !== 'undefined' && RIDES_CONFIG && RIDES_CONFIG.anonKey) || '' };
+}
 async function b1Send(blob) {
-  const r = await fetch(window.CZ_B1_URL, { method: 'POST', headers: { 'content-type': 'application/json' },
+  const au = await b1Auth();
+  const r = await fetch(window.CZ_B1_URL, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + au.token, apikey: au.apikey },
     body: JSON.stringify({ image: await b1Base64(blob) }), signal: AbortSignal.timeout ? AbortSignal.timeout(35000) : undefined });
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !j.ok) throw Object.assign(new Error(j.error || 'http_' + r.status), { code: j.error || '' });
@@ -135,6 +149,11 @@ async function b1Shoot(p) {
     parkDrawZone();
   } catch (e) {
     wait.remove();
+    if (e && e.code === 'no_consent') {                             // A7: serverī piekrišanas nav — jautā vēlreiz
+      try { localStorage.removeItem(B1_NOTICE_KEY); localStorage.removeItem('cz.consent.sent.' + B1_CONSENT_KIND); } catch { /* */ }
+      if (parkCur === p) b1Notice(p);
+      return;
+    }
     parkToast(B1_ERR[e && (e.code || e.message)] || 'Neizdevās nolasīt zīmes — pārbaudi internetu un mēģini vēlreiz.', true);
   }
 }
