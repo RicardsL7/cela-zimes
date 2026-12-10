@@ -6323,6 +6323,41 @@ test('09.12: nakts OSM dati — rezerve bez Geofabrik (iepriekšējais + OSM ikd
   ok(r.status === 0 && (r.stdout.match(/✓/g) || []).length >= 10, 'avotu un brīdinājuma pārbaude:\n' + r.stdout + r.stderr);
 });
 
+test('10.12 A2: kartes stils neielādējas (OpenFreeMap kļūda / neatbild) → vienkāršā karte, GPS apstrāde nekrīt, ziņa lietotājam', async () => {
+  // 1) Bez ceļu indeksa (vienkāršā karte) GPS mērījums neizraisa kļūdu
+  const RT = G('RoadTracker');
+  const t = new RT(null);
+  eq(t.update(56.95, 24.1, 90, 5), null, 'RoadTracker(null).update — bez kļūdas, null');
+  const s = new SignStore({ getSource: () => null });
+  s.setRoads(null);
+  eq(s.tracker, null, 'bez ceļiem — bez piesaistes');
+  eq(s.setPosition(56.95, 24.1, 90, 5), null, 'setPosition bez ceļiem — bez kļūdas');
+  // 2) Stils: kļūda → vienkāršā karte; neatbild → vienkāršā karte pēc termiņa (nevis gaida mūžīgi)
+  const B = require('../basemap-gl.js'), f0 = global.fetch, e0 = console.error;
+  console.error = () => {};
+  try {
+    global.fetch = async () => ({ ok: false, status: 503 });
+    let r = await B.loadBasemapStyle('light');
+    ok(r.vector === false && r.style === B.CLASSIC_STYLE, '503 → vienkāršā karte');
+    let aborted = false;
+    global.fetch = (u, o) => new Promise(() => { if (o && o.signal) o.signal.addEventListener('abort', () => { aborted = true; }); });
+    const t0 = Date.now();
+    r = await B.loadBasemapStyle('dark', 80);
+    ok(r.vector === false && Date.now() - t0 < 1500 && aborted, 'neatbild → vienkāršā karte pēc termiņa, pieprasījums atcelts');
+    global.fetch = async () => ({ ok: true, json: async () => ({ version: 8, sources: {}, layers: [] }) });
+    r = await B.loadBasemapStyle('dark');
+    ok(r.vector === true && r.theme === 'dark', 'strādā → vektoru karte');
+    ok(B.BASEMAP_STYLE_MS > 0 && B.BASEMAP_STYLE_MS <= 10000, 'termiņš ≤ 10 s');
+    const shown = []; global.czToast = (m, loud) => shown.push([m, loud]); global.parkToast = () => {};
+    B.basemapDownNotice({ vector: true }); B.basemapDownNotice({ vector: false });
+    ok(shown.length === 1 && shown[0][1] === true, 'ziņa tikai vienkāršajai kartei, skaļa');
+  } finally { global.fetch = f0; console.error = e0; delete global.czToast; delete global.parkToast; }
+  // 3) Lietotne: ziņa gan startā, gan mainot stilu
+  const a = czAppSrc(), bs = fs.readFileSync(path.join(__dirname, '..', 'basemap-gl.js'), 'utf8');
+  ok(bs.includes("czToast('Pilnā karte šobrīd nav pieejama — rādu vienkāršo karti. Ceļa zīmes var būt mazāk precīzas.', true)"), 'ziņa lietotājam');
+  ok((a.match(/basemapDownNotice\(bm\);/g) || []).length === 2, 'ziņa startā un mainot stilu');
+});
+
 Promise.all(pending).then(() => {
   console.log(results.join('\n'));
   console.log(`\n${pass} izdevās, ${fail} neizdevās`);
