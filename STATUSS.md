@@ -1140,3 +1140,5 @@ brīžiem atbild 0,1–0,3 s, brīžiem atdod „200” ar kļūdas lapu. Lietot
 - **Administrēšana (`admin.js`):** rāda īsto skaitu (n − n_base), aizvietotajām — „~”.
 - **Numurs:** Nr. 52 aiz A6 (tāpat kā A6 — drošības labojums pirms B3); B3 → Nr. 53. Secība: #21 → #25 → V6 → #4.
 - **Testi:** `client-errors-guard-test.sql` 9, run.js „10.12 V6”. Nr. 52 nav palaists nekur.
+- **Testa projektā palaists 11.12.2026 ~00:05 (ar īpašnieka atļauju):** Nr. 51 (A6) un Nr. 52 (V6), pēc tam `status.sql` —
+  VISS KĀRTĪBĀ. Pārbaude: `client_error` no svešas lapas (supabase.com) → `false`, no preview lapas → `true`.
