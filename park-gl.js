@@ -90,13 +90,18 @@ async function parkEnsureView(lat, lng) {
 }
 
 // Mapillary zīmes un to virzieni ~450 m ap vietu.
+// A3 (audits 09.12): zīmes gaida ne ilgāk par PARK_MLY_MS (agrāk — bez ierobežojuma, ja Mapillary neatbildēja);
+// ja neielādējās neviena flīze, virzienus negaida (bez zīmēm tie nav vajadzīgi) — atbilde balstās uz OSM.
+const PARK_MLY_MS = 8000;
 async function parkLoadSigns(lat, lng) {
   if (!state.mlyToken) return false;
   const [s, w, n, e] = parkBox(lat, lng, 450);
   const tiles = tilesForBounds(s, w, n, e);
-  try { await loadMlyTiles(tiles); } catch {}
-  for (let i = 0; i < 40 && !tiles.every(([x, y]) => state.mlyTiles.has(x + ':' + y)); i++) await parkSleep(200);
-  const ok = tiles.every(([x, y]) => state.mlyTiles.has(x + ':' + y));
+  const until = Date.now() + PARK_MLY_MS, have = () => tiles.every(([x, y]) => state.mlyTiles.has(x + ':' + y));
+  try { await Promise.race([loadMlyTiles(tiles), parkSleep(PARK_MLY_MS)]); } catch {}
+  while (!have() && Date.now() < until) await parkSleep(200);   // flīzes var ielādēt arī karte (mlyTilesLoading)
+  const ok = have();
+  if (!tiles.some(([x, y]) => state.mlyTiles.has(x + ':' + y))) { try { attachTimes(); } catch {} return false; }
   try {
     const [s2, w2, n2, e2] = parkBox(lat, lng, 320);
     await Promise.race([loadDirectionsBox(s2, w2, n2, e2), parkSleep(7000)]);
