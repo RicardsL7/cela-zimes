@@ -1094,3 +1094,12 @@ brīžiem atbild 0,1–0,3 s, brīžiem atdod „200” ar kļūdas lapu. Lietot
 - Brīdinājums (`tools/osm-stale.sh`, pēc katras palaišanas): ja dati vecāki par 48 h (2 naktis pēc kārtas) — GitHub issue
   ar @pieminējumu (e-pasts) un neizdevies darbs; kad dati atkal svaigi — issue aizveras pats.
 - Tests: `tests/osm-fetch-test.sh` (curl / osmium aizstāti; izsauc run.js).
+
+
+## Z5 no audita 09.12 — pieskāriena laukums ≥ 44 px (zars `touch-targets`, 10.12.2026)
+
+- Aizvēršanas pogas („Aizvērt” 6 logos) bija 30 px augstas, iestatījumu „Gatavs” — 34 px, navigācijas „Beigt” — 39 px.
+- Tagad visas ≥ 44 px augstas (style-gl.css). Negatīvā atkāpe kompensē papildu augstumu — logu galvas augstums nemainās
+  (30 / 48 / 52 px kā līdz šim); `flex-shrink: 0`, lai garā virsrakstā poga nesaraujas. „Beigt” pati kļuvusi 5 px augstāka,
+  navigācijas josla — tā pati (58–59 px).
+- Pārbaudīts Playwright: LV / RU 375 px, EN 412 px — visas 8 pogas 44 px. Tests run.js „10.12 Z5”.

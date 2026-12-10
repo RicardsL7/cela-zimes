@@ -6323,6 +6323,19 @@ test('09.12: nakts OSM dati — rezerve bez Geofabrik (iepriekšējais + OSM ikd
   ok(r.status === 0 && (r.stdout.match(/✓/g) || []).length >= 10, 'avotu un brīdinājuma pārbaude:\n' + r.stdout + r.stderr);
 });
 
+test('10.12 Z5: aizvēršanas pogas un „Beigt” — pieskāriena laukums ≥ 44 px, loga galva nemainās', () => {
+  const css = fs.readFileSync(path.join(__dirname, '..', 'style-gl.css'), 'utf8'), h = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const ids = [...h.matchAll(/<button id="(close[A-Za-z]+)"/g)].map(m => m[1]);
+  eq(ids.length, 7, 'visas aizvēršanas pogas index.html');
+  const rule = sel => { const i = css.indexOf(sel + ' {'); return i < 0 ? '' : css.slice(i, css.indexOf('}', i)); };
+  const close = rule('#closeGpsHelp, #closeReport, #closeGarage, #closePark, #closePlaces, #closeRides');
+  for (const id of ids.filter(x => x !== 'closeSettings')) ok(close && ('#closeGpsHelp, #closeReport, #closeGarage, #closePark, #closePlaces, #closeRides').includes('#' + id), id + ' — noteikumā');
+  ok(close.includes('min-height: 44px') && close.includes('margin-block: -7px') && close.includes('flex-shrink: 0'), 'aizvērt: 44 px, galva tā pati (30 px + 2 × 7)');
+  const set = rule('#closeSettings'), end = rule('#endNav');
+  ok(set.includes('min-height: 44px') && set.includes('margin-block: -5px'), 'iestatījumi „Gatavs”: 44 px (bija 34)');
+  ok(end.includes('min-height: 44px'), 'navigācija „Beigt”: 44 px (bija 39)');
+});
+
 Promise.all(pending).then(() => {
   console.log(results.join('\n'));
   console.log(`\n${pass} izdevās, ${fail} neizdevās`);
