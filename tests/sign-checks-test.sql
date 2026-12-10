@@ -1,4 +1,4 @@
--- Scenario test for supabase/signs-1-checks.sql (Nr. 52, B3: community sign checks for coins, stopped car only).
+-- Scenario test for supabase/signs-1-checks.sql (Nr. 53, B3: community sign checks for coins, stopped car only).
 -- Local copy only — never against production. One transaction, rolled back. Prints PASS / FAIL.
 \set QUIET 1
 reset role;
@@ -128,13 +128,13 @@ select pg_temp.chk('5c000000-0000-0000-0000-000000000010', 'o:600', 'no', 10, 0,
 select pg_temp.ok('K3: drošības atzīme paliek (viltus „nav drošības” pēc tam to nenoņem) — nav „hidden”',
   (select safety and status = 'ok' from sign_check_sum where sign_key = 'o:600'));
 
--- ---------- K4: pēc Nr. 52 veikala sērija un atmaksa joprojām strādā ----------
+-- ---------- K4: pēc Nr. 53 veikala sērija un atmaksa joprojām strādā ----------
 select pg_temp.ok('K4: monētu iemeslos ir streak, refund un sign_check',
   (select pg_get_constraintdef(oid) from pg_constraint where conname = 'coin_ledger_reason_check') ~ 'streak'
   and (select pg_get_constraintdef(oid) from pg_constraint where conname = 'coin_ledger_reason_check') ~ 'refund'
   and (select pg_get_constraintdef(oid) from pg_constraint where conname = 'coin_ledger_reason_check') ~ 'sign_check');
 create temp table k4 as select pg_temp.as_user('5c000000-0000-0000-0000-000000000002', $q$select streak_checkin()$q$) e;
-select pg_temp.ok('K4: streak_checkin() pēc Nr. 52 — +bonuss un ieraksts streak',
+select pg_temp.ok('K4: streak_checkin() pēc Nr. 53 — +bonuss un ieraksts streak',
   (select e from k4) is null
   and exists (select 1 from coin_ledger where user_id = '5c000000-0000-0000-0000-000000000002' and reason = 'streak'));
 insert into coin_ledger (user_id, delta, reason) values ('5c000000-0000-0000-0000-000000000002', 50, 'refund');
