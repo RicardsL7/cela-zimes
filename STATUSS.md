@@ -1169,8 +1169,9 @@ brīžiem atbild 0,1–0,3 s, brīžiem atdod „200” ar kļūdas lapu. Lietot
 - **Politika un kods tagad sakrīt** („pie konta 1 dienu”) — juridiskie teksti NAV mainīti.
 - **Vertex AI „zero data retention”** — kodā to nevar ieslēgt: Google Cloud projektā jāpārbauda/jāizslēdz datu kešošana un jāpieprasa
   izņēmums no ļaunprātības uzraudzības žurnāliem; jurista sarakstā (pirms B1 produkcijā).
-- **Kas jāizdara, lai preview strādā ar jauno aizsardzību (īpašnieks):** testa projektā palaist `b1-pilot/sql/b1-read-quota.sql` un
-  izvietot jauno `b1-read` (`deploy.ts`). Līdz tam vecā funkcija strādā kā līdz šim (lietotne sūta arī JWT — vecajai tas netraucē).
+- **Testa projektā izvietots 10.12.2026 21:2x (ar īpašnieka atļauju):** `b1-read-quota.sql` palaists (jaunā `b1_take` ir, vecā dzēsta,
+  `parking_photo` piekrišanas veids ir, `authenticated` nevar izsaukt); jaunais `b1-read` izvietots. Pārbaude no preview lapas:
+  bez konta atslēgas → 401 `need_account`, ar viltotu atslēgu → 401 `need_account`.
 - **Testi:** b1-quota-test.sql 8 (bez piekrišanas, atsaukta, kvota pie konta, nav konta id, tikai šodiena), run.js B1 serveris
   (JWT, Rīgas diena, HMAC ar sāli, nav IP, secība), b1-smoke (JWT + apikey, piekrišana `parking_photo`, `no_consent` → piekrišana).
   Zars pārbāzēts uz main; i18n lieki atslēgas un B17 skaits salaboti.
