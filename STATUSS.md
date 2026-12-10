@@ -1332,3 +1332,13 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
 - Preview ar testa projektu (`CZ_PREVIEW_TESTDB`, tools/build-preview.mjs) — ziņojumi un atbildes strādā kā īstajā lietotnē.
 - Privātuma politikas teikums — `docs/JURISTAM.md` (juridiskais teksts nav mainīts).
 - Testi: run.js „10.12 A4” (2), SQL `tests/ask-after-drive-test.sql` (27), CI `tests/ask-smoke.js`.
+
+
+## V5 no audita 09.12 — braucot nevar rakstīt un mainīt iestatījumus (zars `drive-lock`, 10.12.2026)
+
+- Agrāk braucot varēja rakstīt meklēšanā, mainīt iestatījumus un aizpildīt „Braukt kopā” formas / čatu (slēgta bija tikai Garāža).
+- Tagad `drive-lock.js`: kad brauc (≥ 10 km/h; brīvs, kad < 5 km/h ≥ 3 s — kā Garāžai), meklēšanā rakstīt nevar, iestatījumi
+  un „Braukt kopā” neatveras (atvērti — aizveras); kartīte „Braucot rakstīt un mainīt iestatījumus nevar” ar „Esmu pasažieris”
+  (atbloķē līdz apstāšanās brīdim) un „Labi”. Braucot ievadīts teksts (ārēja tastatūra, IME) tiek atcelts.
+- Neskarts: karte, navigācija, „Ziņot” (atlikts līdz A5), „Atrast tuvumā”, „Vai drīkstu šeit stāvēt?”, Garāžas slēgšana.
+- Testi: run.js „10.12 V5”, CI `tests/drive-lock-smoke.js`.

@@ -1476,3 +1476,12 @@ html:has(#results:not([hidden])) #limitBadge, html:has(#results:not([hidden])) .
 .park-sheet.collapsed #parkBody { display: none; }
 .park-sheet.collapsed .sheet-head { margin-bottom: 0; }
 .park-sheet.dragging { animation: none; }
+
+/* V5: braucot — rakstīt un mainīt iestatījumus nevar (drive-lock.js) */
+.drive-lock { position: fixed; z-index: 70; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 104px); transform: translateX(-50%);
+  width: min(420px, calc(100vw - 24px)); background: var(--panel); color: var(--fg); border-radius: 22px; box-shadow: var(--shadow); padding: 16px; }
+.drive-lock[hidden] { display: none; }
+.drive-lock b { display: block; font: 700 18px/1.25 var(--font-body); }
+.drive-lock p { margin: 6px 0 12px; color: var(--muted, #6b7280); font-size: 15px; }
+.drive-lock .dl-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.drive-lock .btn { min-height: 52px; }

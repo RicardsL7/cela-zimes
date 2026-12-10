@@ -1645,4 +1645,7 @@
   "Vai radars vēl bija tur?": "Радар ещё был там?",
   "Vai sastrēgums vēl bija?": "Пробка ещё была?",
   "Vai šķērslis vēl bija uz ceļa?": "Препятствие ещё было на дороге?",
+  "Apstājies drošā vietā. Ja esi pasažieris, vari turpināt.": "Остановитесь в безопасном месте. Если вы пассажир, можете продолжить.",
+  "Braucot rakstīt un mainīt iestatījumus nevar.": "Во время движения нельзя вводить текст и менять настройки.",
+  "Esmu pasažieris": "Я пассажир",
 };

@@ -117,6 +117,8 @@ jobs:
         run: node tests/outage-smoke.js . "$RUNNER_TEMP/outage"
       - name: Jautājums pēc brauciena (A4, 10.12.2026) — braucot nekā, stāvot ≥ 2 min / pēc navigācijas — kartīte, atbilde stāvot
         run: node tests/ask-smoke.js . "$RUNNER_TEMP/ask"
+      - name: Braucot slēgts (V5, 10.12.2026) — meklēšana, iestatījumi, „Braukt kopā”; „Esmu pasažieris” līdz apstājas
+        run: node tests/drive-lock-smoke.js . "$RUNNER_TEMP/drive-lock"
       # B15: vietne, kas tiks izvietota — tīra kopija, saspiesti faili, versijas pēc satura; tie paši testi būvētajai vietnei
       - name: Vietnes būvēšana (B15)
         run: |

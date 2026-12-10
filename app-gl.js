@@ -1744,6 +1744,7 @@ function segmentize(select) {
 }
 
 function toggleSettings(open) {
+  if (open && typeof czDriveLockBlock === 'function' && czDriveLockBlock('settings')) return;   // V5: braucot — nē (drive-lock.js)
   const el = $('settings');
   el.hidden = !open;
   el.style.transform = '';

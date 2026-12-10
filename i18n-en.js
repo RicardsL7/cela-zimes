@@ -1645,4 +1645,7 @@
   "Vai radars vēl bija tur?": "Was the speed camera still there?",
   "Vai sastrēgums vēl bija?": "Was the traffic jam still there?",
   "Vai šķērslis vēl bija uz ceļa?": "Was the obstacle still on the road?",
+  "Apstājies drošā vietā. Ja esi pasažieris, vari turpināt.": "Stop in a safe place. If you are a passenger, you can continue.",
+  "Braucot rakstīt un mainīt iestatījumus nevar.": "You can't type or change settings while driving.",
+  "Esmu pasažieris": "I'm a passenger",
 };
