@@ -263,8 +263,15 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
       const s = addSign(at[0] + 0.0001, at[1], { cat: 'other', kind: 'other', title: 'Stāvēt aizliegts' }, 'regulatory--no-parking--g1', '998877665544');
       const me0 = state.me, sent = [];
       const api0 = reportsApi.signCheck;
-      reportsApi.signCheck = async (k, v, ev) => { sent.push({ k, v, speed: ev.speedKmh }); return { coins: 0, pending: true, status: 'hidden' }; };
+      reportsApi.signCheck = async (k, v, ev) => { sent.push({ k, v, speed: ev.speedKmh, safety: ev.safety }); return { coins: 0, pending: true, status: 'hidden' }; };
       state.me = { lat: at[0], lng: at[1], speedKmh: 0, accuracy: 6 };
+      // K3: bez konta ar apstiprinātu e-pastu — nejautā vispār
+      const gw0 = garage.wallet;
+      garage.wallet = { balance: 0, owned: [], equipped: null, can_spend: false };
+      scState.shownAt = 0; scState.since = 0; scState.cur = null;
+      const ta = Date.now() - 60000;
+      scTick(ta); scTick(ta + 11000); r.anonAsked = !!scState.cur; scHide();
+      garage.wallet = { balance: 0, owned: [], equipped: null, can_spend: true };
       scState.shownAt = 0; scState.since = 0; scState.cur = null;
       const t0 = Date.now();
       scTick(t0); scTick(t0 + 5000); r.after5s = !!scState.cur;
@@ -278,6 +285,10 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
       await new Promise(ok => setTimeout(ok, 300));
       r.sent = sent; r.hiddenFlag = !!s.ccHidden;
       r.hideOnMap = signs.hideOnMap(s);
+      // K3: drošības zīme (gājēju pāreja) ar kopienas „nav” — kartē paliek
+      const sx = addSign(at[0] + 0.0003, at[1], { cat: 'crossing', kind: 'crossing', title: 'Gājēju pāreja' }, 'information--pedestrians-crossing--g1', '998877665545');
+      sx.ccHidden = true; r.safetyHidden = signs.hideOnMap(sx); r.safetyFlag = scSafety(sx);
+      garage.wallet = gw0;
       reportsApi.signCheck = api0; state.me = me0; scState.cur = null;
       return r;
     } catch (e) { return 'ERR ' + e.message; }
@@ -616,7 +627,8 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
   // B3
   { const B = res.b3 || {};
     if (typeof B === 'string' || !B.init || B.after5s || !B.after11s || !B.box || !B.movingHidden || !B.sent || B.sent.length !== 1
-      || B.sent[0].k !== 'm:998877665544' || B.sent[0].v !== 'no' || B.sent[0].speed !== 0 || !B.hiddenFlag || B.hideOnMap !== true)
+      || B.sent[0].k !== 'm:998877665544' || B.sent[0].v !== 'no' || B.sent[0].speed !== 0 || !B.hiddenFlag || B.hideOnMap !== true
+      || B.anonAsked !== false || B.sent[0].safety !== false || B.safetyHidden !== false || B.safetyFlag !== true)
       bad.push('B3 zīmes pārbaude: ' + JSON.stringify(B)); }
   // A4
   { const A = res.a4 || {};

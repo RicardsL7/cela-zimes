@@ -5,10 +5,21 @@
 //   • Kartē: zīmes, kuras kopiena atzīmējusi kā „nav / nepareiza” (status 'hidden'), netiek zīmētas; „kopienas apstiprināta”
 //     ātruma zīme — B4 ķeksis (✓). Nekas netiek dzēsts — tikai paslēpts (atgriezeniski).
 //   • Ja Nr. 51 serverī vēl nav palaists (404) — funkcija klusi izslēdzas.
+//   • K3 (audits 09.12): jautā tikai kontam ar apstiprinātu e-pastu (serveris prasa arī ≥ 7 dienas vecu kontu); drošības zīmes
+//     (pārejas, pārbrauktuves, luksofori, prioritāte, bīstamība, bērni, ātrumvaļņi) kartē NEKAD nepaslēpj, serverim — p_safety.
 // Klasisks skripts pēc app-gl.js daļām; state, signs, reportsApi, czToast, czConsentOk — tikai funkcijās.
 const SC_STOP_MS = 10000, SC_NEAR_M = 50, SC_REASK_MS = 30 * 864e5, SC_GAP_MS = 120000, SC_DAY_MAX = 20;
 const scState = { since: 0, shownAt: 0, box: null, cur: null, off: false, status: new Map(), listKey: '', listTimer: 0 };
 
+// K3: drošības zīme — kopiena to nevar paslēpt (arī ja serveris kādreiz atbildētu 'hidden')
+function scSafety(s) {
+  if (!s) return false;
+  if (['rail', 'signals', 'crossing', 'priority', 'calming'].includes(s.cat)) return true;
+  const v = String(s.value || '');
+  return v.startsWith('warning--') || v.includes('school-zone') || v.includes('pedestrians-crossing') || v.includes('stop--') || v.includes('yield');
+}
+// K3: atbildēt drīkst tikai konts ar apstiprinātu e-pastu (anonīmiem — nejautā vispār)
+function scAccountOk() { return typeof garage !== 'undefined' && !!(garage.wallet && garage.wallet.can_spend); }
 function scKey(s) { return s && s.mid && /^[0-9]{1,20}$/.test(String(s.mid)) ? 'm:' + s.mid : s && s.oid ? 'o:' + s.oid : null; }
 function scAskedGet() { try { return JSON.parse(localStorage.getItem('cz.signcheck') || '{}') || {}; } catch { return {}; } }
 function scAskedSet(o) { try { localStorage.setItem('cz.signcheck', JSON.stringify(o)); } catch { /* */ } }
@@ -17,7 +28,7 @@ const scDist = (a, b, c, d) => Math.hypot((a - c) * 111320, (b - d) * 111320 * M
 
 // Vai drīkst jautāt (tīra funkcija — testiem): stāv pietiekami ilgi, labs GPS, nav navigācijas, nav cita jautājuma
 function scCanAsk(o) {
-  if (!o.consent || o.off || !o.me || o.nav || o.busy) return false;
+  if (!o.consent || o.off || !o.account || !o.me || o.nav || o.busy) return false;
   if (o.me.speedKmh == null || isNaN(o.me.speedKmh) || o.me.speedKmh > 3) return false;
   if (o.me.accuracy == null || o.me.accuracy > 50) return false;
   if (!o.since || o.now - o.since < SC_STOP_MS) return false;
@@ -80,6 +91,8 @@ const SC_ERR = {
   not_stopped: 'Atbildēt var tikai, kad mašīna stāv.', poor_gps: 'GPS signāls par vāju — pamēģini vēlāk.',
   not_nearby: 'Tu esi par tālu no zīmes.', already_answered: 'Par šo zīmi tu jau atbildēji.',
   daily_limit: 'Šodienas atbilžu limits (20) ir sasniegts.', gps_suspect: 'GPS atrašanās vieta izskatās neticama — atbilde netika ņemta.',
+  need_account: 'Zīmes pārbaudīt var tikai ar kontu, kuram apstiprināts e-pasts.',
+  account_too_new: 'Zīmes pārbaudīt var, kad kontam ir vismaz 7 dienas.',
 };
 async function scAnswer(s, v) {
   const k = scKey(s), me = state.me || {};
@@ -87,7 +100,7 @@ async function scAnswer(s, v) {
   if (!reportsApi || !reportsApi.signCheck) return;
   try {
     const r = await reportsApi.signCheck(k, v, { lat: me.lat, lng: me.lng, signLat: s.lat, signLng: s.lng,
-      speedKmh: me.speedKmh, accuracy: me.accuracy, mock: !!state.testMode });
+      speedKmh: me.speedKmh, accuracy: me.accuracy, mock: !!state.testMode, safety: scSafety(s) });
     if (r && r.preview) { czToast('Paldies! (PREVIEW — serverim netiek sūtīts)'); return; }
     const coins = r && +r.coins || 0;
     czToast(coins > 0 ? `Paldies! +${coins} monētas` : r && r.pending ? 'Paldies! Monētas — kad vēl 2 cilvēki atbildēs tāpat.' : 'Paldies!');
@@ -95,7 +108,9 @@ async function scAnswer(s, v) {
     if (r && r.balance != null && typeof garageSetBalance === 'function') garageSetBalance(+r.balance);
   } catch (e) {
     if (e && e.status === 404) { scState.off = true; return; }
-    czToast(SC_ERR[e && (e.code || e.message)] || 'Atbildi neizdevās nosūtīt.', true);
+    const code = e && (e.code || e.message);
+    if (code === 'need_account' || code === 'account_too_new') scState.off = true;   // K3: šajā sesijā vairs nejautā
+    czToast(SC_ERR[code] || 'Atbildi neizdevās nosūtīt.', true);
   }
 }
 
@@ -107,7 +122,7 @@ function scTick(now = Date.now()) {
   if (!scState.since) scState.since = now;
   if (scState.cur) return;
   const asked = scAskedGet();
-  const ok = scCanAsk({ consent: typeof czConsentOk === 'function' && czConsentOk(), off: scState.off, me, nav: !!(state.nav && state.nav.active),
+  const ok = scCanAsk({ consent: typeof czConsentOk === 'function' && czConsentOk(), off: scState.off, account: scAccountOk(), me, nav: !!(state.nav && state.nav.active),
     busy: !!(typeof reportsState !== 'undefined' && reportsState.prompt) || !!document.querySelector('.sheet:not([hidden])'),
     since: scState.since, now, shownAt: scState.shownAt, today: scAskedToday(asked) });
   if (!ok) return;
@@ -145,7 +160,7 @@ function signCheckInit() {
     applySignVisibility = function () {                          // eslint-disable-line no-global-assign
       orig.apply(this, arguments);
       const base = signs.hideOnMap;
-      signs.hideOnMap = s => !!s.ccHidden || (base ? base(s) : false);
+      signs.hideOnMap = s => (!!s.ccHidden && !scSafety(s)) || (base ? base(s) : false);   // K3: drošības zīmes — nekad
       signs.refresh();
     };
     applySignVisibility._sc = true;

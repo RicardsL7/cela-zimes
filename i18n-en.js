@@ -541,6 +541,8 @@
   "gāzes": "gas",
   "Google konts": "Google account",
   "GPS atrašanās vieta izskatās neticama — atbilde netika ņemta.": "The GPS position looks implausible — the answer was not accepted.",
+  "Zīmes pārbaudīt var tikai ar kontu, kuram apstiprināts e-pasts.": "Only accounts with a confirmed e-mail can check signs.",
+  "Zīmes pārbaudīt var, kad kontam ir vismaz 7 dienas.": "You can check signs once your account is at least 7 days old.",
   "GPS nevar droši atšķirt tuvos ceļus.": "GPS can't reliably tell nearby roads apart.",
   "GPS precizitāte ±{*} m": "GPS accuracy ±{*} m",
   "GPS signāls par vāju — pamēģini vēlāk.": "The GPS signal is too weak — try again later.",

@@ -17,6 +17,9 @@ end $$;
 -- Funkcijas un nakts tīrīšana prom (lietotne bez tām zīmju pārbaudi vienkārši nerāda; atbildes / kopsavilkums paliek tabulās)
 do $$ begin perform cron.unschedule('cz-sign-checks'); exception when others then null; end $$;
 drop function if exists public.sign_check(text, text, double precision, double precision, double precision, double precision, real, real, boolean);
+drop function if exists public.sign_check(text, text, double precision, double precision, double precision, double precision, real, real, boolean, boolean);   -- K3
+drop function if exists public.sign_check_account_err(uuid);
+drop function if exists public.sign_check_min_account_days();
 drop function if exists public.sign_check_list(double precision, double precision, double precision, double precision);
 drop function if exists public.cz_sign_checks_cleanup();
 drop function if exists public.sign_check_status(public.sign_check_sum);
@@ -30,4 +33,4 @@ delete from public.cz_migrations where seq = 51;
 
 -- PĀRBAUDE PĒC PALAIŠANAS:
 --   select max(seq) from public.cz_migrations;     -- 50
---   select to_regprocedure('public.sign_check(text, text, double precision, double precision, double precision, double precision, real, real, boolean)');   -- null
+--   select to_regprocedure('public.sign_check(text, text, double precision, double precision, double precision, double precision, real, real, boolean, boolean)');   -- null

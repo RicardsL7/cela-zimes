@@ -205,7 +205,7 @@ class ReportsApi {
     const num = v => (v == null || !isFinite(v) ? null : +v);
     const r = await this._rpc('sign_check', { p_key: key, p_verdict: verdict, p_lat: num(ev.lat), p_lng: num(ev.lng),
       p_sign_lat: num(ev.signLat), p_sign_lng: num(ev.signLng), p_speed_kmh: num(ev.speedKmh), p_accuracy: num(ev.accuracy),
-      p_mock: !!ev.mock }, { account: true });
+      p_mock: !!ev.mock, p_safety: !!ev.safety }, { account: true });   // K3: drošības zīme — serveris nekad nepaslēpj
     if (r && r.error) throw Object.assign(new Error(r.error), { code: r.error });
     return r;
   }

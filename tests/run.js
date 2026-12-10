@@ -1198,7 +1198,7 @@ test('B3: kopienas zīmju pārbaude — tikai stāvot (klients: kad jautāt, ats
   const c2 = vm.createContext({ Math, Date, JSON, Object, isNaN, console });
   vm.runInContext(src.replace(/\nif \(typeof window[\s\S]*$/, '\n') + ';globalThis.X = { scCanAsk, scKey, SC_STOP_MS, SC_DAY_MAX };', c2);
   const X = vm.runInContext('X', c2), now = 1e12;
-  const o = (p = {}) => Object.assign({ consent: true, off: false, me: { speedKmh: 0, accuracy: 8 }, nav: false, busy: false, since: now - 11000, now, shownAt: 0, today: 0 }, p);
+  const o = (p = {}) => Object.assign({ consent: true, off: false, account: true, me: { speedKmh: 0, accuracy: 8 }, nav: false, busy: false, since: now - 11000, now, shownAt: 0, today: 0 }, p);
   ok(X.scCanAsk(o()), 'stāv ≥ 10 s — jautā');
   ok(!X.scCanAsk(o({ me: { speedKmh: 4, accuracy: 8 } })), 'brauc (> 3 km/h) — nejautā');
   ok(!X.scCanAsk(o({ me: { speedKmh: null, accuracy: 8 } })), 'ātrums nezināms — nejautā');
@@ -1214,6 +1214,27 @@ test('B3: kopienas zīmju pārbaude — tikai stāvot (klients: kad jautāt, ats
   ok(sql.includes("if p_speed_kmh is null or p_speed_kmh > 3 then raise exception 'not_stopped'; end if;") && sql.includes("if same >= 3 then"), 'serveris: tikai stāvot; monētas pēc 2 citiem');
   ok(/async signCheck\(key, verdict, ev = \{\}\) \{\n    if \(czIsPreview\(\)\) return \{ coins: 0, preview: true \};/.test(rep), 'PREVIEW — atbildes serverim nesūta');
   ok(/<script defer src="sign-check\.js\?v=\d+"><\/script>/.test(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8')), 'sign-check.js lapā');
+});
+test('10.12 K3: B3 — viltus anonīmie konti nevar paslēpt zīmes (tikai īsti konti ≥ 7 d.; drošības zīmes nekad; ātruma ✓ tikai ar OSM)', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'sign-check.js'), 'utf8');
+  const c2 = vm.createContext({ Math, Date, JSON, Object, isNaN, console, String });
+  vm.runInContext(src.replace(/\nif \(typeof window[\s\S]*$/, '\n') + ';globalThis.X = { scCanAsk, scSafety, scAccountOk };', c2);
+  const X = vm.runInContext('X', c2), now = 1e12;
+  const o = (p = {}) => Object.assign({ consent: true, off: false, account: true, me: { speedKmh: 0, accuracy: 8 }, nav: false, busy: false, since: now - 11000, now, shownAt: 0, today: 0 }, p);
+  ok(X.scCanAsk(o()) && !X.scCanAsk(o({ account: false })), 'bez konta ar apstiprinātu e-pastu — nejautā');
+  ok(!X.scAccountOk(), 'nav maka (Garāža nav ielādēta) — nav konta');
+  for (const s of [{ cat: 'crossing' }, { cat: 'rail' }, { cat: 'signals' }, { cat: 'priority' }, { cat: 'calming' },
+    { cat: 'other', value: 'warning--children--g1' }, { cat: 'other', value: 'regulatory--stop--g1' }, { cat: 'other', value: 'regulatory--yield--g1' }])
+    ok(X.scSafety(s), 'drošības zīme: ' + JSON.stringify(s));
+  ok(!X.scSafety({ cat: 'other', value: 'regulatory--no-parking--g1' }) && !X.scSafety({ cat: 'speed', value: 'regulatory--maximum-speed-limit-50--g1' }) && !X.scSafety(null), 'pārējās — nav drošības');
+  ok(src.includes("signs.hideOnMap = s => (!!s.ccHidden && !scSafety(s)) || (base ? base(s) : false);"), 'kartē drošības zīmi kopiena nepaslēpj');
+  ok(src.includes("safety: scSafety(s) });") && src.includes("if (code === 'need_account' || code === 'account_too_new') scState.off = true;"), 'serverim — safety; bez konta — šajā sesijā vairs nejautā');
+  const rep = fs.readFileSync(path.join(__dirname, '..', 'reports.js'), 'utf8'), osm = fs.readFileSync(path.join(__dirname, '..', 'app-osm-gl.js'), 'utf8');
+  ok(rep.includes("p_safety: !!ev.safety }"), 'reports.js sūta p_safety');
+  ok(osm.includes("(mem.s.ccOk && explicitOsm && explicitOsm.limit === mem.limit)") && !osm.includes("mem.s.source === 'verified' || mem.s.ccOk)"), 'ātruma zīmes ✓ no kopienas — tikai, ja OSM saka to pašu');
+  const sql = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'signs-1-checks.sql'), 'utf8');
+  ok(sql.includes("when not wallet_can_spend(u) then 'need_account'") && sql.includes("then 'account_too_new'") && sql.includes("$$ select 7 $$")
+    && sql.includes("when not s.safety and s.n_no >= 3"), 'serveris: īsts konts ≥ 7 d.; drošības zīme nekad hidden');
 });
 test('A3 noraidīts (īpašnieks, 01.12.2026): kartē zīmes ap lietotāju nerāda — tikai brīdinājumi (v145)', () => {
   const sg = fs.readFileSync(path.join(__dirname, '..', 'signs-gl.js'), 'utf8'), app = czAppSrc();

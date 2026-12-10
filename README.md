@@ -322,7 +322,10 @@ GitHub tos palaiž automātiski katrai izmaiņai (cilne **Actions** → „Testi
 Tikai ar stāvošu mašīnu: stāvot ≥ 10 s lietotne var vienreiz pajautāt par tuvāko zīmi (≤ 50 m) — „Pareiza / Nepareiza /
 Nav zīmes”. Serveris (`supabase/signs-1-checks.sql`) pārbauda to pašu (stāv, attālums, GPS, limiti); monētas — tikai, kad vēl
 vismaz 2 cilvēki atbild tāpat. Zīmes, kuras kopiena atzīmējusi kā „nav / nepareiza”, kartē netiek zīmētas (nekas netiek
-dzēsts); kopienas apstiprinātai ātruma zīmei — ✓ (B4). Atsevišķas atbildes glabā 12 mēnešus.
+dzēsts); kopienas apstiprinātai ātruma zīmei — ✓ (B4), ja arī OSM ātrums tajā vietā ir tāds pats. Atsevišķas atbildes glabā 12 mēnešus.
+K3 (audits 09.12): jautā un atbildes pieņem tikai no kontiem ar apstiprinātu e-pastu, kas vecāki par 7 dienām (anonīmiem —
+nejautā); drošības zīmes (pārejas, pārbrauktuves, luksofori, „Stop” / „Dodiet ceļu”, bīstamības, bērni, ātrumvaļņi) kopiena
+nevar paslēpt.
 
 ### PREVIEW / TESTS versija (30.11.2026)
 

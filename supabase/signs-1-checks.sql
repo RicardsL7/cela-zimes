@@ -4,6 +4,12 @@
 -- Var palaist atkārtoti (kamēr nav jaunāku). Palaist PĒC reports-3-ask-after-drive.sql (secība — supabase/ORDER.txt, Nr. 51).
 -- K4 (audits 09.12): Nr. 49 ir veikals (produkcijā kopš 04.12), Nr. 50 — A4; monētu iemeslu ierobežojumā paliek arī veikala
 -- 'streak' un 'refund' (agrāk B3 tos izmeta — sērija un atmaksa kristu, un ar esošiem ierakstiem migrācija neizdotos).
+-- K3 (audits 09.12, „sybil”): agrāk 3 jauni anonīmi konti ar viltotu GPS varēja paslēpt jebkuru zīmi un dabūt monētas.
+--   • atbildēt drīkst TIKAI konts ar apstiprinātu e-pastu (wallet_can_spend), kas izveidots ≥ 7 dienas atpakaļ
+--     (sign_check_min_account_days) — citādi 'need_account' / 'account_too_new', nekas netiek ierakstīts;
+--   • drošības zīmes (pārejas, pārbrauktuves, luksofori, prioritātes, bīstamības/bērnu, ātrumvaļņi — lietotne sūta p_safety;
+--     reiz atzīmēta — paliek) NEKAD nekļūst 'hidden' — tikai 'ok' / 'community';
+--   • ātruma zīmes ✓ lietotnē — tikai, ja arī OSM ātrums tajā vietā ir tāds pats (avots), ne tikai kopiena.
 -- Atcelšana — supabase/rollback/signs-1-checks-rollback.sql.
 --
 -- Plūsma: mašīna stāv (≥ 5 s, ātrums ≤ 3 km/h) → lietotne jautā par tuvāko zīmi ≤ 50 m: „Vai šī zīme ir pareiza?”
@@ -60,6 +66,7 @@ create table if not exists public.sign_check_sum (
   n_yes      int not null default 0,
   n_no       int not null default 0,
   n_yes_trusted int not null default 0,                                 -- ✅ no lietotājiem ar trust ≥ 0,8
+  safety     boolean not null default false,                            -- K3: drošības zīme — nekad 'hidden'
   status     text not null default 'ok' check (status in ('ok', 'hidden', 'community')),
   updated_at timestamptz not null default now()
 );
@@ -76,19 +83,33 @@ alter table public.coin_ledger add constraint coin_ledger_reason_check
 create or replace function public.sign_check_status(s sign_check_sum) returns text
   language sql immutable as
 $$ select case
-     when s.n_no >= 3 and s.no_w >= 0.7 * (s.yes_w + s.no_w) then 'hidden'
+     when not s.safety and s.n_no >= 3 and s.no_w >= 0.7 * (s.yes_w + s.no_w) then 'hidden'
      when s.n_yes_trusted >= 5 and s.yes_w >= 0.7 * (s.yes_w + s.no_w) then 'community'
      else 'ok' end $$;
 
+-- K3: kas drīkst atbildēt — konts ar apstiprinātu e-pastu, ne jaunāks par N dienām (null — drīkst; citādi kļūdas kods)
+create or replace function public.sign_check_min_account_days() returns int language sql immutable as $$ select 7 $$;
+create or replace function public.sign_check_account_err(u uuid) returns text
+  language sql stable security definer set search_path = public as
+$$ select case
+     when not wallet_can_spend(u) then 'need_account'
+     when coalesce((select created_at from auth.users where id = u), now()) > now() - make_interval(days => sign_check_min_account_days())
+       then 'account_too_new'
+     end $$;
+
+drop function if exists public.sign_check(text, text, double precision, double precision, double precision, double precision, real, real, boolean);
 create or replace function public.sign_check(p_key text, p_verdict text, p_lat double precision, p_lng double precision,
-    p_sign_lat double precision, p_sign_lng double precision, p_speed_kmh real, p_accuracy real, p_mock boolean default false)
+    p_sign_lat double precision, p_sign_lng double precision, p_speed_kmh real, p_accuracy real, p_mock boolean default false,
+    p_safety boolean default false)
   returns jsonb language plpgsql security definer set search_path = public as
 $$
 declare
   me uuid := auth.uid(); v char(1); w user_wallet; s sign_check_sum; prev sign_checks;
-  n_day int; d float8; dt float8; jump float8; v_agreed boolean := null; same int; v_paid int := 0; r record; st text;
+  n_day int; d float8; dt float8; jump float8; v_agreed boolean := null; same int; v_paid int := 0; r record; st text; acc text;
 begin
   if me is null then raise exception 'no_auth'; end if;
+  acc := sign_check_account_err(me);                                     -- K3: anonīmi / jauni konti — neko neieraksta
+  if acc is not null then raise exception '%', acc; end if;
   v := case p_verdict when 'yes' then 'y' when 'no' then 'n' when 'none' then 'x' end;
   if v is null or p_key is null or p_key !~ '^[mo]:[0-9]{1,20}$' then raise exception 'bad_input'; end if;
   if p_lat is null or p_lng is null or p_sign_lat is null or p_sign_lng is null
@@ -124,6 +145,9 @@ begin
 
   if s.sign_key is null then
     insert into sign_check_sum (sign_key, lat, lng) values (p_key, p_sign_lat, p_sign_lng) returning * into s;
+  end if;
+  if coalesce(p_safety, false) and not s.safety then                       -- K3: reiz drošības — vienmēr drošības
+    update sign_check_sum set safety = true where sign_key = p_key returning * into s;
   end if;
   -- Vecā atbilde (> 30 d.) — izņem no kopsavilkuma, tad aizstāj
   if prev.sign_key is not null then
@@ -185,8 +209,9 @@ $$ select s.sign_key, s.status from sign_check_sum s
    limit 2000 $$;
 
 revoke all on function public.sign_check_status(sign_check_sum) from public, anon, authenticated;
-revoke all on function public.sign_check(text, text, double precision, double precision, double precision, double precision, real, real, boolean) from public, anon;
-grant execute on function public.sign_check(text, text, double precision, double precision, double precision, double precision, real, real, boolean) to authenticated;
+revoke all on function public.sign_check_account_err(uuid) from public, anon, authenticated;
+revoke all on function public.sign_check(text, text, double precision, double precision, double precision, double precision, real, real, boolean, boolean) from public, anon;
+grant execute on function public.sign_check(text, text, double precision, double precision, double precision, double precision, real, real, boolean, boolean) to authenticated;
 revoke all on function public.sign_check_list(double precision, double precision, double precision, double precision) from public;
 grant execute on function public.sign_check_list(double precision, double precision, double precision, double precision) to anon, authenticated;
 

@@ -1165,3 +1165,18 @@ brīžiem atbild 0,1–0,3 s, brīžiem atdod „200” ar kļūdas lapu. Lietot
 - **Testi:** `sign-checks-test.sql` + K4: pēc Nr. 51 `streak_checkin()` dod bonusu un `streak` ierakstu, `refund` ieraksts tiek pieņemts.
   SQL testi: 1602 / 0.
 - **Secība:** PR #4 jāapvieno PĒC PR #21 (A4, Nr. 50). Nr. 51 nav palaists ne testa projektā, ne produkcijā.
+
+## K3 no audita 09.12 — B3: viltus anonīmie konti nevar paslēpt zīmes (zars `signs-b3`, PR #4, 10.12.2026)
+
+- **Problēma:** 3 jauni anonīmi konti ar viltotu GPS varēja paslēpt jebkuru zīmi (arī pāreju, pārbrauktuvi, luksoforu) un
+  dabūt monētas; 5 — „✓ kopienas apstiprināta” ātruma zīmei.
+- **Serveris (`signs-1-checks.sql`, Nr. 51):** atbildēt drīkst tikai konts ar apstiprinātu e-pastu (`wallet_can_spend`), kas
+  izveidots ≥ 7 dienas atpakaļ (`sign_check_min_account_days()`); citādi `need_account` / `account_too_new` un nekas netiek
+  ierakstīts. Jauns `p_safety`: drošības zīmei `sign_check_sum.safety` (reiz — uz visiem laikiem); tāda nekad nekļūst `hidden`.
+- **Lietotne (`sign-check.js`):** anonīmiem nejautā (Garāžas `can_spend`); `scSafety` — pārejas, pārbrauktuves, luksofori,
+  prioritāte (Stop / Dodiet ceļu), bīstamības `warning--*`, bērni / skola, ātrumvaļņi — kartē nepaslēpj pat ar `hidden`.
+  Pēc `need_account` / `account_too_new` šajā sesijā vairs nejautā (viens paziņojums).
+- **Ātruma zīmes ✓ (`app-osm-gl.js`):** no kopienas — tikai, ja arī OSM ātrums tajā vietā ir tieši tāds pats (avots).
+- **Testi:** sign-checks-test.sql 31 (anonīms / neapstiprināts / 2 d. vecs konts; drošības zīme pēc 3 „nav” — `ok`; atzīme
+  paliek), run.js „10.12 K3”, map-smoke B3 (anonīmam nejautā, pāreja kartē paliek). SQL 1608 / 0, JS 349 / 0.
+- Nr. 51 nav palaists nekur.
