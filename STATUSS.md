@@ -1104,3 +1104,16 @@ brīžiem atbild 0,1–0,3 s, brīžiem atdod „200” ar kļūdas lapu. Lietot
   GitHub darbs paliek kā rezerve (komentārs), MIGRATIONS.md atjaunots. Tests „10.12 V12”: adrese dokumentā sakrīt ar `rides-config.js`.
 - **11.12.2026 — salabots:** īpašnieks izveidoja UptimeRobot monitorus, abi „Up”: 1) „Ceļa Zīmes serveris” — Keyword uz
   `cz_health`, ik 5 min, e-pasts; 2) growlab.cc — HTTP (bez atslēgvārda: vietne aiz Cloudflare Access, redzama tikai PIN lapa).
+
+## V11 no audita 09.12 — nakts OSM dati, 10.–11.12. pārbaude (zars `osm-mirror`, 11.12.2026)
+
+- **10.12. (ieplānotā, sākās 15:22 UTC, nevis 01:17 — GitHub aizkavē):** neizdevās. Geofabrik no GitHub nebija sasniedzams
+  (`curl: (7) Failed to connect … port 443`), un rezerve nebija iespējama — `main` zarā vēl nebija iepriekšējā izraksta
+  kešatmiņas (rezerve PR #12 apvienota 09.12.; kešatmiņa no `osm-fallback` zara `main` nav redzama). Dati palika 09.12.
+  (39 h — brīdinājuma robeža 48 h nav sasniegta, issue pareizi netika atvērts).
+- **11.12. (sākās 16:24 UTC):** izdevās no Geofabrik (izraksts 10.12. 21:21 UTC), dati `main` iesūtīti (`e0db652`), un **izraksts
+  saglabāts kešatmiņā `lv-osm-48824536587`** — no šī brīža, ja Geofabrik nav sasniedzams, darbojas rezerve (iepriekšējais +
+  OSM ikdienas izmaiņas).
+- **Labojums (`tools/osm-fetch.sh`):** ja kešatmiņas nav, Geofabrik mēģina vēl 3 reizes ik 5 min (10.12. gadījums), tikai tad
+  kļūda; ar kešatmiņu — negaida, uzreiz rezerve. Testi `tests/osm-fetch-test.sh` +3.
+- **Paliek:** GitHub ieplānotie darbi kavējas (tāpat kā V12) — dati atjaunojas 1× dienā, bet ne 04:17; brīdinājums pēc 48 h strādā.
