@@ -1384,3 +1384,10 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
   atlikušo laiku (`SEARCH_TOTAL_MS`, `searchLeft`), tad „Meklēšanas serveri šobrīd neatbild — pamēģini pēc brīža.”
 - **Maršruts (`nav.js`):** galvenais serveris ≤ 7 s, rezerve paralēli no 3. s → kopā ≤ 10 s (agrāk ≤ 14 s); „Meklē maršrutu…” jau bija.
 - **Tests (`tests/search-smoke.js` 5. solis):** visi serveri karājas → „Meklē…” pēc 0,4 s, kļūdas ziņa pēc 10,0 s; maršruts — 10,0 s.
+## V2 no audita 09.12 — Mapillary kļūmes laikā (zars `mly-quiet`, 11.12.2026)
+
+- **Problēma:** kamēr Mapillary nestrādā, „Ielādē zīmes…” mirgo ik 5 s – 2 min (atkārtojumi) bez paskaidrojuma.
+- **Labojums:** `app-gl.js` — atkārtojumos kļūmes laikā indikators netiek rādīts (tikai pirmajā mēģinājumā);
+  `mapillary.js` `mlyDownNotice()` — vienreiz ziņa „Zīmju serveris (Mapillary) šobrīd neatbild — kartē var trūkt dažu zīmju.
+  Mēģināšu vēlreiz fonā.” (LV / EN / RU), ne biežāk kā reizi 30 min. Pēc atjaunošanās — parastais indikators.
+- **Tests:** run.js „11.12 V2” (4 kļūmes pēc kārtas → 1 indikators, 1 ziņa; pēc 30 min — vēl 1; pēc atjaunošanās — indikators).

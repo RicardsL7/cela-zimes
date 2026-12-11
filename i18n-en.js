@@ -568,6 +568,7 @@
   "Ielādē veikalu…": "Loading the shop…",
   "Ielādē zīmes foto…": "Loading sign photo…",
   "Ielādē zīmes…": "Loading signs…",
+  "Zīmju serveris (Mapillary) šobrīd neatbild — kartē var trūkt dažu zīmju. Mēģināšu vēlreiz fonā.": "The sign server (Mapillary) isn't responding — some signs may be missing from the map. I'll keep retrying in the background.",
   "Ielādē…": "Loading…",
   "Iemesls": "Reason",
   "Iemesls:": "Reason:",

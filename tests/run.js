@@ -1179,6 +1179,28 @@ test('10.12 V12: ārējā uzraudzība (UptimeRobot) — adrese ar publisko atsl�
   ok(!doc.includes('service_role') && !doc.includes('sb_secret_'), 'tikai publiskā atslēga');
   ok(rd('.github/workflows/monitor.yml').includes('docs/UZRAUDZIBA.md') && rd('supabase/MIGRATIONS.md').includes('docs/UZRAUDZIBA.md'), 'GitHub darbs — rezerve, dokumentēts');
 });
+test('11.12 V2: Mapillary kļūmes laikā — „Ielādē zīmes…” tikai pirmajā mēģinājumā, viena ziņa (≤ 1 reizi 30 min)', async () => {
+  const a = fs.readFileSync(path.join(__dirname, '..', 'app-gl.js'), 'utf8');
+  const fn = a.slice(a.indexOf('async function loadMapillaryForView('), a.indexOf('// Ielādē virzienus zīmēm apgabalā'));
+  const busy = [], toasts = [], timers = [];
+  let fail = true, now = 1e12;
+  const ctx = vm.createContext({ Math, Set, console, Date: { now: () => now },
+    state: { mlyToken: 't', mlyTiles: new Map(), mlyRetryMs: 0 }, mlyLoading: false, MIN_SIGN_ZOOM: 0, dirCenter: null,
+    map: { getZoom: () => 16 }, viewBoxes: () => [[0, 0, 1, 1]], tilesForBounds: () => [[1, 2]],
+    setBusy: (k, t) => busy.push(t), czToast: t => toasts.push(t), loadDirectionsNearMe: () => {},
+    setTimeout: (f, ms) => timers.push(ms) });
+  ctx.loadMlyTiles = async () => { ctx.state.mlyFailed = fail; return fail ? 0 : 1; };
+  const ml = fs.readFileSync(path.join(__dirname, '..', 'mapillary.js'), 'utf8');
+  vm.runInContext('var mlyLoading = false;' + fn + ml.slice(ml.indexOf('const MLY_DOWN_TOAST_MS')) + ';globalThis.L = loadMapillaryForView;', ctx);
+  for (let i = 0; i < 4; i++) { await ctx.L(); now += 10000; }
+  eq(busy.filter(Boolean).length, 1, '„Ielādē zīmes…” tikai pirmajā mēģinājumā (atkārtojumos — klusi)');
+  eq(toasts.length, 1, 'viena skaidra ziņa');
+  ok(toasts[0].includes('Mapillary') && timers.slice(1).every((ms, i) => ms > timers[i]), 'ziņa par Mapillary; pauze pieaug');
+  now += 31 * 60000; await ctx.L();
+  eq(toasts.length, 2, 'pēc 30 min — atkal viena ziņa');
+  fail = false; await ctx.L(); ctx.state.mlyRetryMs = 0; await ctx.L();
+  eq(busy.filter(Boolean).length, 2, 'pēc atjaunošanās — parastais indikators atkal');
+});
 test('A3 noraidīts (īpašnieks, 01.12.2026): kartē zīmes ap lietotāju nerāda — tikai brīdinājumi (v145)', () => {
   const sg = fs.readFileSync(path.join(__dirname, '..', 'signs-gl.js'), 'utf8'), app = czAppSrc();
   ok(!/nearbyFor|_addNearby|SIGNS_NEAR_|signsNearRef/.test(sg + app), '„zīmes ap mani” kods nav atgriezts');
@@ -3897,7 +3919,7 @@ test('A08: datubāzes testos ir VISI supabase/*.sql faili un visi SQL scenāriji
     const fo = a.slice(a.indexOf('function fetchOverpass('), a.indexOf('// ---------- OSM dati pa šūnām'));
     ok(/const OVERPASS_HEDGE_MS = 4000;/.test(a) && /function fetchOverpass\(query, timeoutMs = 35000, hedgeMs = OVERPASS_HEDGE_MS\)/.test(a) && /hedge = setTimeout\(start, hedgeMs\)/.test(fo) && !/OVERPASS_URLS\.map\(async/.test(fo), 'rezerves serveris tikai pēc 4 s vai kļūdas');
     ok(/overpassOrder\(OVERPASS_URLS\)/.test(fo) && /czNetHealth\(new URL\(u\)\.hostname\)/.test(a) && !/czNet\.health/.test(a), 'vispirms veselākais serveris (B04: czNetHealth, ne aizsegtais czNet.health)');
-    ok(/state\.mlyRetryMs = state\.mlyFailed \? Math\.min\(120000/.test(a) && /setTimeout\(loadMapillaryForView, state\.mlyRetryMs \|\| 100\)/.test(a), 'Mapillary flīzes: kļūmes gadījumā pauze, nevis ik 100 ms');
+    ok(a.includes('state.mlyRetryMs = state.mlyFailed ? (mlyDownNotice(), Math.min(120000') && /setTimeout\(loadMapillaryForView, state\.mlyRetryMs \|\| 100\)/.test(a), 'Mapillary flīzes: kļūmes gadījumā pauze, nevis ik 100 ms');
     ok(/setInterval\(\(\) => \{ if \(!document\.hidden\) loadWeather\(false\); \}, 60000\)/.test(a), 'laikapstākļi tikai redzamā cilnē');
     const rs = a.slice(a.indexOf('async function runSearch('), a.indexOf('function showResults('));
     ok(rs.indexOf('if (enter) {') < rs.indexOf('items = await searchNominatim(q, searchLeft(t0))') && rs.indexOf('} else {') > rs.indexOf('items = await searchNominatim(q, searchLeft(t0))')
