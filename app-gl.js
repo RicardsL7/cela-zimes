@@ -453,18 +453,18 @@ async function loadMapillaryForView() {
   }
   if (!tiles.length || tiles.length > 16) return;
   mlyLoading = true;
-  setBusy('mly', 'Ielādē zīmes…');
+  const quiet = state.mlyRetryMs > 0; if (!quiet) setBusy('mly', 'Ielādē zīmes…');   // V2: kļūmes laikā atkārtojumi — klusi
   let added = 0;
   state.mlyFailed = false;
   try { added = await loadMlyTiles(tiles); }
   finally {
     mlyLoading = false;
-    setBusy('mly', null);
+    if (!quiet) setBusy('mly', null);
   }
   if (added) { dirCenter = null; loadDirectionsNearMe(); }
   // A13: ja kāda flīze neielādējās — atkārto ar pieaugošu pauzi (5 s … 2 min), nevis ik 100 ms (agrāk — desmitiem
   // pieprasījumu sekundē, kamēr serveris nepieejams)
-  state.mlyRetryMs = state.mlyFailed ? Math.min(120000, (state.mlyRetryMs || 2500) * 2) : 0;
+  state.mlyRetryMs = state.mlyFailed ? (mlyDownNotice(), Math.min(120000, (state.mlyRetryMs || 2500) * 2)) : 0;   // V2: ziņa — mapillary.js
   setTimeout(loadMapillaryForView, state.mlyRetryMs || 100);
 }
 
