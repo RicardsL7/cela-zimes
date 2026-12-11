@@ -1625,6 +1625,11 @@ test('11.12 V7: ārējiem pakalpojumiem tikai aptuvena vieta (~100 m); stāvēš
     const t = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
     for (const m of must) ok(t.includes(m), f + ': ' + m.slice(0, 40));
   }
+  for (const [f, name] of [['privacy.html', '„Vai drīkstu šeit stāvēt?”'], ['privacy-en.html', '“Can I park here?”'], ['privacy-ru.html', '«Можно ли здесь стоять?»']]) {
+    const t = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+    eq(t.split(name).length - 1, 3, f + ': pogas nosaukums kā lietotnē (3×)');
+  }
+  for (const [d, k] of [['en', 'Can I park here?'], ['ru', 'Можно ли здесь стоять?']]) ok(fs.readFileSync(path.join(__dirname, '..', 'i18n-' + d + '.js'), 'utf8').includes('"Vai drīkstu šeit stāvēt?": "' + k + '"'), 'i18n ' + d + ' — tas pats nosaukums');
   ok(G('BARRIER_FULL_M') === 12000 && G('BARRIER_END_M') === 3000, 'politikas 12 km / 3 km = nav.js');
   // Multipolygon stāvlaukums (relācija ar caurumu)
   const rel = { type: 'relation', id: 9, tags: { amenity: 'parking', fee: 'yes' }, members: [

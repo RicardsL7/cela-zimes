@@ -1414,11 +1414,11 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
 - **Īpašnieka lēmumi (11.12.2026):** noapaļot kodā + precizēt tekstu; ~100 m; teksts — PR #7 versijā 2026-12-05;
   LV teksts apstiprināts (EN / RU tulkoti, `docs/JURISTAM.md`); paziņojums bez jaunas piekrišanas.
 - **Kods:** `services.js` `czCoarse` (0,001° režģis) + `CZ_COARSE_PAD_M` = 80 m. „Atrast tuvumā”: Photon un Overpass
-  saņem režģa punktu, rādiuss + 80 m; attālumi / kārtošana ierīcē no precīzās vietas. „Vai drīkstu stāvēt?”: Overpass —
+  saņem režģa punktu, rādiuss + 80 m; attālumi / kārtošana ierīcē no precīzās vietas. „Vai drīkstu šeit stāvēt?”: Overpass —
   režģa punkts, rādiusi 35 → 115 m un 70 → 150 m, stāvlaukumi `is_in(režģis)` ∪ mala ≤ 80 m; ierīce (`parkOsmPick`)
   atlasa tieši to, ko agrāk deva precīzais vaicājums (lielā riņķa attālums kā Overpass; multipolygon gredzeni).
   Mapillary virzieni — kaste ap režģa punktu (+ 80 m), zīmes tikai no precīzās kastes. Latvijā ielu dati — no lietotnes pašas.
-- **Politika (LV / EN / RU, 2. un 10. punkts):** „Atrast tuvumā”, „Vai drīkstu stāvēt?” — ~100 m; kartes apgabals, kad
+- **Politika (LV / EN / RU, 2. un 10. punkts):** „Atrast tuvumā”, „Vai drīkstu šeit stāvēt?” — ~100 m; kartes apgabals, kad
   karte seko — ap tevi; navigācija — maršruta līnija (pirmie / pēdējie 3 km vai līdz 12 km) barjerām.
 - **Testi:** run.js „11.12 V7” — neviena koordināta Photon / Overpass vaicājumos nav precīzāka par 3 zīmēm (7 pilsētas,
   arī antimeridiāns); stāvēšana — 360 punkti Rīgā ar īstiem OSM datiem: tie paši elementi kā precīzajam vaicājumam
