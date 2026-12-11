@@ -5,12 +5,16 @@
 # 2) Rezerve (09.12.2026), ja Geofabrik no GitHub nav sasniedzams: iepriekšējais izraksts no Actions kešatmiņas ($CZ_OSM_CACHE)
 #    + OpenStreetMap ikdienas izmaiņas (planet.openstreetmap.org/replication/day) → apgriež pēc tās pašas latvia.poly robežas.
 #    (OpenStreetMap France Latvijas izrakstu vairs nepiedāvā — 09.12.2026 sarakstā europe/ tā nav, adrese atdeva 404.)
+# 3) V11 (11.12.2026): ja iepriekšējā izraksta kešatmiņā nav (pirmā palaišana zarā, kešatmiņa izdzēsta) — Geofabrik mēģina vēl
+#    $CZ_OSM_GEO_RETRIES reizes ik $CZ_OSM_GEO_WAIT s (10.12. Geofabrik no GitHub uz brīdi nebija sasniedzams, rezerves vēl nebija).
 # „diff” — tikai rezerve (pārbaudei ar roku). Rīki: curl, osmium (osmium-tool); testā tos aizstāj (tests/osm-fetch-test.sh).
 set -euo pipefail
 MODE=${1:-auto}
 CACHE=${CZ_OSM_CACHE:-osm-cache}
 GEO=${CZ_OSM_GEOFABRIK:-https://download.geofabrik.de/europe/latvia}
 REPL=${CZ_OSM_REPL:-https://planet.openstreetmap.org/replication/day}
+GEO_RETRIES=${CZ_OSM_GEO_RETRIES:-3}       # V11: bez kešatmiņas — atkārtoti Geofabrik mēģinājumi
+GEO_WAIT=${CZ_OSM_GEO_WAIT:-300}           #      pauze starp tiem (s); darba robeža 40 min
 MAX_DAYS=${CZ_OSM_MAX_DAYS:-10}            # vecāks iepriekšējais izraksts — rezerve neder (kešatmiņa glabājas ≤ 7 d. bez lietošanas)
 UA='cela-zimes-data/1 (github.com/RicardsL7/cela-zimes)'
 mkdir -p "$CACHE"
@@ -23,17 +27,28 @@ tsof() {   # izraksta laiks (galvene, citādi jaunākais objekts)
 statets() { sed -n 's/^timestamp=//p' "$1" | tr -d '\\'; }
 
 src=
-if [ "$MODE" != diff ]; then
+geofabrik() {
   if get "$GEO-latest.osm.pbf" lv.osm.pbf && osmium fileinfo lv.osm.pbf > /dev/null; then
     src=geofabrik
     if get "$GEO.poly" lv.poly.new && grep -q '^END' lv.poly.new; then mv lv.poly.new "$CACHE/latvia.poly"
     else echo "::warning::latvia.poly neielādējās — rezervei paliek iepriekšējā robeža"; fi
-  else echo "Neizdevās: Geofabrik ($GEO-latest.osm.pbf)"; fi
+  else echo "Neizdevās: Geofabrik ($GEO-latest.osm.pbf)"; return 1; fi
+}
+if [ "$MODE" != diff ]; then
+  geofabrik || true
+  # V11: rezervei nav iepriekšējā izraksta — Geofabrik vēl dažas reizes ar pauzēm, pirms padoties
+  if [ -z "$src" ] && { [ ! -s "$CACHE/lv.osm.pbf" ] || [ ! -s "$CACHE/latvia.poly" ]; }; then
+    for i in $(seq 1 "$GEO_RETRIES"); do
+      echo "Rezervei nav iepriekšējā izraksta — Geofabrik vēlreiz pēc $GEO_WAIT s ($i/$GEO_RETRIES)"
+      sleep "$GEO_WAIT"
+      if geofabrik; then break; fi
+    done
+  fi
 fi
 
 if [ -z "$src" ]; then
   if [ ! -s "$CACHE/lv.osm.pbf" ] || [ ! -s "$CACHE/latvia.poly" ]; then
-    echo "::error::Geofabrik nav sasniedzams, un iepriekšējā izraksta kešatmiņā nav — rezerve nav iespējama"; exit 1
+    echo "::error::Geofabrik nav sasniedzams (arī pēc $GEO_RETRIES atkārtojumiem), un iepriekšējā izraksta kešatmiņā nav — rezerve nav iespējama"; exit 1
   fi
   old=$(tsof "$CACHE/lv.osm.pbf"); oldS=$(date -u -d "$old" +%s)
   echo "Rezerve: iepriekšējais izraksts $old + OpenStreetMap ikdienas izmaiņas ($REPL)"

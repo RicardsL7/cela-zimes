@@ -320,7 +320,8 @@ palaid **visus failus no tā, kas definē šo funkciju jaunāko versiju, līdz b
   Katrs solis atsevišķi — viena kļūda neaptur pārējos.
 - Katra palaišana — `cz_cleanup_runs` (7 dienas). Pēdējās: `select started_at, ok, deleted, errors from cz_cleanup_runs order by id desc limit 10;`
 - **Brīdinājumi:** `admin.html` augšā sarkans paziņojums, ja tīrīšana nav ieplānota vai pēdējā veiksmīgā > 20 min;
-  GitHub Actions „Uzraudzība” reizi stundā izsauc `cz_health()` un, ja tīrīšana nestrādā, darbs neizdodas → GitHub e-pasts.
+  **galvenā — UptimeRobot ik 5 min** (`docs/UZRAUDZIBA.md`, audits V12: GitHub ieplānotos darbus aizkavē līdz ~10–26 h);
+  rezerve — GitHub Actions „Uzraudzība” (`cz_health()`, ja tīrīšana nestrādā — darbs neizdodas → GitHub e-pasts).
   `status.sql` rāda „plānotājs … nav ieplānots”, ja darbs pazudis.
 - GitHub ieplānotos darbus aptur pēc 60 dienām bez izmaiņām repozitorijā — tad Actions → „Uzraudzība” → Enable workflow.
 

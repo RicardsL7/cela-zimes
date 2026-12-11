@@ -14,6 +14,10 @@ cat > "$T/bin/curl" <<'EOF'
 out=; url=
 while [ $# -gt 0 ]; do case "$1" in -o) out=$2; shift 2;; -A|--retry|--retry-delay|--connect-timeout) shift 2;; -*) shift;; *) url=$1; shift;; esac; done
 [ -n "${FAIL_GEO:-}" ] && [[ "$url" == *geofabrik* ]] && exit 7
+# V11: FAIL_GEO_N=n — pirmās n izraksta lejupielādes no Geofabrik neizdodas (skaitītājs $WEB/../geo_n)
+if [ -n "${FAIL_GEO_N:-}" ] && [[ "$url" == *geofabrik*latest.osm.pbf ]]; then
+  c=$(cat "$WEB/../geo_n" 2>/dev/null || echo 0); echo $((c + 1)) > "$WEB/../geo_n"; [ "$c" -lt "$FAIL_GEO_N" ] && exit 7
+fi
 f="$WEB/${url#*://*/}"
 [ -f "$f" ] || exit 22
 cp "$f" "$out"; echo "$url" >> "$WEB/../log"
@@ -59,8 +63,17 @@ ok '! grep -q "97.osc.gz\|96.osc.gz" "$T/log"' 'vecākas izmaiņas netiek lejupi
 ok 'grep -q "^ts=2026-12-09T00:00:00Z$" lv.osm.pbf && grep -q "^poly=latvia.poly$" lv.osm.pbf && grep -q saturs=vecais c/lv.osm.pbf && grep -q changes= c/lv.osm.pbf' 'jaunais laiks, apgriezts pēc robežas, kešatmiņā atjaunots'
 
 cd "$T" && mkdir w3 && cd w3
-FAIL_GEO=1 CZ_OSM_CACHE=c bash "$ROOT/tools/osm-fetch.sh" auto > out.txt 2>&1; rc=$?
-ok '[ $rc != 0 ] && grep -q "iepriekšējā izraksta kešatmiņā nav" out.txt' 'bez iepriekšējā izraksta — skaidra kļūda'
+FAIL_GEO=1 CZ_OSM_CACHE=c CZ_OSM_GEO_WAIT=0 bash "$ROOT/tools/osm-fetch.sh" auto > out.txt 2>&1; rc=$?
+ok '[ $rc != 0 ] && grep -q "iepriekšējā izraksta kešatmiņā nav" out.txt && [ "$(grep -c "Geofabrik vēlreiz" out.txt)" = 3 ]' 'bez iepriekšējā izraksta — 3 atkārtojumi, tad skaidra kļūda'
+
+# V11: bez kešatmiņas Geofabrik uz brīdi nav (10.12.2026) — atkārtojums izdodas
+cd "$T" && mkdir w5 && cd w5 && rm -f "$T/geo_n"
+FAIL_GEO_N=2 GITHUB_ENV="$T/env5" CZ_OSM_CACHE=c CZ_OSM_GEO_WAIT=0 bash "$ROOT/tools/osm-fetch.sh" auto > out.txt 2>&1; rc=$?
+ok '[ $rc = 0 ] && grep -q "^OSM_SRC=geofabrik$" "$T/env5" && [ "$(grep -c "Geofabrik vēlreiz" out.txt)" = 2 ] && [ -s c/lv.osm.pbf ]' 'V11: bez kešatmiņas — Geofabrik atkārtojums (3. mēģinājums) izdodas'
+# Ar kešatmiņu — negaida, uzreiz rezerve
+cd "$T" && mkdir w6 && cd w6 && mkdir c && printf 'ts=2026-12-08T00:00:00Z\n' > c/lv.osm.pbf && cp "$T/web/europe/latvia.poly" c/
+FAIL_GEO=1 GITHUB_ENV="$T/env6" CZ_OSM_CACHE=c CZ_OSM_GEO_WAIT=999 timeout 20 bash "$ROOT/tools/osm-fetch.sh" auto > out.txt 2>&1; rc=$?
+ok '[ $rc = 0 ] && ! grep -q "Geofabrik vēlreiz" out.txt && grep -q "^OSM_SRC=planet-diff$" "$T/env6"' 'ar kešatmiņu — negaida, uzreiz rezerve'
 
 cd "$T" && mkdir w4 && cd w4 && mkdir c && printf 'ts=2026-11-20T00:00:00Z\n' > c/lv.osm.pbf && cp "$T/web/europe/latvia.poly" c/
 FAIL_GEO=1 CZ_OSM_CACHE=c CZ_OSM_MAX_DAYS=3 bash "$ROOT/tools/osm-fetch.sh" auto > out.txt 2>&1; rc=$?
