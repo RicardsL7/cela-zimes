@@ -98,26 +98,98 @@ async function parkLoadSigns(lat, lng) {
   for (let i = 0; i < 40 && !tiles.every(([x, y]) => state.mlyTiles.has(x + ':' + y)); i++) await parkSleep(200);
   const ok = tiles.every(([x, y]) => state.mlyTiles.has(x + ':' + y));
   try {
-    const [s2, w2, n2, e2] = parkBox(lat, lng, 320);
-    await Promise.race([loadDirectionsBox(s2, w2, n2, e2), parkSleep(7000)]);
+    // V7: Mapillary jautā kasti ap aptuveno vietu (malas no režģa punkta), zīmes ņem tikai no precīzās kastes ap punktu
+    const [s2, w2, n2, e2] = parkBox(lat, lng, 320), q = czCoarse(lat, lng);
+    await Promise.race([loadDirectionsBox(s2, w2, n2, e2, parkBox(q.lat, q.lng, 320 + CZ_COARSE_PAD_M)), parkSleep(7000)]);
   } catch {}
   try { attachTimes(); } catch {}
   return ok;
 }
 
+// V7 (audits, 11.12.2026): Overpass saņem tikai aptuveno vietu (czCoarse, ~100 m režģis), rādiusi + CZ_COARSE_PAD_M.
+// Precīzā punkta atlasi dara ierīce (parkOsmPick) — tieši tas pats, ko agrāk jautāja serverim:
+//   ielas ≤ PARK_WAY_M no punkta, pārejas / pieturas / pārbrauktuves ≤ PARK_NODE_M, stāvlaukums, kurā punkts atrodas.
+// Stāvlaukumi: tie, kuros ir režģa punkts (is_in), + tie, kuru mala ≤ PAD no tā — kopā tie ir visi, kuros var būt precīzais
+// punkts (ja stāvlaukumā ir precīzais, bet nav režģa punkta, mala šķērso nogriezni starp tiem, t. i. ir ≤ PAD).
+const PARK_WAY_M = 35, PARK_NODE_M = 70;
 function parkOsmQuery(lat, lng) {
-  const p = lat.toFixed(6) + ',' + lng.toFixed(6);
-  return `[out:json][timeout:12];
+  const q = czCoarse(lat, lng), p = q.lat.toFixed(3) + ',' + q.lng.toFixed(3), pad = CZ_COARSE_PAD_M;
+  return `[out:json][timeout:15];
 (
-  way(around:35,${p})["highway"];
-  node(around:70,${p})["highway"~"^(crossing|bus_stop)$"];
-  node(around:70,${p})["railway"~"^(tram_stop|level_crossing)$"];
-  node(around:70,${p})["public_transport"="platform"];
+  way(around:${PARK_WAY_M + pad},${p})["highway"];
+  node(around:${PARK_NODE_M + pad},${p})["highway"~"^(crossing|bus_stop)$"];
+  node(around:${PARK_NODE_M + pad},${p})["railway"~"^(tram_stop|level_crossing)$"];
+  node(around:${PARK_NODE_M + pad},${p})["public_transport"="platform"];
 );
 out tags geom;
+out count;
 is_in(${p})->.a;
-(way(pivot.a)["amenity"="parking"]; relation(pivot.a)["amenity"="parking"];);
-out tags;`;
+(way(pivot.a)["amenity"="parking"]; relation(pivot.a)["amenity"="parking"];
+ way(around:${pad},${p})["amenity"="parking"]; relation(around:${pad},${p})["amenity"="parking"];);
+out tags geom;`;
+}
+// Attālums (m) no punkta līdz lauztai līnijai [{lat, lon}, …]. Kā Overpass „around”: lielā riņķa attālums (R = 6371 km);
+// viens punkts — haversine, nogrieznis — vietējā plaknē ar to pašu rādiusu (dažu simtu metru robežās atšķirība < 1 cm).
+const PARK_R = 6371000, PARK_DEG = PARK_R * Math.PI / 180;
+function parkHav(a, b, c, d) {
+  const r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2;
+  return 2 * PARK_R * Math.asin(Math.sqrt(x));
+}
+function parkLineDistM(lat, lng, geom) {
+  if (geom.length === 1) return parkHav(lat, lng, geom[0].lat, geom[0].lon);
+  const k = PARK_DEG, kx = k * Math.cos(lat * Math.PI / 180);
+  let best = Infinity;
+  for (let i = 0; i < geom.length; i++) {
+    const ax = (geom[i].lon - lng) * kx, ay = (geom[i].lat - lat) * k;
+    if (i === geom.length - 1) break;
+    const bx = (geom[i + 1].lon - lng) * kx, by = (geom[i + 1].lat - lat) * k, dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
+    const t = L ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L)) : 0;
+    best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
+  }
+  return best;
+}
+// Stāvlaukuma gredzeni: slēgts ceļš — viens; multipolygon — locekļu ceļi savienoti pēc galiem (ārējie un iekšējie;
+// pāra / nepāra likums caurumus ņem vērā pats)
+function parkLotRings(el) {
+  if (el.type === 'way') return el.geometry ? [el.geometry.map(q => [q.lat, q.lon])] : [];
+  const parts = (el.members || []).filter(m => m.type === 'way' && m.geometry && m.geometry.length > 1).map(m => m.geometry.map(q => [q.lat, q.lon]));
+  const same = (a, b) => a[0] === b[0] && a[1] === b[1], rings = [];
+  while (parts.length) {
+    let ring = parts.shift();
+    for (let grew = true; grew && !same(ring[0], ring[ring.length - 1]);) {
+      grew = false;
+      for (let i = 0; i < parts.length; i++) {
+        const w = parts[i], end = ring[ring.length - 1];
+        if (same(w[0], end)) ring = ring.concat(w.slice(1));
+        else if (same(w[w.length - 1], end)) ring = ring.concat(w.slice(0, -1).reverse());
+        else continue;
+        parts.splice(i, 1); grew = true; break;
+      }
+    }
+    rings.push(ring);
+  }
+  return rings;
+}
+function parkLotHas(el, lat, lng) {
+  let inside = false;
+  for (const r of parkLotRings(el)) if (parkInPoly(lat, lng, r)) inside = !inside;
+  return inside;
+}
+// Overpass atbilde (aptuvenais vaicājums) → tie paši elementi, ko agrāk deva precīzais vaicājums
+function parkOsmPick(lat, lng, elements) {
+  const els = elements || [], cut = els.findIndex(el => el.type === 'count');
+  const near = cut < 0 ? els : els.slice(0, cut), lots = cut < 0 ? [] : els.slice(cut + 1);
+  const out = near.filter(el => el.type === 'node'
+    ? el.lat != null && parkLineDistM(lat, lng, [{ lat: el.lat, lon: el.lon }]) <= PARK_NODE_M
+    : el.type === 'way' && el.geometry && parkLineDistM(lat, lng, el.geometry) <= PARK_WAY_M);
+  const seen = new Set();
+  for (const el of lots.slice().sort((a, b) => (a.type === b.type ? a.id - b.id : a.type === 'way' ? -1 : 1))) {
+    const k = el.type + el.id;
+    if (seen.has(k) || !el.tags || el.tags.amenity !== 'parking' || !parkLotHas(el, lat, lng)) continue;
+    seen.add(k);
+    out.push({ type: el.type, id: el.id, tags: el.tags });          // kā „out tags” (bez ģeometrijas) — parkContext
+  }
+  return out;
 }
 // ---------- Sagatavotie Latvijas dati (data/osm — GitHub tos atjauno reizi diennaktī) ----------
 // Ātri un stabili: nav jāgaida Overpass. Ja šo datu nav (vai neielādējas) — Overpass rezervei.
@@ -186,7 +258,7 @@ async function parkLoadOsm(lat, lng) {
   for (let i = 0; i < 2; i++) {
     try {
       const j = await fetchOverpass(parkOsmQuery(lat, lng), 20000);
-      const v = { elements: j.elements || [] };
+      const v = { elements: parkOsmPick(lat, lng, j.elements) };
       parkOsmCache.set(key, { t: Date.now(), v });
       return v;
     } catch { await parkSleep(1500 * (i + 1)); }

@@ -46,4 +46,14 @@ function czServiceOrder(urls) {
   return urls.filter(u => !cooling(u)).concat(urls.filter(u => cooling(u)));
 }
 
-if (typeof module !== 'undefined') module.exports = { CZ_SERVICES, czServiceHost, czServiceIsOwn, czServiceOrder };
+// V7 (audits, īpašnieka lēmums 11.12.2026): ārējiem pakalpojumiem („Atrast tuvumā”, „Vai drīkstu stāvēt?”) — tikai aptuvena
+// vieta: punkts piesaistīts 0,001° režģim (~100 m; privātuma politika, 2. punkts). Precīzā vieta paliek ierīcē (attālumi,
+// kārtošana, kurā ielā / stāvlaukumā). CZ_COARSE_PAD_M — cik tālu precīzais punkts var būt no režģa punkta (pusdiagonāle
+// ≤ 79 m); par tik palielina meklēšanas rādiusu, lai rezultātu kopa ietvertu visu, ko dotu precīzais vaicājums.
+const CZ_COARSE_STEP = 0.001, CZ_COARSE_PAD_M = 80;
+function czCoarse(lat, lng) {
+  const r = v => Math.round(v / CZ_COARSE_STEP) * CZ_COARSE_STEP;
+  return { lat: +r(lat).toFixed(3), lng: +r(lng).toFixed(3) };
+}
+
+if (typeof module !== 'undefined') module.exports = { CZ_SERVICES, czServiceHost, czServiceIsOwn, czServiceOrder, czCoarse, CZ_COARSE_PAD_M };
