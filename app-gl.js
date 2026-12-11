@@ -469,7 +469,7 @@ async function loadMapillaryForView() {
 }
 
 // Ielādē virzienus zīmēm apgabalā (tikai tām, kuru virziens vēl nav zināms).
-async function loadDirectionsBox(s, w, n, e) {
+async function loadDirectionsBox(s, w, n, e, req = null) {       // req [s, w, n, e] — V7: plašāka kaste serverim (aptuvenā vieta)
   const counts = new Map(), asked = [];
   signs.eachInBox(s, w, n, e, x => {
     if (!x.value || x.face != null || !signNeedsDirection(x)) return;   // liekās zīmes izlaiž
@@ -479,7 +479,8 @@ async function loadDirectionsBox(s, w, n, e) {
     counts.set(x.value, (counts.get(x.value) || 0) + 1);
   });
   if (!counts.size) return 0;
-  const found = await fetchMapillaryDirectionsArea(w, s, e, n, state.mlyToken, counts);
+  const found = (req ? await fetchMapillaryDirectionsArea(req[1], req[0], req[3], req[2], state.mlyToken, counts)
+    : await fetchMapillaryDirectionsArea(w, s, e, n, state.mlyToken, counts)).filter(f => f.lat >= s && f.lat <= n && f.lng >= w && f.lng <= e);
   let matched = 0;
   for (const f of found) {
     const x = signs.findNear(f.lat, f.lng, 5, z => z.value === f.value && z.face == null);

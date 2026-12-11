@@ -614,7 +614,7 @@ test('N. Vietas tuvumā: 13 kategorijas, pareizs Overpass vaicājums, tuvākās 
   const CATS = G('PLACE_CATEGORIES'), q = G('buildPlacesQuery'), parse = G('parsePlaces'), pc = G('parseCondition');
   eq(CATS.length, 13, '13 kategorijas (ar auto mazgātavām)');
   const qq = q('fuel', 56.95, 24.1, 3000);
-  ok(qq.includes('nwr["amenity"="fuel"](around:3000,56.95000,24.10000);') && qq.includes('out center'), 'degvielas vaicājums');
+  ok(qq.includes('nwr["amenity"="fuel"](around:3080,56.950,24.100);') && qq.includes('out center'), 'degvielas vaicājums (V7: aptuvenā vieta, rādiuss + 80 m)');
   ok(q('crisis', 56.95, 24.1, 3000).split('around:').length === 4, 'ārkārtas palīdzība — 3 vaicājumi');
   const now = new Date('2026-10-14T10:00:00Z'); // trešdiena 13:00 Rīgā
   const els = [
@@ -633,7 +633,7 @@ test('N. Vietas tuvumā: 13 kategorijas, pareizs Overpass vaicājums, tuvākās 
 test('O. Vietas ātri (Photon) + darba laiks fonā pēc OSM id; privātās stāvvietas izmestas', () => {
   const url = G('buildPhotonPlacesUrl'), pp = G('parsePhotonPlaces'), dq = G('buildPlaceDetailsQuery'), merge = G('mergePlaceDetails'), pc = G('parseCondition');
   const u = url('food', 56.95, 24.1, 5, 25);
-  ok(u.startsWith('https://photon.komoot.io/reverse?lat=56.95000&lon=24.10000&radius=5&limit=25'), 'Photon adrese');
+  ok(u.startsWith('https://photon.komoot.io/reverse?lat=56.950&lon=24.100&radius=5.08&limit=25'), 'Photon adrese (V7: aptuvenā vieta)');
   ok(u.includes('osm_tag=amenity%3Arestaurant') && u.includes('osm_tag=amenity%3Afast_food'), 'vairākas birkas');
   const feats = [
     { geometry: { coordinates: [24.1, 56.97] }, properties: { osm_type: 'N', osm_id: 1, name: 'Tālā' } },
@@ -1546,6 +1546,94 @@ test('U. Sagatavotie OSM dati: šūnas, stāvlaukums, pārejas', async () => {
   const v2 = await G('parkLoadOsm')(56.9500, 24.1000);
   ok(v2.elements.some(e => e.type === 'way' && e.tags['parking:right:restriction'] === 'no_parking'));
   eq(v2.elements.filter(e => e.type === 'way' && e.tags.highway).length, 1, 'iela no vairākām šūnām — vienreiz');
+});
+
+test('11.12 V7: ārējiem pakalpojumiem tikai aptuvena vieta (~100 m); stāvēšanas atbilde tā pati kā ar precīzu vietu (Rīgas OSM dati)', async () => {
+  const S = require('../services.js');
+  eq(JSON.stringify(S.czCoarse(56.94965, 24.10519)), '{"lat":56.95,"lng":24.105}', 'czCoarse — 0,001° režģis');
+  eq(JSON.stringify(S.czCoarse(-33.86882, 151.20929)), '{"lat":-33.869,"lng":151.209}', 'dienvidu / austrumu puslode');
+  eq(JSON.stringify(S.czCoarse(-17.71234, -179.99971)), '{"lat":-17.712,"lng":-180}', 'pie antimeridiāna');
+  // Neviena koordināta ārējā vaicājumā nav precīzāka par 3 zīmēm aiz komata
+  const decs = str => Math.max(0, ...(str.match(/-?\d+\.\d+/g) || []).map(x => x.split('.')[1].length));
+  const P = [[56.94965, 24.10519], [51.50741, -0.12781], [40.71283, -74.00601], [52.52001, 13.40495], [35.67624, 139.65031],
+    [-33.86882, 151.20929], [-17.71234, -179.99971]];
+  for (const [la, lo] of P) {
+    ok(decs(G('buildPlacesQuery')('fuel', la, lo, 3000)) <= 3, 'Overpass vietas ' + la);
+    ok(decs(G('buildPhotonPlacesUrl')('food', la, lo, 5, 25).split('&osm_tag')[0]) <= 3, 'Photon ' + la);
+    ok(decs(G('parkOsmQuery')(la, lo)) <= 3, 'Overpass stāvēšana ' + la);
+  }
+  // Mapillary stāvēšanai: plašāka kaste ap aptuveno vietu, zīmes — tikai precīzajā kastē
+  const pk = fs.readFileSync(path.join(__dirname, '..', 'park-gl.js'), 'utf8');
+  ok(pk.includes('loadDirectionsBox(s2, w2, n2, e2, parkBox(q.lat, q.lng, 320 + CZ_COARSE_PAD_M))'), 'Mapillary — aptuvenā kaste');
+  ok(czAppSrc().includes('.filter(f => f.lat >= s && f.lat <= n && f.lng >= w && f.lng <= e)'), 'virzieni tikai precīzajā kastē');
+  // ---- Stāvēšana: īsti Rīgas OSM dati (data/osm) → „Overpass” simulators ----
+  // Precīzais (vecais) vaicājums: ielas ≤ 35 m, objekti ≤ 70 m, stāvlaukums, kurā punkts ir (is_in).
+  // Jaunais: ap režģa punktu ar + 80 m, stāvlaukumi is_in(režģis) ∪ mala ≤ 80 m; tad ierīce atlasa (parkOsmPick).
+  // Attālumu simulatoram rēķina NEATKARĪGI no lietotnes (haversine pa sīkiem soļiem), lai tests nepārbaudītu pats sevi.
+  const hav = (a, b, c, d) => { const r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 12742000 * Math.asin(Math.sqrt(x)); };
+  const lineD = (la, lo, pts) => {
+    let best = Infinity;
+    for (let i = 0; i < pts.length; i++) {
+      if (pts.length === 1 || i === pts.length - 1) { best = Math.min(best, hav(la, lo, pts[i][0], pts[i][1])); continue; }
+      const [a, b] = pts[i], [c, d] = pts[i + 1], n = Math.max(1, Math.ceil(hav(a, b, c, d) / 0.25));
+      for (let k = 0; k <= n; k++) best = Math.min(best, hav(la, lo, a + (c - a) * k / n, b + (d - b) * k / n));
+    }
+    return best;
+  };
+  const inPoly = (la, lo, pts) => { let r = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [a, b] = pts[i], [c, d] = pts[j]; if ((a > la) !== (c > la) && lo < (d - b) * (la - a) / (c - a) + b) r = !r; } return r; };
+  const ways = [], nodes = [], lots = [], seen = new Set();
+  const NODE = { x: { highway: 'crossing' }, b: { highway: 'bus_stop' }, t: { railway: 'tram_stop' }, r: { railway: 'level_crossing' } };
+  let id = 1;
+  for (const k of ['1139_482', '1139_483', '1138_482']) {
+    const c = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'osm', 'c_' + k + '.json'), 'utf8'));
+    for (const [la, lo, code] of c.n) nodes.push({ type: 'node', id: id++, lat: la, lon: lo, tags: NODE[code] });
+    for (const [tags, pts] of c.w) { const key = pts[0].join() + pts[pts.length - 1].join(); if (seen.has(key)) continue; seen.add(key); ways.push({ type: 'way', id: id++, tags, pts }); }
+    for (const [tags, pts] of c.p) { const key = 'p' + pts[0].join() + pts.length; if (seen.has(key)) continue; seen.add(key); lots.push({ type: 'way', id: id++, tags: Object.assign({ amenity: 'parking' }, tags), pts }); }
+  }
+  ok(ways.length > 100 && nodes.length > 200 && lots.length > 20, 'Rīgas dati: ' + ways.length + ' ielas, ' + nodes.length + ' objekti, ' + lots.length + ' stāvlaukumi');
+  const W = w => ({ type: 'way', id: w.id, tags: w.tags, geometry: w.pts.map(q => ({ lat: q[0], lon: q[1] })) });
+  const N = n => ({ type: 'node', id: n.id, lat: n.lat, lon: n.lon, tags: n.tags });
+  const near = (la, lo, wm, nm) => [...nodes.filter(n => hav(la, lo, n.lat, n.lon) <= nm).map(N), ...ways.filter(w => lineD(la, lo, w.pts) <= wm).map(W)]
+    .sort((a, b) => (a.type === b.type ? a.id - b.id : a.type === 'node' ? -1 : 1));
+  const oldAnswer = (la, lo) => [...near(la, lo, 35, 70), ...lots.filter(l => inPoly(la, lo, l.pts)).map(l => ({ type: 'way', id: l.id, tags: l.tags }))];
+  const newServer = (la, lo) => {
+    const q = S.czCoarse(la, lo);
+    const L = lots.filter(l => inPoly(q.lat, q.lng, l.pts) || lineD(q.lat, q.lng, l.pts) <= 80).map(W);
+    return [...near(q.lat, q.lng, 115, 150), { type: 'count', id: 0, tags: {} }, ...L];
+  };
+  // Punkti: nejauši Rīgas centrā + stāvlaukumu iekšpusē (pie malām) + uz ielām un pie pārejām
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const pts = [];
+  for (let i = 0; i < 160; i++) pts.push([56.93 + rnd() * 0.06, 24.10 + rnd() * 0.09]);
+  for (const l of lots.slice(0, 40)) { const [a, b] = l.pts[0], [c, d] = l.pts[Math.floor(l.pts.length / 2)]; pts.push([a + (c - a) * 0.1, b + (d - b) * 0.1], [(a + c) / 2, (b + d) / 2]); }
+  for (const n of nodes.slice(0, 40)) pts.push([n.lat + 0.0003, n.lon - 0.0004]);
+  for (const w of ways.slice(0, 40)) pts.push([w.pts[0][0] + 0.0002, w.pts[0][1] + 0.0003]);
+  const pick = G('parkOsmPick');
+  let same = 0, withLot = 0, nonEmpty = 0;
+  for (const [la, lo] of pts) {
+    const a = JSON.stringify(oldAnswer(la, lo)), b = JSON.stringify(pick(la, lo, JSON.parse(JSON.stringify(newServer(la, lo)))));
+    if (a === b) same++; else ok(false, 'atšķiras ' + la.toFixed(5) + ',' + lo.toFixed(5));
+    const o = JSON.parse(a); if (o.some(e => e.tags.amenity === 'parking')) withLot++; if (o.length) nonEmpty++;
+  }
+  eq(same, pts.length, 'visos ' + pts.length + ' punktos tie paši elementi (' + withLot + ' — stāvlaukumā, ' + nonEmpty + ' — ar ielām / objektiem)');
+  ok(withLot >= 30 && nonEmpty >= 200, 'tests aptver stāvlaukumus un ielas');
+  // Politika (LV apstiprināts 11.12.2026; EN / RU) — tas pats, ko dara kods
+  for (const [f, must] of Object.entries({
+    'privacy.html': ['„Atrast tuvumā” — Photon saņem izvēlēto kategoriju un tavu aptuveno vietu (noapaļotu līdz ~100 m)', 'kad karte seko tev, tas ir apgabals ap tavu atrašanās vietu', 'maršruta līniju tā pirmajos un pēdējos 3 km', 'dati tiek samazināti'],
+    'privacy-en.html': ['“Find nearby” — Photon receives the chosen category and your approximate location (rounded to ~100 m)', 'when the map follows you, this is the area around your location', 'the route line in its first and last 3 km', 'less data is shared'],
+    'privacy-ru.html': ['«Найти рядом» — Photon получает выбранную категорию и ваше примерное место (округлённое до ~100 м)', 'когда карта следует за вами, это область вокруг вашего местоположения', 'линию маршрута в первых и последних 3 км', 'передаётся меньше данных'] })) {
+    const t = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+    for (const m of must) ok(t.includes(m), f + ': ' + m.slice(0, 40));
+  }
+  ok(G('BARRIER_FULL_M') === 12000 && G('BARRIER_END_M') === 3000, 'politikas 12 km / 3 km = nav.js');
+  // Multipolygon stāvlaukums (relācija ar caurumu)
+  const rel = { type: 'relation', id: 9, tags: { amenity: 'parking', fee: 'yes' }, members: [
+    { type: 'way', role: 'outer', geometry: [{ lat: 0, lon: 0 }, { lat: 0, lon: 0.002 }, { lat: 0.002, lon: 0.002 }] },
+    { type: 'way', role: 'outer', geometry: [{ lat: 0, lon: 0 }, { lat: 0.002, lon: 0 }, { lat: 0.002, lon: 0.002 }] },
+    { type: 'way', role: 'inner', geometry: [{ lat: 0.0008, lon: 0.0008 }, { lat: 0.0008, lon: 0.0012 }, { lat: 0.0012, lon: 0.0012 }, { lat: 0.0012, lon: 0.0008 }, { lat: 0.0008, lon: 0.0008 }] }] };
+  eq(pick(0.0003, 0.0005, [{ type: 'count' }, rel]).length, 1, 'relācija: punkts stāvlaukumā (ārējie ceļi savienoti)');
+  eq(pick(0.001, 0.001, [{ type: 'count' }, rel]).length, 0, 'relācija: punkts caurumā — nav');
+  eq(JSON.stringify(pick(0.0003, 0.0005, [{ type: 'count' }, rel, rel])), '[{"type":"relation","id":9,"tags":{"amenity":"parking","fee":"yes"}}]', 'dublikāts (is_in + around) — vienreiz');
 });
 
 test('V. Sastrēgumi: anonīmi mērījumi, privātuma zonas, līmeņi, maršruta kavējums', () => {
@@ -6481,9 +6569,9 @@ test('10.12 K5: privātuma politikā aprakstīti ziņojumi par problēmu ar citu
   ok(del.includes('delete from user_reports where reporter_id = me;') && del.includes('update user_reports set reported_id = null where reported_id = me;'), 'kods: dzēšana');
   ok(rides.includes("['behaviour', 'Neatbilstoša uzvedība']") && rides.includes("['payment', 'Problēma ar maksājumu']"), 'lietotnes iemeslu nosaukumi');
   const T = {
-    'privacy.html': ['Ziņojumi par problēmu ar citu dalībnieku</b>', 'līdz 500 zīmēm', 'tas, par kuru ziņots, to neredz', 'Ne vairāk kā 10 ziņojumi dienā', 'leģitīmās intereses', '— līdz ziņotāja konta dzēšanai', '(3. un 8. punkts).</p>'],
-    'privacy-en.html': ['Reports of a problem with another participant</b>', 'up to 500 characters', 'the person reported does not see it', 'No more than 10 reports a day', 'legitimate interests', '— until the reporter’s account is deleted', '(sections 3 and 8).</p>'],
-    'privacy-ru.html': ['Сообщения о проблеме с другим участником</b>', 'до 500 знаков', 'тот, о ком сообщили, его не видит', 'Не более 10 сообщений в день', 'законные интересы', '— до удаления аккаунта сообщившего', '(пункты 3 и 8).</p>'],
+    'privacy.html': ['Ziņojumi par problēmu ar citu dalībnieku</b>', 'līdz 500 zīmēm', 'tas, par kuru ziņots, to neredz', 'Ne vairāk kā 10 ziņojumi dienā', 'leģitīmās intereses', '— līdz ziņotāja konta dzēšanai', 'problēmu ar citu kopbrauciena dalībnieku (3. un 8. punkts)'],
+    'privacy-en.html': ['Reports of a problem with another participant</b>', 'up to 500 characters', 'the person reported does not see it', 'No more than 10 reports a day', 'legitimate interests', '— until the reporter’s account is deleted', 'another ride participant described (sections 3 and 8)'],
+    'privacy-ru.html': ['Сообщения о проблеме с другим участником</b>', 'до 500 знаков', 'тот, о ком сообщили, его не видит', 'Не более 10 сообщений в день', 'законные интересы', '— до удаления аккаунта сообщившего', 'другим участником совместной поездки (пункты 3 и 8)'],
   };
   for (const [f, need] of Object.entries(T)) { const h = rd(f); for (const n of need) ok(h.includes(n), f + ': ' + n); }
 });

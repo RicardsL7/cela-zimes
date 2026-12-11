@@ -64,10 +64,14 @@ function placeIconSvg(id, size = 40) {
 }
 function placeIconUrl(id) { return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(placeIconSvg(id, 48)); }
 
+// V7: serveris saņem tikai aptuveno vietu (czCoarse, ~100 m), rādiuss + CZ_COARSE_PAD_M; attālumus un kārtošanu
+// parsePlaces rēķina no precīzās vietas ierīcē.
+function placesSvc() { return typeof czCoarse === 'function' ? { czCoarse, CZ_COARSE_PAD_M } : require('./services.js'); }
 function buildPlacesQuery(catId, lat, lng, radiusM) {
   const c = PLACE_BY_ID[catId];
   if (!c) throw new Error('Nezināma kategorija: ' + catId);
-  const around = `(around:${Math.round(radiusM)},${lat.toFixed(5)},${lng.toFixed(5)})`;
+  const S = placesSvc(), q = S.czCoarse(lat, lng);
+  const around = `(around:${Math.round(radiusM + S.CZ_COARSE_PAD_M)},${q.lat.toFixed(3)},${q.lng.toFixed(3)})`;
   return `[out:json][timeout:20];\n(\n${c.q.map(q => '  ' + q + around + ';').join('\n')}\n);\nout center tags 150;`;
 }
 
@@ -410,7 +414,8 @@ function buildPhotonPlacesUrl(catId, lat, lng, radiusKm, limit = 25) {
   if (!tags) throw new Error('Nezināma kategorija: ' + catId);
   // Adrese — services.js (pārlūkā jau ielādēts; Node testos — require)
   const svc = typeof CZ_SERVICES !== 'undefined' ? CZ_SERVICES : require('./services.js').CZ_SERVICES;
-  return `${svc.photon}/reverse?lat=${lat.toFixed(5)}&lon=${lng.toFixed(5)}&radius=${radiusKm}&limit=${limit}&lang=${photonLang()}` +
+  const S = placesSvc(), q = S.czCoarse(lat, lng);          // V7: tikai aptuvenā vieta
+  return `${svc.photon}/reverse?lat=${q.lat.toFixed(3)}&lon=${q.lng.toFixed(3)}&radius=${+(radiusKm + S.CZ_COARSE_PAD_M / 1000).toFixed(2)}&limit=${limit}&lang=${photonLang()}` +
     tags.map(t => '&osm_tag=' + encodeURIComponent(t)).join('');
 }
 const PHOTON_OSM_TYPE = { N: 'node', W: 'way', R: 'relation' };
