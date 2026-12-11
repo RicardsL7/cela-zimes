@@ -1213,3 +1213,10 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
 - `navAlertsDecide`: aptuvenam nav „pārsniegts” (sarkanais logs) un nav pīkstiena — kā B4 spidometrā; skaitlis logā pelēks
   ar „≈” (`.ns-limit.approx`). Drošam — kā līdz šim.
 - Zars pārbāzēts uz main (A8). Tests run.js „10.12 K2”.
+## V1 no audita 09.12 — meklēšana, kad serveri „karājas” (zars `search-wait`, 11.12.2026)
+
+- **Problēma:** ja Photon / Nominatim / OSRM „karājas”, kļūdas ziņa parādās tikai pēc 10–20 s, līdz tam saraksts tukšs bez norādes.
+- **Meklēšana (`app-gl.js`):** sarakstā uzreiz „Meklē…” (LV / EN / RU); „Meklēt” kopā ≤ 10 s — Photon ≤ 2 s, Nominatim ar
+  atlikušo laiku (`SEARCH_TOTAL_MS`, `searchLeft`), tad „Meklēšanas serveri šobrīd neatbild — pamēģini pēc brīža.”
+- **Maršruts (`nav.js`):** galvenais serveris ≤ 7 s, rezerve paralēli no 3. s → kopā ≤ 10 s (agrāk ≤ 14 s); „Meklē maršrutu…” jau bija.
+- **Tests (`tests/search-smoke.js` 5. solis):** visi serveri karājas → „Meklē…” pēc 0,4 s, kļūdas ziņa pēc 10,0 s; maršruts — 10,0 s.

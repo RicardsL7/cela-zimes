@@ -20,7 +20,8 @@ function navTime(sec) {
 // 08.12.2026 (preview tests telefonā: „Meklē maršrutu…” palika): ja galvenais OSRM_HEDGE_MS neatbild, rezerves serverim
 // jautā PARALĒLI (ņem pirmo atbildi), vienam serverim ne ilgāk par OSRM_TRY_MS → kopā ≤ ~14 s, nevis 24 s katram pieprasījumam.
 // Kļūme vai lēna atbilde (> OSRM_SLOW_MS) — tehniskais ieraksts kļūdu žurnālā (serveris, statuss, ms, tīkls; bez koordinātām).
-const OSRM_TRY_MS = 10000, OSRM_HEDGE_MS = 4000, OSRM_SLOW_MS = 8000;
+// V1 (audits 09.12): kopā ≤ 10 s, ja abi serveri „karājas” (galvenais ≤ 7 s, rezerve no 3. s līdz 10. s)
+const OSRM_TRY_MS = 7000, OSRM_HEDGE_MS = 3000, OSRM_SLOW_MS = 8000;
 let osrmDiagAt = 0;
 function osrmDiag(kind, tries, ms) {
   if (typeof czReportError !== 'function' || Date.now() - osrmDiagAt < 5 * 60000) return;   // ne biežāk kā reizi 5 min
