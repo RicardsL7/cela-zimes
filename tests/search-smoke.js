@@ -4,6 +4,7 @@
 //      compositionend), nevajag otro spiedienu.
 //   3) Pieskāriens rezultātam → uzreiz maršruta kartīte.
 //   4) Photon neatbild: rakstot — norāde (Nominatim netiek jautāts); viens „Meklēt” → Nominatim saraksts ~2 s laikā.
+//   5) V1 (audits 09.12): VISI serveri „karājas” — uzreiz „Meklē…”, kļūdas ziņa ≤ 10 s (meklēšana) un ≤ 10 s (maršruts).
 // Photon un OSRM atbildes — testa (tīkls bloķēts). Lietošana: node tests/search-smoke.js <repo mape> <izvades prefikss>
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -44,6 +45,9 @@ const OSRM = () => {
       if (global.PHOTON_DOWN) return new Promise(r => setTimeout(r, 12000)).then(() => route.abort().catch(() => {}));   // neatbild vispār
       return route.fulfill({ status: 200, body: JSON.stringify(PHOTON(q)), headers: cors });
     }
+    if (u.hostname === 'nominatim.openstreetmap.org' && global.NOM_DOWN) { nomQs.push({ q: u.searchParams.get('q'), t: Date.now() });
+      return new Promise(r => setTimeout(r, 25000)).then(() => route.abort().catch(() => {})); }
+    if (/\/route\/v1\/driving\//.test(u.pathname) && global.OSRM_DOWN) return new Promise(r => setTimeout(r, 25000)).then(() => route.abort().catch(() => {}));
     if (u.hostname === 'nominatim.openstreetmap.org') { nomQs.push({ q: u.searchParams.get('q'), t: Date.now() });
       return route.fulfill({ status: 200, body: JSON.stringify([
         { display_name: 'Brīvības iela 10, Centrs, Rīga, Latvija', lat: '56.9572', lon: '24.1205' },
@@ -116,6 +120,24 @@ const OSRM = () => {
   S.downEnterList = await page.evaluate(() => document.querySelectorAll('#results li button').length);
   S.downNoErrorText = await page.evaluate(() => !/neatbild|not responding/i.test(document.getElementById('results').textContent));
   S.nominatimCalls = nomQs.length;
+  // 5) V1: visi serveri karājas — „Meklēt”: uzreiz „Meklē…”, tad kļūdas ziņa ≤ ~10 s; maršruts — kļūda ≤ ~10 s
+  global.NOM_DOWN = true; global.OSRM_DOWN = true;
+  await page.evaluate(() => { if (typeof cancelPreview === 'function') cancelPreview(); const i = document.getElementById('searchInput'); i.value = ''; i.focus(); });
+  await page.keyboard.type('Elizabetes 3', { delay: 20 });
+  await page.evaluate(() => { clearTimeout(searchTimer); searchSeq++; photonDownUntil = 0; document.getElementById('results').hidden = true; });
+  const tH = Date.now();
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(400);
+  S.hangSearching = await page.evaluate(() => { const r = document.getElementById('results'); return !r.hidden && /Meklē…/.test(r.textContent); });
+  await page.waitForFunction(() => /neatbild/.test(document.getElementById('results').textContent), null, { timeout: 14000 }).catch(() => {});
+  S.hangSearchMs = Date.now() - tH;
+  S.hangSearchMsg = await page.evaluate(() => /Meklēšanas serveri šobrīd neatbild/.test(document.getElementById('results').textContent));
+  const tR = Date.now();
+  await page.evaluate(() => { cancelPreview && cancelPreview(); selectDestination({ name: 'Tests', sub: '', lat: 56.96, lng: 24.13 }); });
+  await page.waitForTimeout(600);
+  S.hangRouteBusy = await page.evaluate(() => document.getElementById('loader').classList.contains('show') && /maršrutu/.test(document.getElementById('loaderText').textContent));
+  await page.waitForFunction(() => !document.getElementById('loader').classList.contains('show'), null, { timeout: 14000 }).catch(() => {});
+  S.hangRouteMs = Date.now() - tR;
   S.inputAttrs = await page.evaluate(() => { const i = document.getElementById('searchInput'); return [i.getAttribute('autocorrect'), i.getAttribute('autocapitalize'), i.getAttribute('spellcheck')].join(','); });
   res.errors = errs;
   await page.screenshot({ path: OUT + '.png' });
@@ -124,6 +146,7 @@ const OSRM = () => {
   const ok = S.twoCharsNothing && S.suggestWhileTyping && S.debounced && S.oneEnterShows && S.enterNoRoute && S.enterReusesSuggest && S.composeOnePress
     && S.tapRoute && S.tapRouteMs < 3000 && S.inputAttrs === 'off,off,false'
     && S.downTypingNoNominatim && /Meklēt/.test(S.downTypingHint) && !/neatbild/.test(S.downTypingHint) && S.downEnterList >= 3 && S.downEnterMs < 4000 && S.downNoErrorText && S.nominatimCalls === 1
+    && S.hangSearching && S.hangSearchMsg && S.hangSearchMs <= 10800 && S.hangRouteBusy && S.hangRouteMs <= 10800
     && !errs.length;
   console.log('Meklēšanas tests: ' + (ok ? 'viss kārtībā' : 'KĻŪDA ' + JSON.stringify(res)));
   process.exit(ok ? 0 : 1);
