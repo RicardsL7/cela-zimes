@@ -808,6 +808,7 @@
   "Meklē brīdinājumus pa ceļam…": "Ищу предупреждения по пути…",
   "Meklē GPS signālu… Ārā tas notiek ātrāk nekā telpās.": "Поиск сигнала GPS… На улице это быстрее, чем в помещении.",
   "Meklē GPS…": "Поиск GPS…",
+  "Meklē…": "Поиск…",
   "Meklē maršrutu…": "Поиск маршрута…",
   "Meklē šoferi…": "Поиск водителя…",
   "Meklē tavu atrašanās vietu — pagaidām maršruts no kartes centra.": "Определяю ваше местоположение — пока маршрут от центра карты.",

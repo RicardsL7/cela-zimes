@@ -899,17 +899,20 @@ function nominatimItem(it) {
     || it.display_name.split(', ').slice(1).filter(x => x !== 'Latvija').slice(0, 3).join(', ');   // F3: valsti Latvijā nerāda
   return { name, sub, lat: +it.lat, lng: +it.lon };
 }
-async function searchNominatim(q) {
+async function searchNominatim(q, ms = 8000) {
   const c = state.me || (typeof map !== 'undefined' && map ? { lat: map.getCenter().lat, lng: map.getCenter().lng } : null);
   const vb = c ? '&viewbox=' + [c.lng - 0.4, c.lat + 0.25, c.lng + 0.4, c.lat - 0.25].map(x => x.toFixed(2)).join(',') + '&bounded=0' : '';
   const url = CZ_SERVICES.nominatim + '/search?format=jsonv2&addressdetails=1&limit=6&accept-language=' + encodeURIComponent((typeof czLang === 'function' && czLang()) || 'lv') + vb + '&q=' + encodeURIComponent(q);   // V2
-  const json = await cachedJson('nominatim2', q.toLowerCase() + (c ? '@' + c.lat.toFixed(1) + ',' + c.lng.toFixed(1) : ''), 24 * 3600 * 1000, () => fetchJson(url, {}, 8000));
+  const json = await cachedJson('nominatim2', q.toLowerCase() + (c ? '@' + c.lat.toFixed(1) + ',' + c.lng.toFixed(1) : ''), 24 * 3600 * 1000, () => fetchJson(url, {}, ms));
   return json.map(nominatimItem);
 }
 // 08.12.2026 (Photon neatbildēja vispār): „Meklēt” gaida Photon ≤ PHOTON_ENTER_WAIT_MS, tad uzreiz Nominatim (saraksts).
 // A13: Nominatim — TIKAI pēc „Meklēt” (noteikumi aizliedz autocomplete), ≤ 1 pieprasījums / s (netguard.js), kešs 1 diena.
 // Pēc Photon kļūmes / taimauta PHOTON_DOWN_MS to nejautā (rakstot — uzreiz norāde, „Meklēt” — uzreiz Nominatim).
 const PHOTON_ENTER_WAIT_MS = 2000, PHOTON_TYPE_WAIT_MS = 3000, PHOTON_DOWN_MS = 60000;
+// V1 (audits 09.12): serveri „karājas” — „Meklēt” kopā ≤ SEARCH_TOTAL_MS (Photon ≤ 2 s + Nominatim ar atlikušo), līdz tam „Meklē…”
+const SEARCH_TOTAL_MS = 10000, searchLeft = t0 => Math.max(1500, SEARCH_TOTAL_MS - (Date.now() - t0));
+function showSearching() { const ul = $('results'); ul.innerHTML = '<li class="empty searching" aria-live="polite">Meklē…</li>'; ul.hidden = false; }
 let photonDownUntil = 0;
 function photonTry(q, waitMs) {
   if (Date.now() < photonDownUntil) return Promise.reject(Object.assign(new Error(), { code: 'down' }));
@@ -918,13 +921,14 @@ function photonTry(q, waitMs) {
     .catch(e => { photonDownUntil = Date.now() + PHOTON_DOWN_MS; throw e; });   // lēns vai kļūda — minūti nejautā
 }
 async function runSearch(q, enter) {
-  const seq = ++searchSeq;
+  const seq = ++searchSeq, t0 = Date.now();
   let items = [], down = null;   // A4: 'typing' / 'all' — serveris neatbild (nevis „nekas netika atrasts”)
+  if (enter || $('results').hidden || !$('results').getElementsByTagName('button').length) showSearching();   // V1: uzreiz norāde
   if (enter) {
     let ph = null;
     try { ph = await photonTry(q, PHOTON_ENTER_WAIT_MS); } catch { ph = null; }
     if (ph && ph.length) items = ph;
-    else { try { items = await searchNominatim(q); } catch { items = ph || []; if (!ph) down = 'all'; } }
+    else { try { items = await searchNominatim(q, searchLeft(t0)); } catch { items = ph || []; if (!ph) down = 'all'; } }   // V1: kopā ≤ 10 s
   } else {
     try { items = await photonTry(q, PHOTON_TYPE_WAIT_MS); } catch { down = 'typing'; }
   }

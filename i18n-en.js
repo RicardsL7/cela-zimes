@@ -808,6 +808,7 @@
   "Meklē brīdinājumus pa ceļam…": "Looking for warnings along the way…",
   "Meklē GPS signālu… Ārā tas notiek ātrāk nekā telpās.": "Searching for GPS signal… It's faster outdoors than indoors.",
   "Meklē GPS…": "Searching for GPS…",
+  "Meklē…": "Searching…",
   "Meklē maršrutu…": "Finding route…",
   "Meklē šoferi…": "Looking for a driver…",
   "Meklē tavu atrašanās vietu — pagaidām maršruts no kartes centra.": "Finding your location — for now the route starts from the map centre.",
