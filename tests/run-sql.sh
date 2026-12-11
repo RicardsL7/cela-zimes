@@ -117,6 +117,9 @@ STEPS=(
   # B3: kopienas zīmju pārbaude (tikai stāvot) — Nr. 53; palaižama atkārtoti; pēc tā — veikala sērija un atmaksa (K4)
   s:signs-1-checks.sql s:signs-1-checks.sql
   t:sign-checks-test.sql t:global-coin-tz-test.sql t:grants-test.sql
+  # V3: ziņojumi par policiju tikai atļautās valstīs (Nr. 54; palaižama atkārtoti); pēc tā — A6 un tiesību scenāriji
+  s:reports-5-police-legal.sql s:reports-5-police-legal.sql
+  t:police-legal-test.sql t:coin-guard-test.sql t:grants-test.sql
 )
 
 fail=0; pass=0
