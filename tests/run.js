@@ -778,7 +778,6 @@ test('Y. Kopbraucieni: brauciena gaita, statusi, čats', async () => {
   eq(o2.trip, 'coming'); ok(o2.drv_at);
   await drv.driverUpdate(o.id, { trip: 'onboard' }); await drv.driverUpdate(o.id, { trip: 'done' });   // A03: pabeigt tikai pēc iekāpšanas
   eq((await pas.myRequests()).length, 0, 'pabeigts brauciens vairs nav aktīvo sarakstā');
-});
 
 test('R. Vietu kontakti: droši tālruņi, tikai https mājaslapas, pārbaudītas lietotnes', () => {
   const P = require('../places.js');
@@ -891,6 +890,9 @@ test('K5: radaru un policijas brīdinājumi pēc valsts likuma — DE, FR, CH iz
   ok(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').includes('id="reportLegalNote"'), 'logā paskaidrojums');
 });
 test('V3: radaru un policijas statuss pa valstīm — īpašnieka lēmumi 11.12.2026 (policija tikai atļautās, radari citur kā līdz šim)', () => {
+});
+
+test('V3: radaru un policijas statuss pa valstīm — īpašnieka lēmumi 11.12.2026 (policija tikai atļautās, radari citur kā līdz šim)', async () => {
   const C = require('../country.js'), D = require('../data/countries.js').CZ_COUNTRY_DATA;
   global.CZ_COUNTRY_DATA = D;
   C.czCountryIndex(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'borders.json'), 'utf8')));
@@ -926,6 +928,15 @@ test('V3: radaru un policijas statuss pa valstīm — īpašnieka lēmumi 11.12.
   ok(!A('police', 55.605, 13.0) && A('camera', 55.605, 13.0), 'braucējs Dānijā — Zviedrijas policija nerādās, radari jā');
   C.czCountryState.cur = null;
   // Servera pārbaude (report_create, migrācija Nr. 54) — PR #31; šis PR — tikai lietotnes daļa (īpašnieka lēmums 16.12.2026)
+});
+
+  // Serveris: tie paši dati migrācijā Nr. 54 (node tools/build-police-regions.mjs)
+  const B = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'tools', 'build-police-regions.mjs')).href);
+  const sql = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'reports-5-police-legal.sql'), 'utf8');
+  eq(B.czPoliceMigration(sql), sql, 'reports-5-police-legal.sql dati aktuāli (node tools/build-police-regions.mjs)');
+  eq([...new Set(B.czPoliceRegions().map(f => f.c))].sort().join(','), [...POLICE, 'IC'].sort().join(','), 'serverī — tās pašas valstis + IC');
+  ok(sql.includes("if p_type in ('police', 'police-hidden') and not cz_police_ok(p_lat, p_lng) then raise exception 'police_not_allowed'"), 'report_create pārbauda');
+  ok(fs.readFileSync(path.join(__dirname, '..', 'supabase', 'ORDER.txt'), 'utf8').includes('54 reports-5-police-legal.sql'), 'ORDER.txt — Nr. 54');
   eq(G('reportErrorText')('police_not_allowed'), 'Šajā valstī ziņojumi par policiju netiek pieņemti.', 'kļūdas teksts');
   // Lietotnē: paziņojums — tikai policija vai radari + policija; vienreiz sesijā
   const app = czAppSrc();

@@ -48,6 +48,8 @@ const CZ_COUNTRY_DATA = {
         url: 'https://likumi.lv/ta/id/274865' },
       { title: 'CSN 225.2 — aizliegts lietot ierīces, kas uztver ātruma mērītāju signālus vai traucē to darbību (V3: lietotnes ar kameru datubāzi un ziņojumi par policiju nav aizliegti)',
         url: 'https://likumi.lv/ta/id/274865' },
+      { title: 'CSN 225.2 — aizliegts lietot ierīces, kas uztver ātruma mērītāju signālus vai traucē to darbību (V3: lietotnes ar kameru datubāzi un ziņojumi par policiju nav aizliegti)',
+        url: 'https://likumi.lv/ta/id/274865' },
     ],
     speed: {
       // 101. p.: apdzīvotās vietās 50 km/h; ārpus apdzīvotām vietām 90 km/h; dzīvojamās zonās, pagalmos, DUS un stāvvietās 20 km/h
