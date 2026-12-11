@@ -76,3 +76,27 @@ stāvēšanas atbilde paliek tā pati (testi ar Rīgas OSM datiem).
    pamatota ar līguma izpildi (lietotājs pats plāno maršrutu)?
 3. (Atrisināts 11.12.2026: tekstā lietots precīzs pogas nosaukums „Vai drīkstu šeit stāvēt?” / “Can I park here?” /
    «Можно ли здесь стоять?», kā lietotnē — īpašnieka norāde.)
+
+## V8 — publiska privātuma politika un Cloudflare (11.12.2026)
+
+Īpašnieks LV tekstu apstiprināja 11.12.2026; EN / RU — tulkojums. Ielikts versijā **2026-12-05** (PR #7), 7. punktā un
+10. punkta ierakstā. Politika un noteikumi būs publiski (Cloudflare Access „Bypass” tikai juridiskajām lapām,
+`docs/PUBLISKAS-LAPAS.md`) — pēc PR #7 apvienošanas.
+
+**Teksts (7. punkts, LV):**
+> **Cloudflare** (ASV) — visa growlab.cc satiksme iet caur Cloudflare tīklu (aizsardzība pret uzbrukumiem un ātrāka piegāde):
+> Cloudflare saņem IP adresi, pieprasīto adresi un pārlūka tehniskos datus; pārbaude, ka neesi robots (3. punkts); kamēr
+> lietotne ir testēšanā, to var atvērt tikai testētāji (Cloudflare Access) — testētājs ievada e-pastu un saņem vienreizēju kodu,
+> Cloudflare reģistrē e-pastu, IP adresi un pieteikšanās laiku un saglabā sīkdatni, kas atceras pieteikšanos. Privātuma politika
+> un lietošanas noteikumi ir pieejami visiem bez pieteikšanās. Cloudflare darbojas kā apstrādātājs, saskaņā ar ES un ASV datu
+> privātuma regulējumu. Pamatojums — leģitīmās intereses: droša vietne un piekļuve testa versijai tikai testētājiem.
+
+**10. punkts (pievienots 2026-12-05 ierakstam):** „aprakstīts Cloudflare tīkls un testētāju pieeja (Cloudflare Access) (7. punkts)”.
+
+**Jautājumi:**
+1. **Cloudflare DPA:** tekstā Cloudflare ir „apstrādātājs”. Jāpārbauda, vai īpašnieka Cloudflare kontā datu apstrādes
+   līgums (Cloudflare Data Processing Addendum) ir spēkā — Cloudflare to iekļauj pakalpojuma noteikumos, bet juristam
+   jāapstiprina, ka tas der (un vai vajag to pieņemt / saglabāt atsevišķi).
+2. Vai testētāju e-pasta un IP reģistrēšanai (Access) pietiek ar leģitīmajām interesēm un šo aprakstu, vai testētājiem
+   vajag atsevišķu paziņojumu pirms pieteikšanās (Access PIN lapā)?
+3. Vai Access sīkdatne (pieteikšanās atcerēšanās) ir „stingri nepieciešama” un neprasa piekrišanu?

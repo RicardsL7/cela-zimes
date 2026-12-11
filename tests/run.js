@@ -1641,6 +1641,33 @@ test('11.12 V7: ārējiem pakalpojumiem tikai aptuvena vieta (~100 m); stāvēš
   eq(JSON.stringify(pick(0.0003, 0.0005, [{ type: 'count' }, rel, rel])), '[{"type":"relation","id":9,"tags":{"amenity":"parking","fee":"yes"}}]', 'dublikāts (is_in + around) — vienreiz');
 });
 
+test('V8: juridiskās lapas publiskas — ielādē tikai data/public-paths.json failus; Cloudflare politikā (LV / EN / RU)', () => {
+  const root = path.join(__dirname, '..'), pub = JSON.parse(fs.readFileSync(path.join(root, 'data', 'public-paths.json'), 'utf8')).paths;
+  const pages = fs.readdirSync(root).filter(f => f.startsWith('privacy') || f.startsWith('terms')).filter(f => f.endsWith('.html')).sort();
+  eq(pages.join(','), pub.filter(f => f.endsWith('.html')).sort().join(','), 'visas juridiskās lapas sarakstā');
+  for (const f of pages) {
+    const html = fs.readFileSync(path.join(root, f), 'utf8');
+    // ielādējamie resursi: src=, <link href=> (stils), CSS url() — bez ?v=
+    const res = [...html.matchAll(/\ssrc="([^"]+)"/g), ...html.matchAll(/<link\b[^>]*\shref="([^"]+)"/g)].map(m => m[1].split('?')[0]);
+    for (const r of res) ok(pub.includes(r), f + ': ' + r + ' — pievieno data/public-paths.json UN Cloudflare Bypass (docs/PUBLISKAS-LAPAS.md)');
+    // saites: lietotne (./), citas juridiskās lapas, e-pasts
+    for (const m of html.matchAll(/<a\b[^>]*\shref="([^"#]*)/g)) {
+      const h = m[1];
+      ok(h === './' || h.startsWith('mailto:') || h.startsWith('https://') || pub.includes(h.split('?')[0]), f + ': saite ' + h);
+    }
+  }
+  const css = fs.readFileSync(path.join(root, 'legal.css'), 'utf8');
+  ok(!css.includes('url(') && !css.includes('@import'), 'legal.css — bez ārējiem failiem');
+  ok(fs.readFileSync(path.join(root, 'docs', 'PUBLISKAS-LAPAS.md'), 'utf8').includes(pub.map(p => '`' + p + '`').join(', ')), 'Cloudflare soļos — tas pats saraksts');
+  for (const [f, must] of [['privacy.html', ['visa growlab.cc satiksme iet caur Cloudflare tīklu', 'testētājs ievada e-pastu un saņem vienreizēju kodu', 'pieejami visiem bez pieteikšanās', 'aprakstīts Cloudflare tīkls un testētāju pieeja']],
+    ['privacy-en.html', ['all growlab.cc traffic passes through the Cloudflare network', 'a tester enters an email address and receives a one-time code', 'available to everyone without signing in', 'the Cloudflare network and tester access']],
+    ['privacy-ru.html', ['весь трафик growlab.cc проходит через сеть Cloudflare', 'тестировщик вводит адрес электронной почты и получает одноразовый код', 'доступны всем без входа', 'описаны сеть Cloudflare и доступ тестировщиков']]]) {
+    const t = fs.readFileSync(path.join(root, f), 'utf8');
+    for (const m of must) ok(t.includes(m), f + ': ' + m.slice(0, 40));
+  }
+  ok(fs.readFileSync(path.join(root, 'docs', 'JURISTAM.md'), 'utf8').includes('Cloudflare Data Processing Addendum'), 'JURISTAM — DPA piezīme');
+});
+
 test('V. Sastrēgumi: anonīmi mērījumi, privātuma zonas, līmeņi, maršruta kavējums', () => {
   const T = require('../traffic.js');
   const lat0 = 56.95, lng0 = 24.10, cos = Math.cos(lat0 * Math.PI / 180);

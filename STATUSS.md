@@ -1423,3 +1423,15 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
 - **Testi:** run.js „11.12 V7” — neviena koordināta Photon / Overpass vaicājumos nav precīzāka par 3 zīmēm (7 pilsētas,
   arī antimeridiāns); stāvēšana — 360 punkti Rīgā ar īstiem OSM datiem: tie paši elementi kā precīzajam vaicājumam
   (simulators rēķina attālumus neatkarīgi); multipolygon ar caurumu; politikas teksti = kods.
+
+## V8 no audita — publiska privātuma politika un Cloudflare politikā (zars `public-legal`, bāze PR #32, 11.12.2026)
+
+- **Īpašnieka lēmumi (11.12.2026):** Cloudflare Access „Bypass” tikai juridiskajām lapām tajā pašā adresē; Cloudflare
+  soļus dara īpašnieks un TIKAI pēc PR #7 apvienošanas; LV teksts apstiprināts (EN / RU tulkoti); versija 2026-12-05;
+  3. UptimeRobot uzraugu izveido īpašnieks pēc Cloudflare soļiem.
+- `data/public-paths.json` (8 faili) = Cloudflare Bypass saraksts; `docs/PUBLISKAS-LAPAS.md` — soļi un 3. uzraugs.
+- Politika LV / EN / RU 7. punkts (Cloudflare tīkls, Access: e-pasts, vienreizējs kods, IP, laiks, sīkdatne; apstrādātājs;
+  leģitīmās intereses) + 10. punkta 2026-12-05 ieraksts. `docs/JURISTAM.md` — V8 (Cloudflare DPA, Access paziņojums, sīkdatne).
+- Tests run.js „V8”: juridiskās lapas ielādē tikai sarakstā esošos failus, saites tikai uz lietotni / juridiskajām lapām / e-pastu,
+  `legal.css` bez ārējiem failiem, saraksts = Cloudflare soļi, teksti LV / EN / RU.
+- Cloudflare nav aiztikts.
