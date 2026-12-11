@@ -1102,4 +1102,5 @@ brīžiem atbild 0,1–0,3 s, brīžiem atdod „200” ar kļūdas lapu. Lietot
 - **Kas izdarīts:** `docs/UZRAUDZIBA.md` — precīzi iestatījumi (Keyword monitors uz `cz_health` ar GET `?apikey=` publisko atslēgu,
   „Keyword does not exist”, 5 min; otrs — growlab.cc). Pārbaudīts: GET ar `?apikey=` strādā (testa projekts → `cleanup_ok: true`).
   GitHub darbs paliek kā rezerve (komentārs), MIGRATIONS.md atjaunots. Tests „10.12 V12”: adrese dokumentā sakrīt ar `rides-config.js`.
-- **Jādara īpašniekam:** izveidot UptimeRobot kontu un 2 monitorus pēc `docs/UZRAUDZIBA.md`.
+- **11.12.2026 — salabots:** īpašnieks izveidoja UptimeRobot monitorus, abi „Up”: 1) „Ceļa Zīmes serveris” — Keyword uz
+  `cz_health`, ik 5 min, e-pasts; 2) growlab.cc — HTTP (bez atslēgvārda: vietne aiz Cloudflare Access, redzama tikai PIN lapa).
