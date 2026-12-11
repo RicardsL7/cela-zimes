@@ -549,6 +549,7 @@
   "Ielādē veikalu…": "Загружаем магазин…",
   "Ielādē zīmes foto…": "Загрузка фото знака…",
   "Ielādē zīmes…": "Загрузка знаков…",
+  "Zīmju serveris (Mapillary) šobrīd neatbild — kartē var trūkt dažu zīmju. Mēģināšu vēlreiz fonā.": "Сервер знаков (Mapillary) сейчас не отвечает — на карте может не хватать некоторых знаков. Попробую снова в фоне.",
   "Ielādē…": "Загрузка…",
   "Iemesls": "Причина",
   "Iemesls:": "Причина:",

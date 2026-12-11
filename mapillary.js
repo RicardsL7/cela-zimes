@@ -377,3 +377,12 @@ function signFitsProfile(sign, profile) {
 if (typeof module !== 'undefined') {
   module.exports = { signFitsProfile, decodeTile, tileToLatLng, tilesForBounds, lngToTileX, latToTileY, classifyMapillary };
 }
+
+// V2 (audits 09.12): Mapillary kļūmes laikā — vienreiz skaidra ziņa (ne biežāk kā reizi 30 min); atkārtojumi notiek klusi
+// (app-gl.js loadMapillaryForView: bez „Ielādē zīmes…”, pauze 5 s … 2 min).
+const MLY_DOWN_TOAST_MS = 30 * 60000;
+function mlyDownNotice() {
+  if (Date.now() - (state.mlyDownToastAt || 0) <= MLY_DOWN_TOAST_MS) return;
+  state.mlyDownToastAt = Date.now();
+  czToast('Zīmju serveris (Mapillary) šobrīd neatbild — kartē var trūkt dažu zīmju. Mēģināšu vēlreiz fonā.');
+}
