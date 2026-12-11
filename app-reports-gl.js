@@ -26,7 +26,8 @@ function wireAlerts() {
   setInterval(() => { if (!document.hidden) loadWeather(false); }, 60000);   // A13: fona cilnē nepieprasa
 }
 
-// K5: kur likums aizliedz radaru / policijas brīdinājumus — šīs pogas paslēptas, un logā paskaidrots kāpēc
+// K5 + V3: kur radaru / policijas brīdinājumi nav atļauti — šīs pogas paslēptas, un logā paskaidrots kāpēc.
+// Radari izslēgti tikai, kur likums aizliedz / ierobežo; policija — visur, kur atļauja nav pārbaudīta (country.js).
 function reportLegalRefresh() {
   const me = state.me;
   let hidden = 0;
@@ -34,21 +35,32 @@ function reportLegalRefresh() {
     const off = !!me && !alertLegal(b.dataset.type, me.lat, me.lng);
     b.hidden = off; if (off) hidden++;
   }
-  const c = typeof czCountryCurrent === 'function' && czCountryCurrent();
   const note = $('reportLegalNote');
   if (note) {
     note.hidden = !hidden;
-    if (hidden) note.textContent = `Šajā valstī (${c ? czCountryName(c.code) : '—'}) policijas un radaru ziņojumi lietotnē izslēgti — to nosaka vietējais likums.`;
+    if (hidden) note.textContent = czEnforcementText(true);
   }
 }
-// Robežas šķērsošana: brīdinājumi atjaunojas pēc jaunās valsts; ja radari / policija tur aizliegti — vienreiz pasaka
+// Teksts: radari + policija izslēgti (likums) vai tikai policija (nav atļauta / nav pārbaudīta šajā valstī)
+function czEnforcementText(sheet) {
+  const c = typeof czCountryCurrent === 'function' && czCountryCurrent(), n = c ? czCountryName(c.code) : '—', me = state.me;
+  const cam = !me || alertLegal('camera-fixed', me.lat, me.lng);
+  if (sheet) return cam ? `Šajā valstī (${n}) ziņojumi par policiju lietotnē netiek rādīti.`
+    : `Šajā valstī (${n}) policijas un radaru ziņojumi lietotnē izslēgti — to nosaka vietējais likums.`;
+  return cam ? `${n}: ziņojumi par policiju šajā valstī netiek rādīti.` : `${n}: radaru un policijas brīdinājumi izslēgti — to nosaka vietējais likums.`;
+}
+// Robežas šķērsošana: brīdinājumi atjaunojas pēc jaunās valsts; ja radari / policija tur nav atļauti — pasaka vienreiz sesijā
+const czEnforcementTold = new Set();
 function czEnforcementCountryChanged(e) {
   const c = e && e.detail;
   reportLegalRefresh();
   if (typeof refreshAlerts === 'function') refreshAlerts();
   if (typeof signs !== 'undefined' && signs) signs.refresh();
-  if (c && state.me && !alertLegal('camera-fixed', state.me.lat, state.me.lng))
-    czToast(`${czCountryName(c.code)}: radaru un policijas brīdinājumi izslēgti — to nosaka vietējais likums.`, true);
+  if (!c || !state.me || czEnforcementTold.has(c.code)) return;
+  if (!alertLegal('camera-fixed', state.me.lat, state.me.lng) || !alertLegal('police', state.me.lat, state.me.lng)) {
+    czEnforcementTold.add(c.code);
+    czToast(czEnforcementText(false), true);
+  }
 }
 
 // ---------- Kopīgi ziņojumi (F10, reports.js + supabase/reports.sql) ----------

@@ -1391,3 +1391,20 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
   `mapillary.js` `mlyDownNotice()` — vienreiz ziņa „Zīmju serveris (Mapillary) šobrīd neatbild — kartē var trūkt dažu zīmju.
   Mēģināšu vēlreiz fonā.” (LV / EN / RU), ne biežāk kā reizi 30 min. Pēc atjaunošanās — parastais indikators.
 - **Tests:** run.js „11.12 V2” (4 kļūmes pēc kārtas → 1 indikators, 1 ziņa; pēc 30 min — vēl 1; pēc atjaunošanās — indikators).
+- V6 (kļūdu žurnāla aizsardzība, `client-errors-2-guard.sql`) ir Nr. 52 — drošības labojums pirms B3 (tāpat kā A6). B3 tagad
+  **Nr. 53**, priekšnoteikums Nr. 52; zars `signs-b3` pārbāzēts uz `client-errors-guard` (PR #26). Secība: #21 → #25 → #26 → #4.
+
+## V3 no audita — radaru un policijas brīdinājumi pa valstīm (zars `police-legal`, 11.12.2026)
+
+- **Īpašnieka lēmumi (11.12.2026):** 1) policija tikai LV, LT, SE, NL, LU, CZ, ES, GB, US, CA (ES — pārbaude ik pusgadu);
+  2) radari nepārbaudītās valstīs (DK, IS, HU, SI, HR, BG, RO, GR, MT, EE) — kā līdz šim; 3) neskaidrās (NO, BE, IE, PL, PT,
+  CY) — ne radari, ne policija; 4) sekundārie avoti radariem pietiek; 5) tabula — juristam (`docs/JURISTAM.md`), ieviešana
+  netiek apturēta; 6) migrācija — nākamais brīvais numurs **Nr. 54** (51 — A6, 52 — V6, 53 — B3).
+- **Dati (`data/countries.js`):** 22 jaunas valstis ar avotiem; LV — radari un policija `allowed` (CSN 225.2).
+  `policeTerritories` (ES: IC), `policeReview` (ES: 2027-06-11).
+- **Lietotne (`country.js`):** policija tikai `allowed` (nezināma valsts / jūra / nepārbaudīta teritorija → nē); radari kā K5.
+  Ziņošanas logā un robežu šķērsojot — „ziņojumi par policiju šajā valstī netiek rādīti” (vienreiz sesijā katrai valstij).
+- **Serveris (`reports-5-police-legal.sql`, Nr. 54):** `cz_police_rings` (ģenerē `node tools/build-police-regions.mjs`),
+  `cz_police_ok`, `report_create` → `police_not_allowed` (arī vecām lietotnes versijām). Atcelšana — rollback fails.
+- **Testi:** police-legal-test.sql 19, run.js „V3” (30 vietas), K5 / 5. posms / 3. posms atjaunoti.
+- Nr. 54 nav palaists nekur. Apvienošanas secība: #21 → #25 → #26 → #4 → V3.

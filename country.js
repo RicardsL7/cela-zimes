@@ -79,14 +79,23 @@ function czCountryFire() { try { czCountryWin.dispatchEvent(new czCountryWin.Cus
 function czNearSide(lat, lng) { const c = czCountryAt(lat, lng); return c && c.driveSide === 'left' ? -1 : 1; }
 function czCountryCurrent() { return czCountryState.cur; }
 
-// K5: radaru / policijas brīdinājumi pēc likuma (data/countries.js legal.speedCameraAlerts / policeAlerts).
-// Noteicošā ir valsts, kurā braucējs ir (GPS); bez GPS (karti skatoties) — punkta valsts. 'forbidden' / 'restricted' → false.
-// kind: 'camera' | 'police'. Nezināma valsts → true (kā līdz šim).
+// K5 + V3: radaru / policijas brīdinājumi pēc likuma (data/countries.js legal.speedCameraAlerts / policeAlerts).
+// Noteicošā ir valsts, kurā braucējs ir (GPS); bez GPS (karti skatoties) — punkta valsts. kind: 'camera' | 'police'.
+//   radari:   'forbidden' / 'restricted' → false; 'allowed' / 'unknown' / nezināma valsts → true (kā līdz šim)
+//   policija: TIKAI 'allowed' → true (V3, īpašnieka lēmums 11.12.2026). Nezināma valsts, jūra, nepārbaudīta valsts → false.
+//             Atkarīgā teritorija (piem. GB aizjūras) — tikai, ja tā ir vecākvalsts legal.policeTerritories sarakstā.
+// Serveris (report_create) to pašu policijas noteikumu pārbauda ar tools/build-police-regions.mjs datiem (migrācija Nr. 54).
 function czEnforcementAllowed(kind, lat, lng) {
   const c = czCountryState.cur || czCountryAt(lat, lng);
   const L = c && c.rules && c.rules.legal;
-  const v = L ? (kind === 'police' ? L.policeAlerts : L.speedCameraAlerts) : 'unknown';
+  if (kind === 'police') return czPoliceOk(c);
+  const v = L ? L.speedCameraAlerts : 'unknown';
   return v !== 'forbidden' && v !== 'restricted';
+}
+function czPoliceOk(c) {
+  const L = c && c.rules && c.rules.legal;
+  if (!L || L.policeAlerts !== 'allowed') return false;
+  return c.code === c.rules.code || (Array.isArray(L.policeTerritories) && L.policeTerritories.includes(c.code));
 }
 // Valsts nosaukums lietotāja valodā (Intl), ja nav — no datiem / kods
 function czCountryName(code) {

@@ -51,3 +51,4 @@
 48 global-6-coin-day-tz.sql
 49 shop-1-daily.sql
 50 reports-3-ask-after-drive.sql
+54 reports-5-police-legal.sql
