@@ -1117,3 +1117,11 @@ brīžiem atbild 0,1–0,3 s, brīžiem atdod „200” ar kļūdas lapu. Lietot
 - **Labojums (`tools/osm-fetch.sh`):** ja kešatmiņas nav, Geofabrik mēģina vēl 3 reizes ik 5 min (10.12. gadījums), tikai tad
   kļūda; ar kešatmiņu — negaida, uzreiz rezerve. Testi `tests/osm-fetch-test.sh` +3.
 - **Paliek:** GitHub ieplānotie darbi kavējas (tāpat kā V12) — dati atjaunojas 1× dienā, bet ne 04:17; brīdinājums pēc 48 h strādā.
+
+## V2 no audita 09.12 — Mapillary kļūmes laikā (zars `mly-quiet`, 11.12.2026)
+
+- **Problēma:** kamēr Mapillary nestrādā, „Ielādē zīmes…” mirgo ik 5 s – 2 min (atkārtojumi) bez paskaidrojuma.
+- **Labojums:** `app-gl.js` — atkārtojumos kļūmes laikā indikators netiek rādīts (tikai pirmajā mēģinājumā);
+  `mapillary.js` `mlyDownNotice()` — vienreiz ziņa „Zīmju serveris (Mapillary) šobrīd neatbild — kartē var trūkt dažu zīmju.
+  Mēģināšu vēlreiz fonā.” (LV / EN / RU), ne biežāk kā reizi 30 min. Pēc atjaunošanās — parastais indikators.
+- **Tests:** run.js „11.12 V2” (4 kļūmes pēc kārtas → 1 indikators, 1 ziņa; pēc 30 min — vēl 1; pēc atjaunošanās — indikators).
