@@ -1460,3 +1460,9 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
   vēlreiz bez vietas (kā agrāk). `reports.js` `shopGet(tz, loc)`.
 - **Politika:** teksta melnraksts gaida īpašnieka apstiprinājumu (5. punkts — josla pēc aptuvenās vietas).
 - **Testi:** `shop-tz-test.sql` 11 (SQL 1761 / 0), run.js „14.12 V10”.
+
+## V10 — politikas teksts (zars `shop-tz-text`, bāze PR #33, 14.12.2026)
+
+- Īpašnieks LV tekstu apstiprināja 14.12.2026; EN / RU tulkoti. Versija 2026-12-05: 5. punkts (laika josla — pēc aptuvenās
+  vietas ~1 km, maiņa reizi 7 dienās, bez konta vieta netiek saglabāta) + 10. punkta ieraksts. `docs/JURISTAM.md` — V10.
+- Kods — PR #35 (Nr. 55). Nr. 55 palaists testa projektā 14.12.2026 (status.sql „VISS KĀRTĪBĀ”); produkcijā — nav.

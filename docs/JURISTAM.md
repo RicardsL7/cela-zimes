@@ -100,3 +100,21 @@ stāvēšanas atbilde paliek tā pati (testi ar Rīgas OSM datiem).
 2. Vai testētāju e-pasta un IP reģistrēšanai (Access) pietiek ar leģitīmajām interesēm un šo aprakstu, vai testētājiem
    vajag atsevišķu paziņojumu pirms pieteikšanās (Access PIN lapā)?
 3. Vai Access sīkdatne (pieteikšanās atcerēšanās) ir „stingri nepieciešama” un neprasa piekrišanu?
+
+## V10 — veikala laika josla pēc atrašanās vietas (14.12.2026)
+
+Īpašnieks LV tekstu apstiprināja 14.12.2026; EN / RU — tulkojums. Ielikts versijā **2026-12-05** (PR #7), 5. punktā un
+10. punkta ierakstā. Kods — PR #35 (servera migrācija Nr. 55): josla vairs netiek ņemta no ierīces iestatījuma, to nosaka
+serveris pēc aptuvenās vietas (~1 km), lai lietotājs nevarētu izvēlēties citu joslu un redzēt / pirkt rītdienas piedāvājumu agrāk.
+
+**Teksts (5. punkts, LV):**
+> laika josla — to nosaka serveris pēc tavas aptuvenās atrašanās vietas (~1 km), atverot veikalu vai apstiprinot ziņojumus,
+> un maina ne biežāk kā reizi 7 dienās (lai „šodiena” un dienas piedāvājums veikalā mainītos tavā pusnaktī); bez konta šī
+> vieta netiek saglabāta
+
+**10. punkts (pievienots 2026-12-05 ierakstam):** „veikala laika josla — pēc aptuvenās atrašanās vietas, nevis ierīces iestatījuma (5. punkts)”.
+
+**Jautājumi:**
+1. Vai aptuvenās vietas (~1 km) nosūtīšana, atverot veikalu, ir pietiekami aprakstīta 5. punktā (pamatojums — līgums un
+   leģitīmās intereses: godīgs dienas piedāvājums visiem), vai to jāmin arī 2. punktā („Lietošana bez konta”)?
+2. Saglabāta tiek tikai laika josla (ne vieta) — vai tas jāpasaka tekstā skaidrāk?
