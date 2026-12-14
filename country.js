@@ -113,7 +113,11 @@ function czCountryReady() {
   if (S.index) return Promise.resolve(true);
   if (S.loading) return S.loading;
   if (typeof fetch !== 'function') return Promise.resolve(false);
-  S.loading = fetch('data/borders.json').then(r => r.ok ? r.json() : null).then(j => czCountryIndex(j))
+  // V9: robežas (~180 KB gzip) — pēc lapas „load” un ar zemu prioritāti, lai nekonkurē ar karti pirmajā atvēršanā.
+  // Līdz tam valsts nav zināma (droši: policija nerādās, vienības — no iepriekšējā), nākamais GPS punkts to nosaka.
+  const doc = czCountryWin.document, after = doc && doc.readyState !== 'complete'
+    ? new Promise(r => czCountryWin.addEventListener('load', () => r(), { once: true })) : Promise.resolve();
+  S.loading = after.then(() => fetch('data/borders.json', { priority: 'low' })).then(r => r.ok ? r.json() : null).then(j => czCountryIndex(j))
     .catch(e => { if (typeof czReportError === 'function') czReportError(e, 'country'); S.loading = null; return false; });
   return S.loading;
 }

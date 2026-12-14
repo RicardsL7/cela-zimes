@@ -1435,3 +1435,16 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
 - Tests run.js „V8”: juridiskās lapas ielādē tikai sarakstā esošos failus, saites tikai uz lietotni / juridiskajām lapām / e-pastu,
   `legal.css` bez ārējiem failiem, saraksts = Cloudflare soļi, teksti LV / EN / RU.
 - Cloudflare nav aiztikts.
+## V9 no audita — pirmā atvēršana (zars `perf-first-open`, 14.12.2026)
+
+- **Mērījums** (`tests/first-open.js`: būvētā vietne, gzip + ETag kā GitHub Pages, Chromium, Rīga; pirms → pēc):
+  līdz lapas „load” 82 → 76 faili, **1377 → 1202 KB gzip**; pirmajās 15 s **143 → 81 pieprasījums, 2040 → 1530 KB gzip (−25 %)**;
+  JS atmiņa 23–24 MB.
+- **Galvenais cēlonis:** sw.js uzstādīšana pirmajā atvēršanā ar `cache: 'reload'` lejupielādēja visus ~63 lietotnes failus
+  otrreiz (arī MapLibre, robežas, i18n) — tieši tad, kad lādējas karte. Tagad: versijas faili (`?v=`, `vendor/`) — no pārlūka
+  kešatmiņas (`default`), pārējie — `no-cache` (ETag → 304, tātad vienmēr svaigi); sw.js reģistrē pēc „load” + miera (≤ 3 s).
+  Paliek 1 dublikāts — `maplibre-gl-worker.mjs` (Chromium moduļu darbinieka skriptu kešatmiņā neliek).
+- **Robežas (borders.json, 178 KB gzip):** pēc lapas „load” un `priority: 'low'` (līdz tam valsts nezināma — droši).
+- **Nav darīts (vajag lēmumu):** zīmju šūnu (`data/osm-signs`, Rīgā 5 faili, 328 KB gzip / 2,6 MB) liekie tagi — ietaupītu ~20 %
+  gzip, bet tagus lasa vairākas funkcijas (zīmes, laika noteikumi, brīdinājumi ar nosaukumu); vajag līdzvērtības testu.
+- Testi: run.js „11.12 V9” (sw.js kešatmiņas režīmi, robežas pēc „load”), B14 pwa.js (reģistrē pēc „load”); bezsaistes tests ✓.
