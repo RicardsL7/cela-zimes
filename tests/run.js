@@ -1683,6 +1683,20 @@ test('11.12 V9: pirmā atvēršana — sw.js neielādē failus otrreiz, robežas
   eq(JSON.stringify(calls), JSON.stringify([['data/borders.json', { priority: 'low' }]]), 'pēc „load” — viens pieprasījums, zema prioritāte');
 });
 
+test('14.12 V10: veikala josla no vietas — lietotne sūta aptuvenu GPS vietu (~1 km), ne kartes centru', async () => {
+  const sh = fs.readFileSync(path.join(__dirname, '..', 'shop.js'), 'utf8');
+  ok(sh.includes('await api.shopGet(shopTz(), loc).catch(e => { if (loc && e && e.status === 404) return api.shopGet(shopTz()); throw e; })') && sh.includes('Math.round(me.lat * 100) / 100') && !sh.slice(sh.indexOf('function shopLoc'), sh.indexOf('function shopNow')).includes('getCenter'), 'shop.js: aptuvenā GPS vieta; serverī nav Nr. 55 (404) — vēlreiz bez vietas');
+  // reports.js: bez vietas — tikai p_tz (vecais serveris Nr. 49 strādā); ar vietu — p_lat, p_lng
+  const vm = require('vm'), calls = [];
+  const src = fs.readFileSync(path.join(__dirname, '..', 'reports.js'), 'utf8');
+  const m = src.match(/  shopGet\(tz, loc\) \{[\s\S]*?\n  \}/);
+  const obj = vm.runInNewContext('({ _rpc(n, a) { calls.push([n, a]); },' + m[0] + '})', { calls, isFinite });
+  obj.shopGet('Asia/Tokyo'); obj.shopGet('Asia/Tokyo', { lat: 35.68, lng: 139.69 });
+  eq(JSON.stringify(calls), JSON.stringify([['shop_get', { p_tz: 'Asia/Tokyo' }], ['shop_get', { p_tz: 'Asia/Tokyo', p_lat: 35.68, p_lng: 139.69 }]]), 'RPC parametri');
+  const sql = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'shop-2-tz-location.sql'), 'utf8');
+  ok(sql.includes('z := cz_tz_at(p_lat, p_lng);') && sql.includes("tz := coalesce(z, 'UTC');") && sql.includes('drop function if exists public.shop_tz_init(uuid, text);'), 'serveris: josla no vietas, ierīces joslai netic');
+});
+
 test('V. Sastrēgumi: anonīmi mērījumi, privātuma zonas, līmeņi, maršruta kavējums', () => {
   const T = require('../traffic.js');
   const lat0 = 56.95, lng0 = 24.10, cos = Math.cos(lat0 * Math.PI / 180);
@@ -6316,7 +6330,7 @@ exit 0
     const js = rdS('shop.js'), api = rdS('reports.js');
     ok(js.includes('Intl.DateTimeFormat().resolvedOptions().timeZone') && js.includes('Date.parse(shop.data.next_at) - shopNow()'), 'josla — ierīces, laiks — servera');
     ok(!js.includes('Europe/Riga') && !js.includes('getTimezoneOffset'), 'klientā nav fiksētas joslas vai nobīdes');
-    ok(api.includes("shopGet(tz) { return this._rpc('shop_get', { p_tz: tz || null }); }") && api.includes("this._rpc('shop_buy', { p_skin: skin, p_request: requestId }, { account: true })")
+    ok(api.includes("shopGet(tz, loc) {") && api.includes("a.p_lat = loc.lat; a.p_lng = loc.lng;") && api.includes("this._rpc('shop_buy', { p_skin: skin, p_request: requestId }, { account: true })")
       && api.includes("streakCheckin() { return this._rpc('streak_checkin', {}, { account: true }); }"), 'API: shop_get / shop_buy / streak_checkin');
     ok(js.includes('if (!api || !api.streakCheckin || shop.ok === false || !a || !a.hasSession || !a.hasSession()) return;'), 'kontu tikai sērijas dēļ neveido');
     const LV = /[āčēģīķļņšūžĀČĒĢĪĶĻŅŠŪŽ]/;

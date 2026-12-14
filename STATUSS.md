@@ -1448,3 +1448,15 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
 - **Nav darīts (vajag lēmumu):** zīmju šūnu (`data/osm-signs`, Rīgā 5 faili, 328 KB gzip / 2,6 MB) liekie tagi — ietaupītu ~20 %
   gzip, bet tagus lasa vairākas funkcijas (zīmes, laika noteikumi, brīdinājumi ar nosaukumu); vajag līdzvērtības testu.
 - Testi: run.js „11.12 V9” (sw.js kešatmiņas režīmi, robežas pēc „load”), B14 pwa.js (reģistrē pēc „load”); bezsaistes tests ✓.
+## V10 no audita — veikala josla tikai no vietas (zars `shop-tz`, bāze PR #31, Nr. 55, 14.12.2026)
+
+- **Īpašnieka lēmums (14.12.2026):** josla no GPS (variants „Josla no GPS”).
+- **Problēma:** `shop_get(p_tz)` ticēja ierīces joslai — bez konta katrā pieprasījumā (var redzēt rītdienas piedāvājumu),
+  ar kontu pirmajā reizē (`shop_tz_init`: piem. +14 h uz visiem laikiem → pērk agrāk par citiem).
+- **Serveris `supabase/shop-2-tz-location.sql` (Nr. 55):** `shop_get(p_tz, p_lat, p_lng)` — josla `cz_tz_at(vieta)`;
+  konts — `wallet_tz_note` (pirmā reize uzreiz, maiņa reizi 7 dienās); bez vietas — saglabātā josla (nav → Europe/Riga);
+  bez konta — vietas josla vai UTC. `p_tz` netiek lietots, `shop_tz_init` izdzēsts. Rollback fails. Nav palaists nekur.
+- **Lietotne:** `shop.js` sūta aptuvenu GPS vietu (~1 km, tikai `state.me`, ne kartes centru); ja serverī vēl nav Nr. 55 (404) —
+  vēlreiz bez vietas (kā agrāk). `reports.js` `shopGet(tz, loc)`.
+- **Politika:** teksta melnraksts gaida īpašnieka apstiprinājumu (5. punkts — josla pēc aptuvenās vietas).
+- **Testi:** `shop-tz-test.sql` 11 (SQL 1761 / 0), run.js „14.12 V10”.
