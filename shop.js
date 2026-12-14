@@ -27,6 +27,13 @@ function shopStore(k, v) { try { if (v == null) localStorage.removeItem(k); else
 function shopRead(k) { try { return localStorage.getItem(k); } catch { return null; } }
 function shopApi() { return typeof reportsApi !== 'undefined' && reportsApi ? reportsApi : null; }
 function shopTz() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch { return null; } }
+// V10: serveris joslu nosaka pats pēc aptuvenas vietas (~1 km — joslai pietiek); tikai GPS (state.me), ne kartes centrs.
+// Bez GPS: konts — saglabātā josla, bez konta — UTC diena.
+function shopLoc() {
+  const me = typeof state !== 'undefined' && state && state.me;
+  if (!me || !isFinite(me.lat) || !isFinite(me.lng)) return null;
+  return { lat: Math.round(me.lat * 100) / 100, lng: Math.round(me.lng * 100) / 100 };
+}
 function shopNow() { return Date.now() + shop.offset; }
 function shopActive() { return shop.ok === true && !!shop.data; }
 function shopUuid() {
@@ -82,7 +89,9 @@ async function shopLoad() {
   shop.loading = (async () => {
     try {
       const t0 = Date.now();
-      const d = await api.shopGet(shopTz());
+      const loc = shopLoc();
+      // Serverī vēl nav Nr. 55 (shop_get ar vietu nav) → 404; tad vēlreiz bez vietas (Nr. 49 — kā agrāk)
+      const d = await api.shopGet(shopTz(), loc).catch(e => { if (loc && e && e.status === 404) return api.shopGet(shopTz()); throw e; });
       if (d && d.now) shop.offset = Date.parse(d.now) - Math.round((t0 + Date.now()) / 2);
       shop.data = d; shop.ok = true; shop.offline = false;
       shopStore(SHOP_CACHE_KEY, JSON.stringify(d));

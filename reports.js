@@ -222,7 +222,12 @@ class ReportsApi {
   async skins() { return (await this._rpc('skins_list', {})) || []; }
   buy(skin) { return this._rpc('skin_buy', { p_skin: skin }, { account: true }); }
   // Dienas veikals (supabase/shop-1-daily.sql, Nr. 49). Apskatīt var bez konta (tad bez maka); kontu tikai apskatei neveido.
-  shopGet(tz) { return this._rpc('shop_get', { p_tz: tz || null }); }
+  // V10: josla — no aptuvenas vietas (serveris, Nr. 55); p_tz vecajam serverim (Nr. 49) un saderībai
+  shopGet(tz, loc) {
+    const a = { p_tz: tz || null };
+    if (loc && isFinite(loc.lat) && isFinite(loc.lng)) { a.p_lat = loc.lat; a.p_lng = loc.lng; }
+    return this._rpc('shop_get', a);
+  }
   shopBuy(skin, requestId) { return this._rpc('shop_buy', { p_skin: skin, p_request: requestId }, { account: true }); }
   streakCheckin() { return this._rpc('streak_checkin', {}, { account: true }); }
   equip(skin) { return this._rpc('skin_equip', { p_skin: skin || null }, { account: true }); }

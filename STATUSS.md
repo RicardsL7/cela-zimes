@@ -1694,3 +1694,16 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
   `cz_police_ok`, `report_create` → `police_not_allowed` (arī vecām lietotnes versijām). Atcelšana — rollback fails.
 - **Testi:** police-legal-test.sql 19, run.js „V3” (30 vietas), K5 / 5. posms / 3. posms atjaunoti.
 - Nr. 54 nav palaists nekur. Apvienošanas secība: #21 → #25 → #26 → #4 → V3.
+
+## V10 no audita — veikala josla tikai no vietas (zars `shop-tz`, bāze PR #31, Nr. 55, 14.12.2026)
+
+- **Īpašnieka lēmums (14.12.2026):** josla no GPS (variants „Josla no GPS”).
+- **Problēma:** `shop_get(p_tz)` ticēja ierīces joslai — bez konta katrā pieprasījumā (var redzēt rītdienas piedāvājumu),
+  ar kontu pirmajā reizē (`shop_tz_init`: piem. +14 h uz visiem laikiem → pērk agrāk par citiem).
+- **Serveris `supabase/shop-2-tz-location.sql` (Nr. 55):** `shop_get(p_tz, p_lat, p_lng)` — josla `cz_tz_at(vieta)`;
+  konts — `wallet_tz_note` (pirmā reize uzreiz, maiņa reizi 7 dienās); bez vietas — saglabātā josla (nav → Europe/Riga);
+  bez konta — vietas josla vai UTC. `p_tz` netiek lietots, `shop_tz_init` izdzēsts. Rollback fails. Nav palaists nekur.
+- **Lietotne:** `shop.js` sūta aptuvenu GPS vietu (~1 km, tikai `state.me`, ne kartes centru); ja serverī vēl nav Nr. 55 (404) —
+  vēlreiz bez vietas (kā agrāk). `reports.js` `shopGet(tz, loc)`.
+- **Politika:** teksta melnraksts gaida īpašnieka apstiprinājumu (5. punkts — josla pēc aptuvenās vietas).
+- **Testi:** `shop-tz-test.sql` 11 (SQL 1761 / 0), run.js „14.12 V10”.

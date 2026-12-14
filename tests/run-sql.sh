@@ -122,6 +122,9 @@ STEPS=(
   # V3: ziņojumi par policiju tikai atļautās valstīs (Nr. 54; palaižama atkārtoti); pēc tā — A6 un tiesību scenāriji
   s:reports-5-police-legal.sql s:reports-5-police-legal.sql
   t:police-legal-test.sql t:coin-guard-test.sql t:grants-test.sql
+  # V10: veikala josla tikai no vietas (Nr. 55; palaižama atkārtoti)
+  s:shop-2-tz-location.sql s:shop-2-tz-location.sql
+  t:shop-tz-test.sql t:grants-test.sql
 )
 
 fail=0; pass=0
