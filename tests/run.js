@@ -1518,6 +1518,21 @@ test('U. Sagatavotie OSM dati: šūnas, stāvlaukums, pārejas', async () => {
   eq(v2.elements.filter(e => e.type === 'way' && e.tags.highway).length, 1, 'iela no vairākām šūnām — vienreiz');
 });
 
+test('11.12 V9: pirmā atvēršana — sw.js neielādē failus otrreiz, robežas pēc „load” ar zemu prioritāti', async () => {
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  ok(sw.includes("{ cache: fixed ? 'default' : 'no-cache' }") && !sw.includes("cache: 'reload'"), 'sw.js: versijas faili no pārlūka kešatmiņas, pārējie — pārbaude serverī (304)');
+  // country.js: kamēr lapa ielādējas, robežas nejautā; pēc „load” — fetch ar priority: 'low'
+  const vm = require('vm'), calls = [], ev = {};
+  const win = { document: { readyState: 'loading' }, addEventListener: (n, f) => { ev[n] = f; }, CustomEvent: function () {}, dispatchEvent() {} };
+  const ctx = vm.createContext({ window: win, fetch: (u, o) => { calls.push([u, o]); return Promise.resolve({ ok: true, json: async () => ({ f: [] }) }); }, Promise, console });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'country.js'), 'utf8').replace(/^const czCountryWin = .*$/m, 'const czCountryWin = window;'), ctx);
+  await new Promise(r => setTimeout(r, 5));
+  eq(calls.length, 0, 'pirms „load” — robežas nejautā');
+  ok(typeof ev.load === 'function', 'gaida „load”');
+  ev.load(); await new Promise(r => setTimeout(r, 5));
+  eq(JSON.stringify(calls), JSON.stringify([['data/borders.json', { priority: 'low' }]]), 'pēc „load” — viens pieprasījums, zema prioritāte');
+});
+
 test('V. Sastrēgumi: anonīmi mērījumi, privātuma zonas, līmeņi, maršruta kavējums', () => {
   const T = require('../traffic.js');
   const lat0 = 56.95, lng0 = 24.10, cos = Math.cos(lat0 * Math.PI / 180);
@@ -5058,7 +5073,8 @@ test('A08: datubāzes testos ir VISI supabase/*.sql faili un visi SQL scenāriji
       const w = { location: { protocol: proto, hostname: 'growlab.cc' }, ls,
         navigator: { onLine: true, serviceWorker: { register: async (u, o) => { w.reg = [u, o]; return {}; }, getRegistrations: async () => regs } },
         document: { readyState: 'complete', body, createElement: el, getElementById: id => ({ topbar, navBanner: nav }[id] || null), addEventListener() {} },
-        addEventListener(ev, f) { (w.ev = w.ev || {})[ev] = f; }, Capacitor: native ? { isNativePlatform: () => true } : undefined, regs };
+        addEventListener(ev, f) { (w.ev = w.ev || {})[ev] = f; }, Capacitor: native ? { isNativePlatform: () => true } : undefined, regs,
+        requestIdleCallback(f, o) { w.idle = o; f(); } };
       return w;
     };
     const load = () => { delete require.cache[require.resolve('../pwa.js')]; return require('../pwa.js'); };
@@ -5076,6 +5092,12 @@ test('A08: datubāzes testos ir VISI supabase/*.sql faili un visi SQL scenāriji
     P = load(); w = mk(false, 'http:');
     P.czPwaInit(w); await new Promise(r => setTimeout(r, 5));
     ok(!w.reg, 'http (nedrošs) — nereģistrē');
+    // V9: pirmajā atvēršanā reģistrē tikai pēc „load” un brīža miera (nekonkurē ar karti)
+    P = load(); w = mk(false); w.document.readyState = 'interactive';
+    P.czPwaInit(w); await new Promise(r => setTimeout(r, 5));
+    ok(!w.reg && typeof w.ev.load === 'function', 'V9: pirms „load” — vēl nereģistrē');
+    w.ev.load(); await new Promise(r => setTimeout(r, 5));
+    ok(w.reg && w.idle && w.idle.timeout === 3000, 'V9: pēc „load” + miera (≤ 3 s) — reģistrē');
   });
   test('B14: manifests, ikonas, lapas, CSP, privātums, CI', () => {
     const m = JSON.parse(rd('manifest.webmanifest'));

@@ -65,6 +65,7 @@ function czPwaPlace(w, el) {
   } catch { /* paliek CSS vieta */ }
 }
 
+const CZ_PWA_IDLE_MS = 3000;
 function czPwaInit(w) {
   if (!w || w.__czPwa) return;
   w.__czPwa = true;
@@ -73,7 +74,11 @@ function czPwaInit(w) {
   w.addEventListener('resize', () => { if (CZ_PWA.el && !CZ_PWA.el.hidden) czPwaPlace(w, CZ_PWA.el); });
   const start = () => {
     if (w.navigator && w.navigator.onLine === false) czPwaBanner(w, 'offline');
-    czPwaRegister(w);
+    // V9: sw.js reģistrē pēc lapas „load” un brīža miera — pirmajā atvēršanā tā uzstādīšana (visi lietotnes faili kešā)
+    // vairs nekonkurē ar karti un ņem failus no pārlūka kešatmiņas, ko lapa tikko ielādēja (sw.js czSwInstall)
+    const reg = () => czPwaRegister(w);
+    const idle = () => (typeof w.requestIdleCallback === 'function' ? w.requestIdleCallback(reg, { timeout: CZ_PWA_IDLE_MS }) : w.setTimeout(reg, CZ_PWA_IDLE_MS));
+    if (w.document.readyState === 'complete') idle(); else w.addEventListener('load', idle, { once: true });
   };
   if (w.document.readyState === 'loading') w.document.addEventListener('DOMContentLoaded', start); else start();
 }
