@@ -1568,3 +1568,9 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
 - Tests run.js „V8”: juridiskās lapas ielādē tikai sarakstā esošos failus, saites tikai uz lietotni / juridiskajām lapām / e-pastu,
   `legal.css` bez ārējiem failiem, saraksts = Cloudflare soļi, teksti LV / EN / RU.
 - Cloudflare nav aiztikts.
+
+## V10 — politikas teksts (zars `shop-tz-text`, bāze PR #33, 14.12.2026)
+
+- Īpašnieks LV tekstu apstiprināja 14.12.2026; EN / RU tulkoti. Versija 2026-12-05: 5. punkts (laika josla — pēc aptuvenās
+  vietas ~1 km, maiņa reizi 7 dienās, bez konta vieta netiek saglabāta) + 10. punkta ieraksts. `docs/JURISTAM.md` — V10.
+- Kods — PR #35 (Nr. 55). Nr. 55 palaists testa projektā 14.12.2026 (status.sql „VISS KĀRTĪBĀ”); produkcijā — nav.

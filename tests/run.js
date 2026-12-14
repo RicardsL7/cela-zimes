@@ -1810,6 +1810,16 @@ test('V8: juridiskās lapas publiskas — ielādē tikai data/public-paths.json 
   ok(fs.readFileSync(path.join(root, 'docs', 'JURISTAM.md'), 'utf8').includes('Cloudflare Data Processing Addendum'), 'JURISTAM — DPA piezīme');
 });
 
+test('14.12 V10: politikā veikala josla pēc aptuvenās vietas (LV / EN / RU, 5. un 10. punkts)', () => {
+  for (const [f, must] of [['privacy.html', ['to nosaka serveris pēc tavas aptuvenās atrašanās vietas (~1 km)', 'bez konta šī vieta netiek saglabāta', 'veikala laika josla — pēc aptuvenās atrašanās vietas, nevis ierīces iestatījuma (5. punkts)']],
+    ['privacy-en.html', ['the server determines it from your approximate location (~1 km)', 'without an account this location is not stored', 'the shop time zone — from your approximate location, not the device setting (section 5)']],
+    ['privacy-ru.html', ['его определяет сервер по вашему примерному местоположению (~1 км)', 'без учётной записи это местоположение не сохраняется', 'часовой пояс магазина — по примерному местоположению, а не по настройке устройства (пункт 5)']]]) {
+    const t = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+    for (const m of must) ok(t.includes(m), f + ': ' + m.slice(0, 40));
+  }
+  ok(fs.readFileSync(path.join(__dirname, '..', 'docs', 'JURISTAM.md'), 'utf8').includes('## V10 — veikala laika josla'), 'JURISTAM — V10');
+});
+
 test('V. Sastrēgumi: anonīmi mērījumi, privātuma zonas, līmeņi, maršruta kavējums', () => {
   const T = require('../traffic.js');
   const lat0 = 56.95, lng0 = 24.10, cos = Math.cos(lat0 * Math.PI / 180);
