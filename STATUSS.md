@@ -1237,6 +1237,11 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
   kešatmiņas (`default`), pārējie — `no-cache` (ETag → 304, tātad vienmēr svaigi); sw.js reģistrē pēc „load” + miera (≤ 3 s).
   Paliek 1 dublikāts — `maplibre-gl-worker.mjs` (Chromium moduļu darbinieka skriptu kešatmiņā neliek).
 - **Robežas (borders.json, 178 KB gzip):** pēc lapas „load” un `priority: 'low'` (līdz tam valsts nezināma — droši).
-- **Nav darīts (vajag lēmumu):** zīmju šūnu (`data/osm-signs`, Rīgā 5 faili, 328 KB gzip / 2,6 MB) liekie tagi — ietaupītu ~20 %
-  gzip, bet tagus lasa vairākas funkcijas (zīmes, laika noteikumi, brīdinājumi ar nosaukumu); vajag līdzvērtības testu.
+- **Iespējams uzlabojums nākotnē (īpašnieka lēmums 14.12.2026 — pagaidām NEDARĪT, ieguvums par mazu pret risku pazaudēt zīmes):**
+  zīmju šūnās (`data/osm-signs`, Rīgā 5 faili, 328 KB gzip / 2,6 MB) atmest tagus, ko lietotne nelasa (piem. `surface`, `lit`,
+  `sidewalk*`, `cycleway*`, `lanes*`) — ~20 % mazāk gzip. Tagus lasa vairākas funkcijas (`classifyNode`, `readTimeRules`,
+  `readOsmAlert` ar `name`, `parseMaxspeed`, `speedCondition`). Darīt TIKAI ar testu, kas visām Latvijas šūnām pierāda, ka
+  `processOsmElements` rezultāts nemainās: tās pašas zīmes (vieta, veids, vērtība), tie paši ceļu ātrumi un nosacījumi,
+  laika noteikumi un brīdinājumi.
+- **V9 pabeigts** (īpašnieka lēmums 14.12.2026).
 - Testi: run.js „11.12 V9” (sw.js kešatmiņas režīmi, robežas pēc „load”), B14 pwa.js (reģistrē pēc „load”); bezsaistes tests ✓.
