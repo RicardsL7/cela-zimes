@@ -1476,3 +1476,12 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
   neskan** (kļūdains GPS punkts nedrīkst dot viltus trauksmi). Ja vajag brīdinājumu arī tad — atsevišķs lēmums (piem. tikai ar ±10 m).
 - **Testi:** run.js „15.12 V13” (13 m/s Rīgā, Tromsø, Sidnejā, pie antimeridiāna; stāvot; 120 km/h; vājš punkts; lēciens; 5 s logs),
   map-smoke „V13” (Playwright: 13 m/s bez ātruma → „≈47”, nav „over” pie 20 km/h ierobežojuma; ierīces ātrums → bez „≈”).
+## Z2 no audita — krievu teksts mazos ekrānos (zars `ru-small`, 15.12.2026)
+
+- **Jauns tests `tests/ui-fit.js` (CI):** LV / EN / RU × 360 / 375 / 390 px — navigācijas josla (sliktākais gadījums: „11:58 PM”,
+  „3 h 59 min · 123 km”), ziņošanas poga, meklēšanas vietturis, spidometra vienība, apakšējās pogas. Pirms labojuma krieviski:
+  vietturis nogriezts (327 > 238–268 px), „Сообщить” neietilpst (53 / 52 px), „km/h”; ar garu ceļu — laiks pieskaras „Завершить”.
+- **Labojumi:** spidometrā vienība pēc valodas (км/ч); „{*} h {*} min” tulkots („3 ч 59 мин”, agrāk „3 h 59 мин”); ierašanās
+  rinda lūst tikai pie „·” (daļas tulkotas, nedalāmas atstarpes); `#endNav` nesaspiežas, ≤ 400 px — mazāka atstarpe un burts;
+  RU pogas 56 px; meklēšanas lauks ≤ 380 px — mazāka iekšējā atstarpe + daudzpunkte; RU vietturis „Куда едем? Введите адрес”.
+- Ekrānuzņēmumi: CI artefakts nav; lokāli `node tests/ui-fit.js . /tmp/fit` → /tmp/fit-<valoda>-<platums>.png.

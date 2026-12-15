@@ -380,7 +380,7 @@ function renderSpeedo(kmh, res, over) {
   const badge = $('limitBadge'), known = kmh != null && !isNaN(kmh), stopped = known && kmh < 3;
   const U = czSpeedUnit(czCountryCurrent()), show = v => Math.round(czKmhTo(v, U));          // K1: mph / km/h pēc valsts
   $('speedValue').textContent = !known ? '–' : stopped ? '0' : String(show(kmh));
-  const unitEl = badge.querySelector ? badge.querySelector('.speedo-unit') : null; if (unitEl && unitEl.textContent !== U) unitEl.textContent = U;
+  const unitEl = badge.querySelector ? badge.querySelector('.speedo-unit') : null; const UL = U === 'mph' ? 'mph' : (typeof czT === 'function' ? czT('1 km/h').replace(/^1\s*/, '') : 'km/h'); if (unitEl && unitEl.textContent !== UL) unitEl.textContent = UL;   // Z2: км/ч
   badge.classList.toggle('stopped', !known || stopped);
   // v130: stāvot ~3 s — zīme un iedaļas maigi pazūd (tīrs aplis ar 0); sākot braukt — parādās atpakaļ
   if (stopped) {

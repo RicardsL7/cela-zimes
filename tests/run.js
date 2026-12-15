@@ -1743,6 +1743,23 @@ test('15.12 V13: ierīce nedod GPS ātrumu — aptuvens ātrums no punktiem (spi
   ok(osm.includes('const over = !state.me.speedApprox && isOverspeed(') && osm.includes("badge.classList.toggle('speed-approx'"), 'aptuvenam — nebrīdina, „≈”');
 });
 
+test('15.12 Z2: krieviski mazos ekrānos — km/h → км/ч, „{*} h {*} min” tulkots, ierašanās rinda lūst tikai pie „·”; ui-fit CI', () => {
+  const ru = fs.readFileSync(path.join(__dirname, '..', 'i18n-ru.js'), 'utf8'), en = fs.readFileSync(path.join(__dirname, '..', 'i18n-en.js'), 'utf8');
+  ok(ru.includes('"{*} h {*} min": "{*} ч {*} мин"') && en.includes('"{*} h {*} min": "{*} h {*} min"'), 'stundas un minūtes — tulkojums');
+  ok(ru.includes('"Kur brauksi? Ievadi galamērķi": "Куда едем? Введите адрес"'), 'RU vietturis — īsāks (ietilpst 360 px)');
+  const osm = fs.readFileSync(path.join(__dirname, '..', 'app-osm-gl.js'), 'utf8');
+  ok(osm.includes("czT('1 km/h').replace(/^1\\s*/, '')"), 'spidometra vienība pēc valodas (км/ч)');
+  ok(czAppSrc().includes("$('etaMeta').textContent = `${nbT(navTime(p.timeLeft))}\\u00a0· ${nbT(navDist(p.remaining))}`;"), 'ierašanās: daļas tulkotas, nedalāmas atstarpes');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'style-gl.css'), 'utf8');
+  ok(css.includes('.bottombar #endNav { flex: none; white-space: nowrap; }') && css.includes('html:lang(ru) .fab { width: 56px; }'), 'CSS: „Beigt” nesaspiežas; RU pogas platākas');
+  const wf = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'tests.yml'), 'utf8');
+  ok(wf.includes('node tests/ui-fit.js . "$RUNNER_TEMP/ui-fit"') && fs.existsSync(path.join(__dirname, 'ui-fit.js')), 'CI: tests/ui-fit.js');
+  // navTime ar stundām → „3 ч 59 мин” (i18n.js tulkotājs ar RU vārdnīcu)
+  const vm = require('vm'), ctx = vm.createContext({ console });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'nav.js'), 'utf8').split('\n').filter((l, i, a) => true).join('\n').replace(/^(?!function navTime)[\s\S]*?(function navTime\([\s\S]*?\n\})[\s\S]*$/, '$1'), ctx);
+  eq(vm.runInContext('navTime(3 * 3600 + 59 * 60)', ctx), '3 h 59 min', 'navTime');
+});
+
 test('V. Sastrēgumi: anonīmi mērījumi, privātuma zonas, līmeņi, maršruta kavējums', () => {
   const T = require('../traffic.js');
   const lat0 = 56.95, lng0 = 24.10, cos = Math.cos(lat0 * Math.PI / 180);
