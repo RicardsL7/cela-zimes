@@ -1754,6 +1754,10 @@ test('15.12 Z2: krieviski mazos ekrānos — km/h → км/ч, „{*} h {*} min�
   ok(css.includes('.bottombar #endNav.btn { flex: none; white-space: nowrap; }') && css.includes('html:lang(ru) .fab { width: 56px; }'), 'CSS: „Beigt” nesaspiežas; RU pogas platākas');
   const wf = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'tests.yml'), 'utf8');
   ok(wf.includes('node tests/ui-fit.js . "$RUNNER_TEMP/ui-fit"') && fs.existsSync(path.join(__dirname, 'ui-fit.js')), 'CI: tests/ui-fit.js');
+  const i18 = fs.readFileSync(path.join(__dirname, '..', 'i18n.js'), 'utf8');
+  ok(i18.includes('try { if (Intl.getCanonicalLocales(nav).length) return nav; } catch (e) {}'), 'czLocale: nederīgs pārlūka valodas kods („en-US@posix”) — nekļūdās');
+  let bad = false; try { Intl.getCanonicalLocales('en-US@posix'); } catch (e) { bad = true; }
+  ok(bad, 'Intl tiešām nepieņem „en-US@posix”');
   // navTime ar stundām → „3 ч 59 мин” (i18n.js tulkotājs ar RU vārdnīcu)
   const vm = require('vm'), ctx = vm.createContext({ console });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'nav.js'), 'utf8').split('\n').filter((l, i, a) => true).join('\n').replace(/^(?!function navTime)[\s\S]*?(function navTime\([\s\S]*?\n\})[\s\S]*$/, '$1'), ctx);
