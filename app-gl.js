@@ -1501,7 +1501,9 @@ function updateNav() {
   }
   if (!navG.raf) navRenderCard(p.loc.along);       // kartīte, bulta un attālums — nav-guide.js (kadros — no paredzētās vietas)
   $('etaTime').textContent = clockIn(p.timeLeft);
-  $('etaMeta').textContent = `${navTime(p.timeLeft)} · ${navDist(p.remaining)}`;
+  // Z2: katru daļu tulko atsevišķi un sasien ar nedalāmo atstarpi — rindas lūzums tikai pie „·” (mazos ekrānos ≤ 2 rindas)
+  const nbT = x => (typeof czT === 'function' ? czT(x) : x).replace(/ /g, '\u00a0');
+  $('etaMeta').textContent = `${nbT(navTime(p.timeLeft))}\u00a0· ${nbT(navDist(p.remaining))}`;
   $('recenterMeta').textContent = $('etaMeta').textContent;
   $('streetName').textContent = navStreetName(p.cur);
   const goodFix = state.gpsQuality !== 'poor';    // vājš GPS — progresu un nobraukšanu nevērtē

@@ -1,0 +1,88 @@
+// Z2 (audits): vai teksti ietilpst mazos ekrānos visās valodās (LV / EN / RU) — 360, 375 un 390 px platumā.
+// Playwright (Chromium) ar lietotnes fontiem. Pārbauda: navigācijas josla (ierašanās laiks ↔ „Beigt”), ziņošanas poga,
+// meklēšanas vietturis, spidometra vienība, apakšējās pogas. Ekrānuzņēmumi: <izvade>-<valoda>-<platums>.png.
+// Lietošana: node tests/ui-fit.js <vietnes mape> <izvade>   (izeja 1, ja kaut kas neietilpst)
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path');
+const [ROOT, OUT] = process.argv.slice(2);
+const mime = f => /\.m?js$/.test(f) ? 'text/javascript' : f.endsWith('.css') ? 'text/css' : f.endsWith('.html') ? 'text/html' : f.endsWith('.json') ? 'application/json'
+  : f.endsWith('.svg') ? 'image/svg+xml' : f.endsWith('.png') ? 'image/png' : f.endsWith('.woff2') ? 'font/woff2' : 'application/octet-stream';
+const STYLE = { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#dde' } }] };
+(async () => {
+  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const authSrc = fs.readFileSync(path.join(ROOT, 'auth.js'), 'utf8');
+  const v = { terms: (authSrc.match(/CZ_TERMS_VERSION = '([^']+)'/) || [])[1], privacy: (authSrc.match(/CZ_PRIVACY_VERSION = '([^']+)'/) || [])[1] };
+  const all = {}, bad = [];
+  for (const lang of ['lv', 'en', 'ru']) for (const w of [360, 375, 390]) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: 'Europe/Riga',
+      serviceWorkers: 'block', geolocation: { latitude: 56.95, longitude: 24.11 }, permissions: ['geolocation'] });
+    await ctx.addInitScript(a => { try { localStorage.setItem('cz.consent', JSON.stringify({ terms: a.v.terms, privacy: a.v.privacy, at: 'x' })); localStorage.setItem('cz.lang', a.lang); localStorage.setItem('cz.traffic.share', 'no'); localStorage.setItem('cz.traffic.shareVer', '9999'); } catch (e) {} }, { v, lang });
+    await ctx.route('**/*', route => {
+      const u = new URL(route.request().url());
+      if (u.hostname === 'app.test') {
+        const f = path.join(ROOT, decodeURIComponent(u.pathname === '/' ? '/index.html' : u.pathname));
+        return fs.existsSync(f) && fs.statSync(f).isFile() ? route.fulfill({ status: 200, body: fs.readFileSync(f), headers: { 'content-type': mime(f) } }) : route.fulfill({ status: 404, body: '' });
+      }
+      if (u.hostname === 'tiles.openfreemap.org' && u.pathname.startsWith('/styles/')) return route.fulfill({ status: 200, body: JSON.stringify(STYLE), headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' } });
+      return route.fulfill({ status: 503, body: '', headers: { 'access-control-allow-origin': '*' } });
+    });
+    const page = await ctx.newPage();
+    await page.goto('https://app.test/index.html');
+    await page.waitForFunction(l => document.documentElement.lang === l && typeof onFix === 'function' && typeof map !== 'undefined' && !!map, lang, { timeout: 30000 });
+    await page.evaluate(() => document.fonts && document.fonts.ready);
+    const r = await page.evaluate(async () => {
+      const out = {}, rect = el => el.getBoundingClientRect();
+      const over = (a, b) => { const x = rect(a), y = rect(b); return Math.max(0, Math.min(x.right, y.right) - Math.max(x.left, y.left)) > 0.5 && Math.max(0, Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top)) > 0.5; };
+      const clipped = el => el && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1);
+      const outside = (el, box) => { const a = rect(el), b = rect(box); return a.left < b.left - 0.5 || a.right > b.right + 0.5; };
+      // Vieta un ātrums — spidometrs redzams
+      state.testMode = false; onFix(56.95, 24.11, 47, 90, 0, 5); updateLimit();
+      out.unit = (document.querySelector('#limitBadge .speedo-unit') || {}).textContent;
+      // Meklēšanas vietturis — vai viss teksts redzams
+      const q = $('searchInput'), cs = getComputedStyle(q), cv = document.createElement('canvas').getContext('2d');
+      cv.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      const room = q.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      out.placeholder = { text: q.placeholder, need: Math.round(cv.measureText(q.placeholder).width), room: Math.round(room) };
+      // Ziņošanas poga
+      const fab = $('reportBtn'), lab = fab.querySelector('.fab-label');
+      out.report = { text: lab && lab.textContent, clipped: !!(lab && (clipped(lab) || outside(lab, fab) || lab.scrollWidth > rect(fab).width - 4)), lw: lab && Math.round(lab.scrollWidth), bw: Math.round(rect(fab).width) };
+      // Navigācijas josla: ierašanās laiks + „Beigt”
+      $('etaBox').hidden = false; $('endNav').hidden = false;
+      // sliktākais gadījums: 12 h pulkstenis (EN „11:58 PM”), garš brauciens (3 h 59 min · 123 km) — tāpat kā app-gl.js formatē
+      $('etaTime').textContent = czClock(new Date(2026, 0, 1, 23, 58).getTime());
+      const nbT = x => czT(x).replace(/ /g, '\u00a0');
+      $('etaMeta').textContent = `${nbT(navTime(3 * 3600 + 59 * 60))}\u00a0· ${nbT(navDist(123456))}`;   // tieši kā app-gl.js
+      await new Promise(r => setTimeout(r, 50));   // i18n.js tulko izmaiņas (MutationObserver)
+      const textRight = el => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().right; };
+      // kā startNav (app-gl.js): navigācijas josla apakšā
+      document.documentElement.classList.add('navigating');
+      $('bottombar').hidden = false; $('navBanner').hidden = false; $('statusBox').hidden = true; $('streetBox').hidden = false;
+      $('streetName').textContent = 'Krišjāņa Valdemāra iela';
+      out.nav = { overlap: over($('etaBox'), $('endNav')) || over($('etaMeta'), $('endNav')) || over($('etaTime'), $('endNav')),
+        gap: Math.round(rect($('endNav')).left - Math.max(textRight($('etaTime')), textRight($('etaMeta')))),
+        metaLines: Math.round(rect($('etaMeta')).height / parseFloat(getComputedStyle($('etaMeta')).lineHeight || 17)),
+        endClipped: clipped($('endNav')), etaClipped: clipped($('etaMeta')), end: $('endNav').textContent, meta: $('etaMeta').textContent,
+        statusOverlap: !$('statusBox').hidden && rect($('statusBox')).width > 0 && over($('statusBox'), $('endNav')) };
+      // Visas redzamās pogas apakšējā joslā — teksts nav nogriezts
+      out.bottom = [...document.querySelectorAll('.bottombar button, footer button')].filter(b => !b.hidden && b.offsetParent).map(b => ({ id: b.id || b.className, t: b.textContent.trim().slice(0, 30), clipped: clipped(b) })).filter(b => b.clipped);
+      return out;
+    });
+    await page.screenshot({ path: `${OUT}-${lang}-${w}.png` });
+    all[lang + w] = r;
+    const p = [];
+    if (lang === 'ru' && r.unit !== 'км/ч') p.push('spidometra vienība ' + r.unit);
+    if (r.placeholder.need > r.placeholder.room) p.push(`vietturis nogriezts (${r.placeholder.need} > ${r.placeholder.room}): ${r.placeholder.text}`);
+    if (r.report.clipped) p.push(`„${r.report.text}” neietilpst pogā (${r.report.lw} / ${r.report.bw})`);
+    if (r.nav.overlap || r.nav.gap < 4) p.push(`ierašanās laiks pārklājas / pieskaras „${r.nav.end}” (atstarpe ${r.nav.gap} px)`);
+    if (r.nav.metaLines > 2) p.push(`„${r.nav.meta}” — ${r.nav.metaLines} rindas`);
+    if (r.nav.endClipped) p.push(`„${r.nav.end}” nogriezts`);
+    if (r.nav.etaClipped) p.push(`„${r.nav.meta}” nogriezts`);
+    for (const b of r.bottom) p.push(`poga „${b.t}” nogriezta`);
+    if (p.length) bad.push(`${lang} ${w}px: ` + p.join('; '));
+    await ctx.close();
+  }
+  fs.writeFileSync(OUT + '.json', JSON.stringify(all, null, 1));
+  await browser.close();
+  if (bad.length) { console.log('NEIETILPST:\n  ' + bad.join('\n  ')); process.exit(1); }
+  console.log('Viss ietilpst (LV / EN / RU, 360 / 375 / 390 px)');
+})().catch(e => { console.error(e); process.exit(1); });

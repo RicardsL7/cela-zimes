@@ -1334,3 +1334,12 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
   (B1 tos izmanto JĀ / NĒ virsrakstam, nevis latviešu teksta salīdzināšanu).
 - Tests run.js „Z6”: 11 stāvēšanas situācijas (parkVerdict) angliski un krieviski — neviena latviešu burta; tulkotāja vienības tests.
 - Latviešu teksti ekrānā nav mainīti.
+## Z2 no audita — krievu teksts mazos ekrānos (zars `ru-small`, 15.12.2026)
+
+- **Jauns tests `tests/ui-fit.js` (CI):** LV / EN / RU × 360 / 375 / 390 px — navigācijas josla (sliktākais gadījums: „11:58 PM”,
+  „3 h 59 min · 123 km”), ziņošanas poga, meklēšanas vietturis, spidometra vienība, apakšējās pogas. Pirms labojuma krieviski:
+  vietturis nogriezts (327 > 238–268 px), „Сообщить” neietilpst (53 / 52 px), „km/h”; ar garu ceļu — laiks pieskaras „Завершить”.
+- **Labojumi:** spidometrā vienība pēc valodas (км/ч); „{*} h {*} min” tulkots („3 ч 59 мин”, agrāk „3 h 59 мин”); ierašanās
+  rinda lūst tikai pie „·” (daļas tulkotas, nedalāmas atstarpes); `#endNav` nesaspiežas, ≤ 400 px — mazāka atstarpe un burts;
+  RU pogas 56 px; meklēšanas lauks ≤ 380 px — mazāka iekšējā atstarpe + daudzpunkte; RU vietturis „Куда едем? Введите адрес”.
+- Ekrānuzņēmumi: CI artefakts nav; lokāli `node tests/ui-fit.js . /tmp/fit` → /tmp/fit-<valoda>-<platums>.png.

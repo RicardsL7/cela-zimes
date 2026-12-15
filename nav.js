@@ -11,7 +11,7 @@ function navDist(m) {
 function navTime(sec) {
   const min = Math.round(sec / 60);
   if (min < 60) return min + ' min';
-  return Math.floor(min / 60) + ' h ' + (min % 60) + ' min';
+  return `${Math.floor(min / 60)} h ${min % 60} min`;   // Z2: viens teksts tulkojumam („{*} h {*} min” → „{*} ч {*} мин”)
 }
 
 // Pieprasa maršrutu un sagatavo to sekošanai.

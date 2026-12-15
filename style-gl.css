@@ -111,6 +111,9 @@ h2[tabindex="-1"]:focus, .gr-dlg-t[tabindex="-1"]:focus { outline: none; }
   font: 500 17px var(--font-body); padding: 15px 12px; outline: none;
 }
 .search input::placeholder { color: var(--muted); }
+/* Z2: šauros ekrānos (≤ 380 px) — mazāk iekšējās atstarpes, lai vietturis ietilpst; ja nē — daudzpunkte, nevis nogriezts burts */
+.search input { text-overflow: ellipsis; }
+@media (max-width: 380px) { .search input { padding-inline: 10px; } }
 .search input::-webkit-search-cancel-button { display: none; }
 .icon-btn { border: 0; background: transparent; padding: 12px 14px; color: var(--muted); }
 .results {
@@ -303,7 +306,10 @@ html.navigating.nav-then-on:not(.nav-ban-off) .next-sign { top: calc(env(safe-ar
   transition: transform .12s ease;
 }
 .fab:active { transform: scale(.94); }
-.fab-label { font: 600 10px var(--font-body); color: var(--muted); letter-spacing: .02em; }
+.fab-label { font: 600 10px var(--font-body); color: var(--muted); letter-spacing: .02em; max-width: 100%; white-space: nowrap; }
+/* Z2: garāki vārdi (krieviski „Сообщить”, „Стоянка”) — bez papildu atstarpes starp burtiem, lai ietilpst 52 px pogā */
+html:lang(ru) .fab { width: 56px; }
+html:lang(ru) .fab-label { letter-spacing: -.01em; }
 .fab.off { color: var(--muted); }
 .fab.off svg { opacity: .55; }
 .fab.off .fab-label { color: var(--danger); }
@@ -380,6 +386,14 @@ html.navigating.nav-then-on:not(.nav-ban-off) .next-sign { top: calc(env(safe-ar
 .eta { flex: 1; min-width: 0; }
 .eta-time { font: 700 28px/1 var(--font-sign); font-variant-numeric: tabular-nums; }
 .eta-meta { color: var(--muted); font-size: 14px; font-weight: 500; margin-top: 2px; }
+/* Z2: „Beigt” / „Завершить” nekad nesaspiežas un nepārklājas ar ierašanās laiku; šauros ekrānos — mazāk atstarpes */
+#endNav { flex: none; white-space: nowrap; }
+@media (max-width: 400px) {
+  .bottombar { gap: 10px; padding-right: 10px; }
+  .street-box { flex-basis: 37%; }
+  .eta-time { font-size: 26px; }
+  #endNav { padding-inline: 10px; font-size: 14px; }
+}
 .link-btn { border: 0; background: none; color: var(--accent); font-weight: 600; padding: 4px; }
 
 /* ---- Iestatījumi ---- */

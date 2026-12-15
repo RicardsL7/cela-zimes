@@ -71,6 +71,7 @@
   "{*} līdz galamērķim{*}": "{*} to destination{*}",
   "{*} luksofori": "{*} traffic lights",
   "{*} mi": "{*} mi",
+  "{*} h {*} min": "{*} h {*} min",
   "{*} min": "{*} min",
   "{*} no {*}": "{*} of {*}",
   "{*} no 5": "{*} of 5",
