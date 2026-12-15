@@ -291,7 +291,8 @@
   // V4: valodas reģions no ierīces, ja valoda sakrīt (angliski ASV ierīcē → en-US: 12 h, mm/dd); citādi — noklusējums
   w.czLocale = () => {
     const nav = String((w.navigator && w.navigator.language) || '');
-    if (CZ.lang !== 'lv' && nav.toLowerCase().startsWith(CZ.lang + '-')) return nav;
+    // Z2: nederīgu valodas kodu (piem. Linux „en-US@posix”) Intl nepieņem — tad lietotnes valodas noklusējums, nevis kļūda
+    if (CZ.lang !== 'lv' && nav.toLowerCase().startsWith(CZ.lang + '-')) { try { if (Intl.getCanonicalLocales(nav).length) return nav; } catch (e) {} }
     return LOCALE[CZ.lang] || 'lv-LV';
   };
   w.czLangSet = czLangSet;
