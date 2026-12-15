@@ -94,8 +94,9 @@ function b1Decide(base, read, now = new Date()) {
   const reasons = v.reasons.map(r => r.ref && r.ref.b1 ? Object.assign({}, r, { ref: null, src: 'tavs foto' }) : r);
   if (!lines.length) reasons.push({ level: 'info', text: 'Stāvēšanai nozīmīgas zīmes foto nav atrastas — pārbaudi, vai nofotografēji visas zīmes līdz krustojumam', src: 'tavs foto · AI nolasīja' });
   // Pilni teksti (ne salikti no gabaliem) — lai tulkojums (i18n.js) tos atrod
-  const t = v.until ? B1_P.pkWhen(v.until, now) : '', paid = v.state === 'warn' && /maks/.test(v.headline), check = v.state === 'warn' && !paid;
-  const head = v.state === 'no' ? (/apstāties/i.test(v.headline) ? 'NĒ — apstāties aizliegts' : 'NĒ — stāvēt nedrīkst')
+  const t = v.until ? B1_P.pkWhen(v.until, now) : '', paid = v.state === 'warn' && !!v.paid, check = v.state === 'warn' && !paid;
+  // Z6: JĀ / NĒ pēc lēmuma laukiem (stop, paid), nevis pēc latviešu virsraksta teksta
+  const head = v.state === 'no' ? (v.stop ? 'NĒ — apstāties aizliegts' : 'NĒ — stāvēt nedrīkst')
     : v.state === 'unknown' ? 'NEVAR DROŠI NOTEIKT'
       : paid ? (t ? `JĀ līdz ${t}, par maksu` : 'JĀ, par maksu') : check ? (t ? `JĀ līdz ${t}, bet pārbaudi` : 'JĀ, bet pārbaudi') : (t ? `JĀ līdz ${t}` : 'JĀ');
   return Object.assign({}, v, { headline: head, reasons: lines.concat(reasons), b1: true,
