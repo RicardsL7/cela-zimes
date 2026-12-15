@@ -594,8 +594,8 @@
 - **`app-gl.js` (3 641 → 1 982 rindas) daļās:** `app-osm-gl.js` (586), `app-alerts-gl.js` (551), `app-reports-gl.js` (266),
   `app-places-gl.js` (272), `app-start.js` (`init()`). Kods pārcelts bez izmaiņām (pārbaudīts: rindas sakrīt, izņemot galvenes).
 - **`tools/check-js.mjs` + `tools/check-js.d.ts` (jauni):** TypeScript pārbaude pa lapām (index.html, admin.html, sw.js);
-  CI — typescript 6.0.3. Šobrīd: 0 kļūdas, 12 brīdinājumi (neizmantoti nosaukumi — `VEHICLE_PROFILES`, `cachedRoute` u.c.;
-  atstāti, jo nekaitē). Pārbaudīts, ka tā atrod pārrakstītu nosaukumu, dubultu deklarāciju, dubultu atslēgu, switch bez break;
+  CI — typescript 6.0.3. Šobrīd: 0 kļūdas, 0 brīdinājumi (Z12, 15.12.2026 — 12 neizmantoti nosaukumi
+  izmesti; jauns neizmantots nosaukums → CI neizdodas). Pārbaudīts, ka tā atrod pārrakstītu nosaukumu, dubultu deklarāciju, dubultu atslēgu, switch bez break;
   ja `tsc` nav vai konfigurācija kļūdaina — neizdodas (nevis „0 kļūdas”).
 - **Testi:** `run.js` (+4 B16; 45 vietas ar `index-gl.html` pārveidotas; app-gl.js teksta testi lasa visas daļas — `czAppSrc()`),
   `map-smoke.js` (atver `index.html`; pāradresācija `index-gl.html?code=abc#tok=1` → `/?code=abc#tok=1`).
@@ -1346,3 +1346,10 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
 - **Atklājums (CI, 15.12):** fontam Barlow nav kirilicas — krievu teksts tālrunī vienmēr ir rezerves fontā (Android Roboto, iOS SF),
   kas ir platāks. `tests/ui-fit.js` tāpēc mēra ar platāko izplatīto (DejaVu Sans) — vienāds rezultāts lokāli un CI. RU pogas labajā
   pusē 60 px, uzraksts 9,5 px; ≤ 370 px — ielas lauks 35 %, ierašanās 13 px. czLocale: nederīgs pārlūka kods („en-US@posix”) vairs nekļūdās.
+## Z12 no audita 09.12 — nelietots kods (15.12.2026)
+
+- Izmesti 12 neizmantoti nosaukumi (tsc TS6133): `gpsErrorText`, `wasOff`, `cachedRoute` (app-gl.js; `cachedRoutes` paliek),
+  `placeIconUrl` + 3 neizmantoti `c` (places.js), `trafficOnRoute` (traffic-gl.js), `VEHICLE_PROFILES` (mapillary.js; 4 vārdnīcas
+  ieraksti), `ALERT_GROUP_COLORS`, `w` → arī `ALERT_SPECIAL_WAVE` (alerts.js), `relCase` (signs-gl.js, `install`; otrs `relCase` paliek).
+- tools/check-js.mjs: brīdinājumi tagad arī neizdodas (0 → jauns neizmantots nosaukums CI apstādina). Uzvedība nav mainīta.
+

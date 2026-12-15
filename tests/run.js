@@ -1260,6 +1260,14 @@ test('Z9: anonīmo kontu dzēšana — pārbaude produkcijai (tikai lasa), datum
   ok(rd9('tests/run-sql.sh').includes('t:anon-cleanup-check-test.sql') && rd9('tests/run-sql.sh').includes('-f tools/anon-cleanup-check.sql'), 'CI: scenārijs + tikai lasīšanas palaišana');
   ok(rd9('supabase/MIGRATIONS.md').includes('`tools/anon-cleanup-check.sql`'), 'MIGRATIONS.md');
 });
+test('Z12: nelietots kods izmests; koda pārbaude neizdodas arī ar brīdinājumu (neizmantots nosaukums)', () => {
+  const rdz = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const all = ['app-gl.js', 'places.js', 'traffic-gl.js', 'mapillary.js', 'alerts.js'].map(rdz).join('\n');
+  for (const n of ['function gpsErrorText', 'wasOff', 'async function cachedRoute(', 'function placeIconUrl', 'function trafficOnRoute', 'const VEHICLE_PROFILES', 'const ALERT_GROUP_COLORS', 'const ALERT_SPECIAL_WAVE'])
+    ok(!all.includes(n), 'izmests: ' + n);
+  ok(rdz('app-gl.js').includes('async function cachedRoutes('), 'cachedRoutes paliek');
+  ok(rdz('tools/check-js.mjs').includes('process.exit(r.fails.length || r.warns.length ? 1 : 0)'), 'check-js: brīdinājums → neizdodas');
+});
 test('Z8: atcelšana — skripti no Nr. 43 (obligāti), Nr. 1–42 bez skripta — dokumentēts, ko darīt', () => {
   const SUP = path.join(__dirname, '..', 'supabase');
   const md = fs.readFileSync(path.join(SUP, 'MIGRATIONS.md'), 'utf8'), rd = fs.readFileSync(path.join(SUP, 'rollback', 'README.md'), 'utf8');
@@ -2379,10 +2387,10 @@ test('F13: UI — kopsavilkums, vēsture, ziņas kartītē (nevis statusa joslā
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   const fnOf = (src, name) => { const i = src.indexOf('function ' + name + '('); return i < 0 ? '' : src.slice(i, src.indexOf('\n}\n', i)); };
   test('F2: liegta atrašanās vieta → latviska ziņa, „Kā ieslēgt?”, ziņu nepārraksta; zīmju skaits tikai ar ?dev=1', () => {
-    // ziņu teksti un kļūdu kodi (izpilda gpsKind / gpsErrorText atsevišķā kontekstā)
+    // ziņu teksti un kļūdu kodi (izpilda gpsKind + GPS_TEXT atsevišķā kontekstā, kā onGpsError)
     const c = vm.createContext({});
     vm.runInContext(app.slice(app.indexOf('const GPS_TEXT'), app.indexOf('// Ziņa statusa joslā')), c);
-    const txt = code => vm.runInContext(`gpsErrorText({ code: ${code} })`, c);
+    const txt = code => vm.runInContext(`GPS_TEXT[gpsKind({ code: ${code} })]`, c);
     eq(txt(1), 'Atrašanās vieta nav atļauta. Ieslēdz to pārlūka iestatījumos.');
     eq(txt(2), 'Neizdevās noteikt atrašanās vietu. Pārbaudi, vai ierīcē ir ieslēgta atrašanās vieta (GPS).');
     eq(txt(3), 'Atrašanās vietu neizdevās noteikt laikā. Mēģinām vēlreiz…');

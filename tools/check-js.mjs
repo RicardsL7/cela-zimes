@@ -8,7 +8,7 @@
 //                          lietots pirms deklarācijas augšējā līmenī (TS2448, TS2449) — pārlūkā ReferenceError ielādē;
 //                          divas vienādas atslēgas objektā (TS1117); nesasniedzams kods (TS7027);
 //                          switch bez break (TS7029); sintakses kļūdas (TS1xxx).
-//   BRĪDINĀJUMS (rāda):    neizmantots nosaukums (TS6133).
+//   BRĪDINĀJUMS (rāda; Z12, 15.12.2026 — arī neizdodas, jo to ir 0):  neizmantots nosaukums (TS6133).
 //   Pārējo (tipu precizitāte DOM elementiem u.c.) neskaita — kods nav rakstīts ar tipiem.
 // sw.js (service worker) — atsevišķi ar webworker bibliotēku. Globālie nosaukumi no ES moduļa / IIFE — tools/check-js.d.ts.
 //
@@ -130,6 +130,6 @@ export function czCheck({ log = console.log } = {}) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  try { const r = czCheck(); process.exit(r.fails.length ? 1 : 0); }
+  try { const r = czCheck(); process.exit(r.fails.length || r.warns.length ? 1 : 0); }   // Z12: jauns neizmantots nosaukums → CI neizdodas
   catch (e) { console.error('KODA PĀRBAUDE NEIZDEVĀS: ' + (e && e.message || e)); process.exit(1); }
 }

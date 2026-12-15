@@ -345,13 +345,6 @@ function classifyMapillary(value) {
   return { cat: 'other', title: `Ceļa zīme: ${pretty}` };
 }
 
-// ---------- Kam zīme noder (pēc transportlīdzekļa) ----------
-const VEHICLE_PROFILES = {
-  car:   { label: 'Vieglais automobilis' },
-  truck: { label: 'Kravas automobilis' },
-  tram:  { label: 'Tramvajs' },
-  bike:  { label: 'Velosipēds' },
-};
 // Nekad nerāda: papildzīmes bez galvenās zīmes, virzienu rādītāji, tūrisma un teksta zīmes.
 const NEVER_SIGN = /^complementary--|^general--|^information--(general-directions|stairs|lodging|tourism-information|telephone|flight-port|interstate-route|hurricane-evacuation-route|rest-area|disabled-persons|safety-zone|gas-station|go-straight-or-(left|right)|traffic-merges-(left|right)|vehicles-on-rails|stop-line)|--texts?(-|$)|fine-for-littering|state-route|warning--(electricity|texts)/;
 // Gājējiem un velosipēdistiem domātās zīmes.

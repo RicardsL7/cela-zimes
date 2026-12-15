@@ -62,7 +62,6 @@ function placeIconSvg(id, size = 40) {
   const c = PLACE_BY_ID[id];
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="7" fill="${c.color}"/>${c.glyph}</svg>`;
 }
-function placeIconUrl(id) { return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(placeIconSvg(id, 48)); }
 
 function buildPlacesQuery(catId, lat, lng, radiusM) {
   const c = PLACE_BY_ID[catId];
@@ -239,7 +238,6 @@ function placeDedupe(out) {
 
 // Overpass elementi → vietu saraksts (pēc attāluma, bez dublikātiem).
 function parsePlaces(elements, catId, lat, lng, now = new Date(), parse = null) {
-  const c = PLACE_BY_ID[catId];
   const out = [];
   for (const el of elements || []) {
     const t = el.tags || {};
@@ -355,7 +353,7 @@ function placeContacts(t, name, cat) {
 
 // Kartes flīžu POI → vietu saraksts (pēc attāluma, bez dublikātiem no blakus flīzēm).
 function parseTilePlaces(features, catId, lat, lng) {
-  const c = PLACE_BY_ID[catId], want = new Set(PLACE_TILE_SUBCLASS[catId] || []);
+  const want = new Set(PLACE_TILE_SUBCLASS[catId] || []);
   const out = [];
   for (const f of features || []) {
     const p = f.properties || {};
@@ -415,7 +413,6 @@ function buildPhotonPlacesUrl(catId, lat, lng, radiusKm, limit = 25) {
 }
 const PHOTON_OSM_TYPE = { N: 'node', W: 'way', R: 'relation' };
 function parsePhotonPlaces(features, catId, lat, lng) {
-  const c = PLACE_BY_ID[catId];
   const out = [];
   for (const f of features || []) {
     const p = f.properties || {}, g = f.geometry && f.geometry.coordinates;

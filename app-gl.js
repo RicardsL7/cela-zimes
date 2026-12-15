@@ -765,7 +765,6 @@ function getLocationState() {
   if (gpsState === 'unavailable' || gpsState === 'unsupported' || (gpsState === 'timeout' && gpsTimeouts >= 2)) return 'unavailable';
   return 'searching';
 }
-function gpsErrorText(err) { return GPS_TEXT[gpsKind(err)]; }
 // Ziņa statusa joslā (+ poga „Kā ieslēgt?”, ja liegts). Liegts / neatbalsta — citi setStatus to nepārraksta.
 function gpsShow(kind) {
   gpsState = kind; gpsProblem = kind ? GPS_TEXT[kind] : null;
@@ -784,7 +783,7 @@ function gpsClear() {
 function onPosition(pos) {
   if (state.testMode) return;
   const sp = pos.coords.speed, c = pos.coords, est = gpsSpeedEst.push({ lat: c.latitude, lng: c.longitude, t: pos.timestamp, acc: c.accuracy });
-  const first = !state.me, wasOff = !!gpsState, dev = sp != null && sp >= 0;   // V13: ierīce nedod ātrumu → aptuvens no punktiem
+  const first = !state.me, dev = sp != null && sp >= 0;   // V13: ierīce nedod ātrumu → aptuvens no punktiem
   gpsTimeouts = 0;
   gpsClear();                                                  // F2: vieta ir — ziņa un poga pazūd
   onFix(c.latitude, c.longitude, dev ? sp * 3.6 : est, c.heading, first ? 0 : 900, c.accuracy, pos.timestamp, !dev && est != null);
@@ -1045,16 +1044,7 @@ function resetNavProgress() {
   state.nav.shown = null;
 }
 
-// Maršruts: tas pats sākums (~10 m) un galamērķis 10 min laikā — no kešatmiņas (piem. atkārtoti atverot to pašu vietu).
-async function cachedRoute(from, to) {
-  const key = from.lat.toFixed(4) + ',' + from.lng.toFixed(4) + '>' + to.lat.toFixed(5) + ',' + to.lng.toFixed(5);
-  const hit = await cacheGet('route', key, 10 * 60000);
-  if (hit) return structuredClone(hit);          // kopija — navigācija maina maršruta stāvokli
-  const route = await onceInflight('route|' + key, () => requestRoute(from, to));
-  cachePut('route', key, structuredClone(route));
-  return route;
-}
-
+// Maršruti: tas pats sākums (~10 m) un galamērķis 10 min laikā — no kešatmiņas (piem. atkārtoti atverot to pašu vietu).
 async function cachedRoutes(from, to) {
   const key = from.lat.toFixed(4) + ',' + from.lng.toFixed(4) + '>' + to.lat.toFixed(5) + ',' + to.lng.toFixed(5);
   const hit = await cacheGet('routes', key, 10 * 60000);

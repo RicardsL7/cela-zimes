@@ -10,10 +10,6 @@
 //   • lietotāju ziņojumi (policija, negadījums, sastrēgums, bedre u.c.) — kopīgi visiem, glabājas
 //     serverī ar derīguma laiku (reports.js, supabase/reports.sql; ttl šeit = report_ttl serverī).
 
-const ALERT_GROUP_COLORS = {
-  police: '#2563eb', camera: '#334155', accident: '#dc2626', jam: '#be123c', works: '#f97316',
-  closure: '#c81e1e', hazard: '#e08a00', weather: '#0284c7', infra: '#4b5a70', restriction: '#7c3aed',
-};
 
 // ttl — cik minūtes lietotāja ziņojums ir spēkā; report — var ziņot pats; source — no kurienes nāk.
 const ALERT_TYPES = {
@@ -186,7 +182,6 @@ const ALERT_STANDALONE = new Set(['traffic-light', 'rail', 'crossing']);   // v1
 const ALERT_STANDALONE_ICONS = [...ALERT_STANDALONE].map(t => 'alert:' + t);   // bez spraudas — pats objekts uz ceļa (enkurs centrā)
 const ALERT_SPECIAL = { 'police': 'shield', 'police-hidden': 'shield', 'camera-fixed': 'square', 'camera-mobile': 'square' };
 const ALERT_SPECIAL_COLOR = { 'police': '#2F6BFF', 'police-hidden': '#1C2740', 'camera-fixed': '#1F5FCF', 'camera-mobile': '#7B4CE6' };
-const ALERT_SPECIAL_WAVE = { 'police': '#2F6BFF', 'police-hidden': '#2F6BFF', 'camera-fixed': '#1F5FCF', 'camera-mobile': '#7B4CE6' };
 const ALERT_SHIELD = 'M32 2.5l20 6.8v12.2c0 12.6-8.4 21.6-20 25.6-11.6-4-20-13-20-25.6V9.3z';
 const ALERT_SQUARE = 'M18 3h28a8 8 0 0 1 8 8v27a8 8 0 0 1-8 8H18a8 8 0 0 1-8-8V11a8 8 0 0 1 8-8z';
 // v138 (owner, 03.11.2026): radars are an eye — RED iris on the dark map, BLUE on the light map.
@@ -266,7 +261,7 @@ function alertSvg(type, size = 64, theme = ALERT_THEME) {
   const shape = ALERT_SPECIAL[type];
   if (shape) {
     // Policija / radari: vairogs vai ceļazīme + signāla gredzeni; smaile līdz (32, 61)
-    const f = ALERT_SPECIAL_COLOR[type], w = ALERT_SPECIAL_WAVE[type], CX = 32, CY = 24.5;
+    const f = ALERT_SPECIAL_COLOR[type], CX = 32, CY = 24.5;
     const sc = k => `transform="translate(${CX} ${CY}) scale(${k}) translate(${-CX} ${-CY})"`;
     const needle = dark ? '#cfd8e8' : '#3c4658';
     const rings = '';   // v121b: gredzeni kustas — tos zīmē app-gl.js (pulse slāņi), nevis attēlā

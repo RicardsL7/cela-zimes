@@ -269,13 +269,6 @@ function trafficLine(route) {
   el.className = 'route-traffic ' + (sec >= 300 ? 'bad' : sec >= 60 ? 'mid' : 'ok');
   el.textContent = sec >= 60 ? `🚦 Sastrēgumi maršrutā: +${Math.round(sec / 60)} min` : '🚦 Sastrēgumu maršrutā nav';
 }
-async function trafficOnRoute(route) {
-  const el = $('routeTraffic');
-  if (el) el.hidden = true;
-  trHelpersLoad(false);
-  if (await trafficForRoutes([route]) && state.nav.route === route) trafficLine(route);
-}
-
 // ---------- Pieslēgšana ----------
 function wireTraffic() {
   const share = $('trafficShare'), show = $('trafficShow');

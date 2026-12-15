@@ -744,7 +744,6 @@ class SignStore {
     const map = this.map;
     if (map.getSource('signs')) return;
     map.addSource('signs', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
-    const relCase = (mine, other, unknown) => ['match', ['get', 'rel'], 'mine', mine, 'other', other, unknown];
     map.addLayer({
       id: 'signs', type: 'symbol', source: 'signs',
       minzoom: SIGNS_MIN_ZOOM,
