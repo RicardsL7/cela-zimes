@@ -1124,3 +1124,14 @@ brīžiem atbild 0,1–0,3 s, brīžiem atdod „200” ar kļūdas lapu. Lietot
   bīstamāka par kļūdu). Ko darīt — supabase/MIGRATIONS.md „Atcelšana — kuriem failiem ir skripts”: kļūda funkcijā → labo uz priekšu
   ar jaunu migrāciju; dati sabojāti / vajag vecāku shēmu → rezerves kopija. Nr. 43–… — skripts obligāts (6. solis „Kā uzrakstīt”).
 - supabase/rollback/README.md; tests run.js „Z8” (dokuments atbilst failiem, katram skriptam ir migrācija). SQL nav mainīts.
+
+## Z9 no audita 09.12 — anonīmo kontu dzēšana pēc 180 d. (15.12.2026)
+
+- Problēma: dzēšana (`cz_anon_cleanup`, Nr. 32, katru nakti) produkcijā vēl neko nav dzēsusi — vecākais konts jaunāks par 180 d.;
+  tāpēc nav redzams, vai tā tiešām strādā.
+- tools/anon-cleanup-check.sql (tikai lasa): anonīmo kontu skaits, vecākais konts, **pirmās iespējamās dzēšanas datums**,
+  dzēšami tagad, plānotājs, pēdējā palaišana, 30 dienu kopsumma; 4 „problēma” rindas (jābūt 0).
+- tests/anon-cleanup-check-test.sql (CI): pārbaude atbilst tam, ko dzēš `cz_anon_cleanup()` (pirms / pēc palaišanas,
+  šofera konts izlaists, plānotājs izslēgts → problēma). SQL migrācijas nav mainītas.
+- Produkcijā: īpašnieks palaiž pārbaudi → datums → atgādinājums dienu pēc tā (tad atkal pārbaude; „dzēsti” jābūt > 0 vai
+  „dzēšami tagad” 0).

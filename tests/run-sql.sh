@@ -105,6 +105,8 @@ STEPS=(
   # pēc tā — monētu joslas un tiesību scenāriji vēlreiz
   s:shop-1-daily.sql s:shop-1-daily.sql
   t:shop-test.sql p:shop-buy-parallel.sh t:global-coin-tz-test.sql t:grants-test.sql
+  # Z9: anonīmo kontu dzēšanas pārbaude (tools/anon-cleanup-check.sql) atbilst tam, ko dzēš cz_anon_cleanup()
+  t:anon-cleanup-check-test.sql
 )
 
 fail=0; pass=0
@@ -200,6 +202,9 @@ for t in rides-guard-test.sql rides-accept-test.sql rides-trip-test.sql rides-ch
 DB="$ODB" run_parallel rides-accept-parallel.sh
 out=$(status_check ok) && ok_ "status.sql pēc scenārijiem: VISS KĀRTĪBĀ" || bad_ "status.sql pēc scenārijiem" "$out"
 # B18 (audits 2): maksājumu pārbaudes vaicājumi — darbojas uz gala shēmas un TIKAI LASA (tikai lasīšanas transakcijā)
+if out=$(PGOPTIONS='-c default_transaction_read_only=on' psql -X -q -At -v ON_ERROR_STOP=1 -f tools/anon-cleanup-check.sql 2>&1) \
+   && [ "$(grep -c '|' <<<"$out")" -eq 11 ]; then ok_ "Z9: tools/anon-cleanup-check.sql — 11 rindas, tikai lasa"
+else bad_ "Z9: tools/anon-cleanup-check.sql" "$out"; fi
 for f in tools/pay-check.sql tools/pay-recent.sql; do
   if out=$(PGOPTIONS='-c default_transaction_read_only=on' psql -X -q -At -v ON_ERROR_STOP=1 -f "$f" 2>&1); then
     if [ "$f" = tools/pay-check.sql ] && [ "$(grep -c '|' <<<"$out")" -ne 8 ]; then bad_ "B18: $f — nav 8 pārbaudes rindu" "$out"

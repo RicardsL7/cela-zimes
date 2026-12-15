@@ -1229,6 +1229,15 @@ test('PREVIEW / TESTS: uzraksts, un ar produkcijas datubāzi — ziņojumi ≤ 2
   ok(app.includes("if (typeof window !== 'undefined' && window.CZ_PREVIEW === true) return;   // PREVIEW / TESTS: kopīgajam sarakstam nesūta") &&
      app.includes("czConsentOk() && window.CZ_PREVIEW !== true) radarRpc('radar_bad'"), 'radari — nesūta');
 });
+test('Z9: anonīmo kontu dzēšana — pārbaude produkcijai (tikai lasa), datums, kad pirmā dzēšana iespējama; scenārijs CI', () => {
+  const rd9 = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const q = rd9('tools/anon-cleanup-check.sql');
+  ok(q.includes('TIKAI LASA') && !['insert ', 'update ', 'delete ', 'drop ', 'alter ', 'truncate ', 'perform '].some(w => q.toLowerCase().includes(w)), 'tikai lasa');
+  ok(q.includes("'pirmā iespējamā dzēšana (neaktīvs '") && q.includes('select 180 as days'), 'datums pēc 180 d.');
+  ok(rd9('supabase/account-2-anon-cleanup.sql').includes('cz_anon_cleanup(p_days int default 180'), 'tie paši 180 d. kā dzēšanā');
+  ok(rd9('tests/run-sql.sh').includes('t:anon-cleanup-check-test.sql') && rd9('tests/run-sql.sh').includes('-f tools/anon-cleanup-check.sql'), 'CI: scenārijs + tikai lasīšanas palaišana');
+  ok(rd9('supabase/MIGRATIONS.md').includes('`tools/anon-cleanup-check.sql`'), 'MIGRATIONS.md');
+});
 test('Z8: atcelšana — skripti no Nr. 43 (obligāti), Nr. 1–42 bez skripta — dokumentēts, ko darīt', () => {
   const SUP = path.join(__dirname, '..', 'supabase');
   const md = fs.readFileSync(path.join(SUP, 'MIGRATIONS.md'), 'utf8'), rd = fs.readFileSync(path.join(SUP, 'rollback', 'README.md'), 'utf8');
