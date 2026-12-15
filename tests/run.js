@@ -7355,6 +7355,21 @@ test('10.12 V4: ainavas režīms — paneļi un kartītes kreisajā kolonnā, ka
   ok(h.indexOf('src="layout.js?v=') > 0 && h.indexOf('src="layout.js?v=') < h.indexOf('src="app-gl.js?v='), 'layout.js lapā pirms app-gl.js');
 });
 
+test('15.12 Z3: kirilica — Fira Sans / Fira Sans Compressed tajā pašā Barlow saimē (unicode-range), licence, ~10 KB', () => {
+  const rd = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  for (const f of ['style-gl.css', 'admin.css']) {
+    const css = rd(f), faces = [...css.matchAll(/@font-face \{ font-family: '(Barlow(?: Condensed)?)'; font-style: normal; font-weight: (\d+); font-display: swap; size-adjust: (\d+)%;\s+src: url\('(fonts\/[a-z-]+-cyrillic\.woff)\?v=\d+'\) format\('woff'\); unicode-range: ([^;]+);/g)];
+    eq(faces.map(m => m[1] + ' ' + m[2]).join(', '), 'Barlow 400, Barlow 500, Barlow 600, Barlow 700, Barlow Condensed 600, Barlow Condensed 700', f + ': visi svari');
+    for (const m of faces) {
+      ok(m[5].includes('U+0400-045F') && !m[5].includes('U+0000'), m[4] + ': tikai kirilica');
+      const b = fs.readFileSync(path.join(__dirname, '..', m[4]));
+      ok(b.slice(0, 4).toString('latin1') === 'wOFF' && b.length > 5000 && b.length < 20000, m[4] + ' — WOFF, ' + b.length + ' B');
+      ok(m[1] === 'Barlow' ? m[4].includes('firasans-') && m[3] === '96' : m[4].includes('firasanscompressed-') && m[3] === '97', m[4] + ': pareizais fonts un size-adjust');
+    }
+  }
+  ok(rd('fonts/OFL-FiraSans.txt').includes('SIL Open Font License') && rd('fonts/README.md').includes('f54eeb3124c63fe9b5bcd36d09d1cd46788cd15e'), 'Fira licence un avots');
+});
+
 Promise.all(pending).then(() => {
   console.log(results.join('\n'));
   console.log(`\n${pass} izdevās, ${fail} neizdevās`);
