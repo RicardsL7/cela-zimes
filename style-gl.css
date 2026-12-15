@@ -308,8 +308,8 @@ html.navigating.nav-then-on:not(.nav-ban-off) .next-sign { top: calc(env(safe-ar
 .fab:active { transform: scale(.94); }
 .fab-label { font: 600 10px var(--font-body); color: var(--muted); letter-spacing: .02em; max-width: 100%; white-space: nowrap; }
 /* Z2: garāki vārdi (krieviski „Сообщить”, „Стоянка”) — bez papildu atstarpes starp burtiem, lai ietilpst 52 px pogā */
-html:lang(ru) .fab { width: 56px; }
-html:lang(ru) .fab-label { letter-spacing: -.01em; }
+html:lang(ru) .fab { width: 60px; }
+html:lang(ru) .fab-label { letter-spacing: -.01em; font-size: 9.5px; }
 .fab.off { color: var(--muted); }
 .fab.off svg { opacity: .55; }
 .fab.off .fab-label { color: var(--danger); }
@@ -394,6 +394,7 @@ html:lang(ru) .fab-label { letter-spacing: -.01em; }
   .eta-time { font-size: 26px; }
   .bottombar #endNav.btn { padding-inline: 10px; font-size: 14px; }
 }
+@media (max-width: 370px) { .street-box { flex-basis: 35%; } .eta-meta { font-size: 13px; } }
 .link-btn { border: 0; background: none; color: var(--accent); font-weight: 600; padding: 4px; }
 
 /* ---- Iestatījumi ---- */
