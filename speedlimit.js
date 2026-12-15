@@ -97,6 +97,37 @@ function isOverspeed(speedKmh, res, warn = true) {
   return !!(warn && res && res.limit != null && !res.approx && speedKmh != null && !isNaN(speedKmh) && speedKmh > res.limit + SL_OVER_MARGIN);
 }
 
+// V13 (audits): daži pārlūki / ierīces nedod GPS ātrumu (coords.speed = null) — tad spidometrs rādīja „–”.
+// Rezerve: ātrums no pēdējo ≤ 5 s punktiem (pirmais un pēdējais logā, laiks pēc GPS laikspiedoliem, ≥ 2 s starp tiem).
+//   • punkts ar precizitāti > 30 m — logs sākas no jauna (lēcieni dotu nereālu ātrumu), rezultāts null;
+//   • pārvietojums ≤ trokšņa (puse no abu precizitāšu summas) — 0 (stāvot GPS „peld”);
+//   • > 300 km/h — null (lēciens); logs < 2 s — null.
+// Tas ir APTUVENS ātrums: spidometrs to rāda, bet ātruma pārsniegšanas brīdinājums no tā neskan (app-osm-gl.js; drošāk nekļūdīties).
+const GPS_SPEED_WIN_MS = 5000, GPS_SPEED_MIN_MS = 2000, GPS_SPEED_MAX_ACC = 30, GPS_SPEED_MAX_KMH = 300;
+function gpsSpeedDistM(a, b) {
+  const r = Math.PI / 180, x = Math.sin((b.lat - a.lat) * r / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lng - a.lng) * r / 2) ** 2;
+  return 12742000 * Math.asin(Math.sqrt(x));
+}
+class GpsSpeedEstimate {
+  constructor() { this.buf = []; }
+  // → km/h vai null; fix — { lat, lng, t (ms), acc (m) }
+  push(fix) {
+    if (!fix || !isFinite(fix.lat) || !isFinite(fix.lng) || !isFinite(fix.t)) return null;
+    const acc = isFinite(fix.acc) ? fix.acc : 20;
+    if (acc > GPS_SPEED_MAX_ACC) { this.buf = []; return null; }
+    const last = this.buf[this.buf.length - 1];
+    if (last && fix.t <= last.t) return null;                       // tas pats / vecāks punkts
+    this.buf.push({ lat: fix.lat, lng: fix.lng, t: fix.t, acc });
+    while (this.buf.length > 1 && fix.t - this.buf[0].t > GPS_SPEED_WIN_MS) this.buf.shift();
+    const a = this.buf[0], dt = fix.t - a.t;
+    if (dt < GPS_SPEED_MIN_MS) return null;
+    const d = gpsSpeedDistM(a, fix), noise = (a.acc + acc) / 2;
+    if (d <= noise) return 0;
+    const kmh = d / (dt / 1000) * 3.6;
+    return kmh > GPS_SPEED_MAX_KMH ? null : kmh;
+  }
+}
+
 // Aizture: jauns null nenomaina rādīto vērtību uzreiz — tikai pēc ~5 s vai ~100 m.
 class SpeedLimitHold {
   constructor() { this.last = null; this.at = 0; this.pos = null; }
@@ -117,4 +148,4 @@ function slDist(lat1, lng1, lat2, lng2) {
 // Vai rezultāts mainījies (notikumam 'speedlimitchange')
 function speedLimitKey(res) { return res ? res.limit + '|' + res.source + '|' + (res.approx ? 1 : 0) + '|' + (res.basis || '') + '|' + (res.verified ? 1 : 0) : ''; }
 
-if (typeof module !== 'undefined') module.exports = { slSignKmh, slDefaultsAt, slSignZoneAt, speedSignKind, decideSpeedLimit, speedLimitExplain, isOverspeed, SpeedLimitHold, speedLimitKey };
+if (typeof module !== 'undefined') module.exports = { GpsSpeedEstimate, slSignKmh, slDefaultsAt, slSignZoneAt, speedSignKind, decideSpeedLimit, speedLimitExplain, isOverspeed, SpeedLimitHold, speedLimitKey };

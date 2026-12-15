@@ -1314,3 +1314,13 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
 - **Navigācija:** `signs.routeSpeedSign(along)` aizstāj `lastRouteSignBefore(…, 2000)`: ņem vērā arī beigu un apdzīvotas vietas
   zīmes (agrāk navigācijā ignorētas) un krustojumu aiz zīmes. Kad zīme beidzas — OSM vai valsts noklusējums (≈, nebrīdina).
 - Testi: run.js „10.12 K1” (5), F7 testi — valstij bez datiem.
+## V13 no audita — ja ierīce nedod GPS ātrumu (zars `gps-speed`, 15.12.2026)
+
+- **Problēma:** `coords.speed = null` (daži pārlūki / ierīces) → spidometrs „–”, nav ātruma arī navigācijai, „jautāt pēc brauciena”, stāvēšanai.
+- **Labojums (`speedlimit.js` `GpsSpeedEstimate`, `app-gl.js` `onPosition`):** ja ierīce ātrumu nedod — aptuvens ātrums no pēdējo ≤ 5 s
+  GPS punktiem (pēc GPS laikspiedoliem, ≥ 2 s): precizitāte > 30 m → logs no jauna; pārvietojums ≤ trokšņa → 0; > 300 km/h → null.
+  Ierīces ātrums vienmēr noteicošais.
+- **Drošībai:** aptuvenais ātrums spidometrā ar „≈” (aria: „Tavs ātrums aptuveni …”), bet **ātruma pārsniegšanas brīdinājums no tā
+  neskan** (kļūdains GPS punkts nedrīkst dot viltus trauksmi). Ja vajag brīdinājumu arī tad — atsevišķs lēmums (piem. tikai ar ±10 m).
+- **Testi:** run.js „15.12 V13” (13 m/s Rīgā, Tromsø, Sidnejā, pie antimeridiāna; stāvot; 120 km/h; vājš punkts; lēciens; 5 s logs),
+  map-smoke „V13” (Playwright: 13 m/s bez ātruma → „≈47”, nav „over” pie 20 km/h ierobežojuma; ierīces ātrums → bez „≈”).

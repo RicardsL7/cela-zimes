@@ -1533,6 +1533,42 @@ test('11.12 V9: pirmā atvēršana — sw.js neielādē failus otrreiz, robežas
   eq(JSON.stringify(calls), JSON.stringify([['data/borders.json', { priority: 'low' }]]), 'pēc „load” — viens pieprasījums, zema prioritāte');
 });
 
+test('15.12 V13: ierīce nedod GPS ātrumu — aptuvens ātrums no punktiem (spidometrs „≈”, brīdinājums neskan)', () => {
+  const { GpsSpeedEstimate } = require('../speedlimit.js');
+  const KX = lat => 111320 * Math.cos(lat * Math.PI / 180);
+  const drive = (lat, lng, ms, n, acc = 5, dtMs = 1000, est = new GpsSpeedEstimate()) => {
+    const out = [];
+    for (let i = 0; i < n; i++) out.push(est.push({ lat, lng: lng + i * ms * dtMs / 1000 / KX(lat), t: 1e12 + i * dtMs, acc }));
+    return out;
+  };
+  // 13 m/s (46,8 km/h) — Rīga, Tromsø, Sidneja, pie antimeridiāna (Fidži)
+  for (const [n, la, lo] of [['Rīga', 56.95, 24.11], ['Tromsø', 69.65, 18.96], ['Sidneja', -33.87, 151.21], ['Fidži', -17.7, 179.99]]) {
+    const r = drive(la, lo, 13, 6);
+    ok(r[0] === null && r[1] === null, n + ': < 2 s — vēl nezināms');
+    ok(Math.abs(r[5] - 46.8) < 1, n + ': 13 m/s → ' + (r[5] && r[5].toFixed(1)) + ' km/h');
+  }
+  const slow = drive(56.95, 24.11, 1, 6);
+  eq(slow[5], 0, 'stāvot / 1 m/s ar ±5 m — 0 (GPS „peldēšana” nav braukšana)');
+  ok(Math.abs(drive(56.95, 24.11, 33.3, 6, 10)[5] - 120) < 2, '120 km/h ar ±10 m');
+  // Vājš punkts — logs no jauna
+  const e = new GpsSpeedEstimate(); drive(56.95, 24.11, 13, 4, 5, 1000, e);
+  eq(e.push({ lat: 56.95, lng: 24.2, t: 1e12 + 4000, acc: 80 }), null, '±80 m — null, logs no jauna');
+  eq(e.push({ lat: 56.95, lng: 24.2, t: 1e12 + 5000, acc: 5 }), null, 'pēc vāja punkta — atkal gaida 2 s');
+  // Lēciens 1 km 3 s — null; vecs / tas pats punkts — ignorē
+  const j = new GpsSpeedEstimate(); j.push({ lat: 56.95, lng: 24.11, t: 0, acc: 5 }); j.push({ lat: 56.95, lng: 24.11, t: 1000, acc: 5 });
+  eq(j.push({ lat: 56.959, lng: 24.11, t: 3000, acc: 5 }), null, '1 km 3 s (1200 km/h) — null');
+  eq(j.push({ lat: 56.95, lng: 24.11, t: 2000, acc: 5 }), null, 'vecāks punkts — ignorē');
+  // 5 s logs: tikai pēdējo 5 s punkti (pēc apstāšanās ātrums krīt)
+  const w = new GpsSpeedEstimate(); drive(56.95, 24.11, 20, 6, 5, 1000, w);
+  let last; for (let i = 6; i < 13; i++) last = w.push({ lat: 56.95, lng: 24.11 + 5 * 20 / KX(56.95), t: 1e12 + i * 1000, acc: 5 });
+  eq(last, 0, 'apstājies > 5 s — 0');
+  // Lietotne: ierīces ātrums noteicošais; aptuvenais — tikai spidometrā, bez pārsniegšanas brīdinājuma
+  const app = czAppSrc();
+  ok(app.includes('onFix(c.latitude, c.longitude, dev ? sp * 3.6 : est,') && app.includes('!dev && est != null);'), 'onPosition: ierīces ātrums, citādi aptuvens');
+  const osm = fs.readFileSync(path.join(__dirname, '..', 'app-osm-gl.js'), 'utf8');
+  ok(osm.includes('const over = !state.me.speedApprox && isOverspeed(') && osm.includes("badge.classList.toggle('speed-approx'"), 'aptuvenam — nebrīdina, „≈”');
+});
+
 test('V. Sastrēgumi: anonīmi mērījumi, privātuma zonas, līmeņi, maršruta kavējums', () => {
   const T = require('../traffic.js');
   const lat0 = 56.95, lng0 = 24.10, cos = Math.cos(lat0 * Math.PI / 180);
@@ -6196,7 +6232,7 @@ exit 0
     eq(NG.navPredictAlong({ along: 100, t: 1000, v: 0.3 }, 3000, cfg), 100, 'stāvot — neparedz');
     const ng = fs.readFileSync(path.join(__dirname, '..', 'nav-guide.js'), 'utf8'), app = czAppSrc();
     ok(app.includes('maximumAge: 0') && !app.includes('maximumAge: 1000'), 'GPS: nekad vecs punkts');
-    ok(app.includes('pos.coords.accuracy, pos.timestamp);') && app.includes('navGuideFix(loc.along, fixTime, speedKmh, accuracy);'), 'punkta laiks → paredzēšana');
+    ok(app.includes('c.accuracy, pos.timestamp, !dev && est != null);') && app.includes('navGuideFix(loc.along, fixTime, speedKmh, accuracy);'), 'punkta laiks → paredzēšana');
     ok(!app.includes('function navShow('), 'vecā 0,9 s animācija no vecās vietas — noņemta');
     ok(ng.includes("$('navDist').textContent = shownPhase === 'now' && !arrive ? 'Tagad' : navDist(ban.toNext);") && !ng.includes("'Turpini taisni'"), 'kartīte: nav „Turpini taisni” loga, tuvu „Tagad”');
     ok(ng.includes("window.CZ_PREVIEW !== true"), 'aizkaves rādītājs — tikai preview');

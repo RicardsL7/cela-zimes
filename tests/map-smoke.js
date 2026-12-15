@@ -299,6 +299,23 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
       return { a, v, n, tapStop, tapDrive };
     } catch (e) { return 'ERR ' + e.message; }
   });
+  // V13: ierīce nedod GPS ātrumu (coords.speed = null) — spidometrs rāda aptuvenu ātrumu no punktiem („≈”), nebrīdina
+  res.v13 = await page.evaluate(async () => {
+    try {
+      const was = state.testMode; state.testMode = false;
+      const t0 = Date.now() + 100000, ms = 13, KX = 111320 * Math.cos(56.95 * Math.PI / 180);
+      for (let i = 0; i <= 5; i++) onPosition({ timestamp: t0 + i * 1000, coords: { latitude: 56.95, longitude: 24.11 + i * ms / KX, speed: null, heading: null, accuracy: 5 } });
+      updateLimit();
+      const b = $('limitBadge'), r = { txt: $('speedValue').textContent, approx: state.me.speedApprox, cls: b.className, label: b.getAttribute('aria-label'),
+        before: getComputedStyle($('speedValue'), '::before').content };
+      // Ierīce dod ātrumu — tas noteicošais, „≈” pazūd
+      onPosition({ timestamp: t0 + 6000, coords: { latitude: 56.95, longitude: 24.11 + 6 * ms / KX, speed: 12, heading: 90, accuracy: 5 } });
+      updateLimit();
+      r.dev = { txt: $('speedValue').textContent, approx: state.me.speedApprox, cls: b.className };
+      state.testMode = was;
+      return r;
+    } catch (e) { return 'ERR ' + e.message; }
+  });
   // B15: vēlā ielāde — visi faili ielādēti, init izsaukti; „Kopā” uzspiests, kamēr rides-ui.js vēl ielādējas (lēns tīkls)
   res.lazy = await page.evaluate(() => ({ done: [...CZ_LAZY.done], failed: [...CZ_LAZY.failed], queue: CZ_LAZY.queue,
     rides: !!(typeof rides !== 'undefined' && rides.store), garage: typeof garage !== 'undefined', presence: typeof presence !== 'undefined' && !!presence.pollTimer }));
@@ -586,6 +603,11 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
       || !/verified/.test(B.v.cls) || !/✓/.test(B.v.after) || /approx|verified/.test(B.n.cls) || !/^(none|normal)$/.test(B.n.after)
       || typeof B.tapStop !== 'string' || !/^≈ 50 km\/h — Aptuveni: apdzīvotā vietā — likumā noteiktais \(CSN 101\); zīme nav zināma$/.test(B.tapStop) || B.tapDrive !== false)
       bad.push('B4 ātruma zīmes uzticamība: ' + JSON.stringify(B)); }
+  // V13
+  { const V = res.v13 || {};
+    if (typeof V === 'string' || !(+V.txt >= 44 && +V.txt <= 50) || V.approx !== true || !/speed-approx/.test(V.cls) || /\bover\b/.test(V.cls)
+      || !/aptuveni/.test(V.label || '') || !/≈/.test(V.before || '') || !V.dev || V.dev.txt !== '43' || V.dev.approx !== false || /speed-approx/.test(V.dev.cls))
+      bad.push('V13 ātrums bez GPS ātruma: ' + JSON.stringify(V)); }
   // A4
   { const A = res.a4 || {};
     if (typeof A === 'string' || A.done !== '5695:2410,5695:2411' || !(A.added >= 1) || !A.loaded || !A.way || !A.cached || A.stale !== true || !/rādu saglabātās/.test(A.staleMsg)

@@ -1347,6 +1347,7 @@
   "Tavi agrākie ziņojumi ({*}) tagad redzami visiem.": "Ваши прежние сообщения ({*}) теперь видны всем.",
   "Tavi piedāvājumi": "Ваши предложения",
   "Tavs auto (neobligāti — pēc tā pasažieris tevi atpazīs)": "Ваш автомобиль (необязательно — по нему пассажир вас узнает)",
+  "Tavs ātrums aptuveni {*}": "Ваша скорость примерно {*}",
   "Tavs ātrums {*}": "Ваша скорость {*}",
   "Tavs e-pasts (uz to Stripe sūtīs paziņojumus par izmaksām)": "Ваш e-mail (на него Stripe будет присылать уведомления о выплатах)",
   "Tavs konts pagaidām ir saglabāts tikai šajā ierīcē. Pievieno e-pastu — tad, nomainot telefonu vai iztīrot pārlūku, varēsi pieslēgties un nekas nepazudīs. Parole nav vajadzīga.": "Пока ваш аккаунт сохранён только на этом устройстве. Добавьте e-mail — тогда при смене телефона или очистке браузера вы сможете войти, и ничего не пропадёт. Пароль не нужен.",
