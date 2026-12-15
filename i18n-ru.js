@@ -1639,7 +1639,6 @@
   "{*} · Mapillary": "{*} · Mapillary",
   "{*} visu diennakti": "{*} круглосуточно",
   "Zīme": "Знак",
-  "zīme {*} m aiz tevis · Mapillary": "знак в {*} м позади · Mapillary",
   "zīme nav vērsta gar nevienu tuvāko ceļu": "знак не направлен вдоль ни одной ближайшей дороги",
   "zīme pie tramvaja sliedēm": "знак у трамвайных путей",
   "zīme pie veloceliņa vai ietves": "знак у велодорожки или тротуара",

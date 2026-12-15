@@ -1639,7 +1639,6 @@
   "{*} · Mapillary": "{*} · Mapillary",
   "{*} visu diennakti": "{*} at all times",
   "Zīme": "Sign",
-  "zīme {*} m aiz tevis · Mapillary": "sign {*} m behind you · Mapillary",
   "zīme nav vērsta gar nevienu tuvāko ceļu": "the sign doesn't face along any nearby road",
   "zīme pie tramvaja sliedēm": "sign at tram tracks",
   "zīme pie veloceliņa vai ietves": "sign at a cycle path or pavement",
