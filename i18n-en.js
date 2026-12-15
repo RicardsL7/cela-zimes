@@ -1404,6 +1404,7 @@
   "Tavi agrākie ziņojumi ({*}) tagad redzami visiem.": "Your earlier reports ({*}) are now visible to everyone.",
   "Tavi piedāvājumi": "Your offers",
   "Tavs auto (neobligāti — pēc tā pasažieris tevi atpazīs)": "Your car (optional — the passenger will recognise you by it)",
+  "Tavs ātrums aptuveni {*}": "Your speed approx. {*}",
   "Tavs ātrums {*}": "Your speed {*}",
   "Tavs e-pasts (uz to Stripe sūtīs paziņojumus par izmaksām)": "Your email (Stripe will send payout notices to it)",
   "tavs foto": "your photo",

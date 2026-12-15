@@ -691,7 +691,7 @@ function followCamera(dur = 900) {
 }
 
 // Viens jauns atrašanās vietas mērījums (no GPS, testa klikšķa vai simulācijas).
-function onFix(lat, lng, speedKmh, gpsHeading, dur = 900, accuracy = null, fixTime = Date.now()) {
+function onFix(lat, lng, speedKmh, gpsHeading, dur = 900, accuracy = null, fixTime = Date.now(), speedApprox = false) {
   if (typeof timesSetZone === 'function') timesSetZone(czTzAt(lat, lng));   // zīmju un darba laiki — vietējā laikā (visā pasaulē)
   if (typeof czCountryOnFix === 'function') czCountryOnFix(lat, lng);      // valsts (noteikumi, vienības, braukšanas puse); robežas šķērsošana → 'cz-country'
   radarAreaAt(lat, lng);                                                     // K4: kopīgie radari ap braucēju (> 100 km — jauns apgabals)
@@ -703,7 +703,7 @@ function onFix(lat, lng, speedKmh, gpsHeading, dur = 900, accuracy = null, fixTi
     const step = distM(state.me.lat, state.me.lng, lat, lng);
     if (step < 500) reportsState.odo += step;
   }
-  state.me = { lat, lng, speedKmh, accuracy };
+  state.me = { lat, lng, speedKmh, accuracy, speedApprox };
   state.gpsQuality = gpsFixQuality(accuracy);
   // Navigācijā bulta brauc pa maršruta līniju, nobrauktā daļa aiz tās pazūd.
   let onRoute = false;
@@ -746,6 +746,7 @@ function onFix(lat, lng, speedKmh, gpsHeading, dur = 900, accuracy = null, fixTi
 // ---------- GPS ----------
 let gpsProblem = 'Meklē GPS signālu… Ārā tas notiek ātrāk nekā telpās.';
 let watchId = null;
+const gpsSpeedEst = new GpsSpeedEstimate();   // V13 (speedlimit.js)
 let gpsState = null;              // F2: 'denied' | 'unavailable' | 'timeout' | 'unsupported' | null
 let gpsRetryTimer = null, gpsPermWatch = false;
 const GPS_TEXT = {
@@ -783,11 +784,11 @@ function gpsClear() {
 }
 function onPosition(pos) {
   if (state.testMode) return;
-  const sp = pos.coords.speed;
-  const first = !state.me, wasOff = !!gpsState;
+  const sp = pos.coords.speed, c = pos.coords, est = gpsSpeedEst.push({ lat: c.latitude, lng: c.longitude, t: pos.timestamp, acc: c.accuracy });
+  const first = !state.me, wasOff = !!gpsState, dev = sp != null && sp >= 0;   // V13: ierīce nedod ātrumu → aptuvens no punktiem
   gpsTimeouts = 0;
   gpsClear();                                                  // F2: vieta ir — ziņa un poga pazūd
-  onFix(pos.coords.latitude, pos.coords.longitude, sp == null || sp < 0 ? null : sp * 3.6, pos.coords.heading, first ? 0 : 900, pos.coords.accuracy, pos.timestamp);
+  onFix(c.latitude, c.longitude, dev ? sp * 3.6 : est, c.heading, first ? 0 : 900, c.accuracy, pos.timestamp, !dev && est != null);
   if (first && state.nav.dest && !state.nav.active) previewRoute(); // maršruts no manas īstās vietas
   else if (first) { map.jumpTo({ center: [pos.coords.longitude, pos.coords.latitude], zoom: Math.max(map.getZoom(), 15.5) }); loadAllForView(); }
   gpsProblem = null;

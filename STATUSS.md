@@ -1466,3 +1466,13 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
 - Īpašnieks LV tekstu apstiprināja 14.12.2026; EN / RU tulkoti. Versija 2026-12-05: 5. punkts (laika josla — pēc aptuvenās
   vietas ~1 km, maiņa reizi 7 dienās, bez konta vieta netiek saglabāta) + 10. punkta ieraksts. `docs/JURISTAM.md` — V10.
 - Kods — PR #35 (Nr. 55). Nr. 55 palaists testa projektā 14.12.2026 (status.sql „VISS KĀRTĪBĀ”); produkcijā — nav.
+## V13 no audita — ja ierīce nedod GPS ātrumu (zars `gps-speed`, 15.12.2026)
+
+- **Problēma:** `coords.speed = null` (daži pārlūki / ierīces) → spidometrs „–”, nav ātruma arī navigācijai, „jautāt pēc brauciena”, stāvēšanai.
+- **Labojums (`speedlimit.js` `GpsSpeedEstimate`, `app-gl.js` `onPosition`):** ja ierīce ātrumu nedod — aptuvens ātrums no pēdējo ≤ 5 s
+  GPS punktiem (pēc GPS laikspiedoliem, ≥ 2 s): precizitāte > 30 m → logs no jauna; pārvietojums ≤ trokšņa → 0; > 300 km/h → null.
+  Ierīces ātrums vienmēr noteicošais.
+- **Drošībai:** aptuvenais ātrums spidometrā ar „≈” (aria: „Tavs ātrums aptuveni …”), bet **ātruma pārsniegšanas brīdinājums no tā
+  neskan** (kļūdains GPS punkts nedrīkst dot viltus trauksmi). Ja vajag brīdinājumu arī tad — atsevišķs lēmums (piem. tikai ar ±10 m).
+- **Testi:** run.js „15.12 V13” (13 m/s Rīgā, Tromsø, Sidnejā, pie antimeridiāna; stāvot; 120 km/h; vājš punkts; lēciens; 5 s logs),
+  map-smoke „V13” (Playwright: 13 m/s bez ātruma → „≈47”, nav „over” pie 20 km/h ierobežojuma; ierīces ātrums → bez „≈”).

@@ -240,6 +240,9 @@ html.navigating.nav-then-on:not(.nav-ban-off) .next-sign { top: calc(env(safe-ar
 .limit-badge.stopped .sr-arc { stroke-dasharray: 0 100; }
 .limit-badge.stopped .speedo-num { color: rgba(255, 255, 255, .85); }
 .limit-badge.over .speedo-num { color: #ff5a5f; }
+/* V13: aptuvens ātrums (ierīce nedod GPS ātrumu, aprēķināts no punktiem) — „≈” un nedaudz blāvāks */
+.limit-badge.speed-approx .speedo-num { color: rgba(255, 255, 255, .8); }
+.limit-badge.speed-approx .speedo-num::before { content: '≈'; font-size: .45em; vertical-align: .55em; margin-right: 1px; }
 .limit-badge.over .speedo-unit { color: #ff8a8e; }
 .limit-badge.over .sr-arc { stroke: rgba(255, 255, 255, .3); }
 /* Atļautā ātruma zīme (balta ar sarkanu malu) */
