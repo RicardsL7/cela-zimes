@@ -1190,6 +1190,7 @@
   "Rokzvaigzne": "Rock star",
   "Rozā": "Pink",
   "Rudens": "Autumn",
+  "Ritināt uz leju — vēl izvēles": "Scroll down — more choices",
   "Sa": "Sa",
   "Sabiedriskā transporta pietura ~{*} m aiz tevis — jābūt vismaz {*} m{*}": "Public transport stop ~{*} m behind you — must be at least {*} m{*}",
   "Sabiedriskā transporta pietura ~{*} m priekšā — jābūt vismaz {*} m{*}": "Public transport stop ~{*} m ahead — must be at least {*} m{*}",

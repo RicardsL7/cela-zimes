@@ -391,6 +391,10 @@ function czConsentGate() {
   document.documentElement.classList.add('consent-open');
   const show = which => { for (const el of gate.querySelectorAll('[data-step]')) el.hidden = el.dataset.step !== which; };
   show('ask');
+  // Z4: ja kartītē zem redzamā vēl ir saturs (mazs ekrāns) — bultiņa virs pogām; pazūd, kad nonāk līdz galam
+  const card = gate.querySelector('.consent-card[data-step="ask"]');
+  const cue = () => { if (card) card.classList.toggle('more-below', card.scrollHeight - card.clientHeight - card.scrollTop > 8); };
+  if (card) { card.addEventListener('scroll', cue, { passive: true }); window.addEventListener('resize', cue); requestAnimationFrame(cue); setTimeout(cue, 400); }
   gate.addEventListener('click', ev => {
     const lb = ev.target.closest('button[data-lang]');
     if (lb) { czConsentLangPick(gate, lb.dataset.lang); return; }
@@ -414,7 +418,8 @@ function czConsentGate() {
       if (pOld) pOld.hidden = !again;
       show('declined');
     }
-    else if (b.dataset.act === 'back') show('ask');
+    else if (b.dataset.act === 'back') { show('ask'); cue(); }
+    else if (b.dataset.act === 'scroll' && card) card.scrollBy({ top: Math.max(120, card.clientHeight * 0.6), behavior: 'smooth' });
   });
 }
 // Josla „Kas mainījies” — būtiskām izmaiņām (material: true); nebloķējoša; līdz lietotājs to aizver; tad saglabājas redzētā versija (tikai ierīcē)

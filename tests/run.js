@@ -7298,6 +7298,17 @@ test('10.12 K5: privātuma politikā aprakstīti ziņojumi par problēmu ar citu
   };
   for (const [f, need] of Object.entries(T)) { const h = rd(f); for (const n of need) ok(h.includes(n), f + ': ' + n); }
 });
+test('15.12 Z4: piekrišanas logs mazā ekrānā — kompaktāk zemos ekrānos, bultiņa „vēl izvēles”, mērījums tests/gate-fit.js', () => {
+  const rd = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const css = rd('style-gl.css'), html = rd('index.html'), auth = rd('auth.js');
+  ok(css.includes('@media (max-width: 440px) and (max-height: 720px)'), 'kompaktie noteikumi zemiem ekrāniem');
+  ok(css.includes('.consent-card.more-below .consent-more-cue'), 'bultiņa redzama tikai, ja zemāk vēl kas ir');
+  ok(html.includes('class="consent-more-cue" data-act="scroll"') && html.includes('aria-label="Ritināt uz leju — vēl izvēles"'), 'bultiņa index.html, ar nosaukumu');
+  ok(auth.includes("classList.toggle('more-below'") && auth.includes("'scroll'"), 'auth.js: bultiņa seko ritināšanai, pieskāriens ritina');
+  ok(rd('i18n-en.js').includes('Scroll down — more choices') && rd('i18n-ru.js').includes('Прокрутить вниз — ещё варианты'), 'EN / RU');
+  ok(rd('.github/workflows/tests.yml').includes('node tests/gate-fit.js'), 'CI mēra logu LV / EN / RU × 360 / 375 / 390');
+});
+
 
 Promise.all(pending).then(async () => {
   for (const t of lateTests) {

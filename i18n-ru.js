@@ -1190,6 +1190,7 @@
   "Rokzvaigzne": "Рок-звезда",
   "Rozā": "Розовый",
   "Rudens": "Осень",
+  "Ritināt uz leju — vēl izvēles": "Прокрутить вниз — ещё варианты",
   "Sa": "Сб",
   "Sabiedriskā transporta pietura ~{*} m aiz tevis — jābūt vismaz {*} m{*}": "Остановка общественного транспорта в ~{*} м позади — нужно не меньше {*} м{*}",
   "Sabiedriskā transporta pietura ~{*} m priekšā — jābūt vismaz {*} m{*}": "Остановка общественного транспорта в ~{*} м впереди — нужно не меньше {*} м{*}",
