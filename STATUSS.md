@@ -1166,3 +1166,13 @@ brīžiem atbild 0,1–0,3 s, brīžiem atdod „200” ar kļūdas lapu. Lietot
   `font-src 'self'`, bez Google. Pārbaudīts: Google „karājas” → karte gatava 0,6 s, burti ielādēti, 0 pieprasījumu Google.
 - Privātuma politikā (2. un 7. punkts) Google Fonts vēl minēts — juridisks teksts, mainīt tikai ar īpašnieka atļauju.
 - Tests run.js „10.12 A1”.
+
+## Z3 no audita — Barlow fontam nav kirilicas (zars `cyr-font`, bāze PR #14 A1, 15.12.2026)
+
+- Krievu burti — **Fira Sans** (Barlow 400 / 500 / 600 / 700) un **Fira Sans Compressed** (Barlow Condensed 600 / 700), OFL,
+  tikai kirilica (~10 KB WOFF katrs), `@font-face` tajā pašā saimē ar `unicode-range` — latīņu burti Barlow, krievu Fira;
+  ielādējas tikai, ja lapā ir kirilica. `size-adjust` 96 / 97 % — tāds pats x-augstums kā Barlow. Platums: Fira ≈ Barlow (+2 %),
+  Compressed ≈ Barlow Condensed (+1 %). Avots un apgriešana — `fonts/README.md`.
+- WOFF (nevis WOFF2): šeit nav brotli kompresora; WOFF atbalsta visi pārlūki. Ja vajag WOFF2 (~25 % mazāk) — var pārveidot ar
+  `fontTools … --flavor=woff2` vidē ar brotli.
+- Testi: run.js „15.12 Z3”; vizuāli — ui-fit krieviski (Z2) ekrānuzņēmumi: virsraksti vienā stilā.
