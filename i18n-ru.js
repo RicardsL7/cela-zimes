@@ -530,6 +530,8 @@
   "Foto nav pieejams.": "Фото недоступно.",
   "Foto neizdevās ielādēt.": "Не удалось загрузить фото.",
   "Foto neizdevās sagatavot — nofotografē vēlreiz.": "Не удалось подготовить фото — сфотографируйте ещё раз.",
+  "Foto nolasīšana šobrīd nav pieejama — mēģini vēlreiz vēlāk.": "Распознавание фото сейчас недоступно — попробуйте позже.",
+  "Zīmes šobrīd neizdevās nolasīt — mēģini vēlreiz pēc brīža.": "Сейчас не удалось распознать знаки — попробуйте чуть позже.",
   "Foto nolasīšana šajā versijā nav pieejama.": "Распознавание фото недоступно в этой версии.",
   "Foto nolasīšanai vajag kontu — mēģini vēlreiz pēc brīža.": "Для чтения фото нужен аккаунт — попробуйте ещё раз чуть позже.",
   "Foto: Mapillary — plāksnītes zem zīmes rāda laiku un zonu": "Фото: Mapillary — таблички под знаком показывают время и зону",
