@@ -1854,5 +1854,7 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
 - Pārbaudīts testa projektā (cela-zimes-test → Edge Functions, tikai skatīts): izvietotas 2 funkcijas — `b1-pilot` (pirms 14 d.)
   un `b1-read` (pirms 5 d.). **`b1-img` nav** — nekas nav jādzēš. Produkcijā nekas nav skatīts / mainīts.
 - Kods `supabase/functions/b1-img` paliek (tikai pilottesta sagatavošanas atkārtošanai); b1-pilot/README.md — pārbaudes norāde.
-- Atvērts jautājums īpašniekam: `b1-pilot` (pilottesta funkcija) testa projektā vēl izvietota — vai to izdzēst (dzēš īpašnieks).
+- `b1-pilot` (pilottesta funkcija) testa projektā **izdzēsta 16.12.2026 (īpašnieks)**. Testa projektā paliek tikai `b1-read`.
+  Kods `supabase/functions/b1-pilot` paliek repozitorijā (vajadzības gadījumā izvieto no jauna).
+- PR #47 (tikai dokumenti) apvieno kopā ar B1 zaru — pēc #24, ne agrāk (īpašnieka lēmums 16.12).
 
