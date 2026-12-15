@@ -1716,4 +1716,6 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
   Audita otrs variants („≥ 2 dažādi konti”) prasītu pie mērījuma glabāt konta pazīmi — tas būtu jauns personas datu
   apstrādes veids un politikas maiņa, tāpēc nav izvēlēts. Jauni dati netiek vākti; lietotne un politika nav jāmaina.
 - Atcelšana rollback/traffic-3-min-samples-rollback.sql; tests/traffic-k-test.sql (2 / 3 mērījumi, veci neskaitās, virzieni
-  atsevišķi, apgabals, tiesības); status.sql atjaunots. Testa projektā un produkcijā — NAV palaists (gaida atļauju).
+  atsevišķi, apgabals, tiesības); status.sql atjaunots. Testa projektā (cela-zimes-test) palaists 15.12.2026 ar īpašnieka atļauju (SHA-256 pārbaudīts; pēc tam
+  status.sql — VISS KĀRTĪBĀ, max seq 56, traffic_now ≥ 3). Produkcijā — NAV palaists.
+- Īpašnieks 15.12: lēmums „≥ 3 mērījumi” apstiprināts, konta pazīmi pie mērījumiem neglabājam.
