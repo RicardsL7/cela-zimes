@@ -1343,3 +1343,6 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
   rinda lūst tikai pie „·” (daļas tulkotas, nedalāmas atstarpes); `#endNav` nesaspiežas, ≤ 400 px — mazāka atstarpe un burts;
   RU pogas 56 px; meklēšanas lauks ≤ 380 px — mazāka iekšējā atstarpe + daudzpunkte; RU vietturis „Куда едем? Введите адрес”.
 - Ekrānuzņēmumi: CI artefakts nav; lokāli `node tests/ui-fit.js . /tmp/fit` → /tmp/fit-<valoda>-<platums>.png.
+- **Atklājums (CI, 15.12):** fontam Barlow nav kirilicas — krievu teksts tālrunī vienmēr ir rezerves fontā (Android Roboto, iOS SF),
+  kas ir platāks. `tests/ui-fit.js` tāpēc mēra ar platāko izplatīto (DejaVu Sans) — vienāds rezultāts lokāli un CI. RU pogas labajā
+  pusē 60 px, uzraksts 9,5 px; ≤ 370 px — ielas lauks 35 %, ierašanās 13 px. czLocale: nederīgs pārlūka kods („en-US@posix”) vairs nekļūdās.
