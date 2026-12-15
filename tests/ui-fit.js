@@ -15,6 +15,7 @@ const STYLE = { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background'
   const all = {}, bad = [];
   for (const lang of ['lv', 'en', 'ru']) for (const w of [360, 375, 390]) {
     const ctx = await browser.newContext({ viewport: { width: w, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: 'Europe/Riga',
+      locale: { lv: 'lv-LV', en: 'en-US', ru: 'ru-RU' }[lang],   // CI vidē bez tā pārlūka valoda ir „en-US@posix” (Intl to nepieņem)
       serviceWorkers: 'block', geolocation: { latitude: 56.95, longitude: 24.11 }, permissions: ['geolocation'] });
     await ctx.addInitScript(a => { try { localStorage.setItem('cz.consent', JSON.stringify({ terms: a.v.terms, privacy: a.v.privacy, at: 'x' })); localStorage.setItem('cz.lang', a.lang); localStorage.setItem('cz.traffic.share', 'no'); localStorage.setItem('cz.traffic.shareVer', '9999'); } catch (e) {} }, { v, lang });
     await ctx.route('**/*', route => {
