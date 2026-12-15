@@ -7305,6 +7305,7 @@ test('15.12 Z4: piekrišanas logs mazā ekrānā — kompaktāk zemos ekrānos, 
   ok(css.includes('.consent-card.more-below .consent-more-cue'), 'bultiņa redzama tikai, ja zemāk vēl kas ir');
   ok(html.includes('class="consent-more-cue" data-act="scroll"') && html.includes('aria-label="Ritināt uz leju — vēl izvēles"'), 'bultiņa index.html, ar nosaukumu');
   ok(auth.includes("classList.toggle('more-below'") && auth.includes("'scroll'"), 'auth.js: bultiņa seko ritināšanai, pieskāriens ritina');
+  ok(auth.includes('new ResizeObserver(cue)') && auth.includes('document.fonts.ready.then(cue)'), 'bultiņa pārrēķinās, kad saturs mainās vēlāk (izvēles, fonti)');
   ok(rd('i18n-en.js').includes('Scroll down — more choices') && rd('i18n-ru.js').includes('Прокрутить вниз — ещё варианты'), 'EN / RU');
   ok(rd('.github/workflows/tests.yml').includes('node tests/gate-fit.js'), 'CI mēra logu LV / EN / RU × 360 / 375 / 390');
 });

@@ -394,7 +394,12 @@ function czConsentGate() {
   // Z4: ja kartītē zem redzamā vēl ir saturs (mazs ekrāns) — bultiņa virs pogām; pazūd, kad nonāk līdz galam
   const card = gate.querySelector('.consent-card[data-step="ask"]');
   const cue = () => { if (card) card.classList.toggle('more-below', card.scrollHeight - card.clientHeight - card.scrollTop > 8); };
-  if (card) { card.addEventListener('scroll', cue, { passive: true }); window.addEventListener('resize', cue); requestAnimationFrame(cue); setTimeout(cue, 400); }
+  if (card) {
+    card.addEventListener('scroll', cue, { passive: true }); window.addEventListener('resize', cue); requestAnimationFrame(cue); setTimeout(cue, 400);
+    // Saturs mainās arī vēlāk (izvēles reģistrējas, ielādējas fonti, maina valodu) — pārrēķina, kad mainās izmērs
+    if (typeof ResizeObserver !== 'undefined') { const ro = new ResizeObserver(cue); ro.observe(card); for (const c of card.children) ro.observe(c); }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(cue);
+  }
   gate.addEventListener('click', ev => {
     const lb = ev.target.closest('button[data-lang]');
     if (lb) { czConsentLangPick(gate, lb.dataset.lang); return; }

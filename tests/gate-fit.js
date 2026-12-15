@@ -39,6 +39,7 @@ const mime = f => /\.m?js$/.test(f) ? 'text/javascript' : f.endsWith('.css') ? '
     }, lang);
     await page.addStyleTag({ content: ':root { --font-body: "Barlow", "DejaVu Sans", sans-serif !important; --font-sign: "Barlow Condensed", "DejaVu Sans Condensed", "DejaVu Sans", sans-serif !important; }' });
     await page.evaluate(() => document.fonts && document.fonts.ready);
+    await page.waitForTimeout(300); // kā lietotājs: pēc pāris kadriem (bultiņa pārrēķinās, kad mainās saturs)
     const r = await page.evaluate(() => {
       const vh = innerHeight, vis = el => { const b = el.getBoundingClientRect(); return b.top >= 0 && b.bottom <= vh + 0.5 && b.height > 0; };
       const card = document.querySelector('.consent-card[data-step="ask"]');
