@@ -29,6 +29,8 @@ lietotāju dati netiek izmantoti; lietotnē nekas nemainās.
    - Storage → `b1-pilot` → mape `in/` → `await b1Prepare({ proxy })` (no `tools/b1-prepare.js`) augšupielādē 31 atvērto foto.
      Paneļa CSP neļauj ielādēt upload.wikimedia.org, tāpēc uz šo brīdi izvieto `supabase/functions/b1-img` (atdod tikai Commons
      attēlus, Verify JWT izslēgts) un uzreiz pēc augšupielādes to izdzēš.
+     **Pārbaude (audits Z13):** Edge Functions sarakstā `b1-img` NEDRĪKST būt. 15.12.2026 pārbaudīts — testa projektā izvietotas
+     tikai `b1-pilot` un `b1-read`; `b1-img` nav. Kods paliek repozitorijā tikai sagatavošanas atkārtošanai.
 3. **Īpašnieka foto** (~10): pievieno čatā → Claude samazina līdz ≤ 1280 px, noņem EXIF (arī GPS) un atdod failus `own01.jpg`…;
    īpašnieks tos ievelk mapē `in/`. Pareizās atbildes Claude pieliek `truth.json` (bez vietas un laika datiem).
 4. Pārbaude bez AI (0 USD): Edge Functions → `b1-pilot` → Test → Add header ▾ → „Add secret key”, ķermenis `{"dry": true}`.
