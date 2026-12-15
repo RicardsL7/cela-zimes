@@ -373,12 +373,12 @@ html:lang(ru) .fab-label { letter-spacing: -.01em; }
 .eta-time { font: 700 28px/1 var(--font-sign); font-variant-numeric: tabular-nums; }
 .eta-meta { color: var(--muted); font-size: 14px; font-weight: 500; margin-top: 2px; }
 /* Z2: „Beigt” / „Завершить” nekad nesaspiežas un nepārklājas ar ierašanās laiku; šauros ekrānos — mazāk atstarpes */
-.bottombar #endNav { flex: none; white-space: nowrap; }   /* „.bottombar” — lai #endNav pamatnoteikums (Z5, 44 px) paliek atsevišķs */
+.bottombar #endNav.btn { flex: none; white-space: nowrap; }   /* „.bottombar” — lai #endNav pamatnoteikums (Z5, 44 px) paliek atsevišķs */
 @media (max-width: 400px) {
   .bottombar { gap: 10px; padding-right: 10px; }
   .street-box { flex-basis: 37%; }
   .eta-time { font-size: 26px; }
-  .bottombar #endNav { padding-inline: 10px; font-size: 14px; }
+  .bottombar #endNav.btn { padding-inline: 10px; font-size: 14px; }
 }
 .link-btn { border: 0; background: none; color: var(--accent); font-weight: 600; padding: 4px; }
 

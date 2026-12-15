@@ -1751,7 +1751,7 @@ test('15.12 Z2: krieviski mazos ekrānos — km/h → км/ч, „{*} h {*} min�
   ok(osm.includes("czT('1 km/h').replace(/^1\\s*/, '')"), 'spidometra vienība pēc valodas (км/ч)');
   ok(czAppSrc().includes("$('etaMeta').textContent = `${nbT(navTime(p.timeLeft))}\\u00a0· ${nbT(navDist(p.remaining))}`;"), 'ierašanās: daļas tulkotas, nedalāmas atstarpes');
   const css = fs.readFileSync(path.join(__dirname, '..', 'style-gl.css'), 'utf8');
-  ok(css.includes('.bottombar #endNav { flex: none; white-space: nowrap; }') && css.includes('html:lang(ru) .fab { width: 56px; }'), 'CSS: „Beigt” nesaspiežas; RU pogas platākas');
+  ok(css.includes('.bottombar #endNav.btn { flex: none; white-space: nowrap; }') && css.includes('html:lang(ru) .fab { width: 56px; }'), 'CSS: „Beigt” nesaspiežas; RU pogas platākas');
   const wf = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'tests.yml'), 'utf8');
   ok(wf.includes('node tests/ui-fit.js . "$RUNNER_TEMP/ui-fit"') && fs.existsSync(path.join(__dirname, 'ui-fit.js')), 'CI: tests/ui-fit.js');
   // navTime ar stundām → „3 ч 59 мин” (i18n.js tulkotājs ar RU vārdnīcu)
