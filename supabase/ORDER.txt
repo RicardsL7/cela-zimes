@@ -56,3 +56,4 @@
 53 signs-1-checks.sql
 54 reports-5-police-legal.sql
 55 shop-2-tz-location.sql
+56 traffic-3-min-samples.sql

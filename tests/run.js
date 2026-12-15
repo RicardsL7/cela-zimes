@@ -1284,6 +1284,18 @@ test('10.12 A6: monētu krāpšana — monētas tikai veciem kontiem, kontu pār
 test('B3: kopienas zīmju pārbaude — tikai stāvot (klients: kad jautāt, atslēga; serveris: Nr. 49 pārbauda vēlreiz)', () => {
 });
 
+test('Z10: sastrēgumu karte publiski — tikai šūnas ar ≥ 3 mērījumiem (Nr. 56), atcelšana, scenāriji', () => {
+  const rdz = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const sql = rdz('supabase/traffic-3-min-samples.sql'), rb = rdz('supabase/rollback/traffic-3-min-samples-rollback.sql');
+  ok(rdz('supabase/ORDER.txt').includes('\n56 traffic-3-min-samples.sql\n'), 'ORDER.txt Nr. 56');
+  ok(sql.includes('having count(*) >= 3') && !sql.includes('having count(*) >= 2'), 'migrācija: ≥ 3');
+  ok(rb.includes('having count(*) >= 2') && rb.includes('delete from public.cz_migrations where seq = 56;'), 'atcelšana: atkal ≥ 2');
+  const fnOld = rdz('supabase/traffic.sql'), a = fnOld.indexOf('create or replace function public.traffic_now'), b = fnOld.indexOf('revoke all on function public.traffic_now');
+  ok(rb.includes(fnOld.slice(a, b)), 'atcelšana — Nr. 9 vārdu pa vārdam');
+  ok(sql.includes('grant execute on function public.traffic_now(float8, float8, float8, float8) to anon, authenticated;'), 'tiesības kā agrāk');
+  ok(rdz('tests/run-sql.sh').includes('t:traffic-k-test.sql'), 'SQL scenāriji CI');
+});
+
 test('B3: kopienas zīmju pārbaude — tikai stāvot (klients: kad jautāt, atslēga; serveris: Nr. 53 pārbauda vēlreiz)', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'sign-check.js'), 'utf8');
   const c2 = vm.createContext({ Math, Date, JSON, Object, isNaN, console });

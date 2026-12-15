@@ -1707,3 +1707,13 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
   vēlreiz bez vietas (kā agrāk). `reports.js` `shopGet(tz, loc)`.
 - **Politika:** teksta melnraksts gaida īpašnieka apstiprinājumu (5. punkts — josla pēc aptuvenās vietas).
 - **Testi:** `shop-tz-test.sql` 11 (SQL 1761 / 0), run.js „14.12 V10”.
+
+## Z10 no audita 09.12 — traffic_now publiskie dati (15.12.2026)
+
+- Problēma: `traffic_now` (ikviens, arī bez konta) rādīja šūnu (~55 × 30 m, virziens) ar ≥ 2 mērījumiem pēdējās 20 min;
+  mērījumos nav lietotāja ID, tāpēc tie var būt no vienas mašīnas → publiski redzams viena cilvēka ātrums vietā un laikā.
+- supabase/traffic-3-min-samples.sql (**Nr. 56**, pēc Nr. 55): tikai šūnas ar **≥ 3** mērījumiem; pārējais kā Nr. 9.
+  Audita otrs variants („≥ 2 dažādi konti”) prasītu pie mērījuma glabāt konta pazīmi — tas būtu jauns personas datu
+  apstrādes veids un politikas maiņa, tāpēc nav izvēlēts. Jauni dati netiek vākti; lietotne un politika nav jāmaina.
+- Atcelšana rollback/traffic-3-min-samples-rollback.sql; tests/traffic-k-test.sql (2 / 3 mērījumi, veci neskaitās, virzieni
+  atsevišķi, apgabals, tiesības); status.sql atjaunots. Testa projektā un produkcijā — NAV palaists (gaida atļauju).

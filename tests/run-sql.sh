@@ -125,6 +125,9 @@ STEPS=(
   # V10: veikala josla tikai no vietas (Nr. 55; palaižama atkārtoti)
   s:shop-2-tz-location.sql s:shop-2-tz-location.sql
   t:shop-tz-test.sql t:grants-test.sql
+  # Z10 (Nr. 56, palaižama atkārtoti): sastrēgumu karte publiski tikai ar ≥ 3 mērījumiem
+  s:traffic-3-min-samples.sql s:traffic-3-min-samples.sql
+  t:traffic-k-test.sql t:grants-test.sql
 )
 
 fail=0; pass=0

@@ -66,7 +66,8 @@ exp_mig(seq, name) as (values
   (52, 'client-errors-2-guard.sql'),
   (53, 'signs-1-checks.sql'),
   (54, 'reports-5-police-legal.sql'),
-  (55, 'shop-2-tz-location.sql')
+  (55, 'shop-2-tz-location.sql'),
+  (56, 'traffic-3-min-samples.sql')
 ),
 exp_fn(sig, h, secdef) as (values
   ('account_alias_ok(old_id uuid, new_id uuid)', '5d3cd15fa3ad944c76d4cb86de68bbfc', true),
@@ -209,7 +210,7 @@ exp_fn(sig, h, secdef) as (values
   ('stat_user_bump(p_user uuid, p_kind text, p_n bigint)', '4828636c93dc44ffcf1eed4da43eb651', true),
   ('streak_checkin()', 'e581bec5b7b5c67eca2b9c66f15a6ab8', true),
   ('traffic_helpers()', '934bac4b2cefa3af79273f718a3e23f0', true),
-  ('traffic_now(s double precision, w double precision, n double precision, e double precision)', 'c291a003adec4d6effe3571a43232b8a', true),
+  ('traffic_now(s double precision, w double precision, n double precision, e double precision)', 'd5ff870dca56d49c03aca0bf155367d2', true),
   ('traffic_report(items jsonb)', '2ad52ceab1fc38003bed333347aceeba', true),
   ('user_report_fill()', 'd453eef63a8b2d40cb2731cfbe0cb8ff', true),
   ('wallet_award(u uuid, amount integer, why text, rid uuid)', '5346eeaedfa529d876c39b2f4fc852dc', true),
