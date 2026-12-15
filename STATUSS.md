@@ -1117,3 +1117,10 @@ brīžiem atbild 0,1–0,3 s, brīžiem atdod „200” ar kļūdas lapu. Lietot
 - **Labojums (`tools/osm-fetch.sh`):** ja kešatmiņas nav, Geofabrik mēģina vēl 3 reizes ik 5 min (10.12. gadījums), tikai tad
   kļūda; ar kešatmiņu — negaida, uzreiz rezerve. Testi `tests/osm-fetch-test.sh` +3.
 - **Paliek:** GitHub ieplānotie darbi kavējas (tāpat kā V12) — dati atjaunojas 1× dienā, bet ne 04:17; brīdinājums pēc 48 h strādā.
+
+## Z8 no audita 09.12 — atcelšanas skripti vecākām migrācijām (15.12.2026)
+
+- Lēmums: Nr. 1–42 atcelšanas skriptus **neraksta** (pamata tabulas ar lietotāju datiem, uz tiem balstās 43–…; atcelšana būtu
+  bīstamāka par kļūdu). Ko darīt — supabase/MIGRATIONS.md „Atcelšana — kuriem failiem ir skripts”: kļūda funkcijā → labo uz priekšu
+  ar jaunu migrāciju; dati sabojāti / vajag vecāku shēmu → rezerves kopija. Nr. 43–… — skripts obligāts (6. solis „Kā uzrakstīt”).
+- supabase/rollback/README.md; tests run.js „Z8” (dokuments atbilst failiem, katram skriptam ir migrācija). SQL nav mainīts.

@@ -1229,6 +1229,19 @@ test('PREVIEW / TESTS: uzraksts, un ar produkcijas datubāzi — ziņojumi ≤ 2
   ok(app.includes("if (typeof window !== 'undefined' && window.CZ_PREVIEW === true) return;   // PREVIEW / TESTS: kopīgajam sarakstam nesūta") &&
      app.includes("czConsentOk() && window.CZ_PREVIEW !== true) radarRpc('radar_bad'"), 'radari — nesūta');
 });
+test('Z8: atcelšana — skripti no Nr. 43 (obligāti), Nr. 1–42 bez skripta — dokumentēts, ko darīt', () => {
+  const SUP = path.join(__dirname, '..', 'supabase');
+  const md = fs.readFileSync(path.join(SUP, 'MIGRATIONS.md'), 'utf8'), rd = fs.readFileSync(path.join(SUP, 'rollback', 'README.md'), 'utf8');
+  ok(md.includes('## Atcelšana — kuriem failiem ir skripts (audits Z8') && md.includes('**Nr. 1–42**') && md.includes('**labo uz priekšu**'), 'MIGRATIONS.md: politika');
+  ok(md.includes('6. **Atcelšanas skripts ir obligāts** (no Nr. 43)'), 'MIGRATIONS.md: jaunas migrācijas solis');
+  ok(rd.includes('**Nr. 1–42 skriptu nav**') && rd.includes('Atcelšana — kuriem failiem ir skripts'), 'rollback/README.md');
+  const order = fs.readFileSync(path.join(SUP, 'ORDER.txt'), 'utf8').split('\n').map(l => l.trim().split(' ')).filter(x => x[0] && x[0] !== '#' && +x[0] > 0);
+  const old = order.filter(x => +x[0] <= 42).map(x => x[1].replace('.sql', '-rollback.sql'));
+  ok(old.length === 42 && !old.some(f => fs.existsSync(path.join(SUP, 'rollback', f))), 'Nr. 1–42: skriptu tiešām nav (dokuments atbilst)');
+  const rbs = fs.readdirSync(path.join(SUP, 'rollback')).filter(f => f.endsWith('.sql'));
+  const known = new Set(order.map(x => x[1].replace('.sql', '-rollback.sql')));
+  ok(rbs.every(f => known.has(f)), 'rollback/: katram skriptam ir migrācija ORDER.txt: ' + rbs.filter(f => !known.has(f)).join(', '));
+});
 test('Globālais audits: katrai migrācijai no Nr. 43 — atcelšanas skripts ar aizsardzību; radaru kļūdu kodi lietotnē', () => {
   const SUP = path.join(__dirname, '..', 'supabase');
   const order = fs.readFileSync(path.join(SUP, 'ORDER.txt'), 'utf8').split('\n').map(l => l.trim().split(/\s+/)).filter(x => /^\d+$/.exec(x[0] || '')).map(([n, f]) => ({ n: +n, f }));

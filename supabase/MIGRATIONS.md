@@ -282,6 +282,32 @@ palaid **visus failus no tā, kas definē šo funkciju jaunāko versiju, līdz b
 4. Pievienot failu `tests/run-sql.sh` sarakstam `STEPS` (un testu, ja maina drošību). `tests/run.js` pārbauda, ka nekas nav aizmirsts.
 5. Atjaunot `status.sql`: uzbūvē lokālu datubāzi pēc `ORDER.txt` un palaid
    `PGDATABASE=<datubāze> bash tests/gen-status.sh > supabase/status.sql` (vai skaties CI kļūdas tekstu).
+6. **Atcelšanas skripts ir obligāts** (no Nr. 43): `rollback/<fails>-rollback.sql` — atsakās, ja fails nav palaists vai ir
+   palaisti jaunāki; atjauno iepriekšējās funkciju versijas vārdu pa vārdam; datus nedzēš; beigās izņem savu numuru no
+   `cz_migrations`. Migrācijas failā — norāde uz to. `tests/run.js` un `tests/run-sql.sh` (visa ķēde turp un atpakaļ) pārbauda.
+
+## Atcelšana — kuriem failiem ir skripts (audits Z8, 15.12.2026)
+
+| Faili | Atcelšana | Kāpēc |
+|---|---|---|
+| **Nr. 43 un jaunāki** | skripts `rollback/<fails>-rollback.sql`, **no jaunākā uz vecāko** | obligāts katrai jaunai migrācijai (iepriekšējā sadaļa, 6. solis); CI pārbauda visu ķēdi |
+| **Nr. 1–42** | **skripta nav un netiks rakstīts** — ja vajag, labo ar jaunu migrāciju vai atjauno no rezerves kopijas | sk. zemāk |
+
+Kāpēc 1–42 bez atcelšanas skripta:
+- Tie produkcijā palaisti līdz 29.11.2026 un pārbaudīti (`status.sql` — VISS KĀRTĪBĀ); uz tiem balstās visi jaunākie faili (43–…).
+- Daudzi veido pamata tabulas (braucieni, maksājumi, monētas, konti). To „atcelšana” nozīmētu dzēst tabulas ar lietotāju
+  datiem vai atgriezt vecas funkcijas, kas neatbilst jaunākajām (piem. A03 / B24 drošības labojumi) — tas ir bīstamāk par kļūdu.
+
+Ko darīt, ja problēma ir kādā no 1–42:
+1. **Kļūda funkcijā vai noteikumā** (dati kārtībā) — **labo uz priekšu**: jauna migrācija ar nākamo numuru, kas ar
+   `create or replace` / `drop … if exists` ieliek pareizo versiju (ar savu atcelšanas skriptu). Vecas versijas teksts —
+   `git log -p supabase/<fails>.sql` vai `git show <commit>:supabase/<fails>.sql`; nekad nepalaid vecu failu visu.
+2. **Dati izdzēsti vai sabojāti** — atjauno no rezerves kopijas (sadaļa „Datu rezerves kopija un atjaunošana”), vispirms
+   jaunā Supabase projektā; pēc tam `status.sql`.
+3. **Shēmu vajag atgriezt vecākā stāvoklī** (ļoti reti) — tikai no rezerves kopijas, kas taisīta pirms attiecīgā faila
+   palaišanas (kopijas glabājas 14 dienas), pēc tam trūkstošie `ORDER.txt` faili pēc kārtas.
+
+Visos gadījumos — tikai pēc īpašnieka atļaujas un pēc jaunas rezerves kopijas (sadaļa „Kā palaist migrāciju produkcijā”).
 
 ## Jauns Supabase projekts (atjaunošana no nulles)
 
