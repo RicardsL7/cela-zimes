@@ -39,17 +39,17 @@ rows(nr, kas, vertiba) as (
          coalesce((select to_char(started_at, 'YYYY-MM-DD HH24:MI') || ' UTC · ' || case when ok then 'ok' else 'KĻŪDA' end
                           || ' · dzēsti ' || (deleted->>'anon_accounts') || ', izlaisti ' || (deleted->>'anon_skipped') from last_run), 'nav')
   union all
-  select 7, 'pēdējās 30 dienās: palaišanas / dzēsti / izlaisti',
+  select 7, 'pēdējās 7 dienās (žurnāls glabājas 7 d.): palaišanas / dzēsti / izlaisti',
          (select count(*)::text || ' / ' || coalesce(sum((deleted->>'anon_accounts')::int), 0)::text || ' / '
                  || coalesce(sum((deleted->>'anon_skipped')::int), 0)::text
-          from runs where started_at > now() - interval '30 days')
+          from runs where started_at > now() - interval '7 days')
   union all
   select 8, 'problēma: plānotājs nav ieslēgts', (not exists (select 1 from job where active))::int::text
   union all
   select 9, 'problēma: nav veiksmīgas palaišanas pēdējās 2 dienās',
          (not exists (select 1 from runs where ok and started_at > now() - interval '2 days'))::int::text
   union all
-  select 10, 'problēma: kļūdas pēdējās 30 dienās', (select count(*) from runs where not ok and finished_at is not null and started_at > now() - interval '30 days')::text
+  select 10, 'problēma: kļūdas pēdējās 7 dienās', (select count(*) from runs where not ok and finished_at is not null and started_at > now() - interval '7 days')::text
   union all
   select 11, 'problēma: dzēšami, bet palikuši > 2 dienas (izņemot izlaistos — atvērts brauciens / maksājums)',
          greatest(0, (select count(*) from anon where not driver and last_active < now() - make_interval(days => (select days from p) + 2))

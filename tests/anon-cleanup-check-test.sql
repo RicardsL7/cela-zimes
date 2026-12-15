@@ -45,7 +45,7 @@ select pg_temp.ok('Z9: cleanup deleted exactly the 1 the check counted (A1)', (s
 select pg_temp.ok('Z9: after the run — deletable 0, problems 8–11 all 0',
   (select "vērtība" from c2 where nr = 4) = '0'
   and (select count(*) from c2 where nr between 8 and 11 and "vērtība" = '0') = 4);
-select pg_temp.ok('Z9: last run and 30-day totals shown', (select "vērtība" from c2 where nr = 6) like '% UTC · ok · dzēsti 1, izlaisti 1'
+select pg_temp.ok('Z9: last run and 7-day totals shown', (select "vērtība" from c2 where nr = 6) like '% UTC · ok · dzēsti 1, izlaisti 1'
   and (select "vērtība" from c2 where nr = 7) = '1 / 1 / 1');   -- D1 (šofera konts) — izlaists
 select pg_temp.ok('Z9: next possible deletion = A3 + 180 d', (select "vērtība" from c2 where nr = 3) = to_char(now() + interval '160 days', 'YYYY-MM-DD'));
 

@@ -225,7 +225,7 @@ kopija — kā Nr. 43 (pietiek ar vienu kopiju pirms visas sērijas). Lietotne s
 - Pirms palaišanas var paskatīties, cik kontu tiktu dzēsti — vaicājums faila beigās (neko nedzēš).
 - **Vai dzēšana tiešām strādā produkcijā (audits Z9):** `tools/anon-cleanup-check.sql` (tikai lasa; SQL Editor → Run).
   Rāda: anonīmo kontu skaitu, vecāko kontu, **pirmās iespējamās dzēšanas datumu** (līdz tam „dzēsti 0” ir pareizi —
-  neviens konts vēl nav 180 dienas neaktīvs), cik dzēšami tagad, plānotāju, pēdējo palaišanu un 30 dienu kopsummu;
+  neviens konts vēl nav 180 dienas neaktīvs), cik dzēšami tagad, plānotāju, pēdējo palaišanu un 7 dienu kopsummu (palaišanu žurnāls `cz_cleanup_runs` glabājas 7 dienas);
   rindām „problēma: …” jābūt 0. Palaiž **dienu pēc pirmās iespējamās dzēšanas** un tad reizi mēnesī. Pārbaude atbilst
   tieši tam, ko dzēš `cz_anon_cleanup()` (`tests/anon-cleanup-check-test.sql`).
 - CAPTCHA (Cloudflare Turnstile) — nav SQL: `rides-config.js` → `captchaSiteKey`, tad Supabase → Authentication →

@@ -1130,8 +1130,10 @@ brīžiem atbild 0,1–0,3 s, brīžiem atdod „200” ar kļūdas lapu. Lietot
 - Problēma: dzēšana (`cz_anon_cleanup`, Nr. 32, katru nakti) produkcijā vēl neko nav dzēsusi — vecākais konts jaunāks par 180 d.;
   tāpēc nav redzams, vai tā tiešām strādā.
 - tools/anon-cleanup-check.sql (tikai lasa): anonīmo kontu skaits, vecākais konts, **pirmās iespējamās dzēšanas datums**,
-  dzēšami tagad, plānotājs, pēdējā palaišana, 30 dienu kopsumma; 4 „problēma” rindas (jābūt 0).
+  dzēšami tagad, plānotājs, pēdējā palaišana, 7 dienu kopsumma (žurnāls glabājas 7 d.); 4 „problēma” rindas (jābūt 0).
 - tests/anon-cleanup-check-test.sql (CI): pārbaude atbilst tam, ko dzēš `cz_anon_cleanup()` (pirms / pēc palaišanas,
   šofera konts izlaists, plānotājs izslēgts → problēma). SQL migrācijas nav mainītas.
 - Produkcijā: īpašnieks palaiž pārbaudi → datums → atgādinājums dienu pēc tā (tad atkal pārbaude; „dzēsti” jābūt > 0 vai
   „dzēšami tagad” 0).
+- Produkcijā 15.12.2026 (īpašnieks): 55 konti / 53 anonīmi; vecākais 2026-10-16; **pirmā iespējamā dzēšana 2027-04-14**; dzēšami 0;
+  plānotājs ieslēgts; pēdējā palaišana 15.12 02:23 UTC ok (0 / 0); 7 dienās 7 palaišanas; problēmas 0. Atgādinājums — 2027-04-15.
