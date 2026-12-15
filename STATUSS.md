@@ -1584,3 +1584,17 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
 - tests/gate-fit.js (CI): LV / EN / RU × 360×640, 375×667, 390×844 ar 3 izvēlēm. Ar lietotnes fontiem (Barlow + Fira, #14 / #39)
   visas izvēles un pogas redzamas bez ritināšanas visos izmēros; bez tiem (šis zars) krieviski 360 / 375 — redzama bultiņa.
 
+
+## Nestabils tests: kartes dūmu tests — „brīdinājuma ikona netika uzzīmēta” (15.12.2026)
+
+- Kurš: CI darbs „Kartes dūmu tests (MapLibre)”, solis `node tests/map-smoke.js`; pārbaude tests/map-smoke.js ~541. rinda
+  (`res.app.alertImg` jāsatur `alert:police`).
+- Kad: PR #40 (consent-compact, commit 6557d80), 15.12.2026; darbs 152697308192
+  (https://github.com/RicardsL7/cela-zimes/actions/runs/49586745707/job/152697308192). Atkārtoti palaižot to pašu commit — izdevās.
+- Kurā solī: lietotnes pārbaudē `alert` → `alerts.add(... type: 'police' ...)` + `refreshAlerts()`, tad līdz 8 s gaida `alert:police`
+  attēlu (40 × 200 ms ar `triggerRepaint`), tad `alertImg`.
+- Kāda kļūda: `alertImg` = „alert:crossing,alert:traffic-light,alert:rail,alert:roadworks” — `alert:police` nav ielādēts arī pēc 8 s.
+  Tajā pašā palaišanā `alertSrc` = „0” (avotā `alerts` nav redzamu punktu), `popup` = true, `markers` = 1, `alertImgAfter` = 2.
+- Iepriekš jau vienreiz „labots” ar gaidīšanu līdz 8 s (5d2eb9c) — tātad atkārtojas.
+- Vēl NAV noskaidrots: testa problēma (lēna CI mašīna / laiks / skata vieta) vai īsta kļūda lietotnē (policijas ikona dažreiz netiek
+  ielādēta). Pagaidām neko nemainām; noskaidrot, kad būs brīdis.
