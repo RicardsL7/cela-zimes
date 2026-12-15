@@ -24,6 +24,8 @@ const STYLE = { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background'
         const f = path.join(ROOT, decodeURIComponent(u.pathname === '/' ? '/index.html' : u.pathname));
         return fs.existsSync(f) && fs.statSync(f).isFile() ? route.fulfill({ status: 200, body: fs.readFileSync(f), headers: { 'content-type': mime(f) } }) : route.fulfill({ status: 404, body: '' });
       }
+      // Lietotnes fonti (Barlow): ja tie nav repozitorijā (fonts/), — no Google Fonts kā īstā lietotnē; bez tiem mēra citu fontu
+      if (u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com') return route.continue();
       if (u.hostname === 'tiles.openfreemap.org' && u.pathname.startsWith('/styles/')) return route.fulfill({ status: 200, body: JSON.stringify(STYLE), headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' } });
       return route.fulfill({ status: 503, body: '', headers: { 'access-control-allow-origin': '*' } });
     });
@@ -31,6 +33,10 @@ const STYLE = { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background'
     await page.goto('https://app.test/index.html');
     await page.waitForFunction(l => document.documentElement.lang === l && typeof onFix === 'function' && typeof map !== 'undefined' && !!map, lang, { timeout: 30000 });
     await page.evaluate(() => document.fonts && document.fonts.ready);
+    // Mēra tikai ar īstajiem fontiem (citādi platumi ir cita fonta — CI Linux „DejaVu Sans” ir par ~10 % platāks)
+    const fontOk = await page.evaluate(async () => { try { await document.fonts.load('500 17px Barlow'); await document.fonts.load('700 28px "Barlow Condensed"'); } catch (e) {}
+      return document.fonts.check('500 17px Barlow') && [...document.fonts].some(f => f.family.replace(/"/g, '') === 'Barlow' && f.status === 'loaded'); });
+    if (!fontOk) { await ctx.close(); if (process.env.CI) { bad.push(`${lang} ${w}px: lietotnes fonts Barlow neielādējās`); continue; } console.log(`IZLAISTS ${lang} ${w}px: nav fonta Barlow (nav fonts/ un nav pieejams Google Fonts)`); continue; }
     const r = await page.evaluate(async () => {
       const out = {}, rect = el => el.getBoundingClientRect();
       const over = (a, b) => { const x = rect(a), y = rect(b); return Math.max(0, Math.min(x.right, y.right) - Math.max(x.left, y.left)) > 0.5 && Math.max(0, Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top)) > 0.5; };
