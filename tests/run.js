@@ -5708,6 +5708,51 @@ exit 0
     eq(legalHref('privacy.html', 'en'), 'privacy-en.html'); eq(legalHref('./terms.html#x', 'ru'), './terms-ru.html#x'); eq(legalHref('privacy.html', 'lv'), 'privacy.html');
     eq(legalHref('https://x/privacy.html', 'en'), 'https://x/privacy.html', 'svešas adreses netiek mainītas');
   });
+  test('Z6: tulkotājs — „a — b”, „a, b” pa daļām; „— …” daļa; blakus „ · ” daļas, kas kopā ir vārdnīcā', () => {
+    const { czI18nMake } = api20().CZ_I18N_API;
+    const t = czI18nMake({ 'Pārliecība: zema': 'Confidence: low', 'Mašīnas virziens nav zināms': 'Car direction unknown', 'OpenStreetMap dati nav ielādēti': 'OpenStreetMap data not loaded',
+      '— tagad ir spēkā': '— in force now', 'Stāvēt aizliegts': 'No parking', 'nepāra datumos': 'on odd dates', 'izņemot {*}': 'except {*}', 'invalīdiem': 'disabled drivers',
+      'Iedzīvotājiem': 'Residents', 'tavs foto · AI nolasīja': 'your photo · read by AI', 'tavs foto': 'your photo' }).tr;
+    eq(t('Pārliecība: zema — mašīnas virziens nav zināms, OpenStreetMap dati nav ielādēti'), 'Confidence: low — car direction unknown, OpenStreetMap data not loaded');
+    eq(t('Stāvēt aizliegts · nepāra datumos — tagad ir spēkā'), 'No parking · on odd dates — in force now');
+    eq(t('izņemot invalīdiem, iedzīvotājiem'), 'except disabled drivers, residents');
+    eq(t('„7.00-18.00” · tavs foto · AI nolasīja'), '„7.00-18.00” · your photo · read by AI', 'blakus daļas kopā');
+    eq(t('Ilze, Jānis — Rīga'), 'Ilze, Jānis — Rīga', 'nezināmais paliek');
+  });
+  test('Z6: „Vai drīkstu šeit stāvēt?” angliski un krieviski — 11 situācijas, neviena latviešu vārda (izņemot zīmju uzrakstus pēdiņās)', () => {
+    global.tzlookup = require('../vendor/tz-lookup-11.8.0.js');
+    const P = require('../parking.js'), T = require('../times.js');
+    const base = { roadKnown: true, dirKnown: true, mly: true, osmOk: true, acc: 6, country: 'LV', zone: 'Europe/Riga' };
+    const at = new Date('2026-12-07T10:00:00+02:00');
+    const odd = T.parseCondition('odd'), work = T.parseCondition('Mo-Fr 07:00-19:00'), night = T.parseCondition('Mo-Fr 20:00-23:00');
+    const S = [
+      { signs: [{ kind: 'no-stopping', at: -5, sure: true }] },
+      { signs: [{ kind: 'no-parking', at: -12, sure: true }], dirKnown: false, osmOk: false, mly: false, acc: 40 },
+      { signs: [{ kind: 'no-parking', at: -20, cond: work, sure: true }] },
+      { signs: [{ kind: 'no-parking', at: -20, cond: night, sure: true }] },
+      { signs: [{ kind: 'no-parking', at: -20, sure: false }] },
+      { signs: [{ kind: 'no-parking', at: -20, cond: night, sure: false }] },
+      { signs: [{ kind: 'no-parking', at: -20, cond: odd, sure: true }] },
+      { signs: [{ kind: 'no-parking', at: -20, sure: true, tow: true }, { kind: 'parking', at: -8, sure: true }] },
+      { signs: [{ kind: 'parking', at: -8, sure: true, cond: work }] },
+      { signs: [], country: 'SE', zone: 'Europe/Stockholm' },
+      { roadKnown: false, signs: [] },
+    ];
+    const v0 = P.parkVerdict(Object.assign({}, base, S[0]), at), v2 = P.parkVerdict(Object.assign({}, base, S[2]), at);
+    ok(v0.state === 'no' && v0.stop === true && v2.state === 'no' && v2.stop === false, 'parkVerdict: stop — apstāties aizliegts (bez teksta salīdzināšanas)');
+    const LV = [...'āčēģīķļņšūž'];
+    for (const L of ['en', 'ru']) {
+      const tr = api20().CZ_I18N_API.czI18nMake(dict20(L)).tr;
+      S.forEach((s, i) => {
+        const v = P.parkVerdict(Object.assign({}, base, s), at);
+        const texts = [v.headline, v.sub, v.confidenceText, ...v.reasons.flatMap(r => [r.text, [r.detail, r.src].filter(Boolean).join(' · ')])].filter(Boolean);
+        for (const x of texts) {
+          const o = tr(x), c = o.replace(/„[^”]*”|“[^”]*”|«[^»]*»/g, '').split('Ceļa Zīmes').join('').toLowerCase();
+          ok(!LV.some(ch => c.includes(ch)), L + ' #' + i + ': ' + x + ' → ' + o);
+        }
+      });
+    }
+  });
   test('B20: vārdnīcas pilnas — katram lietotnes tekstam angļu un krievu tulkojums (vai i18n-skip.json)', async () => {
     const ex = await import(require('url').pathToFileURL(path20.join(ROOT20, 'tools', 'i18n-extract.mjs')).href);
     const all = ex.czI18nExtract(ROOT20);

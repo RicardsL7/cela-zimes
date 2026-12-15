@@ -1324,3 +1324,13 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
   neskan** (kļūdains GPS punkts nedrīkst dot viltus trauksmi). Ja vajag brīdinājumu arī tad — atsevišķs lēmums (piem. tikai ar ±10 m).
 - **Testi:** run.js „15.12 V13” (13 m/s Rīgā, Tromsø, Sidnejā, pie antimeridiāna; stāvot; 120 km/h; vājš punkts; lēciens; 5 s logs),
   map-smoke „V13” (Playwright: 13 m/s bez ātruma → „≈47”, nav „over” pie 20 km/h ierobežojuma; ierīces ātrums → bez „≈”).
+## Z6 (1. daļa) — „Vai drīkstu šeit stāvēt?” angliski / krieviski bez latviešu teksta (15.12.2026)
+
+- Atrasts ar B1 testu (Z6, PR #41), bet attiecas uz parasto stāvēšanas kartīti — tāpēc atsevišķi no main, bez B1.
+- i18n.js tulkotājs: „a — b” un „a, b” pa daļām (daļa pēc „ — ” vispirms kā „— …”); simbols priekšā — pirms „ · ” dalīšanas;
+  blakus „ · ” daļas, kas kopā ir vārdnīcā, tulko kopā. Precīzie un {*} tulkojumi joprojām pirmie.
+  Piem. „Pārliecība: zema — mašīnas virziens nav zināms, OpenStreetMap dati nav ielādēti”, „… · nepāra datumos — tagad ir spēkā”.
+- parking.js: „{*} visu diennakti” un „zīme {*} m aiz tevis” — viens teksts ar mainīgo; parkVerdict atdod `stop` / `paid`
+  (B1 tos izmanto JĀ / NĒ virsrakstam, nevis latviešu teksta salīdzināšanu).
+- Tests run.js „Z6”: 11 stāvēšanas situācijas (parkVerdict) angliski un krieviski — neviena latviešu burta; tulkotāja vienības tests.
+- Latviešu teksti ekrānā nav mainīti.

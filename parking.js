@@ -148,6 +148,9 @@ function pkRulesFor(country) {
 //   near:  { crossingAt, junctionAhead, junctionBehind, stopAhead, stopBehind, railM, bridge, tunnel },
 //   acc, roadKnown, dirKnown, mly (Mapillary zīmes šai vietai ielādētas), osmOk (OSM vaicājums izdevās)
 // }
+// Z6: „zīme 12 m aiz tevis” — viens teksts ar mainīgo (arī kartītes apakšrindā bez „ · Mapillary”)
+const pkSignBehind = m => `zīme ${m} m aiz tevis`;
+
 function parkVerdict(ctx, now = new Date()) {
   const RU = pkRulesFor(ctx.country || null);
   if (ctx.zone && PK_T.timesSetZone) PK_T.timesSetZone(ctx.zone);   // zīmju laiki — vietas laika joslā
@@ -176,7 +179,9 @@ function parkVerdict(ctx, now = new Date()) {
       return;
     }
     bans.push({ test, kind });
-    R.push({ level: on ? 'no' : 'info', hard: !test, text: `${name}${label ? ' · ' + label : test ? '' : ' visu diennakti'}${test ? (on ? ' — tagad ir spēkā' : ' — tagad nav spēkā') : ''}`, src, ref });
+    // Z6: „… visu diennakti” — viens teksts ar mainīgo (tulkojums to atrod), nevis salikts no gabaliem
+    const nm = label ? `${name} · ${label}` : test ? name : `${name} visu diennakti`;
+    R.push({ level: on ? 'no' : 'info', hard: !test, text: `${nm}${test ? (on ? ' — tagad ir spēkā' : ' — tagad nav spēkā') : ''}`, src, ref });
   };
 
   if (inArea) {
@@ -217,7 +222,7 @@ function parkVerdict(ctx, now = new Date()) {
       const label = s.cond ? s.cond.ui : '';
       // Stāvvietas zīme starp aizlieguma zīmi un mašīnu — šī vieta, visticamāk, ir atļauta stāvvieta.
       const sure = s.sure !== false && !(parkAt > s.at);
-      addBan(kind, s.cond ? d => s.cond.test(d) : null, label, `zīme ${Math.round(-s.at)} m aiz tevis · Mapillary`, s.ref, sure, s.timeUnknown);
+      addBan(kind, s.cond ? d => s.cond.test(d) : null, label, `${pkSignBehind(Math.round(-s.at))} · Mapillary`, s.ref, sure, s.timeUnknown);
       if (parkAt > s.at) R.push({ level: 'info', text: `Pēc aizlieguma zīmes ir stāvvietas zīme (${Math.round(-parkAt)} m aiz tevis) — stāvvietā stāvēt drīkst`, src: 'Mapillary' });
       if (s.tow) R.push({ level: 'warn', text: 'Evakuācijas zona — mašīnu var aizvilkt', src: 'Mapillary', ref: s.ref });
     }
@@ -277,7 +282,7 @@ function parkVerdict(ctx, now = new Date()) {
   const bannedAt = d => always || timed.some(b => b.test(d));
   const hardNo = R.some(r => r.level === 'no' && r.hard);
   const bannedNow = bans.length > 0 && bannedAt(now);
-  let state, headline, sub = '', until = null, from = null, maybeUntil = null;
+  let state, headline, sub = '', until = null, from = null, maybeUntil = null, stop = false, paid = false;   // Z6: stop / paid — lēmums bez teksta salīdzināšanas
   const feeAt = d => fees.some(f => !f.test || f.test(d));
 
   if (!ctx.roadKnown && !inArea) {
@@ -286,6 +291,7 @@ function parkVerdict(ctx, now = new Date()) {
   } else if (hardNo || bannedNow || R.some(r => r.level === 'no')) {
     state = 'no';
     const stopBan = bans.some(b => b.kind === 'no-stopping' && (!b.test || b.test(now))) || R.some(r => r.level === 'no' && /apstāties aizliegts/i.test(r.text));
+    stop = !!stopBan;
     headline = stopBan ? 'Apstāties aizliegts' : 'Nedrīksti stāvēt';
     if (!always && !hardNo && timed.length) {
       from = pkNextChange(bannedAt, now);
@@ -312,6 +318,7 @@ function parkVerdict(ctx, now = new Date()) {
       src: 'Ceļa Zīmes' });
     const warns2 = R.filter(r => r.level === 'warn');
     state = warns2.length || paidNow || unknownTime ? 'warn' : 'ok';
+    paid = !!paidNow;
     headline = paidNow ? 'Drīkst, bet par maksu' : warns2.length ? 'Drīksti, bet pārbaudi' : 'Drīksti stāvēt';
     if (until) sub = `līdz ${pkWhen(until, now)} · vēl ${pkDur(until - now)}`;
     else if (maybeUntil) sub = `iespējams, līdz ${pkWhen(maybeUntil, now)} · pārbaudi zīmi`;
@@ -347,7 +354,7 @@ function parkVerdict(ctx, now = new Date()) {
   const remindAt = remindBase ? new Date(remindBase.getTime() - (remindBase - now > 40 * 60000 ? 15 : 5) * 60000) : null;
   const order = { no: 0, warn: 1, ok: 2, info: 3 };
   R.sort((a, b) => order[a.level] - order[b.level]);
-  return { state, headline, sub, until: until || maybeUntil, from, remindAt: remindAt && remindAt > now ? remindAt : null, reasons: R, confidence,
+  return { state, headline, sub, stop, paid, until: until || maybeUntil, from, remindAt: remindAt && remindAt > now ? remindAt : null, reasons: R, confidence,
     confidenceText: { high: 'Pārliecība: augsta', medium: 'Pārliecība: vidēja', low: 'Pārliecība: zema' }[confidence] + (why.length ? ' — ' + why.join(', ') : ''),
     proof: (R.find(r => r.ref && (r.level === 'no' || r.level === 'warn')) || R.find(r => r.ref) || {}).ref || null };
 }

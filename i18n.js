@@ -82,12 +82,33 @@
         if (m) return fill(p.v, m.slice(1), a => depth < 4 ? tr(a, depth + 1) : a);
       }
       if (depth >= 5) return null;
-      if (key.includes(' · ')) {
-        const parts = key.split(' · '), out = parts.map(x => tr(x, depth + 1));
-        return out.some((x, i) => x !== parts[i]) ? out.join(' · ') : null;
-      }
-      const pre = /^((?:\d+\s*[×x]\s*)|[^A-Za-zĀ-žА-я0-9]+)(\S[\s\S]*)$/.exec(key);   // „🚗 …”, „13 × …”
+      const pre = /^((?:\d+\s*[×x]\s*)|[^A-Za-zĀ-žА-я0-9]+)(\S[\s\S]*)$/.exec(key);   // „🚗 …”, „13 × …”, „· tavs foto · …”
       if (pre && LETTER.test(pre[2])) { const t = tr(pre[2], depth + 1); return t !== pre[2] ? pre[1] + t : null; }
+      if (key.includes(' · ')) {
+        // Z6: blakus daļas, kas kopā ir vārdnīcā („„7.00-18.00” · tavs foto · AI nolasīja”), tulko kopā
+        const parts = key.split(' · '), src = [], out = [];
+        for (let i = 0; i < parts.length;) {
+          let j = parts.length;
+          for (; j > i + 1; j--) if (c.exact.has(parts.slice(i, j).join(' · '))) break;
+          const x = parts.slice(i, j).join(' · ');
+          src.push(x); out.push(j > i + 1 ? c.exact.get(x) : tr(x, depth + 1)); i = j;
+        }
+        return out.some((x, i) => x !== src[i]) ? out.join(' · ') : null;
+      }
+      // Z6 (15.12.2026): „Pārliecība: zema — mašīnas virziens nav zināms, OpenStreetMap dati nav ielādēti”,
+      // „Stāvēt aizliegts · nepāra datumos — tagad ir spēkā”, „izņemot invalīdiem, iedzīvotājiem” — arī „a — b” un „a, b”
+      // pa daļām; daļa pēc „ — ” vispirms kā „— …” (vārdnīcā „— tagad ir spēkā”).
+      if (key.includes(' — ')) {
+        const parts = key.split(' — '), out = parts.map((x, i) => {
+          if (i) { const d = '— ' + x, t = tr(d, depth + 1); if (t !== d && /^—\s/.test(t)) return t.replace(/^—\s*/, ''); }
+          return tr(x, depth + 1);
+        });
+        return out.some((x, i) => x !== parts[i]) ? out.join(' — ') : null;
+      }
+      if (key.includes(', ')) {
+        const parts = key.split(', '), out = parts.map(x => tr(x, depth + 1));
+        return out.some((x, i) => x !== parts[i]) ? out.join(', ') : null;
+      }
       const f = key[0];
       if (f && f !== f.toUpperCase() && f.toUpperCase() !== f.toLowerCase()) {
         const up = f.toUpperCase() + key.slice(1), t = one(up, depth + 1);
