@@ -32,6 +32,9 @@ const STYLE = { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background'
     const page = await ctx.newPage();
     await page.goto('https://app.test/index.html');
     await page.waitForFunction(l => document.documentElement.lang === l && typeof onFix === 'function' && typeof map !== 'undefined' && !!map, lang, { timeout: 30000 });
+    // Barlow nav kirilicas — krievu teksts tālrunī ir rezerves fontā (Android Roboto, iOS SF). Mērām ar platāko izplatīto
+    // (DejaVu Sans; CI Linux noklusējums) — ja ietilpst tajā, ietilps arī tālrunī. Vienāds rezultāts lokāli un CI.
+    await page.addStyleTag({ content: ':root { --font-body: "Barlow", "DejaVu Sans", sans-serif !important; --font-sign: "Barlow Condensed", "DejaVu Sans Condensed", "DejaVu Sans", sans-serif !important; }' });
     await page.evaluate(() => document.fonts && document.fonts.ready);
     // Mēra tikai ar īstajiem fontiem (citādi platumi ir cita fonta — CI Linux „DejaVu Sans” ir par ~10 % platāks)
     const fontOk = await page.evaluate(async () => { try { await document.fonts.load('500 17px Barlow'); await document.fonts.load('700 28px "Barlow Condensed"'); } catch (e) {}
