@@ -1352,4 +1352,12 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
   `placeIconUrl` + 3 neizmantoti `c` (places.js), `trafficOnRoute` (traffic-gl.js), `VEHICLE_PROFILES` (mapillary.js; 4 vārdnīcas
   ieraksti), `ALERT_GROUP_COLORS`, `w` → arī `ALERT_SPECIAL_WAVE` (alerts.js), `relCase` (signs-gl.js, `install`; otrs `relCase` paliek).
 - tools/check-js.mjs: brīdinājumi tagad arī neizdodas (0 → jauns neizmantots nosaukums CI apstādina). Uzvedība nav mainīta.
+## V3 (lietotnes daļa) — radaru un policijas brīdinājumi pa valstīm, atsevišķi no main (16.12.2026)
+
+- Īpašnieka lēmums 16.12: V3 lietotnes daļu iznest no PR #31 atsevišķi, lai tā nonāk lietotājiem pirms SQL ķēdes (Nr. 50–56).
+- Tas pats kā #31 lietotnē: data/countries.js (22 valstis, avoti, `quality: 'secondary'`, `policeTerritories`, `policeReview`),
+  country.js `czPoliceOk` — policija tikai `allowed` valstīs (LV, LT, SE, NL, LU, CZ, ES, GB, US, CA); radari nerāda DE, FR, CH, LI
+  un NO, BE, IE, PL, PT, CY; paziņojumi `czEnforcementText` (vienreiz sesijā); kļūdas teksts `police_not_allowed`.
+- Servera pārbaude (report_create noraida policiju neatļautās valstīs, Nr. 54) — paliek PR #31. Līdz tam ziņot par policiju
+  neatļautā valstī var tikai, apejot lietotni (tieši API).
 

@@ -20,6 +20,7 @@ function reportErrorText(code) {
     case 'busy':           return 'Serveris pašlaik ir pārslogots — mēģini pēc brīža.';
     case 'bad_location':   return 'Atrašanās vieta izskatās nederīga — ziņojumu nevar pievienot.';
     case 'outside_latvia': return 'Šajā vietā ziņot pagaidām nevar.';     // serveris pirms global-1-anywhere.sql (K4)
+    case 'police_not_allowed': return 'Šajā valstī ziņojumi par policiju netiek pieņemti.';   // V3: serveris (Nr. 54) — policija tikai atļautās valstīs
     case 'own_report':     return 'Par savu ziņojumu balsot nevar.';
     case 'not_found':      return 'Šis ziņojums vairs nav aktīvs.';
     case 'bad_type':       return 'Šādu notikumu nevar ziņot.';
