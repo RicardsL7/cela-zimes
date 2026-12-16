@@ -26,11 +26,10 @@ const SERVICES = {
 };
 // Zināmās kļūmes main zarā → audita atradums / PR, kas to labo
 const KNOWN = {
-  'fonts hang': 'A1 (PR #14): Google Fonts <link> bloķē skriptus',
   'style err': 'A2 (PR #15): GPS apstrāde krīt bez ceļu indeksa',
   'style hang': 'A2 (PR #15): stilam nav termiņa',
   'all err': 'A2 (PR #15)',
-  'all hang': 'A1 + A2 (PR #14, #15)',
+  'all hang': 'A2 (PR #15)',   // A1 (PR #14) — izlabots: burti no savas lapas
 };
 const SCEN = [];
 for (const m of ['err', 'hang']) {
