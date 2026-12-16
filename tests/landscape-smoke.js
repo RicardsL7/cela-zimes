@@ -36,7 +36,22 @@ async function run(browser, W, H) {
     let arrow = null;
     if (typeof meMarker !== 'undefined' && meMarker) { const r = meMarker.getElement().getBoundingClientRect(); const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
       const e = document.elementFromPoint(cx, cy); arrow = { x: Math.round(cx), y: Math.round(cy), visible: cx > 0 && cy > 0 && cx < W && cy < H && !!e && !!e.closest('#map') }; }
-    return { mapPct: Math.round(vis / n * 100), arrow };
+    // 16.12.2026: spidometrs (ar ātruma zīmi) — kartes apakšā, neaizsedz bultu un nepārklājas ar paneļiem / pogām
+    let speedo = null;
+    const sp = document.getElementById('limitBadge');
+    if (sp && !sp.hidden && getComputedStyle(sp).display !== 'none') {
+      const boxes = [sp, document.getElementById('limitSign')].filter(e => e && !e.hidden).map(e => e.getBoundingClientRect());
+      const R = { l: Math.min(...boxes.map(b => b.left)), t: Math.min(...boxes.map(b => b.top)), r: Math.max(...boxes.map(b => b.right)), b: Math.max(...boxes.map(b => b.bottom)) };
+      const hits = [];
+      for (const el of document.querySelectorAll('.topbar, .nav-banner, .next-sign, .bottombar, .route-card, .fab, .nav-alert, .rep-prompt, .drive-lock')) {
+        if (el.hidden || el.closest('[hidden]') || getComputedStyle(el).display === 'none' || getComputedStyle(el).visibility === 'hidden') continue;
+        const b = el.getBoundingClientRect(); if (!b.width || !b.height) continue;
+        if (b.left < R.r - 1 && b.right > R.l + 1 && b.top < R.b - 1 && b.bottom > R.t + 1) hits.push(el.id || el.className.split(' ')[0]);
+      }
+      const near = arrow ? Math.hypot(Math.max(R.l - arrow.x, 0, arrow.x - R.r), Math.max(R.t - arrow.y, 0, arrow.y - R.b)) : null;
+      speedo = { top: Math.round(R.t), bottom: Math.round(R.b), left: Math.round(R.l), lowerPart: R.t > H * 0.5, hits, arrowGap: near == null ? null : Math.round(near) };
+    }
+    return { mapPct: Math.round(vis / n * 100), arrow, speedo };
   });
   const res = {};
   const shot = async name => { res[name] = await measure(); await page.screenshot({ path: `${OUT}-${W}x${H}-${name}.png` }); };
@@ -74,7 +89,7 @@ async function run(browser, W, H) {
 (async () => {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const out = {}, bad = [];
-  for (const [W, H] of [[844, 390], [667, 375], [390, 844]]) {
+  for (const [W, H] of [[844, 390], [667, 375], [750, 340], [390, 844]]) {   // 750×340 — iPhone Safari guļus ar rīkjoslu
     const r = out[W + 'x' + H] = await run(browser, W, H);
     const land = W > H;
     for (const [k, v] of Object.entries(r)) {
@@ -83,6 +98,13 @@ async function run(browser, W, H) {
       const mustSee = land || ['idle', 'route', 'nav', 'park', 'rides', 'garage'].includes(k);
       if (mustSee && !(v.arrow && v.arrow.visible)) bad.push(`${W}x${H} ${k}: bulta nav redzama ${JSON.stringify(v.arrow)}`);
       if (land && v.mapPct < 40) bad.push(`${W}x${H} ${k}: redzami tikai ${v.mapPct} % kartes`);
+      // 16.12.2026: ainavā spidometrs kartes apakšā (ne vidū), bez pārklāšanās; bultai ≥ 40 px brīvs
+      if (land && v.speedo && ['idle', 'nav', 'route'].includes(k)) {
+        if (!v.speedo.lowerPart) bad.push(`${W}x${H} ${k}: spidometrs kartes vidū / augšā ${JSON.stringify(v.speedo)}`);
+        if (v.speedo.hits.length) bad.push(`${W}x${H} ${k}: spidometrs pārklājas ar ${v.speedo.hits.join(', ')}`);
+        if (v.speedo.arrowGap != null && v.speedo.arrowGap < 40) bad.push(`${W}x${H} ${k}: spidometrs pie bultas (${v.speedo.arrowGap} px)`);
+      }
+      if (land && ['idle', 'nav'].includes(k) && !v.speedo) bad.push(`${W}x${H} ${k}: spidometrs nav redzams`);
     }
   }
   await browser.close();
