@@ -1684,9 +1684,11 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
   2) radari nepārbaudītās valstīs (DK, IS, HU, SI, HR, BG, RO, GR, MT, EE) — kā līdz šim; 3) neskaidrās (NO, BE, IE, PL, PT,
   CY) — ne radari, ne policija; 4) sekundārie avoti radariem pietiek; 5) tabula — juristam (`docs/JURISTAM.md`), ieviešana
   netiek apturēta; 6) migrācija — nākamais brīvais numurs **Nr. 54** (51 — A6, 52 — V6, 53 — B3).
-- **Dati (`data/countries.js`):** 22 jaunas valstis ar avotiem; LV — radari un policija `allowed` (CSN 225.2).
+- **Pēc pārbāzēšanas (17.12.2026):** šajā PR tikai servera daļa (Nr. 54, `tools/build-police-regions.mjs`, testi). Dati un
+  lietotne jau ir main (PR #48, 16.12.2026).
+- **Dati (`data/countries.js`):** (jau main, #48) 22 jaunas valstis ar avotiem; LV — radari un policija `allowed` (CSN 225.2).
   `policeTerritories` (ES: IC), `policeReview` (ES: 2027-06-11).
-- **Lietotne (`country.js`):** policija tikai `allowed` (nezināma valsts / jūra / nepārbaudīta teritorija → nē); radari kā K5.
+- **Lietotne (`country.js`, jau main, #48):** policija tikai `allowed` (nezināma valsts / jūra / nepārbaudīta teritorija → nē); radari kā K5.
   Ziņošanas logā un robežu šķērsojot — „ziņojumi par policiju šajā valstī netiek rādīti” (vienreiz sesijā katrai valstij).
 - **Serveris (`reports-5-police-legal.sql`, Nr. 54):** `cz_police_rings` (ģenerē `node tools/build-police-regions.mjs`),
   `cz_police_ok`, `report_create` → `police_not_allowed` (arī vecām lietotnes versijām). Atcelšana — rollback fails.
