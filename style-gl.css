@@ -1456,10 +1456,14 @@ html:has(#results:not([hidden])) #limitBadge, html:has(#results:not([hidden])) .
   .bottombar { left: var(--side-l); right: auto; width: var(--side-w); max-width: none; margin: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); }
   .route-card { left: var(--side-l); right: auto; width: var(--side-w); max-width: none; margin: 0;
     bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); max-height: calc(100dvh - 16px); }
-  /* 16.12.2026: spidometrs — kartes apakšējā kreisajā stūrī (blakus kolonnai) VISOS stāvokļos, ne kartes vidū.
-     Selektori tik specifiski kā portreta noteikumi (top: 140 px / navigācijā bottom: 120 px), lai tie ainavā neuzvar. */
+  /* 16.12.2026: spidometrs ainavā — vienmēr kreisajā pusē (drošā zona: --side-l ietver env(safe-area-inset-left)).
+     Miera stāvoklī — pašā apakšējā kreisajā stūrī (zem kolonnas kartītēm); navigācijā, kad apakšā josla ar „Beigt”, —
+     blakus joslai (kartes apakšējā kreisajā stūrī); pāreja plūstoša ~300 ms (bez tās, ja „samazināt kustību”).
+     Selektori tikpat specifiski kā portreta noteikumi (top: 140 px / navigācijā bottom: 120 px), lai tie ainavā neuzvar. */
   html .limit-badge, html.navigating .limit-badge, html:not(.navigating):not(.previewing) .limit-badge {
-    left: calc(var(--side-l) + var(--side-w) + 14px); right: auto; top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); }
+    left: var(--side-l); right: auto; top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+    transition: left .3s ease, bottom .3s ease; }
+  html.navigating .limit-badge, html.previewing .limit-badge { left: calc(var(--side-l) + var(--side-w) + 14px); }
   .sheet, .rides-sheet, .park-sheet, .garage-sheet {
     left: 0; right: auto; top: 0; bottom: 0; width: calc(var(--side-l) + var(--side-w) + 12px); max-width: none; margin: 0;
     max-height: none; border-radius: 0 22px 22px 0;
@@ -1473,6 +1477,9 @@ html:has(#results:not([hidden])) #limitBadge, html:has(#results:not([hidden])) .
   .navigating .rep-prompt { bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); }
 }
 @keyframes slide-right { from { transform: translateX(-100%); } }
+@media (orientation: landscape) and (max-height: 500px) and (prefers-reduced-motion: reduce) {
+  html .limit-badge, html.navigating .limit-badge, html:not(.navigating):not(.previewing) .limit-badge { transition: none; }
+}
 @media (orientation: landscape) and (max-height: 500px) {
   .street-box .street-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
 }

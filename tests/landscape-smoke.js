@@ -43,13 +43,15 @@ async function run(browser, W, H) {
       const boxes = [sp, document.getElementById('limitSign')].filter(e => e && !e.hidden).map(e => e.getBoundingClientRect());
       const R = { l: Math.min(...boxes.map(b => b.left)), t: Math.min(...boxes.map(b => b.top)), r: Math.max(...boxes.map(b => b.right)), b: Math.max(...boxes.map(b => b.bottom)) };
       const hits = [];
-      for (const el of document.querySelectorAll('.topbar, .nav-banner, .next-sign, .bottombar, .route-card, .fab, .nav-alert, .rep-prompt, .drive-lock')) {
+      for (const el of document.querySelectorAll('.topbar, .places-btn, .nav-banner, .next-sign, .bottombar, .route-card, .fab, .nav-alert, .rep-prompt, .drive-lock')) {
         if (el.hidden || el.closest('[hidden]') || getComputedStyle(el).display === 'none' || getComputedStyle(el).visibility === 'hidden') continue;
         const b = el.getBoundingClientRect(); if (!b.width || !b.height) continue;
         if (b.left < R.r - 1 && b.right > R.l + 1 && b.top < R.b - 1 && b.bottom > R.t + 1) hits.push(el.id || el.className.split(' ')[0]);
       }
       const near = arrow ? Math.hypot(Math.max(R.l - arrow.x, 0, arrow.x - R.r), Math.max(R.t - arrow.y, 0, arrow.y - R.b)) : null;
-      speedo = { top: Math.round(R.t), bottom: Math.round(R.b), left: Math.round(R.l), lowerPart: R.t > H * 0.5, hits, arrowGap: near == null ? null : Math.round(near) };
+      const col = document.querySelector('.topbar').getBoundingClientRect(), cs = getComputedStyle(sp);
+      speedo = { top: Math.round(R.t), bottom: Math.round(R.b), left: Math.round(R.l), lowerPart: R.t > H * 0.5, hits, arrowGap: near == null ? null : Math.round(near),
+        inColumn: R.l >= col.left - 1 && R.r <= col.right + 1, rightOfColumn: R.l > col.right, bottomGap: Math.round(H - R.b), trans: cs.transitionProperty + ' ' + cs.transitionDuration };
     }
     return { mapPct: Math.round(vis / n * 100), arrow, speedo };
   });
@@ -105,8 +107,19 @@ async function run(browser, W, H) {
         if (v.speedo.arrowGap != null && v.speedo.arrowGap < 40) bad.push(`${W}x${H} ${k}: spidometrs pie bultas (${v.speedo.arrowGap} px)`);
       }
       if (land && ['idle', 'nav'].includes(k) && !v.speedo) bad.push(`${W}x${H} ${k}: spidometrs nav redzams`);
+      // 16.12.2026 (2): miera stāvoklī — pašā apakšējā kreisajā stūrī (kolonnā, zem kartītēm); navigācijā — blakus joslai; pāreja ~300 ms
+      if (land && k === 'idle' && v.speedo && !(v.speedo.inColumn && v.speedo.bottomGap <= 24)) bad.push(`${W}x${H} idle: spidometrs nav apakšējā kreisajā stūrī ${JSON.stringify(v.speedo)}`);
+      if (land && k === 'nav' && v.speedo && !v.speedo.rightOfColumn) bad.push(`${W}x${H} nav: spidometrs nav blakus joslai ${JSON.stringify(v.speedo)}`);
+      if (land && v.speedo && !(/left/.test(v.speedo.trans) && /0\.3s/.test(v.speedo.trans))) bad.push(`${W}x${H} ${k}: nav plūstošas pārejas ${v.speedo.trans}`);
     }
   }
+  // „Samazināt kustību” — spidometram bez pārejas
+  { const c = await browser.newContext({ viewport: { width: 844, height: 390 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
+    const p = await c.newPage();
+    await p.setContent(`<html><head><style>${fs.readFileSync(path.join(ROOT, 'style-gl.css'), 'utf8')}</style></head><body><div id="limitBadge" class="limit-badge speedo"></div></body></html>`);
+    const t = await p.evaluate(() => getComputedStyle(document.getElementById('limitBadge')).transitionDuration);
+    if (!/^0s(, 0s)*$/.test(t)) bad.push('samazināt kustību: spidometram pāreja ' + t);
+    await c.close(); }
   await browser.close();
   fs.writeFileSync(OUT + '.json', JSON.stringify(out, null, 2));
   console.log(bad.length ? 'Ainavas režīms (V4): KĻŪDA\n  ' + bad.join('\n  ') : 'Ainavas režīms (V4): viss kārtībā ' + JSON.stringify(Object.fromEntries(Object.entries(out).map(([k, r]) => [k, r.nav.mapPct]))));

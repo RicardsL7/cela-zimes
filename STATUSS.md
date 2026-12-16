@@ -1384,7 +1384,10 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
 
 - Problēma: ainavā (V4) spidometrs ar ātruma zīmi stāvēja kartes vidū — portreta noteikumi (`top: 140px`, navigācijā
   `bottom: 120px`) bija specifiskāki par ainavas noteikumu un to pārrakstīja.
-- style-gl.css: ainavā spidometrs vienmēr kartes apakšējā kreisajā stūrī (blakus kolonnai), selektori tikpat specifiski.
+- style-gl.css: ainavā spidometrs vienmēr kreisajā pusē (drošā zona — `--side-l` ietver iPhone izgriezumu, abos pagriezienos).
+  Miera stāvoklī — pašā apakšējā kreisajā stūrī (zem kolonnas kartītēm); navigācijā, kad apakšā josla ar „Beigt”, — blakus
+  joslai; pāreja plūstoša 300 ms (`left`, `bottom`), ar „samazināt kustību” — bez pārejas (īpašnieka norāde 16.12).
 - tests/landscape-smoke.js: jauns izmērs 750×340 (iPhone Safari ar rīkjoslu); pārbauda, ka spidometrs (ar zīmi) ir kartes
   apakšējā pusē, nepārklājas ar meklēšanu, navigācijas kartīti, apakšējo joslu, maršruta kartīti, pogām, brīdinājumiem
-  un ir ≥ 40 px no bultas. Ar veco CSS tests atrod 6 kļūdas.
+  un ir ≥ 40 px no bultas; miera stāvoklī — kolonnas apakšā (≤ 24 px no malas), navigācijā — pa labi no kolonnas;
+  pāreja `left` 0,3 s; „samazināt kustību” — 0 s. Ar veco CSS tests atrod 6 kļūdas.
