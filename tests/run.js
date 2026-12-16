@@ -8054,7 +8054,6 @@ Promise.all(pending).then(async () => {
   if (prodGuardState.escaped.length) { fail++; results.push('  ✗ 17.12: testi mēģināja sasniegt produkcijas datubāzi\n      ' + [...new Set(prodGuardState.escaped)].join(', ')); prodGuardState.escaped.length = 0; }
 });
 
-
 // ---------- B1 pilottests (01.12.2026): tikai testa vide; lēmumu pieņem kods (parking.js), nevis AI ----------
 {
   const b1lib = () => import(require('url').pathToFileURL(path.join(__dirname, '..', 'tools', 'b1-pilot-lib.mjs')).href);
@@ -8275,7 +8274,12 @@ Promise.all(pending).then(async () => {
     eq(b1CropRect(675, 1200, null).dh, 1200, 'mazāks par 1280 — nemaina');
   });
 }
-Promise.all(pending).then(() => {
+Promise.all(pending).then(async () => {
+  for (const t of lateTests) {
+    try { await t.fn(); pass++; results[t.idx] = '  ✓ ' + t.name; }
+    catch (e) { fail++; results[t.idx] = '  ✗ ' + t.name + '\n      ' + e.message; }
+  }
+  if (prodGuardState.escaped.length) { fail++; results.push('  ✗ 17.12: testi mēģināja sasniegt produkcijas datubāzi\n      ' + [...new Set(prodGuardState.escaped)].join(', ')); prodGuardState.escaped.length = 0; }
   console.log(results.join('\n'));
   console.log(`\n${pass} izdevās, ${fail} neizdevās`);
   process.exit(fail ? 1 : 0);
