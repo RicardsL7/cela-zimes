@@ -73,7 +73,7 @@ jobs:
       - run: bash tests/run-sql.sh
 
   authors:
-    name: Commit autori bez personīga e-pasta (B06)
+    name: Commit autori bez personīga e-pasta (B06), ?v= versijas
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -85,6 +85,12 @@ jobs:
           BEFORE: ${{ github.event.before }}
           BASE: ${{ github.event.pull_request.base.sha }}
         run: bash tools/check-authors.sh
+      # 16.12.2026: mainītam failam lapās jābūt kāpinātam ?v= (citādi ierīces kešatmiņa var paturēt veco failu)
+      - name: Mainītiem failiem kāpināts ?v=
+        env:
+          BEFORE: ${{ github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: node tools/check-versions.mjs
 
   map:
     name: Kartes dūmu tests (MapLibre)

@@ -1361,3 +1361,11 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
 - Servera pārbaude (report_create noraida policiju neatļautās valstīs, Nr. 54) — paliek PR #31. Līdz tam ziņot par policiju
   neatļautā valstī var tikai, apejot lietotni (tieši API).
 
+
+## CI: mainītiem failiem jābūt kāpinātam ?v= (16.12.2026)
+
+- Atradums 16.12 (apvienojot #37): 6 faili main zarā mainīti, bet lapā ?v= palicis tas pats (divi zari abi kāpināja to pašu
+  versiju, git apvienoja bez konflikta). sw.js versiju failus glabā pēc adreses — ierīce varēja paturēt veco failu. Labots #37.
+- tools/check-versions.mjs: salīdzina ar bāzi (PR — bāzes commit, main — commit pirms push); katram mainītam failam, uz kuru
+  kāda lapa (*.html) atsaucas ar ?v=, versijai jābūt lielākai nekā bāzē. CI — darbā „Commit autori … ?v= versijas”.
+- Tests run.js „16.12: ?v= versijas” (kāpināts / nav / jauna atsauce / jauna lapa / samazināts).

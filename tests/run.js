@@ -1312,6 +1312,19 @@ test('Z12: nelietots kods izmests; koda pārbaude neizdodas arī ar brīdinājum
   ok(rdz('app-gl.js').includes('async function cachedRoutes('), 'cachedRoutes paliek');
   ok(rdz('tools/check-js.mjs').includes('process.exit(r.fails.length || r.warns.length ? 1 : 0)'), 'check-js: brīdinājums → neizdodas');
 });
+
+test('16.12: ?v= versijas — mainītam failam lapās jābūt kāpinātai versijai (tools/check-versions.mjs, CI)', async () => {
+  const V = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'tools', 'check-versions.mjs')).href);
+  const base = '<script src="a.js?v=3"></script><link rel="stylesheet" href="s.css?v=7"><script src="b.js?v=1"></script>';
+  eq(V.czVersionCheck(['a.js'], [{ name: 'index.html', base, head: base.replace('a.js?v=3', 'a.js?v=4') }]).length, 0, 'kāpināts — kārtībā');
+  eq(V.czVersionCheck(['a.js', 's.css'], [{ name: 'index.html', base, head: base }]).length, 2, 'nav kāpināts — 2 kļūdas');
+  eq(V.czVersionCheck(['b.js'], [{ name: 'index.html', base, head: base }])[0].split(':')[0], 'b.js', 'tieši tas fails');
+  eq(V.czVersionCheck(['c.js'], [{ name: 'index.html', base, head: base + '<script src="c.js?v=1"></script>' }]).length, 0, 'jauna atsauce — kārtībā');
+  eq(V.czVersionCheck(['a.js'], [{ name: 'new.html', base: null, head: base }]).length, 0, 'jauna lapa — kārtībā');
+  eq(V.czVersionCheck(['a.js'], [{ name: 'index.html', base, head: base.replace('a.js?v=3', 'a.js?v=2') }]).length, 1, 'samazināts — kļūda');
+  const wf = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'tests.yml'), 'utf8');
+  ok(wf.includes('run: node tools/check-versions.mjs') && wf.includes('fetch-depth: 100'), 'CI solis (ar vēsturi)');
+});
 test('Z8: atcelšana — skripti no Nr. 43 (obligāti), Nr. 1–42 bez skripta — dokumentēts, ko darīt', () => {
   const SUP = path.join(__dirname, '..', 'supabase');
   const md = fs.readFileSync(path.join(SUP, 'MIGRATIONS.md'), 'utf8'), rd = fs.readFileSync(path.join(SUP, 'rollback', 'README.md'), 'utf8');
