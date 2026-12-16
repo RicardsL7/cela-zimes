@@ -1261,3 +1261,14 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
   (30 / 48 / 52 px kā līdz šim); `flex-shrink: 0`, lai garā virsrakstā poga nesaraujas. „Beigt” pati kļuvusi 5 px augstāka,
   navigācijas josla — tā pati (58–59 px).
 - Pārbaudīts Playwright: LV / RU 375 px, EN 412 px — visas 8 pogas 44 px. Tests run.js „10.12 Z5”.
+
+## Nestabils tests: run.js A2 / A3 termiņu testi Windows CI (16.12.2026)
+
+- Kurš: CI darbs „JS testi (windows-latest)”, `node tests/run.js`; testi „10.12 A2: kartes stils neielādējas …” un
+  „10.12 A3: Mapillary neatbild …”.
+- Kurā solī: A2 — `loadBasemapStyle('dark', 80)` ar „neatbildošu” fetch; A3 — `fetchMapillaryTile(1, 2, 'x', 80)`.
+  Abi prasa, lai kļūda pēc 80 ms termiņa atnāk ātrāk par 1500 ms un pieprasījums būtu atcelts.
+- Kāda kļūda: „neatbild → vienkāršā karte pēc termiņa, pieprasījums atcelts” un „flīze: neatbild → kļūda pēc termiņa,
+  pieprasījums atcelts” — neizpildījās (PR #17 zarā, commit 22e8849). Ubuntu tajā pašā palaišanā — izdevās; Windows
+  atkārtoti palaižot — izdevās.
+- Vēl NAV noskaidrots: lēns Windows CI (laika robeža 1500 ms) vai īsta kļūda termiņa / atcelšanas loģikā. Pagaidām neko nemaina.
