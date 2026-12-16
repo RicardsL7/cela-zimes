@@ -1291,3 +1291,12 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
   „Atrast tuvumā”), mainot orientāciju — atjauno. Portretā nekas nemainās (pārbaudīts ar to pašu testu).
 - Pārbaudīts Playwright 844×390 un 667×375: bulta redzama visos 9 stāvokļos, redzami 40–80 % kartes (agrāk 31–36 % ar paneli,
   navigācijā bulta paslēpta). Testi: run.js „10.12 V4”, CI `tests/landscape-smoke.js`.
+
+## Nestabils tests: drive-lock-smoke — „iestatījumi neaizvērās, sākot braukt” (16.12.2026)
+
+- Kurš: CI darbs „Kartes dūmu tests (MapLibre)”, solis `node tests/drive-lock-smoke.js`.
+- Kurā solī: 2) „brauc” — iestatījumi atvērti stāvot, tad `onFix(…, 50 km/h)` un 1500 ms gaidīšana; jābūt aizvērtiem.
+- Kāda kļūda: `drivingSettingsClosed: false` (pārējie soļi pareizi) — PR #22 zarā, commit 2c30bf9. Atkārtoti palaižot — izdevās;
+  lokāli 6 / 6 reizes izdevās.
+- Vēl NAV noskaidrots: lēns CI (1500 ms nepietiek, braukšanas noteikšanai vajag vairākus punktus) vai īsta kļūda
+  (`driveLockApply` / `toggleSettings`). Pagaidām neko nemaina.
