@@ -703,6 +703,7 @@ function onFix(lat, lng, speedKmh, gpsHeading, dur = 900, accuracy = null, fixTi
     if (step < 500) reportsState.odo += step;
   }
   state.me = { lat, lng, speedKmh, accuracy, speedApprox };
+  if (typeof driveLockTick === 'function') driveLockTick();   // V5: braucot slēgts uzreiz šajā GPS punktā (ne tikai reizi sekundē)
   state.gpsQuality = gpsFixQuality(accuracy);
   // Navigācijā bulta brauc pa maršruta līniju, nobrauktā daļa aiz tās pazūd.
   let onRoute = false;

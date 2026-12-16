@@ -1325,6 +1325,14 @@ test('16.12: ?v= versijas — mainītam failam lapās jābūt kāpinātai versij
   const wf = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'tests.yml'), 'utf8');
   ok(wf.includes('run: node tools/check-versions.mjs') && wf.includes('fetch-depth: 100'), 'CI solis (ar vēsturi)');
 });
+
+test('16.12: braucot slēgts uzreiz katrā GPS punktā (onFix → driveLockTick), ne tikai taimerī; tests gaida ≤ 3 s', () => {
+  const a = czAppSrc(), fx = a.slice(a.indexOf('function onFix('), a.indexOf('\n}\n', a.indexOf('function onFix(')));
+  const i = fx.indexOf('state.me = { lat, lng, speedKmh'), j = fx.indexOf("if (typeof driveLockTick === 'function') driveLockTick();");
+  ok(i > 0 && j > i, 'onFix: pēc state.me — driveLockTick()');
+  const t = fs.readFileSync(path.join(__dirname, 'drive-lock-smoke.js'), 'utf8');
+  ok(t.includes("waitForFunction(() => document.getElementById('settings').hidden, null, { timeout: 3000 })") && !t.includes('await speed(50); await page.waitForTimeout(1500);'), 'tests gaida, līdz aizveras (≤ 3 s)');
+});
 test('Z8: atcelšana — skripti no Nr. 43 (obligāti), Nr. 1–42 bez skripta — dokumentēts, ko darīt', () => {
   const SUP = path.join(__dirname, '..', 'supabase');
   const md = fs.readFileSync(path.join(SUP, 'MIGRATIONS.md'), 'utf8'), rd = fs.readFileSync(path.join(SUP, 'rollback', 'README.md'), 'utf8');

@@ -51,8 +51,9 @@ const mime = f => /\.m?js$/.test(f) ? 'text/javascript' : f.endsWith('.css') ? '
   await openSettings();
   res.stoppedSettings = (await look()).settings;
   // 2) brauc
-  await speed(50); await page.waitForTimeout(1500);
-  res.drivingSettingsClosed = !(await look()).settings;
+  // 16.12.2026: gaida, līdz aizveras (≤ 3 s), nevis fiksētas 1,5 s — lēnā CI taimeris kavējās (nestabils tests)
+  await speed(50);
+  res.drivingSettingsClosed = await page.waitForFunction(() => document.getElementById('settings').hidden, null, { timeout: 3000 }).then(() => true, () => false);
   await page.click('#searchInput'); await page.keyboard.type('Liepāja'); await page.waitForTimeout(200);
   res.drivingSearch = Object.assign(await look(), { typed: await page.inputValue('#searchInput') });
   await page.screenshot({ path: OUT + '-card.png' });
@@ -70,7 +71,7 @@ const mime = f => /\.m?js$/.test(f) ? 'text/javascript' : f.endsWith('.css') ? '
   // 4) apstājas, tad atkal brauc
   for (let i = 0; i < 5; i++) { await speed(0); await page.waitForTimeout(1000); }
   res.afterStop = await page.evaluate(() => ({ moving: driveLock.moving, passenger: driveLock.passenger }));
-  await speed(40); await page.waitForTimeout(1500);
+  await speed(40); await page.waitForFunction(() => driveLock.moving, null, { timeout: 3000 }).catch(() => {});
   const before = await page.inputValue('#searchInput');          // pasažiera ievadītais paliek, jaunu teksta nav
   await page.click('#searchInput'); await page.keyboard.type('Ogre'); await page.waitForTimeout(200);
   res.nextDrive = Object.assign(await look(), { before, typed: await page.inputValue('#searchInput') });

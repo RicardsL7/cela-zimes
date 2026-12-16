@@ -72,6 +72,7 @@ function driveLockApply() {
 function driveLockGuarded(el) {
   return !!el && (el.id === 'searchInput' || !!el.closest('#settings, #ridesSheet'));
 }
+// Katrā GPS punktā (app-gl.js onFix — uzreiz, 16.12.2026) un reizi sekundē (taimeris — apstāšanās pēc 3 s bez jauna punkta)
 function driveLockTick() {
   const v = typeof state !== 'undefined' && state && state.me ? state.me.speedKmh : 0;
   if (driveLockUpdate(v)) driveLockApply();

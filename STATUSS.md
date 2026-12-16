@@ -1369,3 +1369,13 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
 - tools/check-versions.mjs: salīdzina ar bāzi (PR — bāzes commit, main — commit pirms push); katram mainītam failam, uz kuru
   kāda lapa (*.html) atsaucas ar ?v=, versijai jābūt lielākai nekā bāzē. CI — darbā „Commit autori … ?v= versijas”.
 - Tests run.js „16.12: ?v= versijas” (kāpināts / nav / jauna atsauce / jauna lapa / samazināts).
+
+## drive-lock-smoke nestabilitāte — cēlonis un labojums (16.12.2026)
+
+- Cēlonis: braukšanu pārbaudīja tikai taimeris reizi sekundē (`setInterval(driveLockTick, 1000)`); tests pēc 50 km/h
+  gaidīja fiksētas 1500 ms. Izmērīts, palēninot procesoru: parasti 0,1–1 s, 16× — līdz 1,1 s, 24× — 1,6 s un 3,5 s
+  (taimeri aizkavē cits darbs). Aizslēgšana vienmēr nostrādāja, bet lēnā ierīcē — ar 1–3 s aizkavi.
+- Labojums (īpašnieka atļauja 16.12): app-gl.js `onFix` — `driveLockTick()` uzreiz katrā GPS punktā (taimeris paliek
+  apstāšanās noteikšanai); tests gaida, līdz iestatījumi aizveras (≤ 3 s). Pēc labojuma 24× palēninot — aizveras jau
+  tajā pašā GPS punktā; parastā ātrumā — ~1 ms. Tests run.js „16.12: braucot slēgts uzreiz katrā GPS punktā”.
+
