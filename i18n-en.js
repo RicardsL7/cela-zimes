@@ -1496,7 +1496,6 @@
   "Vidējais": "Average",
   "Vidējais {*}": "Average {*}",
   "Vidējā ātruma kontrole": "Average speed check",
-  "Vieglais automobilis": "Car",
   "Vienkārša gaiša": "Simple light",
   "Vienmēr gaišs": "Always light",
   "Vienmēr tumšs": "Always dark",

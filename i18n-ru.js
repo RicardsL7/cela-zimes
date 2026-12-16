@@ -1496,7 +1496,6 @@
   "Vidējais": "Средняя",
   "Vidējais {*}": "Средняя {*}",
   "Vidējā ātruma kontrole": "Контроль средней скорости",
-  "Vieglais automobilis": "Легковой автомобиль",
   "Vienkārša gaiša": "Простая светлая",
   "Vienmēr gaišs": "Всегда светлый",
   "Vienmēr tumšs": "Всегда тёмный",
