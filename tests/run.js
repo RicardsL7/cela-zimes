@@ -6216,13 +6216,36 @@ exit 0
     const js = rd23('consents.js'), h = rd23('index.html');
     ok(!js.includes('Ne tagad') && !js.includes('laterDays') && !js.includes('until'), 'nav „Ne tagad” un 30 dienu atkārtojuma');
     ok(js.includes("yes.textContent = action;") && js.includes("no.textContent = 'Atcelt';") && js.includes("czFeatureConsentSave(id, true, { version, via: 'action' });\n    close();\n    czPrivacyRender();\n    if (typeof run === 'function') run();"), 'viena poga „Piekrītu un <darbība>” — saglabā un uzreiz izpilda');
-    ok(js.includes("no.addEventListener('click', close);") && js.includes('Atsaukt vari iestatījumos „Privātums”.') && js.includes("a.href = 'privacy.html'"), '„Atcelt” neko nesaglabā; norāde par atsaukšanu un politika pie pogas');
+    ok(js.includes("no.addEventListener('click', dismiss);") && js.includes('Atsaukt vari iestatījumos „Privātums”.') && js.includes("a.href = 'privacy.html'"), '„Atcelt” neko nesaglabā; norāde par atsaukšanu un politika pie pogas');
     ok(js.includes("if (!czFeatureNeedsConsent(id, version)) { if (typeof run === 'function') run(); return null; }"), 'jau piekrita — bez kartītes');
     ok(js.includes("czFeatureSwitch('speed_share',") && js.includes("czFeatureSwitch('show_on_map',"), 'jau esošās brīvprātīgās funkcijas — iestatījumos „Privātums” un pirmajā ekrānā');
     ok(js.includes('if (a && a.hasSession && a.hasSession() && a.syncConsent) a.syncConsent(id, rec.version'), 'serverim tikai ar esošu kontu (kontu piekrišanas dēļ neveido)');
     ok(h.includes('data-set-page="privacy"') && h.includes('<div class="set-page" data-page="privacy" data-title="Privātums" hidden>') && h.includes('<div id="featConsents"></div>'), 'iestatījumos sadaļa „Privātums”');
     ok(h.includes('<ul id="policyChanges" class="pc-list"></ul>') && h.includes('href="terms.html" target="_blank" rel="noopener">') && js.includes('CZ_POLICY_CHANGES.slice(0, 8)'), '„Privātums”: „Kas mainījies”, politika un noteikumi vienuviet');
     ok(h.indexOf('src="consents.js?v=') > h.indexOf('src="auth.js?v='), 'consents.js pēc auth.js');
+  });
+  test('17.12.2026: B3 — brīvprātīga ar gate: false — pirmajā ekrānā nav (mazie ekrāni), „Privātums” un „Piekrītu un …” — ir; „Atcelt” → cancel()', () => {
+    const file = path23.join(R23, 'consents.js');
+    delete require.cache[require.resolve(file)];
+    const C = require(file);
+    const mk = tag => ({ tag, children: [], dataset: {}, hidden: false, set textContent(v) { this.children = []; },
+      append(...c) { this.children.push(...c); }, appendChild(c) { this.children.push(c); }, addEventListener() {}, setAttribute() {}, querySelectorAll: () => [] });
+    const els = { gateFeatures: mk('div'), gateOptional: mk('div') };
+    const prev = global.document;
+    global.document = { getElementById: id => els[id] || null, createElement: mk };
+    try {
+      C.CZ_FEATURES.push({ id: 'g_on', name: 'A', desc: 'a', get: () => false, set: () => {} }, { id: 'sign_check', gate: false, name: 'B3', desc: 'b', get: () => false, set: () => {} });
+      C.czGateFeaturesRender();
+      eq(els.gateFeatures.children.length, 1, 'pirmajā ekrānā — tikai funkcijas bez gate: false');
+      ok(!els.gateOptional.hidden, '„Pēc izvēles” redzams, ja ir kaut viena');
+      C.CZ_FEATURES.splice(0, 1);
+      C.czGateFeaturesRender();
+      ok(els.gateFeatures.children.length === 0 && els.gateOptional.hidden, 'tikai gate: false funkcijas — „Pēc izvēles” bloks paslēpts');
+    } finally { global.document = prev; delete require.cache[require.resolve(file)]; }
+    const js = rd23('consents.js');
+    ok(js.includes("function czFeatureUse({ id, version = '1', title, text, action, run, cancel, host }) {") && js.includes("no.addEventListener('click', dismiss);")
+      && js.includes("if (ev.target === wrap) dismiss();") && js.includes("const dismiss = () => { close(); if (typeof cancel === 'function') cancel(); };"), '„Atcelt” / ārpus kartītes — nekas netiek saglabāts, izsauc cancel()');
+    ok(/yes\.addEventListener\('click', \(\) => \{\n    czFeatureConsentSave\(id, true/.test(js) && !js.includes("dismiss = () => { czFeatureConsentSave"), 'saglabā tikai „Piekrītu un …”');
   });
   test('Piekrišana (05.12.2026): pirmais ekrāns — valoda, īss teksts, „Pēc izvēles” slēdži (izslēgti), viena poga', () => {
     const h = rd23('index.html'), js = rd23('consents.js'), au = rd23('auth.js');

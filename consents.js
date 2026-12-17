@@ -7,6 +7,7 @@
 //   1) pirmajā ekrānā — slēdži „Pēc izvēles”, noklusēti izslēgti (czGateFeaturesRender / czGateFeaturesApply);
 //   2) iestatījumos „Privātums” (un funkcijas paša slēdzī);
 //   3) izmantojot funkciju pirmo reizi — poga „Piekrītu un <darbība>” pie mērķa teksta (czFeatureUse).
+//   Funkcija ar gate: false (B3, 17.12.2026) pirmajā ekrānā nav — tikai 2) un 3) (lai mazie ekrāni neizjūk).
 // Ikdienā nav piekrišanas logu un joslu; nav atlikšanas („vēlāk”) un atkārtotas jautāšanas. Atsaukt — iestatījumos „Privātums”
 // (tikpat viegli kā dot). Serverī ieraksts user_consents (kind = funkcijas id, accepted true / false) — pierādījums.
 //
@@ -50,7 +51,7 @@ function czFeatureNeedsConsent(id, version = '', storage = (typeof localStorage 
 // Nospiežot — piekrišana saglabājas un darbība notiek uzreiz; „Atcelt” — nekas netiek saglabāts un nekas nenotiek
 // (nākamreiz, kad lietotājs pats izmantos funkciju, kartīte būs atkal). Ja jau piekrita — run() uzreiz, bez kartītes.
 // Atsaukt: iestatījumos „Privātums”.
-function czFeatureUse({ id, version = '1', title, text, action, run, host }) {
+function czFeatureUse({ id, version = '1', title, text, action, run, cancel, host }) {
   if (!czFeatureNeedsConsent(id, version)) { if (typeof run === 'function') run(); return null; }
   const old = document.getElementById('fcUse'); if (old) old.remove();
   const wrap = document.createElement('div'); wrap.id = 'fcUse'; wrap.className = 'fc-use';
@@ -65,8 +66,10 @@ function czFeatureUse({ id, version = '1', title, text, action, run, host }) {
   f.append(a);
   const row = document.createElement('div'); row.className = 'fc-btns';
   const close = () => { wrap.remove(); };
+  // „Atcelt” / pieskāriens ārpus kartītes: nekas netiek saglabāts; cancel() — funkcijai (piem. B3 šajā sesijā vairs nejautā)
+  const dismiss = () => { close(); if (typeof cancel === 'function') cancel(); };
   const no = document.createElement('button'); no.type = 'button'; no.className = 'btn ghost'; no.dataset.act = 'cancel'; no.textContent = 'Atcelt';
-  no.addEventListener('click', close);
+  no.addEventListener('click', dismiss);
   const yes = document.createElement('button'); yes.type = 'button'; yes.className = 'btn primary'; yes.dataset.act = 'accept'; yes.textContent = action;
   yes.addEventListener('click', () => {
     czFeatureConsentSave(id, true, { version, via: 'action' });
@@ -77,7 +80,7 @@ function czFeatureUse({ id, version = '1', title, text, action, run, host }) {
   row.append(no, yes);
   card.append(h, p, f, row);
   wrap.appendChild(card);
-  wrap.addEventListener('click', ev => { if (ev.target === wrap) close(); });
+  wrap.addEventListener('click', ev => { if (ev.target === wrap) dismiss(); });
   (host || document.body).appendChild(wrap);
   yes.focus();
   return wrap;
@@ -115,7 +118,8 @@ function czGateFeaturesRender() {
   const was = {};
   for (const i of box.querySelectorAll('input[data-feat]')) was[i.dataset.feat] = i.checked;
   box.textContent = '';
-  for (const f of CZ_FEATURES) {
+  const inGate = CZ_FEATURES.filter(f => f.gate !== false);   // 17.12.2026: gate: false (B3) — tikai „Privātums” un pirmajā izmantošanā
+  for (const f of inGate) {
     const row = document.createElement('label'); row.className = 'gf-row';
     const txt = document.createElement('span'); txt.className = 'set-txt';
     const b = document.createElement('b'); b.textContent = f.name;
@@ -127,7 +131,7 @@ function czGateFeaturesRender() {
     box.appendChild(row);
   }
   const wrap = document.getElementById('gateOptional');
-  if (wrap) wrap.hidden = CZ_FEATURES.length === 0;
+  if (wrap) wrap.hidden = inGate.length === 0;
 }
 // Pēc „Piekrītu un turpināt”: ieslēdz tikai tās, ko lietotājs pats ieslēdza (tas pats ceļš, kas iestatījumu slēdzim)
 function czGateFeaturesApply(box = (typeof document !== 'undefined' ? document.getElementById('gateFeatures') : null)) {
