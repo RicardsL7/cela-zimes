@@ -95,7 +95,9 @@ jobs:
   map:
     name: Kartes dūmu tests (MapLibre)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # 17.12.2026: darba kopējais budžets 15 → 20 min (13 pārlūka testi pēc kārtas jau ilga 11,5–14 min; + produkcijas
+    # sargs ar tīkla žurnālu). Testu gaidīšanas laiki nav mainīti.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

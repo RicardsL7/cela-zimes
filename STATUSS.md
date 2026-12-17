@@ -1426,4 +1426,5 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
 - Pārbaudīts: ar sargu visos 11 pārlūka testos 0 mēģinājumu (starpniekserveris neredz nevienu); bez viltotām
   atbildēm (`PROD_GUARD_OFF=1`) un keepalive gadījumā — pārbaude mēģinājumu noķer un tests krīt.
 - Tests run.js „17.12: neviens tests nesasniedz produkcijas datubāzi” (visi pārlūka testi caur `guardedLaunch`).
-
+- CI darbam „Kartes dūmu tests” kopējais laiks 15 → 20 min: visi testi izdevās, bet darbs pārsniedza 15 min artefakta
+  augšupielādes brīdī (jau agrāk 11,5–14 min). Testu gaidīšanas laiki nav mainīti.
