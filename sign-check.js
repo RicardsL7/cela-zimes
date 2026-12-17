@@ -9,7 +9,20 @@
 //     (pārejas, pārbrauktuves, luksofori, prioritāte, bīstamība, bērni, ātrumvaļņi) kartē NEKAD nepaslēpj, serverim — p_safety.
 // Klasisks skripts pēc app-gl.js daļām; state, signs, reportsApi, czToast, czConsentOk — tikai funkcijās.
 const SC_STOP_MS = 10000, SC_NEAR_M = 50, SC_REASK_MS = 30 * 864e5, SC_GAP_MS = 120000, SC_DAY_MAX = 20;
-const scState = { since: 0, shownAt: 0, box: null, cur: null, off: false, status: new Map(), listKey: '', listTimer: 0 };
+const scState = { since: 0, shownAt: 0, box: null, cur: null, off: false, declined: false, status: new Map(), listKey: '', listTimer: 0 };
+// 17.12.2026 (īpašnieka lēmums, variants A): B3 — brīvprātīga funkcija ar savu piekrišanu (consents.js, id 'sign_check').
+//   • Pirmajā ekrānā slēdža NAV (gate: false — mazie ekrāni neizjūk); iestatījumos „Privātums” — ir (dot / atsaukt).
+//   • Jautājuma kartīte pati neko nesūta; pirmo reizi atbildot — „Piekrītu un nosūtīt” (czFeatureUse, kā B1); tikai tad atbilde aiziet.
+//   • „Atcelt” — nekas netiek saglabāts un šajā sesijā vairs nejautā; atsaukta piekrišana — kartīte vairs nerādās.
+//   • Ja piekrišanu modulis (consents.js) nav ielādēts — B3 nejautā vispār (droši pēc noklusējuma).
+const SC_FEATURE = 'sign_check', SC_CONSENT_V = '1';
+const SC_USE = { title: 'Kopienas zīmju pārbaude', action: 'Piekrītu un nosūtīt',
+  text: 'Tava atbilde, zīme, atrašanās vieta un laiks kopā ar kontu tiek nosūtīti serverim — lai uzlabotu zīmju precizitāti un novērstu krāpšanos; glabājas 12 mēnešus. Par atbildēm, kas sakrīt ar citu lietotāju atbildēm, saņem monētas.' };
+// Funkcijas piekrišana: 'none' (nav consents.js), true, false (atteicās / atsauca), null (vēl nav jautāts)
+function scFeature() {
+  if (typeof czFeatureUse !== 'function' || typeof czFeatureConsent !== 'function') return 'none';
+  return czFeatureConsent(SC_FEATURE);
+}
 
 // K3: drošības zīme — kopiena to nevar paslēpt (arī ja serveris kādreiz atbildētu 'hidden')
 function scSafety(s) {
@@ -29,6 +42,7 @@ const scDist = (a, b, c, d) => Math.hypot((a - c) * 111320, (b - d) * 111320 * M
 // Vai drīkst jautāt (tīra funkcija — testiem): stāv pietiekami ilgi, labs GPS, nav navigācijas, nav cita jautājuma
 function scCanAsk(o) {
   if (!o.consent || o.off || !o.account || !o.me || o.nav || o.busy) return false;
+  if (o.feature === false || o.feature === 'none') return false;          // atsaukta B3 piekrišana / nav piekrišanu moduļa — nejautā
   if (o.me.speedKmh == null || isNaN(o.me.speedKmh) || o.me.speedKmh > 3) return false;
   if (o.me.accuracy == null || o.me.accuracy > 50) return false;
   if (!o.since || o.now - o.since < SC_STOP_MS) return false;
@@ -76,7 +90,7 @@ function scShow(s) {
   const btns = document.createElement('div'); btns.className = 'rp-btns';
   const mk = (text, cls, v) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'rp-btn ' + cls; b.textContent = text;
-    b.addEventListener('click', () => { scHide(); scAnswer(s, v); });
+    b.addEventListener('click', () => { scHide(); scAnswerWithConsent(s, v); });
     btns.appendChild(b);
   };
   mk('Pareiza', 'yes', 'yes'); mk('Nepareiza', 'no', 'no'); mk('Nav zīmes', 'no none', 'none');
@@ -94,6 +108,13 @@ const SC_ERR = {
   need_account: 'Zīmes pārbaudīt var tikai ar kontu, kuram apstiprināts e-pasts.',
   account_too_new: 'Zīmes pārbaudīt var, kad kontam ir vismaz 7 dienas.',
 };
+// Atbilde tikai ar B3 piekrišanu: jau piekritis — uzreiz; citādi „Piekrītu un nosūtīt”; „Atcelt” — nekas netiek sūtīts
+function scAnswerWithConsent(s, v) {
+  if (scFeature() === 'none') return;
+  if (typeof czFeatureNeedsConsent === 'function' && !czFeatureNeedsConsent(SC_FEATURE, SC_CONSENT_V)) return scAnswer(s, v);
+  czFeatureUse({ id: SC_FEATURE, version: SC_CONSENT_V, title: SC_USE.title, text: SC_USE.text, action: SC_USE.action,
+    run: () => scAnswer(s, v), cancel: () => { scMarkAsked(scKey(s)); scState.declined = true; } });
+}
 async function scAnswer(s, v) {
   const k = scKey(s), me = state.me || {};
   scMarkAsked(k);
@@ -122,7 +143,7 @@ function scTick(now = Date.now()) {
   if (!scState.since) scState.since = now;
   if (scState.cur) return;
   const asked = scAskedGet();
-  const ok = scCanAsk({ consent: typeof czConsentOk === 'function' && czConsentOk(), off: scState.off, account: scAccountOk(), me, nav: !!(state.nav && state.nav.active),
+  const ok = scCanAsk({ consent: typeof czConsentOk === 'function' && czConsentOk(), off: scState.off || scState.declined, feature: scFeature(), account: scAccountOk(), me, nav: !!(state.nav && state.nav.active),
     busy: !!(typeof reportsState !== 'undefined' && reportsState.prompt) || !!document.querySelector('.sheet:not([hidden])'),
     since: scState.since, now, shownAt: scState.shownAt, today: scAskedToday(asked) });
   if (!ok) return;
@@ -154,6 +175,13 @@ async function scLoadList() {
   } catch (e) { if (e && e.status === 404 && !(typeof czIsPreview === 'function' && czIsPreview())) scState.off = true; }   // preview: kartīti rāda (atbildes nesūta)
 }
 function signCheckInit() {
+  // B3 iestatījumos „Privātums” (pirmajā ekrānā — nē): dot vai atsaukt piekrišanu tikpat viegli
+  if (typeof czFeatureRegister === 'function' && typeof czFeatureConsentSave === 'function') {
+    czFeatureRegister({ id: SC_FEATURE, gate: false, name: 'Pārbaudīt zīmes par monētām',
+      desc: 'Stāvot lietotne var pajautāt, vai tuvākā zīme ir pareiza. Tava atbilde, vieta un laiks — zīmju precizitātei; tikai kontam ar apstiprinātu e-pastu.',
+      get: () => czFeatureConsent(SC_FEATURE) === true,
+      set: on => { czFeatureConsentSave(SC_FEATURE, !!on, { version: SC_CONSENT_V, via: 'settings' }); if (on) scState.declined = false; } });
+  }
   // Kopienas „nav / nepareiza” zīmes kartē nezīmē (papildus esošajam v145 nosacījumam)
   if (typeof applySignVisibility === 'function' && !applySignVisibility._sc) {
     const orig = applySignVisibility;

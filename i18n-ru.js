@@ -1625,4 +1625,9 @@
   "Vai radars vēl bija tur?": "Радар ещё был там?",
   "Vai sastrēgums vēl bija?": "Пробка ещё была?",
   "Vai šķērslis vēl bija uz ceļa?": "Препятствие ещё было на дороге?",
+  "Kopienas zīmju pārbaude": "Проверка знаков сообществом",
+  "Piekrītu un nosūtīt": "Согласен и отправить",
+  "Pārbaudīt zīmes par monētām": "Проверять знаки за монеты",
+  "Stāvot lietotne var pajautāt, vai tuvākā zīme ir pareiza. Tava atbilde, vieta un laiks — zīmju precizitātei; tikai kontam ar apstiprinātu e-pastu.": "Когда вы стоите, приложение может спросить, верен ли ближайший знак. Ваш ответ, место и время — для точности знаков; только для аккаунта с подтверждённым e-mail.",
+  "Tava atbilde, zīme, atrašanās vieta un laiks kopā ar kontu tiek nosūtīti serverim — lai uzlabotu zīmju precizitāti un novērstu krāpšanos; glabājas 12 mēnešus. Par atbildēm, kas sakrīt ar citu lietotāju atbildēm, saņem monētas.": "Ваш ответ, знак, местоположение и время отправляются на сервер вместе с аккаунтом — для точности знаков и предотвращения мошенничества; хранятся 12 месяцев. За ответы, совпадающие с ответами других пользователей, вы получаете монеты."
 };

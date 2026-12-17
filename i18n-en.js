@@ -1625,4 +1625,9 @@
   "Vai radars vēl bija tur?": "Was the speed camera still there?",
   "Vai sastrēgums vēl bija?": "Was the traffic jam still there?",
   "Vai šķērslis vēl bija uz ceļa?": "Was the obstacle still on the road?",
+  "Kopienas zīmju pārbaude": "Community sign check",
+  "Piekrītu un nosūtīt": "Agree and send",
+  "Pārbaudīt zīmes par monētām": "Check signs for coins",
+  "Stāvot lietotne var pajautāt, vai tuvākā zīme ir pareiza. Tava atbilde, vieta un laiks — zīmju precizitātei; tikai kontam ar apstiprinātu e-pastu.": "When you are stopped, the app may ask whether the nearest sign is correct. Your answer, location and time — for sign accuracy; only for an account with a confirmed e-mail.",
+  "Tava atbilde, zīme, atrašanās vieta un laiks kopā ar kontu tiek nosūtīti serverim — lai uzlabotu zīmju precizitāti un novērstu krāpšanos; glabājas 12 mēnešus. Par atbildēm, kas sakrīt ar citu lietotāju atbildēm, saņem monētas.": "Your answer, the sign, your location and the time are sent to the server together with your account — to improve sign accuracy and prevent fraud; kept for 12 months. You get coins for answers that match other users’ answers."
 };

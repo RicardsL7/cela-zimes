@@ -1279,7 +1279,7 @@ test('B3: kopienas zīmju pārbaude — tikai stāvot (klients: kad jautāt, ats
   const c2 = vm.createContext({ Math, Date, JSON, Object, isNaN, console });
   vm.runInContext(src.replace(/\nif \(typeof window[\s\S]*$/, '\n') + ';globalThis.X = { scCanAsk, scKey, SC_STOP_MS, SC_DAY_MAX };', c2);
   const X = vm.runInContext('X', c2), now = 1e12;
-  const o = (p = {}) => Object.assign({ consent: true, off: false, account: true, me: { speedKmh: 0, accuracy: 8 }, nav: false, busy: false, since: now - 11000, now, shownAt: 0, today: 0 }, p);
+  const o = (p = {}) => Object.assign({ consent: true, off: false, feature: null, account: true, me: { speedKmh: 0, accuracy: 8 }, nav: false, busy: false, since: now - 11000, now, shownAt: 0, today: 0 }, p);
   ok(X.scCanAsk(o()), 'stāv ≥ 10 s — jautā');
   ok(!X.scCanAsk(o({ me: { speedKmh: 4, accuracy: 8 } })), 'brauc (> 3 km/h) — nejautā');
   ok(!X.scCanAsk(o({ me: { speedKmh: null, accuracy: 8 } })), 'ātrums nezināms — nejautā');
@@ -1288,6 +1288,8 @@ test('B3: kopienas zīmju pārbaude — tikai stāvot (klients: kad jautāt, ats
   ok(!X.scCanAsk(o({ nav: true })), 'navigācijā (piem. pie luksofora) — nejautā');
   ok(!X.scCanAsk(o({ busy: true })) && !X.scCanAsk(o({ consent: false })) && !X.scCanAsk(o({ off: true })), 'cits jautājums / bez piekrišanas / serverī nav Nr. 53 — nejautā');
   ok(!X.scCanAsk(o({ shownAt: now - 60000 })) && !X.scCanAsk(o({ today: X.SC_DAY_MAX })), '≤ reizi 2 min, ≤ 20 dienā');
+  ok(X.scCanAsk(o({ feature: null })) && X.scCanAsk(o({ feature: true })) && !X.scCanAsk(o({ feature: false })) && !X.scCanAsk(o({ feature: 'none' })),
+    '17.12: B3 piekrišana — vēl nav jautāts / piekrita → jautā; atsauca / nav piekrišanu moduļa → nejautā');
   eq(X.scKey({ mid: '123456' }), 'm:123456'); eq(X.scKey({ oid: 987 }), 'o:987'); eq(X.scKey({ mid: 'abc' }), null); eq(X.scKey({}), null);
   ok(/if \(!stopped\) \{ scState\.since = 0; if \(scState\.cur\) scHide\(\); return; \}/.test(src), 'sakustoties — kartīte pazūd uzreiz');
   // Serveris pārbauda to pašu; preview — nesūta
@@ -1295,13 +1297,18 @@ test('B3: kopienas zīmju pārbaude — tikai stāvot (klients: kad jautāt, ats
   ok(sql.includes("if p_speed_kmh is null or p_speed_kmh > 3 then raise exception 'not_stopped'; end if;") && sql.includes("if same >= 3 then"), 'serveris: tikai stāvot; monētas pēc 2 citiem');
   ok(/async signCheck\(key, verdict, ev = \{\}\) \{\n    if \(czIsPreview\(\)\) return \{ coins: 0, preview: true \};/.test(rep), 'PREVIEW — atbildes serverim nesūta');
   ok(/<script defer src="sign-check\.js\?v=\d+"><\/script>/.test(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8')), 'sign-check.js lapā');
+  // 17.12.2026: atbilde tikai ar B3 piekrišanu (czFeatureUse „Piekrītu un nosūtīt”); pirmajā ekrānā nav (gate: false); iestatījumos — ir
+  ok(src.includes("b.addEventListener('click', () => { scHide(); scAnswerWithConsent(s, v); });") && src.includes("if (scFeature() === 'none') return;")
+    && src.includes("if (typeof czFeatureNeedsConsent === 'function' && !czFeatureNeedsConsent(SC_FEATURE, SC_CONSENT_V)) return scAnswer(s, v);")
+    && src.includes('czFeatureUse({ id: SC_FEATURE, version: SC_CONSENT_V,'), 'atbilde serverim tikai pēc piekrišanas');
+  ok(src.includes("czFeatureRegister({ id: SC_FEATURE, gate: false,") && src.includes("cancel: () => { scMarkAsked(scKey(s)); scState.declined = true; }"), 'pirmajā ekrānā nav; „Atcelt” — šajā sesijā vairs nejautā');
 });
 test('10.12 K3: B3 — viltus anonīmie konti nevar paslēpt zīmes (tikai īsti konti ≥ 7 d.; drošības zīmes nekad; ātruma ✓ tikai ar OSM)', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'sign-check.js'), 'utf8');
   const c2 = vm.createContext({ Math, Date, JSON, Object, isNaN, console, String });
   vm.runInContext(src.replace(/\nif \(typeof window[\s\S]*$/, '\n') + ';globalThis.X = { scCanAsk, scSafety, scAccountOk };', c2);
   const X = vm.runInContext('X', c2), now = 1e12;
-  const o = (p = {}) => Object.assign({ consent: true, off: false, account: true, me: { speedKmh: 0, accuracy: 8 }, nav: false, busy: false, since: now - 11000, now, shownAt: 0, today: 0 }, p);
+  const o = (p = {}) => Object.assign({ consent: true, off: false, feature: null, account: true, me: { speedKmh: 0, accuracy: 8 }, nav: false, busy: false, since: now - 11000, now, shownAt: 0, today: 0 }, p);
   ok(X.scCanAsk(o()) && !X.scCanAsk(o({ account: false })), 'bez konta ar apstiprinātu e-pastu — nejautā');
   ok(!X.scAccountOk(), 'nav maka (Garāža nav ielādēta) — nav konta');
   for (const s of [{ cat: 'crossing' }, { cat: 'rail' }, { cat: 'signals' }, { cat: 'priority' }, { cat: 'calming' },
