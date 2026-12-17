@@ -19,9 +19,12 @@ const SC_FEATURE = 'sign_check', SC_CONSENT_V = '1';
 const SC_USE = { title: 'Kopienas zīmju pārbaude', action: 'Piekrītu un nosūtīt',
   text: 'Tava atbilde, zīme, atrašanās vieta un laiks kopā ar kontu tiek nosūtīti serverim — lai uzlabotu zīmju precizitāti un novērstu krāpšanos; glabājas 12 mēnešus. Par atbildēm, kas sakrīt ar citu lietotāju atbildēm, saņem monētas.' };
 // Funkcijas piekrišana: 'none' (nav consents.js), true, false (atteicās / atsauca), null (vēl nav jautāts)
+// consents.js funkcijas — caur globalThis (šis fails strādā arī bez tā: tad B3 nejautā)
+const scC = () => /** @type {any} */ (globalThis);
 function scFeature() {
-  if (typeof czFeatureUse !== 'function' || typeof czFeatureConsent !== 'function') return 'none';
-  return czFeatureConsent(SC_FEATURE);
+  const C = scC();
+  if (typeof C.czFeatureUse !== 'function' || typeof C.czFeatureConsent !== 'function') return 'none';
+  return C.czFeatureConsent(SC_FEATURE);
 }
 
 // K3: drošības zīme — kopiena to nevar paslēpt (arī ja serveris kādreiz atbildētu 'hidden')
@@ -111,8 +114,9 @@ const SC_ERR = {
 // Atbilde tikai ar B3 piekrišanu: jau piekritis — uzreiz; citādi „Piekrītu un nosūtīt”; „Atcelt” — nekas netiek sūtīts
 function scAnswerWithConsent(s, v) {
   if (scFeature() === 'none') return;
-  if (typeof czFeatureNeedsConsent === 'function' && !czFeatureNeedsConsent(SC_FEATURE, SC_CONSENT_V)) return scAnswer(s, v);
-  czFeatureUse({ id: SC_FEATURE, version: SC_CONSENT_V, title: SC_USE.title, text: SC_USE.text, action: SC_USE.action,
+  const C = scC();
+  if (typeof C.czFeatureNeedsConsent === 'function' && !C.czFeatureNeedsConsent(SC_FEATURE, SC_CONSENT_V)) return scAnswer(s, v);
+  C.czFeatureUse({ id: SC_FEATURE, version: SC_CONSENT_V, title: SC_USE.title, text: SC_USE.text, action: SC_USE.action,
     run: () => scAnswer(s, v), cancel: () => { scMarkAsked(scKey(s)); scState.declined = true; } });
 }
 async function scAnswer(s, v) {
@@ -176,11 +180,12 @@ async function scLoadList() {
 }
 function signCheckInit() {
   // B3 iestatījumos „Privātums” (pirmajā ekrānā — nē): dot vai atsaukt piekrišanu tikpat viegli
-  if (typeof czFeatureRegister === 'function' && typeof czFeatureConsentSave === 'function') {
-    czFeatureRegister({ id: SC_FEATURE, gate: false, name: 'Pārbaudīt zīmes par monētām',
+  const C = scC();
+  if (typeof C.czFeatureRegister === 'function' && typeof C.czFeatureConsentSave === 'function') {
+    C.czFeatureRegister({ id: SC_FEATURE, gate: false, name: 'Pārbaudīt zīmes par monētām',
       desc: 'Stāvot lietotne var pajautāt, vai tuvākā zīme ir pareiza. Tava atbilde, vieta un laiks — zīmju precizitātei; tikai kontam ar apstiprinātu e-pastu.',
-      get: () => czFeatureConsent(SC_FEATURE) === true,
-      set: on => { czFeatureConsentSave(SC_FEATURE, !!on, { version: SC_CONSENT_V, via: 'settings' }); if (on) scState.declined = false; } });
+      get: () => C.czFeatureConsent(SC_FEATURE) === true,
+      set: on => { C.czFeatureConsentSave(SC_FEATURE, !!on, { version: SC_CONSENT_V, via: 'settings' }); if (on) scState.declined = false; } });
   }
   // Kopienas „nav / nepareiza” zīmes kartē nezīmē (papildus esošajam v145 nosacījumam)
   if (typeof applySignVisibility === 'function' && !applySignVisibility._sc) {

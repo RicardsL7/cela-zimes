@@ -1299,9 +1299,9 @@ test('B3: kopienas zīmju pārbaude — tikai stāvot (klients: kad jautāt, ats
   ok(/<script defer src="sign-check\.js\?v=\d+"><\/script>/.test(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8')), 'sign-check.js lapā');
   // 17.12.2026: atbilde tikai ar B3 piekrišanu (czFeatureUse „Piekrītu un nosūtīt”); pirmajā ekrānā nav (gate: false); iestatījumos — ir
   ok(src.includes("b.addEventListener('click', () => { scHide(); scAnswerWithConsent(s, v); });") && src.includes("if (scFeature() === 'none') return;")
-    && src.includes("if (typeof czFeatureNeedsConsent === 'function' && !czFeatureNeedsConsent(SC_FEATURE, SC_CONSENT_V)) return scAnswer(s, v);")
-    && src.includes('czFeatureUse({ id: SC_FEATURE, version: SC_CONSENT_V,'), 'atbilde serverim tikai pēc piekrišanas');
-  ok(src.includes("czFeatureRegister({ id: SC_FEATURE, gate: false,") && src.includes("cancel: () => { scMarkAsked(scKey(s)); scState.declined = true; }"), 'pirmajā ekrānā nav; „Atcelt” — šajā sesijā vairs nejautā');
+    && src.includes("if (typeof C.czFeatureNeedsConsent === 'function' && !C.czFeatureNeedsConsent(SC_FEATURE, SC_CONSENT_V)) return scAnswer(s, v);")
+    && src.includes('C.czFeatureUse({ id: SC_FEATURE, version: SC_CONSENT_V,'), 'atbilde serverim tikai pēc piekrišanas');
+  ok(src.includes("C.czFeatureRegister({ id: SC_FEATURE, gate: false,") && src.includes("cancel: () => { scMarkAsked(scKey(s)); scState.declined = true; }"), 'pirmajā ekrānā nav; „Atcelt” — šajā sesijā vairs nejautā');
 });
 test('10.12 K3: B3 — viltus anonīmie konti nevar paslēpt zīmes (tikai īsti konti ≥ 7 d.; drošības zīmes nekad; ātruma ✓ tikai ar OSM)', () => {
   const src = fs.readFileSync(path.join(__dirname, '..', 'sign-check.js'), 'utf8');

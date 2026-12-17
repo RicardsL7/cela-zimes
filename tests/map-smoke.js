@@ -282,6 +282,15 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
       scTick(ta); scTick(ta + 11000); r.anonAsked = !!scState.cur; scHide();
       garage.wallet = { balance: 0, owned: [], equipped: null, can_spend: true };
       scState.shownAt = 0; scState.since = 0; scState.cur = null;
+      // 17.12.2026: bez piekrišanu moduļa (consents.js) B3 nejautā vispār; ar to — atbilde tikai pēc „Piekrītu un nosūtīt”
+      r.hasC = typeof czFeatureUse === 'function';
+      if (!r.hasC) {
+        scState.shownAt = 0; scState.since = 0; scState.cur = null;
+        const tn = Date.now(); scTick(tn); scTick(tn + 11000); r.noModuleAsked = !!scState.cur; scHide();
+        garage.wallet = gw0; reportsApi.signCheck = api0; state.me = me0;
+        return r;
+      }
+      try { localStorage.removeItem(CZ_FEATURE_PREFIX + 'sign_check'); } catch { /* */ }
       const t0 = Date.now();
       scTick(t0); scTick(t0 + 5000); r.after5s = !!scState.cur;
       scTick(t0 + 11000); r.after11s = !!scState.cur && scState.cur === s;
@@ -291,7 +300,12 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
       try { localStorage.removeItem('cz.signcheck'); } catch { /* */ }
       scTick(t0 + 20000); scTick(t0 + 31000);
       document.querySelector('#signPrompt .rp-btn.no:not(.none)').click();
+      await new Promise(ok => setTimeout(ok, 100));
+      r.useCard = !!document.querySelector('#fcUse [data-act="accept"]') && document.querySelector('#fcUse [data-act="accept"]').textContent;
+      r.sentBeforeConsent = sent.length;
+      document.querySelector('#fcUse [data-act="accept"]').click();
       await new Promise(ok => setTimeout(ok, 300));
+      r.consent = czFeatureConsent('sign_check');
       r.sent = sent; r.hiddenFlag = !!s.ccHidden;
       r.hideOnMap = signs.hideOnMap(s);
       // K3: drošības zīme (gājēju pāreja) ar kopienas „nav” — kartē paliek
@@ -690,7 +704,10 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
       bad.push('V13 ātrums bez GPS ātruma: ' + JSON.stringify(V)); }
   // B3
   { const B = res.b3 || {};
-    if (typeof B === 'string' || !B.init || B.after5s || !B.after11s || !B.box || !B.movingHidden || !B.sent || B.sent.length !== 1
+    if (B.hasC === false) {   // zars bez consents.js (#7 ķēde vēl nav main): B3 nejautā vispār
+      if (!B.init || B.noModuleAsked !== false || B.anonAsked !== false) bad.push('B3 bez piekrišanu moduļa — nedrīkst jautāt: ' + JSON.stringify(B));
+    } else
+    if (typeof B === 'string' || !B.init || B.after5s || B.useCard !== 'Piekrītu un nosūtīt' || B.sentBeforeConsent !== 0 || B.consent !== true || !B.after11s || !B.box || !B.movingHidden || !B.sent || B.sent.length !== 1
       || B.sent[0].k !== 'm:998877665544' || B.sent[0].v !== 'no' || B.sent[0].speed !== 0 || !B.hiddenFlag || B.hideOnMap !== true
       || B.anonAsked !== false || B.sent[0].safety !== false || B.safetyHidden !== false || B.safetyFlag !== true)
       bad.push('B3 zīmes pārbaude: ' + JSON.stringify(B)); }
