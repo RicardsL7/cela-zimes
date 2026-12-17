@@ -1391,3 +1391,20 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
   apakšējā pusē, nepārklājas ar meklēšanu, navigācijas kartīti, apakšējo joslu, maršruta kartīti, pogām, brīdinājumiem
   un ir ≥ 40 px no bultas; miera stāvoklī — kolonnas apakšā (≤ 24 px no malas), navigācijā — pa labi no kolonnas;
   pāreja `left` 0,3 s; „samazināt kustību” — 0 s. Ar veco CSS tests atrod 6 kļūdas.
+
+## Nestabilie testi A2/A3 (Windows) un kartes testa policijas ikona — cēlonis un labojums (17.12.2026)
+
+- **A2/A3 cēlonis:** run.js visus asinhronos testus palaiž vienlaikus vienā notikumu cilpā. A2/A3 ar 80 ms termiņu
+  mēra, vai kļūda atnāk ātrāk par 1500 ms, bet tajā laikā citi testi (tools/build.mjs, Nr. 48 dati, git diff) aizņem
+  cilpu — lokāli termiņš nostrādāja pēc 350–460 ms, lēnajā Windows CI > 1500 ms. Lietotnē kļūdas nav (pieprasījums
+  vienmēr atcelts, kļūda vienmēr atnāk). Turklāt A2/A3 nomaina kopīgo `global.fetch` / `global.self`, kamēr citi strādā.
+- **Labojums:** `testLate()` — A2 un A3 palaižas pa vienam pēc visiem pārējiem testiem; robežas nemainītas (80 ms /
+  1500 ms). Pēc labojuma termiņš nostrādā pēc 79–81 ms.
+- **Kartes tests:** lietotne brīdinājuma ikonu ielādē tikai redzamam punktam, bet tests kameru uz punkta nenovietoja
+  (to atstāja iepriekšējie soļi / GPS sekošana). Atkārtots lokāli: kamera aiz cita GPS punkta → „ikona netika uzzīmēta”.
+  Precīzu CI gadījumu pierādīt nevar (žurnāls pārrakstīts). Labojums: kamera uz brīdinājuma, gaida nosacījumu (avots
+  ielādēts, rep:t1 avotā, ikona) ≤ 10 s; kļūmes gadījumā izdrukā `alertDiag` (centrs, tālummaiņa, vai skatā, vai ielādēts).
+  Pārbaudīts arī ar to pašu kameras nobīdi un 6× palēninātu procesoru — izdodas.
+- Tests run.js „17.12: laika testi (A2, A3) — pa vienam pēc pārējiem”.
+- Lokāli (šajā vidē) kartes testā ir CSP „script-src-attr inline” pārkāpums arī uz tīra main — CI tā nav; nav saistīts.
+

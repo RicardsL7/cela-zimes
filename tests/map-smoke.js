@@ -137,8 +137,14 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
       return [!!map.getLayer('turn-arrow-line'), map.hasImage('turn-arrow-head'), !!(state.nav.turnArrow && state.nav.turnArrow.line.length >= 2)].join('/');
     });
     await tryit('alert', () => { alerts.add({ id: 'rep:t1', rid: 't1', type: 'police', lat: 56.951, lng: 24.101, source: 'server', createdAt: Date.now(), expiresAt: Date.now() + 3600e3, still: 0 }); refreshAlerts(); return 'added'; });
-    // CI mašīna lēnāka — gaida, līdz ikona uzzīmēta (līdz 8 s), nevis fiksētu laiku
-    for (let i = 0; i < 40 && !map.listImages().some(x => x === 'alert:police'); i++) { map.triggerRepaint(); await T(200); }
+    // 17.12.2026: ikonu lietotne ielādē tikai redzamam punktam — kamera uz brīdinājuma (iepriekšējie soļi / GPS sekošana to
+    // varēja atstāt citur → „ikona netika uzzīmēta”); gaida nosacījumu: avots ielādēts, rep:t1 avotā, ikona uzzīmēta (≤ 10 s)
+    state.follow = false; map.stop(); map.jumpTo({ center: [24.101, 56.951], zoom: 16 });
+    const alertReady = () => map.isSourceLoaded('alerts') && map.querySourceFeatures('alerts').some(f => f.properties.id === 'rep:t1') && map.hasImage('alert:police');
+    for (const t0 = Date.now(); !alertReady() && Date.now() - t0 < 10000;) { map.triggerRepaint(); await T(100); }
+    await tryit('alertDiag', () => { const b = map.getBounds(), c = map.getCenter(); return JSON.stringify({ ready: alertReady(), center: [+c.lng.toFixed(4), +c.lat.toFixed(4)], zoom: +map.getZoom().toFixed(2),
+      inView: b.contains([24.101, 56.951]), loaded: map.isSourceLoaded('alerts'), inSource: map.querySourceFeatures('alerts').some(f => f.properties.id === 'rep:t1'),
+      inList: alerts.list().some(a => a.id === 'rep:t1'), signsOn: state.signsOn, moving: map.isMoving() }); });
     await tryit('alertImg', () => String(map.listImages().filter(x => /^alert:/.test(x)).join(',')));
     await tryit('alertSrc', () => String(map.querySourceFeatures('alerts').length));
     await tryit('popup', () => { showAlertPopup('rep:t1', [24.101, 56.951]); return String(!!document.querySelector('.maplibregl-popup')); });
@@ -533,7 +539,7 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
   if (res.app && res.app.cardCollapse !== 'true/true/true/true') bad.push('maršruta kartītes saraušana / spidometrs meklējot: ' + (res.app && res.app.cardCollapse));
   if (res.app && res.app.parkCollapse !== 'true/true') bad.push('stāvēšanas paneļa saraušana: ' + (res.app && res.app.parkCollapse));
   if (res.app && res.app.turnArrow !== 'true/true/true') bad.push('pagrieziena bulta: ' + (res.app && res.app.turnArrow));
-  if (res.app && !/alert:police/.test(res.app.alertImg || '')) bad.push('brīdinājuma ikona netika uzzīmēta');
+  if (res.app && !/alert:police/.test(res.app.alertImg || '')) bad.push('brīdinājuma ikona netika uzzīmēta — ' + res.app.alertDiag);
   if (!Array.isArray(res.layers) || res.layers.length < 10) bad.push('par maz slāņu: ' + JSON.stringify(res.layers).slice(0, 80));
   for (const l of logs) if (l.startsWith('PAGEERROR')) bad.push(l.slice(0, 200));
   // A10

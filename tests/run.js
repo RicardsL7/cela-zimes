@@ -42,6 +42,10 @@ function test(name, fn) {
   try { const r = fn(); if (r && typeof r.then === 'function') pending.push(r.then(okF, bad)); else okF(); }
   catch (e) { bad(e); }
 }
+// 17.12.2026: laika testi (īss termiņš, aizstāj global.fetch) — pa vienam PĒC visiem pārējiem, kad notikumu cilpa brīva.
+// Vienlaikus ar citiem asinhronajiem testiem (būvēšana, git, lieli dati) 80 ms taimeris kavējās līdz 0,4 s lokāli un > 1,5 s Windows CI.
+const lateTests = [];
+function testLate(name, fn) { const idx = results.push('') - 1; lateTests.push({ idx, name, fn }); }
 function eq(a, b, msg) { if (a !== b) throw new Error(`${msg || ''} — sagaidīts ${JSON.stringify(b)}, ir ${JSON.stringify(a)}`); }
 function ok(v, msg) { if (!v) throw new Error(msg || 'nav patiess'); }
 
@@ -6616,7 +6620,13 @@ test('15.12 Z3: kirilica — Fira Sans / Fira Sans Compressed tajā pašā Barlo
   ok(rd('fonts/OFL-FiraSans.txt').includes('SIL Open Font License') && rd('fonts/README.md').includes('f54eeb3124c63fe9b5bcd36d09d1cd46788cd15e'), 'Fira licence un avots');
 });
 
-test('10.12 A2: kartes stils neielādējas (OpenFreeMap kļūda / neatbild) → vienkāršā karte, GPS apstrāde nekrīt, ziņa lietotājam', async () => {
+test('17.12: laika testi (A2, A3) — pa vienam pēc pārējiem (nestabils Windows CI); kartes testā ikona — kamera uz punkta, gaida nosacījumu', () => {
+  const me = fs.readFileSync(__filename, 'utf8'), ms = fs.readFileSync(path.join(__dirname, 'map-smoke.js'), 'utf8');
+  ok(me.includes("testLate('10.12 A2:") && me.includes("testLate('10.12 A3:") && me.includes('for (const t of lateTests)'), 'A2, A3 — testLate');
+  ok(ms.includes("map.jumpTo({ center: [24.101, 56.951], zoom: 16 })") && ms.includes("alertDiag") && !ms.includes('i < 40 && !map.listImages()'), 'map-smoke: kamera uz brīdinājuma, diagnostika');
+});
+
+testLate('10.12 A2: kartes stils neielādējas (OpenFreeMap kļūda / neatbild) → vienkāršā karte, GPS apstrāde nekrīt, ziņa lietotājam', async () => {
   // 1) Bez ceļu indeksa (vienkāršā karte) GPS mērījums neizraisa kļūdu
   const RT = G('RoadTracker');
   const t = new RT(null);
@@ -6651,7 +6661,7 @@ test('10.12 A2: kartes stils neielādējas (OpenFreeMap kļūda / neatbild) → 
   ok((a.match(/basemapDownNotice\(bm\);/g) || []).length === 2, 'ziņa startā un mainot stilu');
 });
 
-test('10.12 A3: Mapillary neatbild → flīzei un foto termiņš (kļūda, nevis mūžīga gaidīšana); stāvēšanas pārbaude zīmes gaida ≤ 8 s', async () => {
+testLate('10.12 A3: Mapillary neatbild → flīzei un foto termiņš (kļūda, nevis mūžīga gaidīšana); stāvēšanas pārbaude zīmes gaida ≤ 8 s', async () => {
   const M = require('../mapillary.js'), f0 = global.fetch, s0 = global.self;
   global.self = {};                                                   // bez Cache API (kā vecos pārlūkos)
   try {
@@ -6937,7 +6947,11 @@ test('10.12 V4: ainavas režīms — paneļi un kartītes kreisajā kolonnā, ka
   });
 }
 
-Promise.all(pending).then(() => {
+Promise.all(pending).then(async () => {
+  for (const t of lateTests) {
+    try { await t.fn(); pass++; results[t.idx] = '  ✓ ' + t.name; }
+    catch (e) { fail++; results[t.idx] = '  ✗ ' + t.name + '\n      ' + e.message; }
+  }
   console.log(results.join('\n'));
   console.log(`\n${pass} izdevās, ${fail} neizdevās`);
   process.exit(fail ? 1 : 0);
