@@ -1412,8 +1412,8 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
 - **Atrasts:** pārlūka testi ielādē īsto lietotni ar produkcijas adresi (`RIDES_CONFIG`). Lielāko daļu pieprasījumu
   testu maršruti atbildēja ar 503, bet ne visus: `errlog.js` kļūdu pieraksts (`rpc/client_error`, `keepalive`) lapas
   aizvēršanas brīdī Playwright maršrutus apiet — lokāli tīkla starpniekserveris redzēja 2–8 savienojumus uz
-  `pkqusuoicxmwcgwsrdqy.supabase.co` vienā kartes testa palaišanā. CI (bez starpniekservera) tie, visticamāk, sasniedza
-  produkciju — produkcijas `client_errors` var būt testu ieraksti (pārbaudīt var īpašnieks).
+  `pkqusuoicxmwcgwsrdqy.supabase.co` vienā kartes testa palaišanā. Produkcijā testu ierakstu nav (pārbaudīts 17.12 —
+  sk. „Kļūdu žurnāls produkcijā strādā” zemāk); sargs vajadzīgs, lai tā paliktu.
 - **Labojums:** `tests/prod-guard.js` — `guardedLaunch(chromium, …)` visiem pārlūka testiem (arī E2E):
   - produkcijas adrese pārlūkā neatrisinās (`--host-resolver-rules`, esošos noteikumus papildina);
   - viltotas atbildes (503, CORS priekšpārbaude — 204): katram kontekstam; testa maršruts drīkst atbildēt / atcelt pats
@@ -1428,3 +1428,21 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
 - Tests run.js „17.12: neviens tests nesasniedz produkcijas datubāzi” (visi pārlūka testi caur `guardedLaunch`).
 - CI darbam „Kartes dūmu tests” kopējais laiks 15 → 20 min: visi testi izdevās, bet darbs pārsniedza 15 min artefakta
   augšupielādes brīdī (jau agrāk 11,5–14 min). Testu gaidīšanas laiki nav mainīti.
+
+## Kļūdu žurnāls produkcijā strādā; testu ierakstu nav (17.12.2026)
+
+- Produkcijas `client_errors` (īpašnieka tikai lasošs vaicājums, 17.12): tabula tukša — nevienas testu rindas.
+- Pārbaude ar īpašnieka atļauju: viens ieraksts no growlab.cc caur lietotnes pašas `czReportError` (tieši kā
+  `errlog.js`: `POST rpc/client_error` ar publisko atslēgu) — serveris HTTP 200, `true`; tabulā: id 2,
+  2026-12-17 13:32:20 UTC, kind `report`, msg „cz pārbaude 17.12”, page `app`, Chrome 156. Kļūdu žurnāls strādā.
+- id = 2 → secībā pirms tam bijis tikai viens ieraksts kopš tabulas izveides — testi produkcijā nekad nav rakstījuši.
+  Tukšā tabula = pēdējās 30 dienās lietotnē nebija neapstrādātu kļūdu (lapa aiz Cloudflare Access, lieto gandrīz tikai
+  īpašnieks).
+- Testa ieraksts netiek dzēsts — izzudīs pats pēc 30 dienām (`cz-client-errors`, katru nakti).
+- Piezīme par 17.12 vaicājumu „client-errors-testi-parbaude.sql”: pazīme „versija nav main” bija kļūdaina — būvētā vietne
+  `ver` laukā sūta faila kontrolsummu (piem., `89f21b1830`), nevis numuru.
+
+## Z14: Supabase SQL redaktora uzmetumi (īpašnieka lēmums)
+
+- „Uzmetumus nedzēs nevienā projektā, es pats tos sakopšu” — Supabase „Untitled query” uzmetumus (produkcijā un testa
+  projektā) nedzēš neviens, izņemot īpašnieku.
