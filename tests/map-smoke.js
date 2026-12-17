@@ -8,6 +8,7 @@
 // Lietošana: node tests/map-smoke.js <repo mape> <izvades prefikss>   (vendor/ jābūt — bash tools/vendor.sh)
 // Rezultāts: <prefikss>.json (res.xss jābūt 0, res.app visi „ok”/skaitļi, nav PAGEERROR, res.csp tukšs) un <prefikss>.png
 const { chromium } = require('playwright');
+const { guardedLaunch } = require('./prod-guard.js');   // 17.12: produkcijas datubāze bloķēta
 const fs = require('fs'), path = require('path');
 const ARGS = process.argv.slice(2);
 const ROOT = ARGS[0], OUT = ARGS[ARGS.length - 1];   // vecais izsaukums ar 3 argumentiem (dist mape vidū) arī der
@@ -25,7 +26,7 @@ const STYLE = {
 };
 const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : f.endsWith('.css') ? 'text/css' : f.endsWith('.html') ? 'text/html' : f.endsWith('.json') ? 'application/json' : f.endsWith('.svg') ? 'image/svg+xml' : f.endsWith('.png') ? 'image/png' : 'application/octet-stream';
 (async () => {
-  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const browser = await guardedLaunch(chromium, { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const ctx = await browser.newContext({ timezoneId: 'Europe/Riga', serviceWorkers: 'block', viewport: { width: 420, height: 860 }, geolocation: { latitude: 56.95, longitude: 24.11 }, permissions: ['geolocation'] });
   // Piekrišana pašreizējām versijām (no auth.js — pēc versijas maiņas tests neapstājas pie piekrišanas loga)
   const authSrc = require('fs').readFileSync(require('path').join(__dirname, '..', 'auth.js'), 'utf8');

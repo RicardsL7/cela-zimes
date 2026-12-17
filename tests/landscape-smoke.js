@@ -3,6 +3,7 @@
 // bulta redzama katrā stāvoklī (miers, iestatījumi, ziņot, atrast tuvumā, stāvēšana, „Kopā”, Garāža, maršruts, navigācija),
 // redzami ≥ 40 % kartes. 390×844 (portrets) — kā līdz šim. Lietošana: node tests/landscape-smoke.js <repo mape> [izvades prefikss]
 const { chromium } = require('playwright');
+const { guardedLaunch } = require('./prod-guard.js');   // 17.12: produkcijas datubāze bloķēta
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/landscape-smoke';
 const STYLE = { version: 8, sources: {}, layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#dde' } }] };
@@ -89,7 +90,7 @@ async function run(browser, W, H) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const browser = await guardedLaunch(chromium, { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const out = {}, bad = [];
   for (const [W, H] of [[844, 390], [667, 375], [750, 340], [390, 844]]) {   // 750×340 — iPhone Safari guļus ar rīkjoslu
     const r = out[W + 'x' + H] = await run(browser, W, H);

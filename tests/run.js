@@ -1,3 +1,4 @@
+const { guardNode, prodGuardState, PROD_HOST } = require('./prod-guard.js'); guardNode();   // 17.12: produkcijas datubāze bloķēta
 // Automātiskie testi: node tests/run.js
 // Ielādē lietotnes moduļus (bez kartes un pārlūka) vienā kontekstā un pārbauda
 // zīmju piesaisti ceļam, virzienus, maršruta filtrēšanu, laikus un datu modeli.
@@ -6626,6 +6627,24 @@ test('17.12: laika testi (A2, A3) — pa vienam pēc pārējiem (nestabils Windo
   ok(ms.includes("map.jumpTo({ center: [24.101, 56.951], zoom: 16 })") && ms.includes("alertDiag") && !ms.includes('i < 40 && !map.listImages()'), 'map-smoke: kamera uz brīdinājuma, diagnostika');
 });
 
+test('17.12: neviens tests nesasniedz produkcijas datubāzi — pārlūka testi caur guardedLaunch, Node — guardNode', async () => {
+  const dir = __dirname, files = [...fs.readdirSync(dir).map(f => path.join(dir, f)), ...fs.readdirSync(path.join(dir, 'e2e')).map(f => path.join(dir, 'e2e', f))].filter(f => f.endsWith('.js') || f.endsWith('.mjs'));
+  for (const f of files) {
+    const src = fs.readFileSync(f, 'utf8'), n = path.relative(dir, f);
+    if (n === 'prod-guard.js' || n === 'run.js') continue;   // sargs pats; run.js — Node (guardNode augšā)
+    ok(!['chromium.launch(', 'firefox.launch(', 'webkit.launch(', '.launchPersistentContext('].some(x => src.includes(x)), n + ': pārlūks jāpalaiž ar guardedLaunch (tests/prod-guard.js)');
+    if (src.includes("require('playwright')")) ok(src.includes('guardedLaunch(chromium, '), n + ': guardedLaunch');
+  }
+  const G = require('./prod-guard.js'), before = G.prodGuardState.escaped.length;
+  const err = await fetch('https://' + PROD_HOST + '/rest/v1/x').then(() => null, e => e);
+  ok(err && err.message.includes('bloķēta'), 'Node fetch uz produkciju — kļūda');
+  let thrown = null; try { require('https').request({ hostname: PROD_HOST, path: '/' }); } catch (e) { thrown = e; }
+  ok(thrown && thrown.message.includes('bloķēta'), 'https.request uz produkciju — kļūda');
+  G.prodGuardState.escaped.length = before;   // paša pārbaudes mēģinājumi neskaitās
+  const lg = fs.readFileSync(path.join(dir, 'prod-guard.js'), 'utf8');
+  ok(lg.includes("'--host-resolver-rules=' + rule") && lg.includes('route.continue() / fallback()') && lg.includes('if (!code) process.exitCode = 1'), 'prod-guard: bloķē, aizstāj, krīt');
+});
+
 testLate('10.12 A2: kartes stils neielādējas (OpenFreeMap kļūda / neatbild) → vienkāršā karte, GPS apstrāde nekrīt, ziņa lietotājam', async () => {
   // 1) Bez ceļu indeksa (vienkāršā karte) GPS mērījums neizraisa kļūdu
   const RT = G('RoadTracker');
@@ -6952,6 +6971,7 @@ Promise.all(pending).then(async () => {
     try { await t.fn(); pass++; results[t.idx] = '  ✓ ' + t.name; }
     catch (e) { fail++; results[t.idx] = '  ✗ ' + t.name + '\n      ' + e.message; }
   }
+  if (prodGuardState.escaped.length) { fail++; results.push('  ✗ 17.12: testi mēģināja sasniegt produkcijas datubāzi\n      ' + [...new Set(prodGuardState.escaped)].join(', ')); prodGuardState.escaped.length = 0; }
   console.log(results.join('\n'));
   console.log(`\n${pass} izdevās, ${fail} neizdevās`);
   process.exit(fail ? 1 : 0);

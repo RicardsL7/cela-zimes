@@ -1407,4 +1407,23 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
   Pārbaudīts arī ar to pašu kameras nobīdi un 6× palēninātu procesoru — izdodas.
 - Tests run.js „17.12: laika testi (A2, A3) — pa vienam pēc pārējiem”.
 - Lokāli (šajā vidē) kartes testā ir CSP „script-src-attr inline” pārkāpums arī uz tīra main — CI tā nav; nav saistīts.
+## Testi nesasniedz produkcijas datubāzi (17.12.2026)
+
+- **Atrasts:** pārlūka testi ielādē īsto lietotni ar produkcijas adresi (`RIDES_CONFIG`). Lielāko daļu pieprasījumu
+  testu maršruti atbildēja ar 503, bet ne visus: `errlog.js` kļūdu pieraksts (`rpc/client_error`, `keepalive`) lapas
+  aizvēršanas brīdī Playwright maršrutus apiet — lokāli tīkla starpniekserveris redzēja 2–8 savienojumus uz
+  `pkqusuoicxmwcgwsrdqy.supabase.co` vienā kartes testa palaišanā. CI (bez starpniekservera) tie, visticamāk, sasniedza
+  produkciju — produkcijas `client_errors` var būt testu ieraksti (pārbaudīt var īpašnieks).
+- **Labojums:** `tests/prod-guard.js` — `guardedLaunch(chromium, …)` visiem pārlūka testiem (arī E2E):
+  - produkcijas adrese pārlūkā neatrisinās (`--host-resolver-rules`, esošos noteikumus papildina);
+  - viltotas atbildes (503, CORS priekšpārbaude — 204): katram kontekstam; testa maršruts drīkst atbildēt / atcelt pats
+    (outage-smoke „neatbild”), bet `continue()` uz tīklu aizstāj ar viltotu; pārlūka līmenī (CDP Fetch) — arī tam,
+    ko konteksta maršruti nepārtver (keepalive pēc lapas aizvēršanas); first-open.js — caur CDP (bez Playwright
+    maršrutēšanas, kas izslēgtu kešatmiņu);
+  - **pārbaude:** produkcijas pieprasījums, kas nav atbildēts testā, vai pārlūka tīkla žurnālā (`--log-net-log`) īsts
+    mēģinājums (`URL_REQUEST_START_JOB`) → izdruka „TESTS MĒĢINĀJA SASNIEGT PRODUKCIJAS DATUBĀZI” un exit code 1.
+  - Node (`run.js`): `guardNode()` — īstais `fetch`, `http(s).request` uz produkciju → kļūda + tests krīt.
+- Pārbaudīts: ar sargu visos 11 pārlūka testos 0 mēģinājumu (starpniekserveris neredz nevienu); bez viltotām
+  atbildēm (`PROD_GUARD_OFF=1`) un keepalive gadījumā — pārbaude mēģinājumu noķer un tests krīt.
+- Tests run.js „17.12: neviens tests nesasniedz produkcijas datubāzi” (visi pārlūka testi caur `guardedLaunch`).
 

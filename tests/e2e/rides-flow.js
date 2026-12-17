@@ -7,6 +7,7 @@
 // Lietošana: PGHOST=… PGUSER=… PGPASSWORD=… CZ_E2E_BIN=<mape ar auth, postgrest> node tests/e2e/rides-flow.js [<lietotnes mape>]
 // Lietotnes mape — repozitorijs (noklusēti) vai būvētā vietne. Kods 1, ja kāds solis neizdodas.
 const { chromium } = require('playwright');
+const { guardedLaunch } = require('../prod-guard.js');   // 17.12: produkcijas datubāze bloķēta
 const fs = require('fs'), path = require('path');
 const { czE2eStart } = require('./stack.js');
 
@@ -28,7 +29,7 @@ function step(name, ok, detail = '') {
 
 (async () => {
   const st = await czE2eStart({ log: m => console.log('  · ' + m) });
-  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const browser = await guardedLaunch(chromium, { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const errors = {};
   const config = `const RIDES_CONFIG = { url: 'https://app.test', anonKey: '${st.anonKey}', captchaSiteKey: '' };\n`;
 
