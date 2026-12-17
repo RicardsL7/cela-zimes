@@ -11,8 +11,8 @@
 // Viena sesija visām funkcijām: localStorage "cz.auth.session" (vecās cz.rides.session /
 // cz.traffic.session tiek pārņemtas, nevis izmestas).
 
-const CZ_TERMS_VERSION = '2026-12-05';        // monētas un tēli, B1 beta atruna, izmaiņu kārtība (iepr. 2026-11-29 — tarifs licencētiem pārvadātājiem)
-const CZ_PRIVACY_VERSION = '2026-12-05';      // juridiskie pamati, brīvprātīgās funkcijas, B3 / B1 (iepr. 2026-11-29 — licences dati)
+const CZ_TERMS_VERSION = '2026-12-17';        // monētu ierobežojumi, vecums, moderēšana, licencētiem pārvadātājiem — būtiska, ar piekrišanu (iepr. 2026-11-29)
+const CZ_PRIVACY_VERSION = '2026-12-17';      // pārrakstīta (docs/PRIVATUMS.md); paziņojums bez jaunas piekrišanas (iepr. 2026-11-29)
 // Piekrišanas modelis (05.12.2026; jurists apstiprināja 09.12.2026 ar labojumiem):
 //   • Pirmajā atvēršanā — viens ekrāns: īss teksts, valoda, „Pēc izvēles” slēdži (noklusēti izslēgti) un „Piekrītu un turpināt”.
 //   • Ikdienā — nekādu logu un joslu.
@@ -29,8 +29,8 @@ const CZ_PRIVACY_VERSION = '2026-12-05';      // juridiskie pamati, brīvprātī
 // Saraksts = privacy.html / terms.html „Izmaiņas” (tests pārbauda; jaunākā augšā). Ierakstā lapā: material: true →
 // „(paziņojums, bez jaunas piekrišanas)”, material: false → „(precizējums, bez jaunas piekrišanas)”.
 const CZ_POLICY_CHANGES = [
-  { doc: 'terms', v: '2026-12-05', consent: false, material: true, text: 'Monētas un tēli — bez naudas vērtības, kļūdas vai krāpšanas gadījumā koriģējami; foto nolasīšana (vēl nedarbojas); izmaiņu kārtība.' },
-  { doc: 'privacy', v: '2026-12-05', consent: false, material: true, text: 'Juridiskie pamati; brīvprātīgās funkcijas, atsaukšana; meklēšanā aptuvena vieta; monētu laika josla; zīmju pārbaude, foto (vēl nedarbojas).' },
+  { doc: 'terms', v: '2026-12-17', consent: true, text: 'Monētām un tēliem nav naudas vērtības; vecums; telefons braucot; brīdinājumi pēc valsts; satura moderēšana; pārvadātāji.' },
+  { doc: 'privacy', v: '2026-12-17', consent: false, material: true, text: 'Politika pārrakstīta vienkāršāk: termiņu tabula, Android lietotne, Stripe, garāmbraukšanas atzīme, konta dzēšana bez lietotnes.' },
   { doc: 'terms', v: '2026-11-29', consent: true, text: 'Braucieni ar licencētiem pārvadātājiem — cena pēc tarifa (iekāpšana + km + minūtes); kopbraucieni bez licences — kā līdz šim.' },
   { doc: 'privacy', v: '2026-11-29', consent: true, text: 'Pārvadātāja licences dati (ja šoferis tos iesniedz); maršruta garums un laiks cenas aprēķinam.' },
   { doc: 'privacy', v: '2026-11-10c', consent: true, text: 'Ziņot par radariem var tikai ar (anonīmu) kontu; ieraksts, kurš konts ziņoja, glabājas 30 dienas.' },

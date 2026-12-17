@@ -15,3 +15,7 @@ a { color: var(--accent); }
 /* B20: valodas un tulkojuma piezīme (privacy-en.html u.c.) */
 .legal .langs { margin: 0 0 12px; font-size: 14px; }
 .legal .tr-note { padding: 10px 12px; border-radius: 10px; background: rgba(30, 91, 184, .1); font-size: 14px; }
+/* 17.12.2026: tabulas politikā (ierīces atmiņa, glabāšanas termiņi) — mazā ekrānā ritina horizontāli */
+.legal .legal-table { display: block; overflow-x: auto; border-collapse: collapse; margin: 8px 0 14px; font-size: 14px; }
+.legal .legal-table th, .legal .legal-table td { border: 1px solid rgba(127, 127, 127, .35); padding: 6px 8px; text-align: left; vertical-align: top; }
+.legal .legal-table th { background: rgba(127, 127, 127, .12); }

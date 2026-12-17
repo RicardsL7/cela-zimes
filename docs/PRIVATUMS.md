@@ -52,7 +52,8 @@ sūtīt vai glabāt citus datus, vispirms jālabo šis fails, pēc tam teksti (L
 | 2 | Kopienas zīmju pārbaudes atbildes: kodā 12 mēneši, tekstā 3 | A: tekstā 12 mēneši; kods nemainās |
 | 3 | Minimālais vecums | A: lietotne 13+, kopbraucieni un maksājumi 18+ |
 | 4 | Pakalpojuma sniedzēja adrese | B: korespondences adrese — īpašnieks atsūtīs pirms publicēšanas Google Play; līdz tam tekstā vieta adresei un e-pasts |
-| 5 | Supabase plāns | Free: API un datubāzes žurnāli — 1 diena; Auth audita žurnāls — 24 stundas |
+| — | Pārziņa / sniedzēja vārds (17.12.2026) | Pagaidām „[tiks norādīts]”; pirms publicēšanas īpašnieks izlems — savs vārds vai SIA |
+| 5 | Supabase plāns | Free: API un datubāzes žurnāli — 1 diena (Supabase dokumentācija); pieteikšanās žurnālam oficiāla termiņa nav — tekstā „īslaicīgi, saskaņā ar Supabase noteikumiem” |
 | 6 | Ārējo pakalpojumu licences | Tagad neko nedarām — sk. 5. daļu |
 
 ## 2. Datu saraksts
@@ -78,7 +79,7 @@ pienākums (6.1.c). Termiņi — kā kodā (migrācijas 1–49 produkcijā, 50�
 | Konta ID, izveides un pieteikšanās laiks | `auth.users` | Konts | Līdz dzēšanai; anonīms — 180 dienas bez lietošanas | Īpašnieks | L |
 | E-pasts; Google: e-pasts, vārds, profila attēla adrese | `auth.users` | Konta saglabāšana | Līdz dzēšanai | Īpašnieks | L |
 | Sesijas: IP adrese, pārlūks, laiks | Supabase Auth | Drošība | Līdz sesijas beigām | Īpašnieks | LI |
-| Platformas žurnāli (API, datubāze — arī IP adrese) | Supabase | Drošība, darbība | 1 diena (Free); Auth audita žurnāls — 24 stundas | Īpašnieks | LI |
+| Platformas žurnāli (API, datubāze — arī IP adrese) | Supabase | Drošība, darbība | 1 diena (Free); pieteikšanās žurnāls — īslaicīgi, saskaņā ar Supabase noteikumiem | Īpašnieks | LI |
 | Piekrišanas (noteikumi, politika, brīvprātīgās funkcijas, atsaukumi) | `user_consents` | Pierādījums | Līdz dzēšanai | Īpašnieks | JP |
 | Vārds, auto, tālrunis | `profiles`, `contacts` | Kopbraucieni | Līdz dzēšanai | Brauciena otra puse | L |
 | Konta apvienošana: vecais → jaunais ID; pārcelšanas kods (jaucējvērtība) | `account_aliases`, `account_transfers` | Pieteikšanās esošā kontā | Līdz dzēšanai; kods — līdz derīguma beigām | Neviens | L |
@@ -103,7 +104,7 @@ pienākums (6.1.c). Termiņi — kā kodā (migrācijas 1–49 produkcijā, 50�
 | Kopienas zīmju pārbaude (B3): zīme, atbilde, vieta, laiks, uzticamība | `sign_checks` (Nr. 53) | Zīmju precizitāte | 12 mēneši | Neviens; kopsavilkums — visi | P, LI |
 | Ātruma mērījumi (bez konta ID) | `traffic_samples` | Sastrēgumu karte | 28 dienas | Visi — tikai ≥ 3 mērījumi | P |
 | Mērījumu skaits pie konta | `traffic_quota` | Ierobežojums | 1 diena | Neviens | P |
-| Tava vieta citu kartē (~150 m, virziens, tēls) | `user_presence` | „Rādīt mani citu kartē” | Dzēš pēc 5 minūtēm (apstājoties — uzreiz) | Tuvumā braucošie | P |
+| Tava vieta citu kartē (~150 m, virziens, tēls) | `user_presence` | „Rādīt mani citu kartē” | Citiem redzama 2 minūtes pēc pēdējā atjauninājuma; dzēš ne vēlāk kā pēc 10 minūtēm (tīrīšana ik 5 min ierakstiem > 5 min); apstājoties — uzreiz | Tuvumā braucošie | P |
 | Vieta (~50 m) un brauciena sākums, redzot citus | `presence_viewers` | Pret izsekošanu | 10 minūtes | Neviens | L |
 | Stāvēšanas zīmju foto (B1; vēl nedarbojas) | Edge Function → Vertex AI (ES) | Zīmju nolasīšana | Netiek glabāts; skaits — 1 diena | — | P |
 | Kļūdu ziņojumi (bez personas datiem) | `client_errors` | Kļūdu labošana | 30 dienas | Īpašnieks | LI |
@@ -168,6 +169,6 @@ nāk no telefona atrašanās vietas pakalpojuma.
 - **Īsti maksājumi (PAY_LIVE).** Lietotne kļūst komerciāla: bezmaksas Open-Meteo ir tikai nekomerciālai lietošanai
   (risinājums sagatavots — Edge Function `weather` ar maksas atslēgu), OSRM demo serveris un Nominatim atļauj tikai
   nelielu lietošanu (to noteikumi). Pirms ieslēgšanas — pārbaudīt un, ja vajag, nomainīt.
-- **Korespondences adrese** — pirms publicēšanas Google Play (lēmums 4-B).
+- **Pirms publicēšanas jāaizpilda** politikā un noteikumos (LV / EN / RU) pārziņa / sniedzēja vārds („[tiks norādīts]”) un korespondences adrese („[tiks norādīta]”) — īpašnieks izlems: savs vārds vai SIA (17.12.2026). Tests run.js to atgādina.
 - **Cloudflare** (īpašnieks): izņēmums politikas un noteikumu lapām (#33), paziņojums Access lapā (14-B), DPA (13-B).
 - **Supabase** noteikumu un DPA kopijas (18).
