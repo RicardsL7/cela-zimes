@@ -43,6 +43,10 @@ sūtīt vai glabāt citus datus, vispirms jālabo šis fails, pēc tam teksti (L
   noteikumos minēt abus ceļus un konta dzēšanu bez lietotnes (e-pasts) — Google Play prasība.
 - **Google Fonts** noņemt no politikas: burti ir lietotnē pašā (PR #14), Google Fonts netiek izmantoti.
 - **Funkcijas nemainām.** Viss strādā kā tagad, nekas netiek izslēgts vai paslēpts.
+- **B3 kopienas zīmju pārbaude — brīvprātīga funkcija ar savu piekrišanu** (variants A, 17.12.2026). Pirmajā ekrānā slēdža
+  nav (mazie ekrāni neizjūk); jautājuma kartīte neko nesūta; pirmo reizi atbildot — „Piekrītu un nosūtīt”; iestatījumos
+  „Privātums” — dot / atsaukt. Politikas 8. punkta teksts apstiprināts 17.12.2026 (LV; EN / RU tulkoti), versija paliek
+  2026-12-17. Apvienot vienā dienā: #58 → Nr. 53 → #4 (citādi politika saka, ka B3 darbojas, bet produkcijā vēl nav).
 
 ### 1. posma jautājumi
 

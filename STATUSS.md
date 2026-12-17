@@ -1619,3 +1619,12 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
   (admin 166), i18n-en / i18n-ru 2.
 - Testi run.js — teksti pārbauda to pašu saturu jaunajā formulējumā (V7, V8, V10, A06, A11, A15, B07, B08, B12, B14, K5,
   piekrišana). 352/352.
+
+## B3 — brīvprātīga funkcija ar savu piekrišanu (PR #58 + #4, 17.12.2026)
+
+- Īpašnieka lēmums (variants A): B3 pirmajā piekrišanas ekrānā slēdža **nav** (`gate: false`); iestatījumos „Privātums” — ir;
+  pirmo reizi atbildot — `czFeatureUse` „Piekrītu un nosūtīt” (kā B1). „Atcelt” — nekas netiek saglabāts, šajā sesijā vairs nejautā.
+- `consents.js` (#58): `gate: false`, `czFeatureUse(… cancel)`. `sign-check.js` (#4): atbilde tikai ar piekrišanu; bez consents.js — nejautā.
+- Politika LV / EN / RU 8. punkts, termiņu tabula un 2026-12-17 izmaiņu ieraksts — B3 „ar savu piekrišanu” (teksts apstiprināts 17.12.2026);
+  B1 — joprojām „vēl nedarbojas”. Versija paliek 2026-12-17 (produkcijā vēl nav bijusi).
+- Apvienot vienā dienā: #58 → Nr. 53 → #4.
