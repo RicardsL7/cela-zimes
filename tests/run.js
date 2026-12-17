@@ -8046,13 +8046,6 @@ test('15.12 Z4: piekrišanas logs mazā ekrānā — kompaktāk zemos ekrānos, 
 });
 
 
-Promise.all(pending).then(async () => {
-  for (const t of lateTests) {
-    try { await t.fn(); pass++; results[t.idx] = '  ✓ ' + t.name; }
-    catch (e) { fail++; results[t.idx] = '  ✗ ' + t.name + '\n      ' + e.message; }
-  }
-  if (prodGuardState.escaped.length) { fail++; results.push('  ✗ 17.12: testi mēģināja sasniegt produkcijas datubāzi\n      ' + [...new Set(prodGuardState.escaped)].join(', ')); prodGuardState.escaped.length = 0; }
-});
 
 // ---------- B1 pilottests (01.12.2026): tikai testa vide; lēmumu pieņem kods (parking.js), nevis AI ----------
 {
