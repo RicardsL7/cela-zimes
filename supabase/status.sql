@@ -67,7 +67,8 @@ exp_mig(seq, name) as (values
   (53, 'signs-1-checks.sql'),
   (54, 'reports-5-police-legal.sql'),
   (55, 'shop-2-tz-location.sql'),
-  (56, 'traffic-3-min-samples.sql')
+  (56, 'traffic-3-min-samples.sql'),
+  (57, 'user-reports-2-retention.sql')
 ),
 exp_fn(sig, h, secdef) as (values
   ('account_alias_ok(old_id uuid, new_id uuid)', '5d3cd15fa3ad944c76d4cb86de68bbfc', true),
@@ -82,7 +83,7 @@ exp_fn(sig, h, secdef) as (values
   ('admin_purchase_refund(p_ledger bigint)', 'b605aa137ae6234a5fe4be0730c4f8f2', true),
   ('admin_purchases(p_days integer)', '16edd07ba9c1e2e655e63a9c61456c59', true),
   ('admin_stats()', '6a802ea388a92b237d80493ef276c076', true),
-  ('admin_user_report_set(p_id bigint, p_status text)', '136edde0f3a651a1dd7e7fa21cdcbfe5', true),
+  ('admin_user_report_set(p_id bigint, p_status text)', 'd7c2b68c76074c7a5921dfc278c623a7', true),
   ('admin_user_reports(lim integer)', '590e63c06da1e0382f005e7b504104d0', true),
   ('app_admin_from_pending()', 'ef25bc2dfde6ddc8a7b00ef5c1dd44e8', true),
   ('client_error(p jsonb)', 'cbc2eaa0147be2d80370119582e2a433', true),
@@ -111,6 +112,7 @@ exp_fn(sig, h, secdef) as (values
   ('cz_scrub(t text, maxlen integer)', '82299f327d1c105e4506adc373aa0b9b', false),
   ('cz_sign_checks_cleanup()', 'bf281ea974467cff3bf1484c81894924', true),
   ('cz_tz_at(lat double precision, lng double precision)', '26575eca3e62cc605e09292bdc07eaa6', true),
+  ('cz_user_reports_cleanup()', '9c0bfbb92c7eb3f9831efbf1d03b24fa', true),
   ('cz_valid_point(lat double precision, lng double precision)', '7d6747eb5df86af710bcb14d255082ed', false),
   ('delete_my_account(p_unclosed_acct text)', 'cf53b9dd63042a0902f5e99d751219f3', true),
   ('driver_account_link(p_user_id uuid, p_acct text)', 'cf9a27fc1dcdee1b181a50b472e1498e', true),
@@ -213,6 +215,7 @@ exp_fn(sig, h, secdef) as (values
   ('traffic_now(s double precision, w double precision, n double precision, e double precision)', 'd5ff870dca56d49c03aca0bf155367d2', true),
   ('traffic_report(items jsonb)', '2ad52ceab1fc38003bed333347aceeba', true),
   ('user_report_fill()', 'd453eef63a8b2d40cb2731cfbe0cb8ff', true),
+  ('user_report_keep_days()', '83f1b60c7356297c706d320091f5126e', false),
   ('wallet_award(u uuid, amount integer, why text, rid uuid)', '5346eeaedfa529d876c39b2f4fc852dc', true),
   ('wallet_can_spend(u uuid)', '95e6f7238d872c02c48fc6e65cc6b73d', true),
   ('wallet_get()', '494e5fa936bed3d9cc66ce1882638c4a', true),
@@ -525,6 +528,7 @@ exp_col(t, c) as (values
   ('user_reports', 'reason'),
   ('user_reports', 'reported_id'),
   ('user_reports', 'reporter_id'),
+  ('user_reports', 'reviewed_at'),
   ('user_reports', 'status'),
   ('user_skins', 'acquired_at'),
   ('user_skins', 'skin_id'),
@@ -693,6 +697,7 @@ exp_idx(i) as (values
   ('user_reports_pkey'),
   ('user_reports_reported'),
   ('user_reports_reporter'),
+  ('user_reports_reviewed_at'),
   ('user_skins_pkey'),
   ('user_stat_counters_pkey'),
   ('user_wallet_pkey')
@@ -831,6 +836,8 @@ exp_fpriv(sig, r, ok) as (values
   ('cz_sign_checks_cleanup()', 'authenticated', false),
   ('cz_tz_at(lat double precision, lng double precision)', 'anon', false),
   ('cz_tz_at(lat double precision, lng double precision)', 'authenticated', false),
+  ('cz_user_reports_cleanup()', 'anon', false),
+  ('cz_user_reports_cleanup()', 'authenticated', false),
   ('cz_valid_point(lat double precision, lng double precision)', 'anon', true),
   ('cz_valid_point(lat double precision, lng double precision)', 'authenticated', true),
   ('delete_my_account(p_unclosed_acct text)', 'anon', false),
@@ -1035,6 +1042,8 @@ exp_fpriv(sig, r, ok) as (values
   ('traffic_report(items jsonb)', 'authenticated', true),
   ('user_report_fill()', 'anon', true),
   ('user_report_fill()', 'authenticated', true),
+  ('user_report_keep_days()', 'anon', false),
+  ('user_report_keep_days()', 'authenticated', false),
   ('wallet_award(u uuid, amount integer, why text, rid uuid)', 'anon', false),
   ('wallet_award(u uuid, amount integer, why text, rid uuid)', 'authenticated', false),
   ('wallet_can_spend(u uuid)', 'anon', false),
@@ -1884,7 +1893,8 @@ exp_cron(name, sched) as (values
   ('cz-client-errors', '51 2 * * *'),
   ('cz-radar-votes', '37 2 * * *'),
   ('cz-report-pairs', '47 2 * * *'),
-  ('cz-sign-checks', '43 2 * * *')
+  ('cz-sign-checks', '43 2 * * *'),
+  ('cz-user-reports', '41 2 * * *')
 ),
 act_cacl as (select c.relname t, a.attname::text c, g.rolname::text r, x.privilege_type act
   from pg_attribute a join pg_class c on c.oid = a.attrelid join pg_namespace n on n.oid = c.relnamespace,

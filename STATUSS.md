@@ -1719,3 +1719,13 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
   atsevišķi, apgabals, tiesības); status.sql atjaunots. Testa projektā (cela-zimes-test) palaists 15.12.2026 ar īpašnieka atļauju (SHA-256 pārbaudīts; pēc tam
   status.sql — VISS KĀRTĪBĀ, max seq 56, traffic_now ≥ 3). Produkcijā — NAV palaists.
 - Īpašnieks 15.12: lēmums „≥ 3 mērījumi” apstiprināts, konta pazīmi pie mērījumiem neglabājam.
+
+## K5: ziņojumi par citu dalībnieku — 1 gads pēc izskatīšanas (SQL Nr. 57, 17.12.2026)
+
+- Īpašnieka lēmums (privātuma politikas pārskats, docs/PRIVATUMS.md; „Juristam” 2-B, 1. posma jautājums 1-A): `user_reports`
+  glabājas 1 gadu pēc izskatīšanas, nevis līdz ziņotāja konta dzēšanai.
+- `supabase/user-reports-2-retention.sql` (Nr. 57): `reviewed_at` (izskatīšanas laiks; jau izskatītiem — palaišanas brīdis),
+  `admin_user_report_set` to ieraksta, nakts darbs `cz-user-reports` dzēš izskatītos pirms > 1 gada; neizskatītos nedzēš.
+- Testi: `tests/user-reports-retention-test.sql` (7 scenāriji), atcelšana — `supabase/rollback/user-reports-2-retention-rollback.sql`,
+  `tools/restore-cron.sql`, `supabase/status.sql` atjaunināti. Produkcijā palaiž īpašnieks (pēc Nr. 50–56).
+

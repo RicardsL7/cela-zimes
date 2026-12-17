@@ -127,7 +127,10 @@ STEPS=(
   t:shop-tz-test.sql t:grants-test.sql
   # Z10 (Nr. 56, palaižama atkārtoti): sastrēgumu karte publiski tikai ar ≥ 3 mērījumiem
   s:traffic-3-min-samples.sql s:traffic-3-min-samples.sql
-  t:traffic-k-test.sql t:grants-test.sql
+  t:traffic-k-test.sql
+  # Nr. 57 (K5): ziņojumi par citu dalībnieku — 1 gads pēc izskatīšanas
+  s:user-reports-2-retention.sql s:user-reports-2-retention.sql
+  t:user-reports-retention-test.sql t:grants-test.sql
 )
 
 fail=0; pass=0
