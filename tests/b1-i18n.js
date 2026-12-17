@@ -3,6 +3,7 @@
 // (JĀ / NĒ / NEVAR DROŠI NOTEIKT, „tikai …”, „izņemot …”, „līdz … h”, maksa, evakuācija) un visas servera kļūdas.
 // Lietošana: node tests/b1-i18n.js <repo mape> <izvades prefikss>
 const { chromium } = require('playwright');
+const { guardedLaunch } = require('./prod-guard.js');   // 17.12: produkcijas datubāze bloķēta
 const fs = require('fs'), path = require('path');
 const [ROOT, OUT] = process.argv.slice(2);
 const STYLE = { version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf', sources: {},
@@ -27,7 +28,7 @@ function jpegInfo(b) {
 
 (async () => {
   const { czPreviewHtml, PREVIEW_JS } = await import(require('url').pathToFileURL(path.join(ROOT, 'tools', 'build-preview.mjs')).href);
-  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const browser = await guardedLaunch(chromium, { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const res = { steps: {}, errors: [] };
   const authSrc = fs.readFileSync(path.join(__dirname, '..', 'auth.js'), 'utf8');   // avots (būvētajā vietnē saspiests)
   const consentV = { terms: (authSrc.match(/CZ_TERMS_VERSION = '([^']+)'/) || [])[1], privacy: (authSrc.match(/CZ_PRIVACY_VERSION = '([^']+)'/) || [])[1] };
