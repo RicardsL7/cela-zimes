@@ -436,10 +436,11 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
       list: document.getElementById('consentChanges').hidden ? null : [...document.querySelectorAll('#consentChanges li')].map(li => li.textContent),
       want: typeof czPolicyChangesSince === 'function' ? Math.min(6, czPolicyChangesSince({ terms: '2026-11-08', privacy: '2026-11-10' }).length) : -1 }));
     await ctx6.close(); }
-  // Piekrišanas modelis (05.12.2026): piekrita 2026-11-29 → loga nav, karte strādā; josla „Atjaunināta privātuma politika”
+  // Piekrišanas modelis: piekrita noteikumiem 2026-12-17 un politikai 2026-11-29 → loga nav, karte strādā; josla „Atjaunināta privātuma politika”
+  // (politika 2026-12-17 — paziņojums; noteikumi 2026-12-17 — consent: true, tos pārbauda run.js „Piekrišana: logs”)
   // ar „Kas mainījies”; pēc „Sapratu” josla pazūd un, atverot vēlreiz, vairs neparādās
   { const ctx7 = await browser.newContext({ timezoneId: 'Europe/Riga', serviceWorkers: 'block', viewport: { width: 390, height: 844 } });
-    await ctx7.addInitScript(() => { try { if (!sessionStorage.getItem('cz.t7')) { sessionStorage.setItem('cz.t7', '1'); localStorage.setItem('cz.consent', JSON.stringify({ terms: '2026-11-29', privacy: '2026-11-29', at: 'x' })); localStorage.setItem('cz.lang', 'lv'); } } catch (e) {} });
+    await ctx7.addInitScript(() => { try { if (!sessionStorage.getItem('cz.t7')) { sessionStorage.setItem('cz.t7', '1'); localStorage.setItem('cz.consent', JSON.stringify({ terms: '2026-12-17', privacy: '2026-11-29', at: 'x' })); localStorage.setItem('cz.lang', 'lv'); } } catch (e) {} });
     await ctx7.route('**/*', routeAll);
     const pg = await ctx7.newPage();
     await pg.goto('https://app.test/index.html');
@@ -628,9 +629,9 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
   // B23
   { const N = res.notice || {};
     const f = N.first || {}, a = N.afterOk || {}, r = N.reload || {};
-    if (f.gate || !f.bar || f.items !== 2 || !f.map || !N.moreOpen) bad.push('Piekrišana: piekrita 2026-11-29 → bez loga, josla ar 2 izmaiņām, karte strādā: ' + JSON.stringify(N));
+    if (f.gate || !f.bar || f.items !== 1 || !f.map || !N.moreOpen) bad.push('Piekrišana: piekrita noteikumiem 2026-12-17, politikai 2026-11-29 → bez loga, josla ar 1 izmaiņu, karte strādā: ' + JSON.stringify(N));
     else if (!(N.reloadOpen || {}).bar) bad.push('Piekrišana: neaizvērta josla nākamajā atvēršanā jārāda vēlreiz: ' + JSON.stringify(N));
-    else if (N.title !== 'Atjaunināti noteikumi un privātuma politika') bad.push('Piekrišana: joslas virsraksts (abi dokumenti): ' + JSON.stringify(N));
+    else if (N.title !== 'Atjaunināta privātuma politika') bad.push('Piekrišana: joslas virsraksts (tikai politika): ' + JSON.stringify(N));
     else if (a.bar || r.bar || r.gate) bad.push('Piekrišana: pēc „Sapratu” josla vairs nerādās: ' + JSON.stringify(N));
     else console.log('Piekrišana: josla bez loga, karte strādā; neaizvērta — rādās vēlreiz; pēc „Sapratu” — pazūd');
   }
