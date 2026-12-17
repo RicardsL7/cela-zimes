@@ -458,6 +458,11 @@ function rideCoarseToReq(x, myId = null) {
     rating: { avg: x.pas_avg != null ? Number(x.pas_avg) : null, count: x.pas_count || 0, rides: x.pas_rides || 0 },
   };
 }
+// Kopbraucienu pieprasījumu noildze (17.12.2026): ~15 s, tad pieprasījums tiek pārtraukts (kļūda, nevis mūžīga gaidīšana)
+const RIDE_FETCH_TIMEOUT_MS = 15000;
+function rideTimeoutSignal(ms = RIDE_FETCH_TIMEOUT_MS) {
+  return typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(ms) : undefined;
+}
 function rideRpcMissing(e, name) {
   return !!e && e.status === 404 && /PGRST202|Could not find the function/.test(e.body || '') && (!name || (e.body || '').includes(name));
 }
@@ -507,7 +512,8 @@ class SupabaseRideStore {
   }
   async _rest(path, opts = {}) {
     await this._ensure();
-    const r = await fetch(this.url + '/rest/v1/' + path, { ...opts, headers: this._h(opts.headers || {}) });
+    // 17.12.2026: noildze ~15 s — „iestrēdzis” pieprasījums nedrīkst apturēt saraksta atjaunošanu (taimera ciklu) uz visiem laikiem
+    const r = await fetch(this.url + '/rest/v1/' + path, { ...opts, headers: this._h(opts.headers || {}), signal: opts.signal || rideTimeoutSignal() });
     const txt = await r.text();
     if (!r.ok) throw Object.assign(new Error('Datubāze: ' + r.status + ' ' + txt.slice(0, 200)), { status: r.status, body: txt });
     return txt ? JSON.parse(txt) : null;
@@ -639,7 +645,7 @@ SupabaseRideStore.prototype.hasDriverAccount = async function () {
 // Kartes maksājumi (servera funkcija supabase/functions/ride-pay). Demo režīmā to nav.
 SupabaseRideStore.prototype.pay = async function (action, body = {}) {
   await this._ensure();
-  const r = await fetch(this.url + '/functions/v1/ride-pay', { method: 'POST', headers: this._h(), body: JSON.stringify({ action, ...body }) });
+  const r = await fetch(this.url + '/functions/v1/ride-pay', { method: 'POST', headers: this._h(), body: JSON.stringify({ action, ...body }), signal: rideTimeoutSignal(30000) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) { const e = new Error(j.error || 'Maksājumi pašlaik nav pieejami'); e.status = r.status; throw e; }
   return j;

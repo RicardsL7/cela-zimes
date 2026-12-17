@@ -1446,3 +1446,17 @@ barjera, vidējā ātruma posmi (OSM), K5; (3) GPS rinda — tikai preview. Robe
 
 - „Uzmetumus nedzēs nevienā projektā, es pats tos sakopšu” — Supabase „Untitled query” uzmetumus (produkcijā un testa
   projektā) nedzēš neviens, izņemot īpašnieku.
+
+## Nestabils E2E „pēc pieņemšanas pasažieris redz šofera tālruni” (17.12.2026, zars `rides-refresh-guard`)
+
+- **Kas notika:** 1 reizi ~200 CI palaidienos (b1-i18n, 17.12): „Šoferis atrasts” parādījās, tālrunis 40 s ne; atkārtojot — zaļš.
+  Lokāli ar īstu Auth / PostgREST 13 / 13 zaļi (arī 4–6× palēnināts CPU + noslodze) — neatkārtojās.
+- **Privātums — noplūdes nav:** kļūme bija „neparāda, kad drīkst”. Tālruni atdod tikai serveris (RLS `contacts_read` →
+  `matched_with`: saskaņots pāris); SQL testi A01 un E2E „svešs konts neredz … tālruņus” zaļi arī tajā palaidienā; pieņemšana
+  vienā transakcijā (`ride_offer_accept`).
+- **Cēlonis (visticamāk) — lietotnes saraksta atjaunošana:** 1) `ridesRefresh` varēja iet paralēli (pēc „Pieņemt” + taimeris),
+  vecāki dati varēja pārrakstīt jaunākus; 2) kopbraucienu pieprasījumiem nebija noildzes — „iestrēdzis” pieprasījums apturēja
+  taimera ciklu līdz lapas pārlādei.
+- **Labots:** atjaunošana nekad neiet paralēli (vēlreiz pēc tekošās, gaidītāji gaida to pašu); REST noildze ~15 s, maksājumi ~30 s.
+  E2E kļūmes gadījumā izdrukā katra lietotāja kopbraucienu stāvokli un pēdējos 25 pieprasījumus (DIAG). Gaidīšanas laiki nemainīti.
+- Tests run.js „17.12: kopbraucieni — atjaunošana nekad neiet paralēli…”.

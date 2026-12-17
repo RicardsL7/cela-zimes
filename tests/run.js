@@ -6966,6 +6966,32 @@ test('10.12 V4: ainavas režīms — paneļi un kartītes kreisajā kolonnā, ka
   });
 }
 
+test('17.12: kopbraucieni — atjaunošana nekad neiet paralēli (pēc „Pieņemt” + taimeris); pieprasījumiem noildze ~15 s', async () => {
+  const ui = fs.readFileSync(path.join(__dirname, '..', 'rides-ui.js'), 'utf8'), rj = fs.readFileSync(path.join(__dirname, '..', 'rides.js'), 'utf8');
+  const fnSrc = ui.slice(ui.indexOf('async function ridesRefresh(first) {'), ui.indexOf('\nasync function ridesRefreshOnce(first) {'));
+  ok(fnSrc.length > 100 && ui.includes('refreshing: null, refreshAgain: false, refreshFirst: false,'), 'ridesRefresh + stāvoklis rides objektā');
+  const log = [];
+  let active = 0, maxActive = 0;
+  const c = vm.createContext({ rides: { refreshing: null, refreshAgain: false, refreshFirst: false }, log, Promise,
+    ridesRefreshOnce: async f => { active++; maxActive = Math.max(maxActive, active); log.push(f); await new Promise(r => setTimeout(r, 20)); active--; } });
+  c.setTimeout = setTimeout;
+  vm.runInContext(fnSrc + ';globalThis.R = ridesRefresh;', c);
+  const R = vm.runInContext('R', c);
+  const p1 = R(false), p2 = R(true), p3 = R(false);
+  await Promise.all([p1, p2, p3]);
+  eq(maxActive, 1, 'nekad divas vienlaicīgi');
+  eq(JSON.stringify(log), '[false,true]', 'pirmā + viena atkārtota palaišana (ar first, ja kāds to prasīja), nevis trīs');
+  ok(vm.runInContext('rides.refreshing', c) === null && !vm.runInContext('rides.refreshAgain', c), 'visi pabeidzas pēc atkārtotās palaišanas; pēc tam brīvs');
+  await R(false); eq(log.length, 3, 'nākamā atjaunošana pēc tam — parasti');
+  // Noildze: viens „iestrēdzis” pieprasījums neaptur taimera ciklu
+  ok(rj.includes('const RIDE_FETCH_TIMEOUT_MS = 15000;') && rj.includes("signal: opts.signal || rideTimeoutSignal() });") && rj.includes('signal: rideTimeoutSignal(30000) });'), 'REST ~15 s, maksājumi ~30 s');
+  const c2 = vm.createContext({ AbortSignal });
+  vm.runInContext(rj.slice(rj.indexOf('const RIDE_FETCH_TIMEOUT_MS'), rj.indexOf('function rideRpcMissing')) + ';globalThis.S = rideTimeoutSignal;', c2);
+  const sig = vm.runInContext('S', c2)(30);
+  await new Promise(r => setTimeout(r, 80));
+  ok(sig && sig.aborted && sig.reason && sig.reason.name === 'TimeoutError', 'pēc noildzes pieprasījums tiek pārtraukts (TimeoutError)');
+});
+
 Promise.all(pending).then(async () => {
   for (const t of lateTests) {
     try { await t.fn(); pass++; results[t.idx] = '  ✓ ' + t.name; }

@@ -6,6 +6,7 @@ const rides = {
   store: null, ready: false, tab: 'need', open: false,
   profile: null, myReqs: [], offers: {}, myOffers: [], openList: [],
   timer: null, markers: [], seen: null, from: null, to: null,
+  refreshing: null, refreshAgain: false, refreshFirst: false,      // 17.12.2026: atjaunošana nekad neiet paralēli (ridesRefresh)
   msgs: {}, seenMsg: {}, chat: null, unreadTotal: 0,             // čats
   pay: {}, payCfg: null, payDrv: null, payAt: 0, payDrvBusy: false,      // kartes maksājumi
   payDrvOk: {}, payDrvTries: {},                                          // F11: vai šoferis pieņem karti (pasažierim)
@@ -136,7 +137,23 @@ function ridesTab(tab) {
 }
 
 // Datu atjaunošana (arī fonā ik 15 s, ja ir aktīvi braucieni). first — bez paziņojumiem.
+// 17.12.2026: atjaunošana nekad neiet paralēli. Ja jau notiek — pēc tās palaiž vēlreiz (vienu reizi) un visi gaidītāji
+// saņem to pašu solījumu. Agrāk divas vienlaicīgas (piem. pēc „Pieņemt” un taimeris) varēja pārrakstīt jaunākos datus ar vecākiem.
 async function ridesRefresh(first) {
+  if (first) rides.refreshFirst = true;
+  if (rides.refreshing) { rides.refreshAgain = true; return rides.refreshing; }
+  rides.refreshing = (async () => {
+    try {
+      do {
+        rides.refreshAgain = false;
+        const f = !!rides.refreshFirst; rides.refreshFirst = false;
+        await ridesRefreshOnce(f);
+      } while (rides.refreshAgain);
+    } finally { rides.refreshing = null; }
+  })();
+  return rides.refreshing;
+}
+async function ridesRefreshOnce(first) {
   if (!rides.ready) return ridesRender();
   if (!rides.store.hasAccount()) {
     rides.profile = null; rides.myReqs = []; rides.offers = {}; rides.myOffers = []; rides.openList = []; rides.msgs = {};

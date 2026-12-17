@@ -57,12 +57,33 @@ function step(name, ok, detail = '') {
     if (u.hostname === 'photon.komoot.io') return r.fulfill({ status: 200, body: JSON.stringify(PHOTON), headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' } });
     return r.fulfill({ status: 503, body: '', headers: { 'access-control-allow-origin': '*' } });
   }
+  const people = [];
+  // Kļūmes gadījumā: katra lietotāja kopbraucienu stāvoklis un pēdējie pieprasījumi (lai cēlonis būtu redzams uzreiz)
+  async function diag(label) {
+    for (const x of people) {
+      let st = null;
+      try {
+        st = await x.page.evaluate(() => typeof rides === 'undefined' ? null : ({ refreshing: !!rides.refreshing, again: rides.refreshAgain, timer: !!rides.timer,
+          open: rides.open, tab: rides.tab, chat: !!rides.chat, reqs: rides.myReqs.map(r => r.status),
+          offers: Object.values(rides.offers).flat().map(o => [o.status, o.trip, o.phone ? 'tālrunis' : 'bez tālruņa']),
+          myOffers: rides.myOffers.map(o => [o.status, o.trip, o.phone ? 'tālrunis' : 'bez tālruņa']) }));
+      } catch (e) { st = 'nevar nolasīt: ' + (e && e.message || e).slice(0, 120); }
+      console.log(`  DIAG ${label} — ${x.name}: ${JSON.stringify(st)}`);
+      for (const n of x.net.slice(-25)) console.log('    ' + JSON.stringify(n));
+    }
+  }
   async function person(name, lat, lng) {
     const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 420, height: 860 }, geolocation: { latitude: lat, longitude: lng }, permissions: ['geolocation'], locale: 'lv-LV' });
     await ctx.addInitScript(() => { window.__csp = []; document.addEventListener('securitypolicyviolation', e => window.__csp.push(e.effectiveDirective + ' ' + (e.blockedURI || ''))); });
     await ctx.route('**/*', route);
     const page = await ctx.newPage();
     errors[name] = [];
+    // 17.12.2026: diagnostika kļūmes gadījumam — pēdējie servera pieprasījumi un brīdinājumi (gaidīšanas laiki nemainās)
+    const t0 = Date.now(), net = [];
+    page.on('response', r => { const u = r.url(); if (/\/(rest|functions|auth)\/v1\//.test(u)) net.push([Date.now() - t0, r.request().method(), r.status(), u.replace(/^.*?\/(rest|functions|auth)\/v1\//, '$1:').slice(0, 110)]); if (net.length > 80) net.shift(); });
+    page.on('requestfailed', r => { net.push([Date.now() - t0, 'FAILED', r.failure() && r.failure().errorText, r.url().slice(0, 110)]); if (net.length > 80) net.shift(); });
+    page.on('console', m => { if (/warn|error/.test(m.type())) { net.push([Date.now() - t0, 'console.' + m.type(), m.text().slice(0, 200)]); if (net.length > 80) net.shift(); } });
+    people.push({ name, page, net });
     page.on('pageerror', e => errors[name].push(String(e && e.stack || e).slice(0, 400)));
     await page.goto('https://app.test/');
     return page;
@@ -73,7 +94,7 @@ function step(name, ok, detail = '') {
   }
   const body = p => p.locator('#ridesBody');
   const click = (p, text) => body(p).getByRole('button', { name: text, exact: true }).first().click();
-  const ok = async (name, fn) => { try { const r = await fn(); step(name, r !== false, r === false ? 'false' : ''); return true; } catch (e) { step(name, false, e && e.message || e); return false; } };
+  const ok = async (name, fn) => { try { const r = await fn(); step(name, r !== false, r === false ? 'false' : ''); if (r === false) await diag(name); return true; } catch (e) { step(name, false, e && e.message || e); await diag(name); return false; } };
   const userId = p => p.evaluate(() => rides.store.id);
   // B20: pirmajā atvēršanā — valodas izvēle (pārlūks latviski → „Latviešu” jau atzīmēta)
   // A2: valoda ir piekrišanas logā — „Latviešu” jau atzīmēta; atsevišķa valodas loga nav
