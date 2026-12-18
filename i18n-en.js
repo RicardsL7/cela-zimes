@@ -1629,5 +1629,17 @@
   "Piekrītu un nosūtīt": "Agree and send",
   "Pārbaudīt zīmes par monētām": "Check signs for coins",
   "Stāvot lietotne var pajautāt, vai tuvākā zīme ir pareiza. Tava atbilde, vieta un laiks — zīmju precizitātei; tikai kontam ar apstiprinātu e-pastu.": "When you are stopped, the app may ask whether the nearest sign is correct. Your answer, location and time — for sign accuracy; only for an account with a confirmed e-mail.",
-  "Tava atbilde, zīme, atrašanās vieta un laiks kopā ar kontu tiek nosūtīti serverim — lai uzlabotu zīmju precizitāti un novērstu krāpšanos; glabājas 12 mēnešus. Par atbildēm, kas sakrīt ar citu lietotāju atbildēm, saņem monētas.": "Your answer, the sign, your location and the time are sent to the server together with your account — to improve sign accuracy and prevent fraud; kept for 12 months. You get coins for answers that match other users’ answers."
+  "Tava atbilde, zīme, atrašanās vieta un laiks kopā ar kontu tiek nosūtīti serverim — lai uzlabotu zīmju precizitāti un novērstu krāpšanos; glabājas 12 mēnešus. Par atbildēm, kas sakrīt ar citu lietotāju atbildēm, saņem monētas.": "Your answer, the sign, your location and the time are sent to the server together with your account — to improve sign accuracy and prevent fraud; kept for 12 months. You get coins for answers that match other users’ answers.",
+  "Braucieni — pa ceļam vai taksis": "Rides — on the way or taxi",
+  "Taksis": "Taxi",
+  "Lētāk — brauc kāds, kam pa ceļam; tikai ceļa izdevumu daļa.": "Cheaper — someone going your way; only a share of trip costs.",
+  "Licencēts šoferis, cena pēc tarifa — redzama pirms pieņemšanas.": "Licensed driver, price by tariff — shown before you accept.",
+  "Braucu pa ceļam": "Driving my way",
+  "Jebkurš šoferis; vari lūgt tikai ceļa izdevumu daļu.": "Any driver; you may ask only a share of trip costs.",
+  "Strādāju kā taksists": "I work as a taxi driver",
+  "Tikai ar pārbaudītu pārvadātāja licenci; cena pēc tarifa.": "Only with a verified carrier licence; price by tariff.",
+  "Nav pieejams šajā valstī": "Not available in this country",
+  "Brauciena veids": "Ride type",
+  "Kā tu brauc": "How you drive",
+  "Taksometra pasūtījumus redzēs tikai pēc tam, kad licence būs pārbaudīta. Līdz tam vari braukt „pa ceļam”.": "Taxi requests will be shown only after your licence has been checked. Until then you can drive “on the way”."
 };

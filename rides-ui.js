@@ -361,6 +361,39 @@ function ridesCarPrompt() {
     err);
 }
 
+
+// ---------- Braucieni: „Pa ceļam” vai „Taksis” (PARAUGS — tikai izskats, serveris vēl nav mainīts) ----------
+// Taksis tikai valstīs ar licencētu pārvadātāju pārbaudi (data/countries.js legal.taxiLicence); citur — „nav pieejams”.
+function ridesTaxiAt(lat, lng) {
+  const c = typeof czCountryAt === 'function' && lat != null ? czCountryAt(lat, lng) : null;
+  const R = c && c.rules;
+  return { ok: !!(R && R.status === 'verified' && R.legal && R.legal.taxiLicence === true), code: c ? c.code : null };
+}
+const RIDE_ICON_SHARE = '<svg viewBox="0 0 32 24" aria-hidden="true"><path d="M8 13.6 9.6 9.9A2 2 0 0 1 11.4 8.8h9.2a2 2 0 0 1 1.8 1.1l1.6 3.7a2.3 2.3 0 0 1 1.5 2.2v3.7a.8.8 0 0 1-.8.8h-1.4a.8.8 0 0 1-.8-.8v-.8H9.5v.8a.8.8 0 0 1-.8.8H7.3a.8.8 0 0 1-.8-.8v-3.7a2.3 2.3 0 0 1 1.5-2.2Z" fill="currentColor"/><path d="M10.4 13.4l1.1-2.6h9l1.1 2.6Z" fill="#fff" opacity=".9"/><circle cx="10.6" cy="16.2" r="1.1" fill="#fff"/><circle cx="21.4" cy="16.2" r="1.1" fill="#fff"/><path d="M4 6.2C8.5 1.6 19 .9 26.3 4.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M24.3 1.9l2.6 2.8-3.4 1.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const RIDE_ICON_TAXI = '<svg viewBox="0 0 32 24" aria-hidden="true"><rect x="12" y="3.2" width="8" height="3.6" rx=".8" fill="currentColor"/><path d="M8 13.6 9.6 9.9A2 2 0 0 1 11.4 8.8h9.2a2 2 0 0 1 1.8 1.1l1.6 3.7a2.3 2.3 0 0 1 1.5 2.2v3.7a.8.8 0 0 1-.8.8h-1.4a.8.8 0 0 1-.8-.8v-.8H9.5v.8a.8.8 0 0 1-.8.8H7.3a.8.8 0 0 1-.8-.8v-3.7a2.3 2.3 0 0 1 1.5-2.2Z" fill="currentColor"/><path d="M10.4 13.4l1.1-2.6h9l1.1 2.6Z" fill="#fff" opacity=".9"/><circle cx="10.6" cy="16.2" r="1.1" fill="#fff"/><circle cx="21.4" cy="16.2" r="1.1" fill="#fff"/></svg>';
+function ridesMode(tab) { return (rides.mode && rides.mode[tab]) || 'share'; }
+function ridesModePicker(tab) {
+  const me = state.me || (typeof map !== 'undefined' && map.getCenter ? { lat: map.getCenter().lat, lng: map.getCenter().lng } : null);
+  const taxi = ridesTaxiAt(me && me.lat, me && me.lng);
+  const opts = tab === 'need'
+    ? [['share', 'Pa ceļam', 'Lētāk — brauc kāds, kam pa ceļam; tikai ceļa izdevumu daļa.', RIDE_ICON_SHARE],
+       ['taxi', 'Taksis', 'Licencēts šoferis, cena pēc tarifa — redzama pirms pieņemšanas.', RIDE_ICON_TAXI]]
+    : [['share', 'Braucu pa ceļam', 'Jebkurš šoferis; vari lūgt tikai ceļa izdevumu daļu.', RIDE_ICON_SHARE],
+       ['taxi', 'Strādāju kā taksists', 'Tikai ar pārbaudītu pārvadātāja licenci; cena pēc tarifa.', RIDE_ICON_TAXI]];
+  const cur = taxi.ok ? ridesMode(tab) : 'share';
+  const box = rEl('div', { class: 'r-modes', role: 'radiogroup', 'aria-label': tab === 'need' ? 'Brauciena veids' : 'Kā tu brauc' });
+  for (const [k, title, sub, icon] of opts) {
+    const off = k === 'taxi' && !taxi.ok;
+    const b = rEl('button', { type: 'button', class: 'r-mode' + (cur === k ? ' on' : '') + (off ? ' off' : ''), role: 'radio', 'aria-checked': String(cur === k), 'data-mode': k },
+      rEl('span', { class: 'r-mode-ico' }), rEl('b', { text: title }), rEl('small', { text: off ? 'Nav pieejams šajā valstī' : sub }));
+    b.querySelector('.r-mode-ico').innerHTML = icon;
+    if (off) b.setAttribute('aria-disabled', 'true');
+    else b.addEventListener('click', () => { rides.mode = Object.assign({}, rides.mode, { [tab]: k }); ridesRender(true); });
+    box.append(b);
+  }
+  return box;
+}
+
 // ---------- Pārvadātāja licence un tarifs (supabase/fares-1-tariff.sql) ----------
 // Licencēts (īpašnieka apstiprināts) pārvadātājs: cenu aprēķina datubāze pēc tarifa — iekāpšana + km + minūtes.
 // Bez licences: kopbrauciens, tikai ceļa izdevumu daļa (B03).
@@ -471,6 +504,7 @@ function ridesPlaceInput(id, placeholder, onPick, initial) {
 
 function ridesNeedView() {
   const wrap = rEl('div');
+  wrap.append(ridesModePicker('need'));
   // F13: pabeigta brauciena kopsavilkums (vērtējums) augšā; tukšo formu rāda tikai, ja tādu nav
   const sums = rideSummaryPending(rides.history, rides.summarySeen, 'passenger');
   for (const h of sums) wrap.append(ridesSummaryCard(h));
@@ -637,6 +671,14 @@ function ridesConfirmCancel(r) {
 
 function ridesDriveView() {
   const wrap = rEl('div');
+  wrap.append(ridesModePicker('drive'));
+  // Taksista režīms bez apstiprinātas licences: vispirms licence, saraksts — tikai pēc apstiprināšanas (paraugs)
+  if (ridesMode('drive') === 'taxi' && !ridesLicensed()) {
+    wrap.append(rEl('p', { class: 'r-mode-note', text: 'Taksometra pasūtījumus redzēs tikai pēc tam, kad licence būs pārbaudīta. Līdz tam vari braukt „pa ceļam”.' }));
+    if (rides.licence === null && !rides.licForm) rides.licForm = true;
+    const lc = ridesLicenceCard(); if (lc) wrap.append(lc);
+    return wrap;
+  }
   for (const h of rideSummaryPending(rides.history, rides.summarySeen, 'driver')) wrap.append(ridesSummaryCard(h));   // F13
   if (rides.profile && !rides.profile.car) wrap.append(ridesCarPrompt());
   const payCard = ridesPayDriverCard();
