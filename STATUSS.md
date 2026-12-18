@@ -1738,7 +1738,8 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
   (dati — `node tools/build-taxi-regions.mjs`), cenas noteikums pēc pieprasījuma veida, `ride_requests_open(…, p_kind)`.
   Vecā lietotne strādā tāpat (bez `p_kind` — visi, jauni pieprasījumi — `share`).
 - Testi: `tests/rides-kind-test.sql` (18), `run.js` datu atbilstība; atcelšana — `supabase/rollback/rides-22-kind-rollback.sql`;
-  `supabase/status.sql` atjaunināts. Produkcijā — NAV palaists (tikai kopā ar lietotnes PR, pēc īpašnieka preview testa, ar Nr. 51–57 noteikumiem).
+  `supabase/status.sql` atjaunināts. Produkcijā — palaists 18.12.2026 19:02 UTC ar īpašnieka atļauju (rezerves kopija #51, pirms un pēc `status.sql` — VISS KĀRTĪBĀ),
+  ~1 min pēc lietotnes (#61) publicēšanas; pārbaude: max seq 58, `cz_taxi_ok` Rīga true / Berlīne false, visi pieprasījumi `share`.
 - Testa projektā (cela-zimes-test) 18.12.2026 ar īpašnieka atļauju: status (main) — tikai trūkstošais Nr. 57 → Nr. 57 → status — VISS KĀRTĪBĀ
   → Nr. 58 → status (rides-kind) — VISS KĀRTĪBĀ; max seq 58, `cz_taxi_ok` Rīga true / Berlīne false, visi pieprasījumi `share`.
 
@@ -1762,3 +1763,8 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
 - Noteikumi 2026-12-18 — paziņojums joslā bez jaunas piekrišanas (`consent: false, material: true`) + ieraksts „Izmaiņas”.
   Politika — precizējums (tikai nosaukums, apstrāde nemainās): versija paliek 2026-12-17, ieraksts „Izmaiņas” 2026-12-18.
 - Testi: `run.js` (apstiprinātie teksti, versijas, josla), gate-fit / ui-fit — ietilpst.
+
+## Braucieni produkcijā (18.12.2026)
+
+- Apvienots ar main pa vienam pēc zaļa CI: #60 (serveris), #61 (lietotne), #62 (teksti). Nr. 58 produkcijā 19:02 UTC
+  (rezerves kopija #51; `status.sql` pirms un pēc — VISS KĀRTĪBĀ). Īpašnieks growlab.cc pārbaudīja — strādā.
