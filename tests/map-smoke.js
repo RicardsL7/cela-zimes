@@ -683,9 +683,9 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
   // B23
   { const N = res.notice || {};
     const f = N.first || {}, a = N.afterOk || {}, r = N.reload || {};
-    if (f.gate || !f.bar || f.items !== 1 || !f.map || !N.moreOpen) bad.push('Piekrišana: piekrita noteikumiem 2026-12-17, politikai 2026-11-29 → bez loga, josla ar 1 izmaiņu, karte strādā: ' + JSON.stringify(N));
+    if (f.gate || !f.bar || f.items !== 2 || !f.map || !N.moreOpen) bad.push('Piekrišana: piekrita noteikumiem 2026-12-17, politikai 2026-11-29 → bez loga, josla ar 2 izmaiņām (noteikumi 2026-12-18, politika 2026-12-17), karte strādā: ' + JSON.stringify(N));
     else if (!(N.reloadOpen || {}).bar) bad.push('Piekrišana: neaizvērta josla nākamajā atvēršanā jārāda vēlreiz: ' + JSON.stringify(N));
-    else if (N.title !== 'Atjaunināta privātuma politika') bad.push('Piekrišana: joslas virsraksts (tikai politika): ' + JSON.stringify(N));
+    else if (N.title !== 'Atjaunināti noteikumi un privātuma politika') bad.push('Piekrišana: joslas virsraksts (noteikumi un politika): ' + JSON.stringify(N));
     else if (a.bar || r.bar || r.gate) bad.push('Piekrišana: pēc „Sapratu” josla vairs nerādās: ' + JSON.stringify(N));
     else console.log('Piekrišana: josla bez loga, karte strādā; neaizvērta — rādās vēlreiz; pēc „Sapratu” — pazūd');
   }
