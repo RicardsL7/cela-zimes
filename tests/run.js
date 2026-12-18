@@ -941,6 +941,24 @@ test('V3 serverī: report_create pieņem policiju tikai atļautās valstīs (SQL
   ok(sql.includes("if p_type in ('police', 'police-hidden') and not cz_police_ok(p_lat, p_lng) then raise exception 'police_not_allowed'"), 'report_create pārbauda');
   ok(fs.readFileSync(path.join(__dirname, '..', 'supabase', 'ORDER.txt'), 'utf8').includes('54 reports-5-police-legal.sql'), 'ORDER.txt — Nr. 54');
 });
+test('18.12 Braucieni: politikā, noteikumos un piekrišanas logā „Kopā” → „Braucieni”; noteikumu 5. punktā divi veidi (apstiprināts 18.12)', () => {
+  const rd = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const body = h => h.slice(0, h.indexOf('id="izmainas"'));                    // vēsture var minēt veco nosaukumu
+  for (const [f, old] of [['privacy.html', '„Kopā”'], ['terms.html', '„Kopā”'], ['privacy-en.html', '“Together”'], ['terms-en.html', '“Together”'], ['privacy-ru.html', '«Вместе»'], ['terms-ru.html', '«Вместе»']])
+    ok(!body(rd(f)).includes(old), f + ': vairs nav ' + old);
+  const P = rd('privacy.html'), T = rd('terms.html');
+  ok(P.includes('Konts tiek izveidots tikai tad, kad atver „Braucieni”,') && P.includes('<h2>5. Braucieni („Pa ceļam” un „Taksis”)</h2>')
+     && P.includes('tos labot (profils „Braucieni”)') && P.includes('lietotnē: „Braucieni” → Konts → „Dzēst kontu”'), 'privātuma politika — apstiprinātie teksti');
+  ok(T.includes('Tas tiek izveidots, kad atver „Braucieni”,') && T.includes('(„Braucieni” → Konts → „Dzēst kontu”')
+     && T.includes('<li>Lietotnē ir divi braucienu veidi: „Pa ceļam” — kopbrauciens ar jebkuru šoferi, kurš var lūgt tikai ceļa izdevumu daļu, un „Taksis” — tikai licencēti pārvadātāji, cena pēc tarifa. „Taksis” pieejams tikai valstīs, kur lietotnē ir licencētu pārvadātāju pārbaude (pašlaik Latvijā). Pieprasījumi un piedāvājumi starp abiem veidiem nesajaucas.</li>'), 'noteikumi — apstiprinātie teksti');
+  ok(T.indexOf('Lietotnē ir divi braucienu veidi') > T.indexOf('Lietotne tikai savieno pasažierus un šoferus.') && T.indexOf('Lietotnē ir divi braucienu veidi') < T.indexOf('<h2>6.'), 'jaunais teikums — 5. punktā aiz pirmā');
+  for (const f of ['terms-en.html', 'terms-ru.html']) ok(/<h2>5\.[\s\S]*?(two kinds of rides|два вида поездок)[\s\S]*?<h2>6\./.test(rd(f)), f + ': tulkojums 5. punktā');
+  const H = rd('index.html');
+  ok(H.includes('<li>Konts (anonīms, bez e-pasta) — „Braucieni”, ziņošanai') && H.includes('ja izmanto „Braucieni” (kopbraucienus vai taksi),') && !/consent[\s\S]{0,4000}„Kopā”/.test(H.slice(H.indexOf('id="consentGate"'), H.indexOf('id="consentGate"') + 8000)), 'piekrišanas logs — „Braucieni”');
+  const A = require(path.join(__dirname, '..', 'auth.js'));
+  const c = A.CZ_POLICY_CHANGES[0];
+  ok(c.doc === 'terms' && c.v === '2026-12-18' && c.consent === false && c.material === true && A.CZ_TERMS_VERSION === '2026-12-18' && A.CZ_PRIVACY_VERSION === '2026-12-17', 'noteikumi — paziņojums joslā bez jaunas piekrišanas; politika — precizējums (versija nemainās)');
+});
 test('18.12 Braucieni lietotnē: „Pa ceļam” / „Taksis” nesajaucas — veids pieprasījumam, sarakstam, cenai; kļūdas; TAXI ikona', async () => {
   const km = G('rideKindMatches');
   ok(km({ kind: 'taxi' }, 'taxi') && !km({ kind: 'taxi' }, 'share') && km({ kind: 'share' }, 'share') && !km({ kind: 'share' }, 'taxi'), 'veidi nesajaucas');
@@ -6329,13 +6347,13 @@ exit 0
     ok(!A23.czConsentOk(st('2026-11-08b', '2026-11-10c')), 'vecāka par piekrišanu prasošo — logs');
     ok(!A23.czConsentOk(st('2099-01-01', '2099-01-01')) && !A23.czConsentOk(st('x', 'y')), 'svešas / nākotnes vērtības — logs');
     const s1 = st('2026-12-17', '2026-11-29');
-    eq(A23.czPolicyNoticeItems(s1).map(c => c.doc + ' ' + c.v).join(), 'privacy 2026-12-17', 'josla — tikai paziņojumi kopš piekrišanas');
+    eq(A23.czPolicyNoticeItems(s1).map(c => c.doc + ' ' + c.v).join(), 'terms 2026-12-18,privacy 2026-12-17', 'josla — tikai paziņojumi kopš piekrišanas (noteikumi 2026-12-18 — „Braucieni”, paziņojums)');
     A23.czPolicySeenSave(s1);
     eq(A23.czPolicyNoticeItems(s1).length, 0, 'pēc „Sapratu” / × — josla vairs nerādās');
     eq(A23.czPolicyNoticeItems(st(A23.CZ_TERMS_VERSION, A23.CZ_PRIVACY_VERSION)).length, 0, 'piekrita jaunākajai — joslas nav');
     eq(A23.czPolicyNoticeItems(st('2026-11-08b', '2026-11-10c')).length, 0, 'kamēr vajag logu — joslas nav (logs parāda visu)');
     const since = A23.czPolicyChangesSince;
-    eq(since({ terms: '2026-11-08', privacy: '2026-11-10' }).map(c => c.doc + ' ' + c.v).join(), 'terms 2026-12-17,privacy 2026-12-17,terms 2026-11-29,privacy 2026-11-29,privacy 2026-11-10c,privacy 2026-11-10b,terms 2026-11-08b', 'logā — viss kopš 08 / 10');
+    eq(since({ terms: '2026-11-08', privacy: '2026-11-10' }).map(c => c.doc + ' ' + c.v).join(), 'terms 2026-12-18,terms 2026-12-17,privacy 2026-12-17,terms 2026-11-29,privacy 2026-11-29,privacy 2026-11-10c,privacy 2026-11-10b,terms 2026-11-08b', 'logā — viss kopš 08 / 10');
     eq(since(null).length, 0, 'jauns lietotājs — saraksta nav');
     eq(since({}).length + since({ terms: 'x', privacy: 'y' }).length + since('2026-11-08').length, 0, 'bojāts ieraksts — kā jauns');
     ok(A23.czConsentPrevValid({ terms: '2026-11-08b', privacy: '2026-11-10c' }) && !A23.czConsentPrevValid(null), 'czConsentPrevValid');

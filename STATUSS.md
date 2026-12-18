@@ -1753,3 +1753,12 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
 - Labojumi: RU „1 cilvēks” (sēdvietas — pilni teksti), e-pasta paraugs `name@example.com`, admin „Kopā” EN/RU — „Total” / „Итого”.
 - Testi: `run.js` (veidi, krātuves, kļūdas, ikona, tulkojumi), E2E — „Taksis” izvēlēts lietotnē; „Pa ceļam” šoferis to neredz.
 - Juridiskie teksti un piekrišanas loga „Kopā” — atsevišķi (3. daļa).
+
+## Braucieni, 3. daļa: politika, noteikumi, piekrišanas logs (18.12.2026)
+
+- Īpašnieka apstiprinātie teksti (18.12.2026): privātuma politikā un noteikumos „Kopā” → „Braucieni”, politikas 5. punkta virsraksts
+  „Braucieni („Pa ceļam” un „Taksis”)”, noteikumu 5. punktā — divi braucienu veidi; piekrišanas logā „Kopā” → „Braucieni”,
+  „(kopbraucienus)” → „(kopbraucienus vai taksi)”. EN/RU tulkoti.
+- Noteikumi 2026-12-18 — paziņojums joslā bez jaunas piekrišanas (`consent: false, material: true`) + ieraksts „Izmaiņas”.
+  Politika — precizējums (tikai nosaukums, apstrāde nemainās): versija paliek 2026-12-17, ieraksts „Izmaiņas” 2026-12-18.
+- Testi: `run.js` (apstiprinātie teksti, versijas, josla), gate-fit / ui-fit — ietilpst.

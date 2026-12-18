@@ -79,7 +79,7 @@
   </ul>
 
   <h2>4. Konts</h2>
-  <p>Konts tiek izveidots tikai tad, kad atver „Kopā”, ziņo par notikumu uz ceļa, pats ieslēdz ātruma dalīšanu vai „Rādīt mani citu kartē” (8. punkts) vai ierīce ziņo par atrastu radaru (2. punkts). Sākumā tas ir anonīms (bez e-pasta). Ja izvēlies to saglabāt, tiek piesaistīts tavs e-pasts vai Google konts.</p>
+  <p>Konts tiek izveidots tikai tad, kad atver „Braucieni”, ziņo par notikumu uz ceļa, pats ieslēdz ātruma dalīšanu vai „Rādīt mani citu kartē” (8. punkts) vai ierīce ziņo par atrastu radaru (2. punkts). Sākumā tas ir anonīms (bez e-pasta). Ja izvēlies to saglabāt, tiek piesaistīts tavs e-pasts vai Google konts.</p>
   <ul>
     <li><b>Konta dati:</b> konta ID, izveides un pēdējās pieteikšanās laiks; e-pasts (ja piesaistīts); ja piesakies ar Google, — Google nodotais e-pasts, vārds un profila attēla adrese; piekrišana noteikumiem un privātuma politikai (versija un laiks).</li>
     <li><b>Konta apvienošana:</b> ja piesakies kontā, kas jau pieder tavam e-pastam, anonīmā konta dati tiek pārcelti uz to ar vienreizēju kodu, un serveris saglabā, ka vecais konts ir apvienots ar jauno.</li>
@@ -89,7 +89,7 @@
   </ul>
   <p>Nolūks: pakalpojuma sniegšana — kopbraucieni, ziņošana un citas funkcijas, kuras pats izmanto (līguma izpilde; arī anonīmajam kontam). Statistikai — leģitīmās intereses. Piekrišanu reģistram (arī brīvprātīgo funkciju piekrišanām un to atsaukumiem) — juridisks pienākums pierādīt piekrišanu.</p>
 
-  <h2>5. Kopbraucieni („Kopā”)</h2>
+  <h2>5. Braucieni („Pa ceļam” un „Taksis”)</h2>
   <ul>
     <li><b>Profils:</b> vārds, tālrunis, auto apraksts (ja norādīts). Vārdu un auto redz tikai brauciena otra puse: pasažieris — šoferus, kuri viņam piedāvāja braucienu; šoferis — pasažieri, kurš pieņēma viņa piedāvājumu. Tālruni redz tikai tas, ar kuru brauciens ir saskaņots.</li>
     <li><b>Braucieni:</b> no kurienes un uz kurieni (adrese un koordinātas), maršruta garums un aptuvenais laiks (cenas aprēķinam), laiks, cilvēku skaits, piezīme, cena, piedāvājumi un to statuss, čata ziņas. Kamēr brauciens gaida šoferi, citi pieteikušies lietotāji redz tikai aptuvenu vietu (~1 km, apdzīvotās vietas nosaukums), laiku, cilvēku skaitu un tavu vidējo vērtējumu — bez vārda, adreses, piezīmes un konta ID. Precīzu vietu, adresi, piezīmi un vārdu redz tikai šoferis, kura piedāvājumu tu pieņem.</li>
@@ -179,10 +179,10 @@
   </table>
 
   <h2>11. Tavas tiesības un konta dzēšana</h2>
-  <p>Tev ir tiesības piekļūt saviem datiem, tos labot (profils „Kopā”), dzēst, ierobežot apstrādi un iebilst, kā arī saņemt savus datus. Raksti uz <a href="mailto:support.travel24@gmail.com">support.travel24@gmail.com</a>; atbildam viena mēneša laikā. Sūdzību vari iesniegt Datu valsts inspekcijai (<a href="https://www.dvi.gov.lv">www.dvi.gov.lv</a>). Piekrišanu brīvprātīgām funkcijām (8. punkts) vari atsaukt jebkurā brīdī iestatījumos „Privātums”; tas neietekmē apstrādes likumību līdz atsaukšanai.</p>
+  <p>Tev ir tiesības piekļūt saviem datiem, tos labot (profils „Braucieni”), dzēst, ierobežot apstrādi un iebilst, kā arī saņemt savus datus. Raksti uz <a href="mailto:support.travel24@gmail.com">support.travel24@gmail.com</a>; atbildam viena mēneša laikā. Sūdzību vari iesniegt Datu valsts inspekcijai (<a href="https://www.dvi.gov.lv">www.dvi.gov.lv</a>). Piekrišanu brīvprātīgām funkcijām (8. punkts) vari atsaukt jebkurā brīdī iestatījumos „Privātums”; tas neietekmē apstrādes likumību līdz atsaukšanai.</p>
   <p><b>Kā dzēst kontu:</b></p>
   <ul>
-    <li>lietotnē: „Kopā” → Konts → „Dzēst kontu” vai iestatījumi → „Konts un dati”;</li>
+    <li>lietotnē: „Braucieni” → Konts → „Dzēst kontu” vai iestatījumi → „Konts un dati”;</li>
     <li>bez lietotnes (arī ja tā vairs nav uzstādīta): raksti no konta e-pasta uz <a href="mailto:support.travel24@gmail.com">support.travel24@gmail.com</a> ar tēmu „Dzēst kontu”. Anonīmam kontam (bez e-pasta) dzēšana iespējama tikai lietotnē, jo citur to nevar identificēt; neizmantots anonīms konts tiek dzēsts automātiski pēc 180 dienām (10. punkts).</li>
   </ul>
   <p>Dzēšot kontu, tiek dzēsts konts un visi ar to saistītie dati 4.–8. punktā; šofera Stripe konts tiek slēgts. Paliek anonīmie ātruma mērījumi (tos nevar sasaistīt ar tevi), Stripe maksājumu ieraksti un minimālais brauciena ieraksts otram dalībniekam.</p>
@@ -202,6 +202,7 @@
   <p>2026-11-29: pārvadātāja licences dati, ja šoferis tos iesniedz (3. un 8. punkts); braucienam — maršruta garums un aptuvenais laiks cenas aprēķinam (3. punkts).</p>
   <p>2026-11-30 (precizējums, bez jaunas piekrišanas — tas pats nolūks, tikai rezerves serveris ES): ja galvenais Overpass serveris neatbild, ielu datus jautā Private.coffee (Austrija, serveri Vācijā) (2. un 7. punkts).</p>
   <p>2026-12-17 (paziņojums, bez jaunas piekrišanas): politika pārrakstīta vienkāršāk un pilnīgāk — kopsavilkums sākumā; glabāšanas termiņi tabulā (10. punkts); juridiskie pamati pie katras apstrādes, vai dati jāsniedz, automatizēti lēmumi un vecums (1. punkts); meklēšanai un „Atrast tuvumā”, „Vai drīkstu šeit stāvēt?” — tikai aptuvena vieta, maršruta sākums un galamērķis — precīzi, OpenStreetMap kartes attēli, ierīces atmiņas saraksts, veikala laika josla (saglabā tikai laika joslu), Google Fonts vairs neizmanto (2. punkts); Android lietotne (3. punkts); Google pieteikšanās dati, konta apvienošana, pieteikšanās drošība (4. punkts); vērtējumi un ziņojumi par citu dalībnieku (5. punkts); ko saņem Stripe (6. punkts); garāmbraukšanas atzīme un monētu krāpšanas novēršana (7. punkts); brīvprātīgās funkcijas, kopienas zīmju pārbaude — ar savu piekrišanu; foto nolasīšana — vēl nedarbojas (8. punkts); Supabase līguma puse, Cloudflare tīkls un testētāju piekļuve, ko redz īpašnieks (9. punkts); konta dzēšana arī bez lietotnes (11. punkts).</p>
+  <p>2026-12-18 (precizējums, bez jaunas piekrišanas): sadaļa „Kopā” lietotnē tagad saucas „Braucieni” (4., 5. un 11. punkts); apstrāde nemainās.</p>
 </main>
 </body>
 </html>

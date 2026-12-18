@@ -11,8 +11,8 @@
 // Viena sesija visām funkcijām: localStorage "cz.auth.session" (vecās cz.rides.session /
 // cz.traffic.session tiek pārņemtas, nevis izmestas).
 
-const CZ_TERMS_VERSION = '2026-12-17';        // monētu ierobežojumi, vecums, moderēšana, licencētiem pārvadātājiem — būtiska, ar piekrišanu (iepr. 2026-11-29)
-const CZ_PRIVACY_VERSION = '2026-12-17';      // pārrakstīta (docs/PRIVATUMS.md); paziņojums bez jaunas piekrišanas (iepr. 2026-11-29)
+const CZ_TERMS_VERSION = '2026-12-18';        // „Pa ceļam” / „Taksis”, „Kopā” → „Braucieni” — paziņojums bez jaunas piekrišanas (iepr. 2026-12-17, ar piekrišanu)
+const CZ_PRIVACY_VERSION = '2026-12-17';      // pārrakstīta (docs/PRIVATUMS.md); paziņojums bez jaunas piekrišanas (iepr. 2026-11-29); 2026-12-18 — precizējums („Braucieni”)
 // Piekrišanas modelis (05.12.2026; jurists apstiprināja 09.12.2026 ar labojumiem):
 //   • Pirmajā atvēršanā — viens ekrāns: īss teksts, valoda, „Pēc izvēles” slēdži (noklusēti izslēgti) un „Piekrītu un turpināt”.
 //   • Ikdienā — nekādu logu un joslu.
@@ -29,6 +29,7 @@ const CZ_PRIVACY_VERSION = '2026-12-17';      // pārrakstīta (docs/PRIVATUMS.m
 // Saraksts = privacy.html / terms.html „Izmaiņas” (tests pārbauda; jaunākā augšā). Ierakstā lapā: material: true →
 // „(paziņojums, bez jaunas piekrišanas)”, material: false → „(precizējums, bez jaunas piekrišanas)”.
 const CZ_POLICY_CHANGES = [
+  { doc: 'terms', v: '2026-12-18', consent: false, material: true, text: 'Divi braucienu veidi: „Pa ceļam” (kopbrauciens) un „Taksis” (tikai licencēti pārvadātāji, pašlaik Latvijā); „Kopā” tagad saucas „Braucieni”.' },
   { doc: 'terms', v: '2026-12-17', consent: true, text: 'Monētām un tēliem nav naudas vērtības; vecums; telefons braucot; brīdinājumi pēc valsts; satura moderēšana; pārvadātāji.' },
   { doc: 'privacy', v: '2026-12-17', consent: false, material: true, text: 'Politika pārrakstīta vienkāršāk: termiņu tabula, Android lietotne, Stripe, garāmbraukšanas atzīme, konta dzēšana bez lietotnes.' },
   { doc: 'terms', v: '2026-11-29', consent: true, text: 'Braucieni ar licencētiem pārvadātājiem — cena pēc tarifa (iekāpšana + km + minūtes); kopbraucieni bez licences — kā līdz šim.' },

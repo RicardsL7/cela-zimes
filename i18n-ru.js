@@ -693,9 +693,9 @@
   "Konta dzēšana — kas paliek otram dalībniekam un kad kontu uz laiku nevar dzēst.": "Удаление аккаунта — что остаётся у другого участника и когда аккаунт временно нельзя удалить.",
   "Konta dzēšana pašlaik nav pieejama — lietotne tiek atjaunināta. Mēģini vēlāk vai raksti uz support.travel24@gmail.com.": "Удаление аккаунта сейчас недоступно — приложение обновляется. Попробуйте позже или напишите на support.travel24@gmail.com.",
   "Konts": "Аккаунт",
-  "Konts (anonīms, bez e-pasta) — „Kopā”, ziņošanai, radaru sarakstam un brīvprātīgajām funkcijām.": "Аккаунт (анонимный, без e-mail) — для «Вместе», сообщений, списка радаров и добровольных функций.",
+  "Konts (anonīms, bez e-pasta) — „Braucieni”, ziņošanai, radaru sarakstam un brīvprātīgajām funkcijām.": "Аккаунт (анонимный, без e-mail) — для «Поездки», сообщений, списка радаров и добровольных функций.",
   "Konts nepieder šim lietotājam": "Аккаунт не принадлежит этому пользователю",
-  "Konts tiek izveidots tikai tad, ja izmanto „Kopā” (kopbraucienus), ziņo par notikumu uz ceļa, ierīce ziņo par atrastu radaru vai pats ieslēdz brīvprātīgu funkciju. Sākumā tas ir anonīms (bez e-pasta).": "Аккаунт создаётся, только если вы пользуетесь «Вместе» (совместными поездками), сообщаете о событии на дороге, устройство сообщает о найденном радаре или вы сами включаете добровольную функцию. Сначала он анонимный (без e-mail).",
+  "Konts tiek izveidots tikai tad, ja izmanto „Braucieni” (kopbraucienus vai taksi), ziņo par notikumu uz ceļa, ierīce ziņo par atrastu radaru vai pats ieslēdz brīvprātīgu funkciju. Sākumā tas ir anonīms (bez e-pasta).": "Аккаунт создаётся, только если вы пользуетесь «Поездки» (совместными поездками или такси), сообщаете о событии на дороге, устройство сообщает о найденном радаре или вы сами включаете добровольную функцию. Сначала он анонимный (без e-mail).",
   "Konts un dati": "Аккаунт и данные",
   "Kontu neizdevās dzēst. Pārbaudi internetu un mēģini vēlreiz.": "Не удалось удалить аккаунт. Проверьте интернет и попробуйте ещё раз.",
   "Kontu vēl nevar dzēst.": "Аккаунт пока нельзя удалить.",
@@ -1645,5 +1645,6 @@
   "4 cilvēki": "4 человека",
   "„Taksis” šajā vietā nav pieejams — izvēlies „Pa ceļam”.": "«Такси» здесь недоступно — выберите «По пути».",
   "„Taksis” vēl nav pieejams — izvēlies „Pa ceļam”.": "«Такси» пока недоступно — выберите «По пути».",
-  "Taksometra pasūtījumiem vajag pārbaudītu pārvadātāja licenci.": "Для заказов такси нужна проверенная лицензия перевозчика."
+  "Taksometra pasūtījumiem vajag pārbaudītu pārvadātāja licenci.": "Для заказов такси нужна проверенная лицензия перевозчика.",
+  "Divi braucienu veidi: „Pa ceļam” (kopbrauciens) un „Taksis” (tikai licencēti pārvadātāji, pašlaik Latvijā); „Kopā” tagad saucas „Braucieni”.": "Два вида поездок: «По пути» (совместная поездка) и «Такси» (только лицензированные перевозчики, сейчас в Латвии); «Вместе» теперь называется «Поездки»."
 };

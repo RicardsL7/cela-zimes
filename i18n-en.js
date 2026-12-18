@@ -693,9 +693,9 @@
   "Konta dzēšana — kas paliek otram dalībniekam un kad kontu uz laiku nevar dzēst.": "Account deletion — what remains for the other participant and when the account temporarily can't be deleted.",
   "Konta dzēšana pašlaik nav pieejama — lietotne tiek atjaunināta. Mēģini vēlāk vai raksti uz support.travel24@gmail.com.": "Account deletion is not available right now — the app is being updated. Try later or write to support.travel24@gmail.com.",
   "Konts": "Account",
-  "Konts (anonīms, bez e-pasta) — „Kopā”, ziņošanai, radaru sarakstam un brīvprātīgajām funkcijām.": "Account (anonymous, no email) — for “Together”, reporting, the speed camera list and voluntary features.",
+  "Konts (anonīms, bez e-pasta) — „Braucieni”, ziņošanai, radaru sarakstam un brīvprātīgajām funkcijām.": "Account (anonymous, no email) — for “Rides”, reporting, the speed camera list and voluntary features.",
   "Konts nepieder šim lietotājam": "The account doesn't belong to this user",
-  "Konts tiek izveidots tikai tad, ja izmanto „Kopā” (kopbraucienus), ziņo par notikumu uz ceļa, ierīce ziņo par atrastu radaru vai pats ieslēdz brīvprātīgu funkciju. Sākumā tas ir anonīms (bez e-pasta).": "An account is created only if you use “Together” (shared rides), report an event on the road, the device reports a found speed camera or you turn on a voluntary feature yourself. At first it is anonymous (without an email).",
+  "Konts tiek izveidots tikai tad, ja izmanto „Braucieni” (kopbraucienus vai taksi), ziņo par notikumu uz ceļa, ierīce ziņo par atrastu radaru vai pats ieslēdz brīvprātīgu funkciju. Sākumā tas ir anonīms (bez e-pasta).": "An account is created only if you use “Rides” (shared rides or taxi), report an event on the road, the device reports a found speed camera or you turn on a voluntary feature yourself. At first it is anonymous (without an email).",
   "Konts un dati": "Account and data",
   "Kontu neizdevās dzēst. Pārbaudi internetu un mēģini vēlreiz.": "Couldn't delete the account. Check your internet and try again.",
   "Kontu vēl nevar dzēst.": "The account can't be deleted yet.",
@@ -1645,5 +1645,6 @@
   "4 cilvēki": "4 people",
   "„Taksis” šajā vietā nav pieejams — izvēlies „Pa ceļam”.": "“Taxi” is not available here — choose “Along the way”.",
   "„Taksis” vēl nav pieejams — izvēlies „Pa ceļam”.": "“Taxi” is not available yet — choose “Along the way”.",
-  "Taksometra pasūtījumiem vajag pārbaudītu pārvadātāja licenci.": "Taxi requests need a verified carrier licence."
+  "Taksometra pasūtījumiem vajag pārbaudītu pārvadātāja licenci.": "Taxi requests need a verified carrier licence.",
+  "Divi braucienu veidi: „Pa ceļam” (kopbrauciens) un „Taksis” (tikai licencēti pārvadātāji, pašlaik Latvijā); „Kopā” tagad saucas „Braucieni”.": "Two kinds of rides: “Along the way” (shared ride) and “Taxi” (licensed carriers only, currently in Latvia); “Together” is now called “Rides”."
 };
