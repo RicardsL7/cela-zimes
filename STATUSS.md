@@ -1738,4 +1738,6 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
   (dati — `node tools/build-taxi-regions.mjs`), cenas noteikums pēc pieprasījuma veida, `ride_requests_open(…, p_kind)`.
   Vecā lietotne strādā tāpat (bez `p_kind` — visi, jauni pieprasījumi — `share`).
 - Testi: `tests/rides-kind-test.sql` (18), `run.js` datu atbilstība; atcelšana — `supabase/rollback/rides-22-kind-rollback.sql`;
-  `supabase/status.sql` atjaunināts. Produkcijā — NAV palaists (tikai pēc īpašnieka testa, ar Nr. 51–57 noteikumiem).
+  `supabase/status.sql` atjaunināts. Produkcijā — NAV palaists (tikai kopā ar lietotnes PR, pēc īpašnieka preview testa, ar Nr. 51–57 noteikumiem).
+- Testa projektā (cela-zimes-test) 18.12.2026 ar īpašnieka atļauju: status (main) — tikai trūkstošais Nr. 57 → Nr. 57 → status — VISS KĀRTĪBĀ
+  → Nr. 58 → status (rides-kind) — VISS KĀRTĪBĀ; max seq 58, `cz_taxi_ok` Rīga true / Berlīne false, visi pieprasījumi `share`.
