@@ -131,6 +131,9 @@ STEPS=(
   # Nr. 57 (K5): ziņojumi par citu dalībnieku — 1 gads pēc izskatīšanas
   s:user-reports-2-retention.sql s:user-reports-2-retention.sql
   t:user-reports-retention-test.sql t:grants-test.sql
+  # Nr. 58 („Braucieni”): „Pa ceļam” / „Taksis” nesajaucas; „Taksis” tikai valstīs ar licenču pārbaudi (LV); palaižama atkārtoti
+  s:rides-22-kind.sql s:rides-22-kind.sql
+  t:rides-kind-test.sql t:grants-test.sql
 )
 
 fail=0; pass=0

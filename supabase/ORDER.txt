@@ -58,3 +58,4 @@
 55 shop-2-tz-location.sql
 56 traffic-3-min-samples.sql
 57 user-reports-2-retention.sql
+58 rides-22-kind.sql

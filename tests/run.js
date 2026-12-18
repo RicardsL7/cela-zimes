@@ -941,6 +941,18 @@ test('V3 serverī: report_create pieņem policiju tikai atļautās valstīs (SQL
   ok(sql.includes("if p_type in ('police', 'police-hidden') and not cz_police_ok(p_lat, p_lng) then raise exception 'police_not_allowed'"), 'report_create pārbauda');
   ok(fs.readFileSync(path.join(__dirname, '..', 'supabase', 'ORDER.txt'), 'utf8').includes('54 reports-5-police-legal.sql'), 'ORDER.txt — Nr. 54');
 });
+test('18.12 Braucieni serverī: „Taksis” tikai valstīs ar licenču pārbaudi (SQL Nr. 58) — tie paši dati, kas lietotnē', async () => {
+  const D = require('../data/countries.js').CZ_COUNTRY_DATA;
+  const TAXI = Object.keys(D).filter(c => D[c].status === 'verified' && ((D[c] && D[c].legal) || {}).taxiLicence === true);
+  eq(TAXI.join(','), 'LV', 'pašlaik tikai LV');
+  const B = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'tools', 'build-taxi-regions.mjs')).href);
+  const sql = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'rides-22-kind.sql'), 'utf8');
+  eq(B.czTaxiMigration(sql), sql, 'rides-22-kind.sql dati aktuāli (node tools/build-taxi-regions.mjs)');
+  eq([...new Set(B.czTaxiRegions().map(f => f.c))].sort().join(','), TAXI.sort().join(','), 'serverī — tās pašas valstis');
+  ok(sql.includes("if new.kind = 'taxi' and not cz_taxi_ok(new.from_lat, new.from_lng) then") && sql.includes("raise exception 'taxi_needs_licence'")
+    && sql.includes('and (p_kind is null or r.kind = p_kind)'), 'pieprasījums, piedāvājums un saraksts pārbauda veidu');
+  ok(fs.readFileSync(path.join(__dirname, '..', 'supabase', 'ORDER.txt'), 'utf8').includes('58 rides-22-kind.sql'), 'ORDER.txt — Nr. 58');
+});
 test('K6 serverī: ride-pay — maksājums ar karti tikai atļautā valstī (paņemšanas vieta), valūta no datiem', async () => {
   const strip = require('module').stripTypeScriptTypes;
   const RP = path.join(__dirname, '..', 'supabase', 'functions', 'ride-pay');

@@ -67,7 +67,8 @@ const CZ_COUNTRY_DATA = {
       cite: { crossing: ' (CSN 121.5)', onCrossing: ' (CSN 121.5)', junction: ' (CSN 121.6)', stop: ' (CSN 121.7)', rail: ' (CSN 122.1)', bridge: ' (CSN 121.3)', tunnel: ' (CSN 121.2)' },
     },
     // V3: CSN 225.2 aizliedz tikai ierīces, kas uztver radara signālus vai traucē mērījumus; lietotnes un ziņojumi — nav aizliegti
-    legal: { ridePayments: true, speedCameraAlerts: 'allowed', policeAlerts: 'allowed' },
+    // Braucieni → „Taksis”: tikai, kur lietotnē ir licencētu pārvadātāju pārbaude (ATD speciālā atļauja; serveris — Nr. 58)
+    legal: { ridePayments: true, taxiLicence: true, speedCameraAlerts: 'allowed', policeAlerts: 'allowed' },
     money: { currency: 'EUR' },
   },
 

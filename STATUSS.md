@@ -1729,3 +1729,13 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
 - Testi: `tests/user-reports-retention-test.sql` (7 scenāriji), atcelšana — `supabase/rollback/user-reports-2-retention-rollback.sql`,
   `tools/restore-cron.sql`, `supabase/status.sql` atjaunināti. Produkcijā palaiž īpašnieks (pēc Nr. 50–56).
 
+
+## Braucieni, 1. daļa: „Pa ceļam” / „Taksis” serverī (SQL Nr. 58, 18.12.2026)
+
+- Īpašnieka lēmumi 18.12.2026 (plāns „Braucieni”): divi veidi, kas nesajaucas; „Taksis” tikai valstīs ar licencētu pārvadātāju
+  pārbaudi (pašlaik LV, `data/countries.js` `legal.taxiLicence`); licencēts šoferis „Pa ceļam” režīmā = kopbraucējs (griesti).
+- `supabase/rides-22-kind.sql` (Nr. 58): `ride_requests.kind` (`share`/`taxi`, nemaināms), `cz_taxi_rings` / `cz_taxi_ok`
+  (dati — `node tools/build-taxi-regions.mjs`), cenas noteikums pēc pieprasījuma veida, `ride_requests_open(…, p_kind)`.
+  Vecā lietotne strādā tāpat (bez `p_kind` — visi, jauni pieprasījumi — `share`).
+- Testi: `tests/rides-kind-test.sql` (18), `run.js` datu atbilstība; atcelšana — `supabase/rollback/rides-22-kind-rollback.sql`;
+  `supabase/status.sql` atjaunināts. Produkcijā — NAV palaists (tikai pēc īpašnieka testa, ar Nr. 51–57 noteikumiem).
