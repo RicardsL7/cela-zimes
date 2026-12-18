@@ -402,8 +402,8 @@ const RIDE_CAR_PATH = '<path d="M8 15.6 9.6 11.9A2 2 0 0 1 11.4 10.8h9.2a2 2 0 0
 const RIDE_ICON_SHARE = '<svg viewBox="0 0 32 24" aria-hidden="true">' + RIDE_CAR_PATH +
   '<path d="M4 7.2C8.5 2.6 19 1.9 26.3 5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M24.3 2.9l2.6 2.8-3.4 1.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const RIDE_ICON_TAXI = '<svg viewBox="0 0 32 24" aria-hidden="true">' + RIDE_CAR_PATH +
-  '<rect class="r-taxi-sign" x="8.6" y="1.2" width="14.8" height="8" rx="1.6" fill="#ffd21f" stroke="#1d1d1f" stroke-width=".9"/>' +
-  '<text x="16" y="7.65" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="5.6" letter-spacing=".2" fill="#1d1d1f">TAXI</text></svg>';
+  '<rect class="r-taxi-sign" x="6.2" y=".5" width="19.6" height="9.4" rx="1.8" fill="#ffd21f" stroke="#1d1d1f" stroke-width="1"/>' +
+  '<text x="16" y="8.1" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="7.4" fill="#1d1d1f">TAXI</text></svg>';
 function ridesKindChip() { const s = rEl('span', { class: 'r-kind r-kind-taxi', title: 'Taksis' }); s.innerHTML = RIDE_ICON_TAXI; return s; }
 function ridesModePicker(tab) {
   const taxi = ridesTaxiHere();
@@ -718,11 +718,9 @@ function ridesDriveView() {
   // Braucieni: „Braucu pa ceļam” (jebkurš; licencētais te ir kopbraucējs — griesti) vai „Strādāju kā taksists” (tikai ar licenci)
   const mode = ridesMode('drive');
   wrap.append(ridesModePicker('drive'));
-  const payCard = ridesPayDriverCard();
-  if (payCard) wrap.append(payCard);
   if (mode === 'taxi') {
     const licCard = ridesLicenceCard();
-    if (!ridesLicensed()) {
+    if (!ridesLicensed()) {                         // vispirms licence; kartes maksājumi — pēc apstiprināšanas
       wrap.append(rEl('p', { class: 'r-mode-note', text: 'Taksometra pasūtījumus redzēsi tikai pēc tam, kad licence būs pārbaudīta. Līdz tam vari braukt „pa ceļam”.' }));
       if (licCard) wrap.append(licCard);
       ridesMarkers([]);
@@ -730,6 +728,8 @@ function ridesDriveView() {
     }
     if (licCard) wrap.append(licCard);
   }
+  const payCard = ridesPayDriverCard();
+  if (payCard) wrap.append(payCard);
   const route = state.nav.route;
   const along = state.nav.active && state.nav.along != null ? state.nav.along : 0;
   const offered = new Set(rides.myOffers.map(o => o.request_id));
