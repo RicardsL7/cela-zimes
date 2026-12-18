@@ -134,6 +134,10 @@ function step(name, ok, detail = '') {
       await body(P).getByText('Meklē šoferi…').waitFor({ timeout: T });
     });
     step('serverī: 1 atvērts pieprasījums ar precīzu vietu', q(`select count(*) from ride_requests where user_id = '${pid}' and status = 'open' and to_name = 'Salaspils'`) === '1');
+    // „Braucieni” (SQL Nr. 58): pieprasījuma veidu izvēlas lietotne („Taksis” / „Pa ceļam”). Līdz lietotnes daļai šis pieprasījums
+    // kļūst par „Taksis” tieši datubāzē (veids pēc izveides nav maināms — trigeri šim vienam labojumam izslēdz); tālāk — tarifa ceļš.
+    q(`set session_replication_role = replica; update ride_requests set kind = 'taxi' where user_id = '${pid}' and status = 'open'; set session_replication_role = origin`);
+    step('serverī: pieprasījums — „Taksis” (Rīgā atļauts)', q(`select kind || '/' || cz_taxi_ok(from_lat, from_lng) from ride_requests where user_id = '${pid}' and status = 'open'`) === 'taxi/true');
 
     // ---------- Šoferis (~1 km attālumā) ----------
     const D = await person('šoferis', 56.9560, 24.1250);
