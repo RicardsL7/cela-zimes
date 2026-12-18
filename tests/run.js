@@ -941,6 +941,53 @@ test('V3 serverī: report_create pieņem policiju tikai atļautās valstīs (SQL
   ok(sql.includes("if p_type in ('police', 'police-hidden') and not cz_police_ok(p_lat, p_lng) then raise exception 'police_not_allowed'"), 'report_create pārbauda');
   ok(fs.readFileSync(path.join(__dirname, '..', 'supabase', 'ORDER.txt'), 'utf8').includes('54 reports-5-police-legal.sql'), 'ORDER.txt — Nr. 54');
 });
+test('18.12 Braucieni lietotnē: „Pa ceļam” / „Taksis” nesajaucas — veids pieprasījumam, sarakstam, cenai; kļūdas; TAXI ikona', async () => {
+  const km = G('rideKindMatches');
+  ok(km({ kind: 'taxi' }, 'taxi') && !km({ kind: 'taxi' }, 'share') && km({ kind: 'share' }, 'share') && !km({ kind: 'share' }, 'taxi'), 'veidi nesajaucas');
+  ok(km({}, 'taxi') && km({ kind: null }, 'share'), 'bez veida (serveris pirms Nr. 58) — der abiem');
+  const c = G('rideCoarseToReq');
+  eq(c({ id: 'a', kind: 'taxi', from_lat: 1, from_lng: 2, to_lat: 3, to_lng: 4 }).kind, 'taxi', 'saraksts: veids no servera');
+  eq(c({ id: 'a', from_lat: 1, from_lng: 2, to_lat: 3, to_lng: 4 }).kind, null, 'vecais serveris — bez veida');
+  const ret = G('rideRequestErrorText'), et = G('rideErrorText');
+  ok(/nav pieejams/.test(ret({ body: '{"message":"taxi_not_available"}' })) && /vēl nav pieejams/.test(ret({ body: '{"code":"PGRST204","message":"Could not find the \'kind\' column"}' }))
+     && /Neizdevās publicēt/.test(ret(new Error('x'))), 'pieprasījuma kļūdas');
+  ok(/licenci/.test(et({ body: 'taxi_needs_licence' })) && /nav pieejams/.test(et({ body: 'taxi_not_available' })), 'piedāvājuma kļūdas');
+  // Demo (vietējā) krātuve: saraksts pēc veida
+  const S = G('LocalRideStore'); const mem = {};
+  const st = new S({ getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; } });
+  await st.init();
+  await st.createRequest({ from_lat: 56.95, from_lng: 24.1, to_lat: 56.9, to_lng: 24.2, depart_at: new Date().toISOString(), seats: 1 });
+  await st.createRequest({ kind: 'taxi', from_lat: 56.95, from_lng: 24.1, to_lat: 56.9, to_lng: 24.2, depart_at: new Date().toISOString(), seats: 1 });
+  eq((await st.openRequests(null, 'share')).map(r => r.kind).join(), 'share', 'demo: „Pa ceļam” saraksts');
+  eq((await st.openRequests(null, 'taxi')).map(r => r.kind).join(), 'taxi', 'demo: „Taksis” saraksts');
+  eq((await st.openRequests()).length, 2, 'demo: bez veida — visi');
+  // Serveris: p_kind; ja serverī vecā funkcija (PGRST202) — atkārto bez p_kind
+  const R = G('SupabaseRideStore'); const calls = [];
+  const fake = Object.create(R.prototype); Object.defineProperty(fake, 'id', { value: 'me' });
+  fake._rest = async (pth, o) => { const b = JSON.parse(o.body); calls.push(b);
+    if ('p_kind' in b && calls.length === 1) throw Object.assign(new Error('404'), { status: 404, body: '{"code":"PGRST202","message":"Could not find the function public.ride_requests_open"}' });
+    return [{ id: 'x', from_lat: 1, from_lng: 2, to_lat: 3, to_lng: 4 }]; };
+  const rows = await fake.openRequests({ s: 1, w: 2, n: 3, e: 4 }, 'taxi');
+  ok(rows.length === 1 && calls[0].p_kind === 'taxi' && !('p_kind' in calls[1]) && calls[1].p_s === 1, 'p_kind, pēc tam vecais izsaukums: ' + JSON.stringify(calls));
+  calls.length = 0; fake._rest = async (pth, o) => { calls.push(JSON.parse(o.body)); return []; };
+  await fake.openRequests({ s: 1, w: 2, n: 3, e: 4 }, 'share');
+  ok(calls.length === 1 && calls[0].p_kind === 'share', 'jaunais serveris — viens izsaukums');
+  // Saskarne
+  const ui = fs.readFileSync(path.join(__dirname, '..', 'rides-ui.js'), 'utf8');
+  ok(ui.includes("if (ridesMode('need') === 'taxi') req.kind = 'taxi';") && ui.includes("openRequests(ridesBox(), ridesMode('drive'))")
+     && ui.includes('rideKindMatches(x.req, mode)') && ui.includes("const taxi = (r.kind || ridesMode('drive')) === 'taxi';"), 'pieprasījums ar veidu, saraksts pēc režīma, tarifs tikai „Taksis”');
+  ok(/if \(mode === 'taxi'\) \{[\s\S]{0,200}if \(!ridesLicensed\(\)\) \{[\s\S]{0,400}return wrap;/.test(ui), 'taksista režīms bez licences — saraksta nav, tikai licences forma');
+  ok(ui.includes("return k === 'taxi' && !ridesTaxiHere().ok ? 'share' : k;") && ui.includes("'Nav pieejams šajā valstī'"), '„Taksis” tikai valstīs ar licenču pārbaudi');
+  ok(/RIDE_ICON_TAXI = [\s\S]{0,300}fill="#ffd21f"[\s\S]{0,300}>TAXI<\/text>/.test(ui), 'taksometra ikona — dzeltena „TAXI” cepurīte');
+  ok(ui.includes("'1 cilvēks'") && !ui.includes("' cilvēks'"), 'sēdvietas — pilni teksti (tulkojami)');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  ok(html.includes('<span class="fab-label">Braucieni</span>') && html.includes('<h2 id="ridesTitle">Braucieni</h2>') && !html.includes('>Braukt kopā<'), 'poga un logs — „Braucieni”');
+  for (const L of ['en', 'ru']) {
+    const d = vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'i18n-' + L + '.js'), 'utf8') + ';window.CZ_I18N.' + L, { window: {} });
+    ok(d['Braucieni'] && d['Taksis'] && d['1 cilvēks'] && d['4 cilvēki'], L + ': tulkojumi');
+  }
+  ok(!/tavs@example\.com/.test(ui + html + fs.readFileSync(path.join(__dirname, '..', 'admin.html'), 'utf8')), 'e-pasta paraugs bez latviešu vārda (name@example.com) — der visās valodās');
+});
 test('18.12 Braucieni serverī: „Taksis” tikai valstīs ar licenču pārbaudi (SQL Nr. 58) — tie paši dati, kas lietotnē', async () => {
   const D = require('../data/countries.js').CZ_COUNTRY_DATA;
   const TAXI = Object.keys(D).filter(c => D[c].status === 'verified' && ((D[c] && D[c].legal) || {}).taxiLicence === true);
@@ -1494,7 +1541,7 @@ test('K6: maksas braucieni tikai pārbaudītās valstīs (dati), citur — bezma
   const ui = fs.readFileSync(path.join(__dirname, '..', 'rides-ui.js'), 'utf8');
   ok(ui.includes('const pay = ridePaymentsAt(r.from_lat, r.from_lng);') && ui.includes("!pay.ok ? rEl('p', { class: 'fine r-free-only', text: rideFreeOnlyText(pay.code) })")
      && ui.includes('const cents = fare || !pay.ok ? null'), 'šoferim: cenas lauka nav, piedāvājums bez cenas, paskaidrojums');
-  ok(ui.includes('const lic = ridesLicensed() && pay.ok;'), 'tarifs (licence) — arī tikai pārbaudītā valstī');
+  ok(ui.includes('const lic = taxi && ridesLicensed() && pay.ok;'), 'tarifs (licence) — arī tikai pārbaudītā valstī (un tikai „Taksis”, Nr. 58)');
   ok(ui.includes('function ridesPassengerPay(o, r)') && ui.includes('ridesPassengerPay(accepted, r)') && ui.includes('if (where && !where.ok && !(p && p.paid))'), 'pasažierim: nav pogas „Maksāt ar karti”');
   ok(ui.includes('if (here && !here.ok && !(rides.payDrv && rides.payDrv.connected)) return null;'), 'neprasa pieslēgt Stripe ārpus pārbaudītām valstīm');
   ok(/await czCountryReady\(\);[^\n]*\n\s*if \(rides\.open && rides\.tab === 'drive'\)/.test(ui), 'robežas ielādētas pirms saraksta (Latvijā nemirgo uz „bez maksas”)');

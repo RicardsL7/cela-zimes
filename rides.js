@@ -179,7 +179,7 @@ function rideCountryLabel(code) { return code ? (typeof czCountryName === 'funct
 function rideFreeOnlyText(code) {
   const list = ridePayCountries().map(rideCountryLabel).join(', ') || '—';
   const where = code ? `Šajā valstī (${rideCountryLabel(code)})` : 'Šajā vietā';
-  return `${where} „Braukt kopā” darbojas tikai kā bezmaksas kopbrauciens — maksājumi lietotnē pieejami tikai valstīs, kuru noteikumi ir pārbaudīti (${list}).`;
+  return `${where} „Pa ceļam” darbojas tikai kā bezmaksas kopbrauciens — maksājumi lietotnē pieejami tikai valstīs, kuru noteikumi ir pārbaudīti (${list}).`;
 }
 function rideSplit(c, pct = RIDE_FEE_PCT) { const fee = Math.round(c * pct / 100); return { fee, driver: c - fee }; }
 function rideDistText(m) {
@@ -357,9 +357,9 @@ class LocalRideStore {
     if (r && status === 'cancelled' && d.offers.some(o => o.request_id === id && o.status === 'accepted' && (o.trip === 'onboard' || o.trip === 'done'))) throw new Error('trip_started');   // A03
     if (r) { r.status = status; this._save(d); }
   }
-  async openRequests() {
+  async openRequests(box, kind) {
     const d = this._load();
-    return d.requests.filter(r => r.status === 'open').map(r => ({ ...r, passenger: d.profiles[r.user_id] || null }));
+    return d.requests.filter(r => r.status === 'open' && (!kind || (r.kind || 'share') === kind)).map(r => ({ ...r, kind: r.kind || 'share', passenger: d.profiles[r.user_id] || null }));
   }
   async offer(requestId, o) {
     const d = this._load();
@@ -452,7 +452,7 @@ function rideCoarseToReq(x, myId = null) {
     id: x.id, from_lat: Number(x.from_lat), from_lng: Number(x.from_lng), from_name: area(x.from_area, 'Sākums'),
     to_lat: Number(x.to_lat), to_lng: Number(x.to_lng), to_name: area(x.to_area, 'Galamērķis'),
     depart_at: x.depart_at, seats: x.seats, status: x.status, created_at: x.created_at,
-    note: '', user_id: x.mine ? myId : null, passenger: null, coarse: true,
+    note: '', user_id: x.mine ? myId : null, passenger: null, coarse: true, kind: x.kind === 'taxi' ? 'taxi' : x.kind === 'share' ? 'share' : null,   // Nr. 58
     ...(x.cap_cents != null ? { cap_cents: Number(x.cap_cents) } : {}),                       // B03: precīzais maksimums
     ...(x.fare && x.fare.kind === 'tariff' ? { fare: x.fare } : {}),                          // tarifa cena (licencētam šoferim)
     rating: { avg: x.pas_avg != null ? Number(x.pas_avg) : null, count: x.pas_count || 0, rides: x.pas_rides || 0 },
@@ -466,9 +466,20 @@ function rideTimeoutSignal(ms = RIDE_FETCH_TIMEOUT_MS) {
 function rideRpcMissing(e, name) {
   return !!e && e.status === 404 && /PGRST202|Could not find the function/.test(e.body || '') && (!name || (e.body || '').includes(name));
 }
+// Braucieni (Nr. 58): vai pieprasījums der šim veidam. Bez veida (serveris pirms Nr. 58, demo) — der abiem.
+function rideKindMatches(r, mode) { return !r || !r.kind || r.kind === (mode === 'taxi' ? 'taxi' : 'share'); }
+// Pieprasījuma publicēšanas kļūda — „Taksis” nav pieejams / serverī vēl nav veidu; citādi vispārīgs teksts
+function rideRequestErrorText(e) {
+  const b = (e && (e.body || e.message)) || '';
+  if (/taxi_not_available/.test(b)) return '„Taksis” šajā vietā nav pieejams — izvēlies „Pa ceļam”.';
+  if (/PGRST204/.test(b) && /kind/.test(b)) return '„Taksis” vēl nav pieejams — izvēlies „Pa ceļam”.';
+  return 'Neizdevās publicēt. Pamēģini vēlreiz.';
+}
 // Servera kļūdas teksts lietotājam (A02 u.c.); nezināmai — vispārīgs teksts.
 function rideErrorText(e) {
   const b = (e && (e.body || e.message)) || '';
+  if (/taxi_needs_licence/.test(b)) return 'Taksometra pasūtījumiem vajag pārbaudītu pārvadātāja licenci.';
+  if (/taxi_not_available/.test(b)) return '„Taksis” šajā vietā nav pieejams — izvēlies „Pa ceļam”.';
   if (/request_not_open/.test(b)) return 'Šis pieprasījums jau ir saskaņots vai atcelts.';
   if (/offer_not_pending/.test(b)) return 'Šoferis piedāvājumu atsauca vai tas vairs nav spēkā.';
   if (/offer_not_found/.test(b)) return 'Piedāvājums vairs nav atrodams.';
@@ -546,13 +557,16 @@ class SupabaseRideStore {
   async setRequestStatus(id, status) {
     await this._rest(`ride_requests?id=eq.${id}&user_id=eq.${this.id}`, { method: 'PATCH', body: JSON.stringify({ status }) });
   }
-  async openRequests(box) {
-    // B02: aptuvenais saraksts no servera funkcijas; ja tās vēl nav (SQL Nr. 30 nav palaists) — vecais ceļš
-    try {
-      const rows = await this._rest('rpc/ride_requests_open', { method: 'POST',
-        body: JSON.stringify(box ? { p_s: box.s, p_w: box.w, p_n: box.n, p_e: box.e } : {}) });
-      return (rows || []).map(x => rideCoarseToReq(x, this.id));
-    } catch (e) { if (!rideRpcMissing(e, 'ride_requests_open')) throw e; }
+  async openRequests(box, kind) {
+    // B02: aptuvenais saraksts no servera funkcijas; ja tās vēl nav (SQL Nr. 30 nav palaists) — vecais ceļš.
+    // Nr. 58: tikai sava veida pieprasījumi (p_kind); ja serverī vēl vecā funkcija (bez p_kind) — bez tā, filtrē lietotne.
+    const args = box ? { p_s: box.s, p_w: box.w, p_n: box.n, p_e: box.e } : {};
+    for (const body of kind ? [{ ...args, p_kind: kind }, args] : [args]) {
+      try {
+        const rows = await this._rest('rpc/ride_requests_open', { method: 'POST', body: JSON.stringify(body) });
+        return (rows || []).map(x => rideCoarseToReq(x, this.id));
+      } catch (e) { if (!rideRpcMissing(e, 'ride_requests_open')) throw e; }
+    }
     let q = `ride_requests?status=eq.open&select=*,passenger:profiles(name,car)&order=depart_at&limit=200`;
     q += `&depart_at=gte.${encodeURIComponent(new Date(Date.now() - RIDE_STALE_MS).toISOString())}`;
     if (box) q += `&from_lat=gte.${box.s}&from_lat=lte.${box.n}&from_lng=gte.${box.w}&from_lng=lte.${box.e}`;
@@ -793,6 +807,6 @@ function createRideStore(cfg) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { ridePaymentsAt, ridePayCountries, rideFreeOnlyText, RIDE_TARIFF_DEFAULT, rideTripEstimate, rideTariffQuote, rideFareText, RIDE_CENTS_PER_KM, rideCoarseToReq, rideOtherDeleted, rideRefundInfo, rideTripCheck, RIDE_TRIP_ORDER, rideFareCapCents, rideParsePrice, rideMoney, rideSplit, RIDE_FEE_PCT, rideDist, rideProject, rideMatchRoute, rideIsLive, rideListForDriver, rideValidate, rideProfileValid,
+  module.exports = { rideKindMatches, rideRequestErrorText, ridePaymentsAt, ridePayCountries, rideFreeOnlyText, RIDE_TARIFF_DEFAULT, rideTripEstimate, rideTariffQuote, rideFareText, RIDE_CENTS_PER_KM, rideCoarseToReq, rideOtherDeleted, rideRefundInfo, rideTripCheck, RIDE_TRIP_ORDER, rideFareCapCents, rideParsePrice, rideMoney, rideSplit, RIDE_FEE_PCT, rideDist, rideProject, rideMatchRoute, rideIsLive, rideListForDriver, rideValidate, rideProfileValid,
     rideTimeText, rideDistText, rideStage, rideFresh, rideEtaMinutes, ridePassengerStatus, rideDriverStatus, rideUnread, rideMsgTime, rideStatsEmpty, rideHistWithdrawn, RIDE_DECLINED_SHOW_MS, rideDeclinedAt, rideDeclinedRecent, rideDeclinedText, RIDE_REPORT_REASONS, rideCountText, rideRatingText, rideStarsText, rideAvg, rideDateText, ridePayText, rideSummaryPending, rideHistoryFromOffer, rideRateErr, rideRpcMissing, rideErrorText, LocalRideStore, SupabaseRideStore, createRideStore, RIDE_OFFER_STATUS };
 }

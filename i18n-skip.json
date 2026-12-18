@@ -224,6 +224,7 @@
 "popup-msg {*}",
 "puse jābūt 1 vai -1",
 "r-card r-summary{*}",
+"r-mode r-mode-{*}",
 "r-msg {*}",
 "r-pay-card r-lic-card{*}",
 "rep-gps {*}",

@@ -1,5 +1,6 @@
-// ---------- Kopbraucieni: saskarne ----------
-// Poga "Kopā" → logs ar divām cilnēm: "Man vajag aizbraukt" (pasažieris) un "Es braucu" (šoferis).
+// ---------- Braucieni: saskarne ----------
+// Poga „Braucieni” → logs ar divām cilnēm: „Man vajag aizbraukt” (pasažieris) un „Es braucu” (šoferis);
+// katrā cilnē — veids „Pa ceļam” (kopbrauciens) vai „Taksis” (licencēti pārvadātāji, SQL Nr. 58), kas nesajaucas.
 // Izmanto app-gl.js kopīgās lietas: $, state, map, store, searchPhoton, selectDestination, setStatus.
 
 const rides = {
@@ -17,6 +18,16 @@ const rides = {
   licence: undefined, licForm: false, licBusy: false, tariff: null,      // pārvadātāja licence un tarifs (fares-1-tariff.sql)
   live: { timer: null, lastDrv: null, lastPas: 0, route: null, routeKey: '', routeAt: 0, carMarker: null, pasMarker: null, destMarker: null },
 };
+// Braucieni (18.12.2026): izvēlētais veids katrā cilnē — atceras šajā ierīcē
+const RIDES_MODE_KEY = 'cz.rides.mode';
+function ridesModeLoad() {
+  try {
+    const v = JSON.parse(localStorage.getItem(RIDES_MODE_KEY) || 'null');
+    if (v && typeof v === 'object') return { need: v.need === 'taxi' ? 'taxi' : 'share', drive: v.drive === 'taxi' ? 'taxi' : 'share' };
+  } catch { /* */ }
+  return { need: 'share', drive: 'share' };
+}
+rides.mode = ridesModeLoad();
 try { rides.seenMsg = JSON.parse(localStorage.getItem('cz.rides.seenMsg') || '{}'); } catch { rides.seenMsg = {}; }
 try { rides.summarySeen = JSON.parse(localStorage.getItem('cz.rides.summarySeen') || '[]'); } catch { rides.summarySeen = []; }
 // F12: noraidītie piedāvājumi — „Labi” nospiestie un brīdis, kad lietotne noraidījumu pamanīja (ja datubāzē nav responded_at)
@@ -175,7 +186,7 @@ async function ridesRefreshOnce(first) {
     rides.myOffers = await rides.store.myOffers();
     ridesDeclinedTrack(wasPending);
     if (typeof czCountryReady === 'function') await czCountryReady();     // K6: maksājumu pieejamība pēc valsts — robežām jābūt ielādētām
-    if (rides.open && rides.tab === 'drive') rides.openList = await rides.store.openRequests(ridesBox());
+    if (rides.open && rides.tab === 'drive') rides.openList = await rides.store.openRequests(ridesBox(), ridesMode('drive'));
     ridesCoarseRatings([...rides.openList, ...rides.myOffers.map(o => o.request).filter(Boolean)]);
     // Čata ziņas visiem aktīvajiem piedāvājumiem (gaida atbildi vai pieņemti)
     const ids = ridesChatOffers().map(x => x.o.id);
@@ -361,6 +372,60 @@ function ridesCarPrompt() {
     err);
 }
 
+// ---------- Braucieni: „Pa ceļam” vai „Taksis” (supabase/rides-22-kind.sql, Nr. 58) ----------
+// „Taksis” — tikai valstīs ar licencētu pārvadātāju pārbaudi (data/countries.js legal.taxiLicence; serverī — cz_taxi_ok).
+function ridesTaxiAt(lat, lng) {
+  const c = typeof czCountryAt === 'function' && lat != null && lng != null ? czCountryAt(lat, lng) : null;
+  const R = c && c.rules;
+  return { ok: !!(R && R.status === 'verified' && R.legal && R.legal.taxiLicence === true), code: c ? c.code : null };
+}
+function ridesHere() {
+  if (state.me) return state.me;
+  try { const c = map.getCenter(); return { lat: c.lat, lng: c.lng }; } catch { return null; }
+}
+function ridesTaxiHere() { const p = ridesHere(); return ridesTaxiAt(p && p.lat, p && p.lng); }
+// Veids cilnē: „Taksis” tikai, ja te tas pieejams; citādi vienmēr „Pa ceļam”
+function ridesMode(tab) {
+  const k = rides.mode && rides.mode[tab] === 'taxi' ? 'taxi' : 'share';
+  return k === 'taxi' && !ridesTaxiHere().ok ? 'share' : k;
+}
+function ridesSetMode(tab, k, box) {
+  rides.mode = Object.assign({}, rides.mode, { [tab]: k === 'taxi' ? 'taxi' : 'share' });
+  try { localStorage.setItem(RIDES_MODE_KEY, JSON.stringify(rides.mode)); } catch { /* */ }
+  if (tab === 'drive') { rides.openList = []; ridesRender(true); ridesRefresh(true); return; }
+  // Pasažierim — tikai izvēles pogas: forma (galamērķis, laiks, piezīme) paliek, kā ievadīta
+  if (box) for (const b of box.querySelectorAll('.r-mode')) { const on = b.dataset.mode === ridesMode(tab); b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); }
+  else ridesRender(true);
+}
+// Ikonas: „Pa ceļam” — auto ar bultu; „Taksis” — auto ar dzeltenu „TAXI” cepurīti uz jumta
+const RIDE_CAR_PATH = '<path d="M8 15.6 9.6 11.9A2 2 0 0 1 11.4 10.8h9.2a2 2 0 0 1 1.8 1.1l1.6 3.7a2.3 2.3 0 0 1 1.5 2.2v3.2a.8.8 0 0 1-.8.8h-1.4a.8.8 0 0 1-.8-.8v-.6H9.5v.6a.8.8 0 0 1-.8.8H7.3a.8.8 0 0 1-.8-.8v-3.2a2.3 2.3 0 0 1 1.5-2.2Z" fill="currentColor"/><path d="M10.4 15.4l1.1-2.6h9l1.1 2.6Z" fill="#fff" opacity=".9"/><circle cx="10.6" cy="18" r="1.1" fill="#fff"/><circle cx="21.4" cy="18" r="1.1" fill="#fff"/>';
+const RIDE_ICON_SHARE = '<svg viewBox="0 0 32 24" aria-hidden="true">' + RIDE_CAR_PATH +
+  '<path d="M4 7.2C8.5 2.6 19 1.9 26.3 5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M24.3 2.9l2.6 2.8-3.4 1.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const RIDE_ICON_TAXI = '<svg viewBox="0 0 32 24" aria-hidden="true">' + RIDE_CAR_PATH +
+  '<rect class="r-taxi-sign" x="8.6" y="1.2" width="14.8" height="8" rx="1.6" fill="#ffd21f" stroke="#1d1d1f" stroke-width=".9"/>' +
+  '<text x="16" y="7.65" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="5.6" letter-spacing=".2" fill="#1d1d1f">TAXI</text></svg>';
+function ridesKindChip() { const s = rEl('span', { class: 'r-kind r-kind-taxi', title: 'Taksis' }); s.innerHTML = RIDE_ICON_TAXI; return s; }
+function ridesModePicker(tab) {
+  const taxi = ridesTaxiHere();
+  const opts = tab === 'need'
+    ? [['share', 'Pa ceļam', 'Lētāk — brauc kāds, kam pa ceļam; tikai ceļa izdevumu daļa.', RIDE_ICON_SHARE],
+       ['taxi', 'Taksis', 'Licencēts šoferis, cena pēc tarifa — redzama pirms pieņemšanas.', RIDE_ICON_TAXI]]
+    : [['share', 'Braucu pa ceļam', 'Jebkurš šoferis; vari lūgt tikai ceļa izdevumu daļu.', RIDE_ICON_SHARE],
+       ['taxi', 'Strādāju kā taksists', 'Tikai ar pārbaudītu pārvadātāja licenci; cena pēc tarifa.', RIDE_ICON_TAXI]];
+  const cur = ridesMode(tab);
+  const box = rEl('div', { class: 'r-modes', role: 'radiogroup', 'aria-label': tab === 'need' ? 'Brauciena veids' : 'Kā tu brauc' });
+  for (const [k, title, sub, icon] of opts) {
+    const off = k === 'taxi' && !taxi.ok;
+    const b = rEl('button', { type: 'button', class: 'r-mode r-mode-' + k + (cur === k ? ' on' : '') + (off ? ' off' : ''), role: 'radio',
+      'aria-checked': String(cur === k), 'aria-disabled': off ? 'true' : null, 'data-mode': k },
+      rEl('span', { class: 'r-mode-ico' }), rEl('b', { text: title }), rEl('small', { text: off ? 'Nav pieejams šajā valstī' : sub }));
+    b.querySelector('.r-mode-ico').innerHTML = icon;
+    if (!off) b.addEventListener('click', () => { if (ridesMode(tab) !== k) ridesSetMode(tab, k, box); });
+    box.append(b);
+  }
+  return box;
+}
+
 // ---------- Pārvadātāja licence un tarifs (supabase/fares-1-tariff.sql) ----------
 // Licencēts (īpašnieka apstiprināts) pārvadātājs: cenu aprēķina datubāze pēc tarifa — iekāpšana + km + minūtes.
 // Bez licences: kopbrauciens, tikai ceļa izdevumu daļa (B03).
@@ -512,7 +577,8 @@ function ridesNeedForm() {
       .map(([v, l]) => rEl('option', { value: v, text: l })));
   const at = rEl('input', { class: 'r-input', id: 'rqAt', type: 'datetime-local', hidden: true });
   when.addEventListener('change', () => { at.hidden = when.value !== 'other'; });
-  const seats = rEl('select', { class: 'r-input r-seats', id: 'rqSeats' }, ...[1, 2, 3, 4].map(n => rEl('option', { value: n, text: n + (n === 1 ? ' cilvēks' : ' cilvēki') })));
+  // Pilni teksti (ne „n + vārds”) — lai tulkojums (EN/RU) atrod katru; 18.12.2026 RU rādīja „1 cilvēks”
+  const seats = rEl('select', { class: 'r-input r-seats', id: 'rqSeats' }, ...[[1, '1 cilvēks'], [2, '2 cilvēki'], [3, '3 cilvēki'], [4, '4 cilvēki']].map(([n, l]) => rEl('option', { value: n, text: l })));
   const note = rEl('input', { class: 'r-input', id: 'rqNote', maxlength: 200, placeholder: 'Piezīme, piem. “ar mazu somu”' });
   const err = rEl('p', { class: 'r-err', hidden: true });
   const submit = async () => {
@@ -521,13 +587,15 @@ function ridesNeedForm() {
     const t = rides.to;
     const req = { from_lat: f && f.lat, from_lng: f && f.lng, from_name: f ? f.name : '', to_lat: t && t.lat, to_lng: t && t.lng, to_name: t ? t.name : '',
       depart_at: depart ? depart.toISOString() : '', seats: +seats.value, note: note.value.trim() };
+    if (ridesMode('need') === 'taxi') req.kind = 'taxi';           // „Pa ceļam” — bez lauka (serveris liek 'share'; der arī pirms Nr. 58)
     const e = rideValidate(req);
     if (e) { err.textContent = e; err.hidden = false; return; }
     Object.assign(req, await ridesRouteFor(f, t));                 // tarifam: maršruta km un laiks (ja serveris atbild)
     try { await rides.store.createRequest(req); rides.extraForm = false; await ridesRefresh(true); ridesRender(true); ridesToast('Pieprasījums publicēts — šoferi to redz.'); }
-    catch (x) { err.textContent = 'Neizdevās publicēt. Pamēģini vēlreiz.'; err.hidden = false; console.warn(x); }
+    catch (x) { err.textContent = rideRequestErrorText(x); err.hidden = false; console.warn(x); }
   };
   return rEl('div', { class: 'r-form' },
+    ridesModePicker('need'),
     rEl('label', { class: 'r-label', for: 'rqFrom', text: 'No kurienes' }),
     ridesPlaceInput('rqFrom', state.me ? 'Mana atrašanās vieta' : 'Ieraksti adresi', p => { rides.from = p || (state.me ? here : null); }, null),
     rEl('label', { class: 'r-label', for: 'rqTo', text: 'Uz kurieni' }),
@@ -570,8 +638,9 @@ function ridesRequestCard(r) {
   const pending = offers.filter(o => o.status === 'pending');
   const card = rEl('div', { class: 'r-card' + (accepted ? ' r-ok' : '') },
     rEl('div', { class: 'r-card-top' },
-      rEl('span', { class: 'r-badge', text: accepted ? 'Šoferis atrasts' : 'Meklē šoferi…' }),
-      rEl('span', { class: 'r-when', text: rideTimeText(r.depart_at) + ' · ' + r.seats + (r.seats === 1 ? ' cilv.' : ' cilv.') })),
+      rEl('span', { class: 'r-badge', text: accepted ? 'Šoferis atrasts' : (r.kind === 'taxi' ? 'Meklē taksi…' : 'Meklē šoferi…') }),
+      r.kind === 'taxi' ? ridesKindChip() : null,
+      rEl('span', { class: 'r-when', text: rideTimeText(r.depart_at) + ' · ' + r.seats + ' cilv.' })),
     ridesRoute(r));
   if (accepted) {
     const st = rideStage(accepted);
@@ -639,10 +708,6 @@ function ridesDriveView() {
   const wrap = rEl('div');
   for (const h of rideSummaryPending(rides.history, rides.summarySeen, 'driver')) wrap.append(ridesSummaryCard(h));   // F13
   if (rides.profile && !rides.profile.car) wrap.append(ridesCarPrompt());
-  const payCard = ridesPayDriverCard();
-  if (payCard) wrap.append(payCard);
-  const licCard = ridesLicenceCard();
-  if (licCard) wrap.append(licCard);
   const mine = rides.myOffers.filter(o => o.status === 'accepted' || o.status === 'pending');
   const declined = ridesDeclinedList();                                   // F12
   if (mine.length || declined.length) {
@@ -650,11 +715,26 @@ function ridesDriveView() {
     for (const o of mine) wrap.append(ridesMyOfferCard(o));
     for (const o of declined) wrap.append(ridesDeclinedCard(o));
   }
+  // Braucieni: „Braucu pa ceļam” (jebkurš; licencētais te ir kopbraucējs — griesti) vai „Strādāju kā taksists” (tikai ar licenci)
+  const mode = ridesMode('drive');
+  wrap.append(ridesModePicker('drive'));
+  const payCard = ridesPayDriverCard();
+  if (payCard) wrap.append(payCard);
+  if (mode === 'taxi') {
+    const licCard = ridesLicenceCard();
+    if (!ridesLicensed()) {
+      wrap.append(rEl('p', { class: 'r-mode-note', text: 'Taksometra pasūtījumus redzēsi tikai pēc tam, kad licence būs pārbaudīta. Līdz tam vari braukt „pa ceļam”.' }));
+      if (licCard) wrap.append(licCard);
+      ridesMarkers([]);
+      return wrap;
+    }
+    if (licCard) wrap.append(licCard);
+  }
   const route = state.nav.route;
   const along = state.nav.active && state.nav.along != null ? state.nav.along : 0;
   const offered = new Set(rides.myOffers.map(o => o.request_id));
   const list = rideListForDriver(rides.openList, { route, along, me: state.me || { lat: map.getCenter().lat, lng: map.getCenter().lng }, myId: rides.store.id })
-    .filter(x => !offered.has(x.req.id));
+    .filter(x => !offered.has(x.req.id) && rideKindMatches(x.req, mode));        // veidi nesajaucas (arī, ja serveris vēl bez Nr. 58)
   wrap.append(rEl('h3', { class: 'r-h3', text: route ? `Pa ceļam uz ${state.nav.dest ? state.nav.dest.name : 'galamērķi'}` : 'Cilvēki tuvumā (līdz 5 km)' }));
   if (!route) wrap.append(rEl('p', { class: 'fine', text: 'Padoms: izvēlies savu galamērķi — tad redzēsi tikai tos, kas brauc tajā pašā virzienā.' }));
   if (!list.length) wrap.append(rEl('p', { class: 'fine r-wait', text: 'Pašlaik neviens negaida brauciena. Saraksts atjaunojas pats.' }));
@@ -671,7 +751,8 @@ function ridesOpenCard(x) {
   const r = x.req;
   const cap = rideFareCapCents(r);
   const pay = ridePaymentsAt(r.from_lat, r.from_lng);              // K6: maksas braucieni — tikai pārbaudītās valstīs
-  const lic = ridesLicensed() && pay.ok;
+  const taxi = (r.kind || ridesMode('drive')) === 'taxi';            // „Pa ceļam” — vienmēr griesti, arī licencētam (Nr. 58)
+  const lic = taxi && ridesLicensed() && pay.ok;
   const fare = lic ? (r.fare || ridesQuote(r)) : null;            // licencēts pārvadātājs — cena pēc tarifa (nosaka datubāze)
   const price = rEl('input', { class: 'r-input r-price', type: 'text', inputmode: 'decimal', maxlength: 6, placeholder: '0', 'aria-label': 'Cena eiro' });
   if (rides.priceDraft && rides.priceDraft[r.id]) price.value = rides.priceDraft[r.id];
@@ -709,6 +790,7 @@ function ridesOpenCard(x) {
           console.warn(err);
           const t = String(err && err.message || '');
           say(/ 409 |23505|duplicate/.test(t) ? 'Tu šim braucienam jau esi piedāvājis (vai pasažieris to atteica).'
+            : /taxi_needs_licence|taxi_not_available/.test(t) ? rideErrorText(err)
             : /pārsniedz/.test(t) ? `Summa pārsniedz ceļa izmaksas (maks. ${rideMoney(cap)}).`
             : 'Neizdevās nosūtīt piedāvājumu — pārbaudi internetu un mēģini vēlreiz.');
           btn.disabled = false;
@@ -849,7 +931,7 @@ function ridesPayDriverCard() {
   const d = rides.payDrv;
   if (d.error) return null;
   // Jaunam kontam Stripe vajag e-pastu (izmaksu paziņojumiem)
-  const email = d.connected ? null : rEl('input', { class: 'r-input', id: 'rpPayEmail', type: 'email', autocomplete: 'email', maxlength: 120, placeholder: 'tavs@example.com' });
+  const email = d.connected ? null : rEl('input', { class: 'r-input', id: 'rpPayEmail', type: 'email', autocomplete: 'email', maxlength: 120, placeholder: 'name@example.com' });
   if (email && rides.payEmail) email.value = rides.payEmail;
   const msg = ridesCardMsg('connect');                       // F9: ziņa kartītē pie lauka / pogas
   if (email && rides.cardMsg && rides.cardMsg.connect && rides.cardMsg.connect.field) email.setAttribute('aria-invalid', 'true');
@@ -1288,7 +1370,7 @@ function ridesAccountView() {
 
   // E-pasta lauks + poga (mode: 'link' — saglabāt šo kontu; 'other' — pieslēgties citam kontam; 'signin' — pieslēgties)
   const emailForm = (mode, label) => {
-    const inp = rEl('input', { class: 'r-input', type: 'email', inputmode: 'email', autocomplete: 'email', maxlength: 254, placeholder: 'tavs@example.com', id: 'raEmail' });
+    const inp = rEl('input', { class: 'r-input', type: 'email', inputmode: 'email', autocomplete: 'email', maxlength: 254, placeholder: 'name@example.com', id: 'raEmail' });
     inp.value = rides.accountEmail || '';
     inp.addEventListener('input', () => { rides.accountEmail = inp.value; });
     const btn = rEl('button', { class: 'btn primary', type: 'button', text: label, onclick: async () => {

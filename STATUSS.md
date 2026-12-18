@@ -1741,3 +1741,15 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
   `supabase/status.sql` atjaunināts. Produkcijā — NAV palaists (tikai kopā ar lietotnes PR, pēc īpašnieka preview testa, ar Nr. 51–57 noteikumiem).
 - Testa projektā (cela-zimes-test) 18.12.2026 ar īpašnieka atļauju: status (main) — tikai trūkstošais Nr. 57 → Nr. 57 → status — VISS KĀRTĪBĀ
   → Nr. 58 → status (rides-kind) — VISS KĀRTĪBĀ; max seq 58, `cz_taxi_ok` Rīga true / Berlīne false, visi pieprasījumi `share`.
+
+## Braucieni, 2. daļa: lietotne (18.12.2026)
+
+- Poga „Kopā” → „Braucieni” (auto ikona; EN „Rides”, RU „Поездки”), logs un sānu izvēlne — „Braucieni”.
+- Katrā cilnē veids: pasažierim „Pa ceļam” / „Taksis”, šoferim „Braucu pa ceļam” / „Strādāju kā taksists”; atceras ierīcē
+  (`cz.rides.mode`). „Taksis” — tikai valstīs ar licenču pārbaudi (citur „Nav pieejams šajā valstī”); ikona — dzeltena „TAXI” cepurīte.
+- Pieprasījums „Taksis” sūta `kind: 'taxi'`; šofera saraksts — `ride_requests_open(…, p_kind)` (vecam serverim — bez tā, filtrē lietotne).
+  Taksista režīms bez apstiprinātas licences — saraksta nav, tikai licences forma. „Pa ceļam” — griesti arī licencētam.
+- Kļūdas `taxi_not_available` / `taxi_needs_licence` — saprotami teksti. Pasažiera formā veida maiņa formu nenotīra.
+- Labojumi: RU „1 cilvēks” (sēdvietas — pilni teksti), e-pasta paraugs `name@example.com`, admin „Kopā” EN/RU — „Total” / „Итого”.
+- Testi: `run.js` (veidi, krātuves, kļūdas, ikona, tulkojumi), E2E — „Taksis” izvēlēts lietotnē; „Pa ceļam” šoferis to neredz.
+- Juridiskie teksti un piekrišanas loga „Kopā” — atsevišķi (3. daļa).

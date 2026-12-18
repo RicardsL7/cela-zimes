@@ -113,7 +113,7 @@ function step(name, ok, detail = '') {
       await P.locator('#consentGate button[data-act="accept"]').click();
       await P.locator('#consentGate').waitFor({ state: 'hidden', timeout: T });
     });
-    await ok('pasažieris: „Kopā” → anonīms konts (Auth) → profila forma', async () => {
+    await ok('pasažieris: „Braucieni” → anonīms konts (Auth) → profila forma', async () => {
       await ready(P);
       await P.locator('#ridesBtn').click();
       await P.locator('#rpName').waitFor({ timeout: T });
@@ -130,18 +130,18 @@ function step(name, ok, detail = '') {
       await P.locator('#rqTo').pressSequentially('Salaspils', { delay: 30 });
       await body(P).locator('.r-suggest button').first().click({ timeout: T });
       await P.fill('#rqNote', 'pie veikala ieejas');
+      await body(P).locator('.r-mode-taxi').click({ timeout: T });            // Braucieni (Nr. 58): „Taksis” — Rīgā pieejams
+      await body(P).locator('.r-mode-taxi[aria-checked="true"]').waitFor({ timeout: T });
+      if ((await P.inputValue('#rqNote')) !== 'pie veikala ieejas' || (await P.inputValue('#rqTo')) !== 'Salaspils') throw new Error('veida izvēle notīrīja formu');
       await click(P, 'Meklēt šoferi');
-      await body(P).getByText('Meklē šoferi…').waitFor({ timeout: T });
+      await body(P).getByText('Meklē taksi…').waitFor({ timeout: T });
     });
     step('serverī: 1 atvērts pieprasījums ar precīzu vietu', q(`select count(*) from ride_requests where user_id = '${pid}' and status = 'open' and to_name = 'Salaspils'`) === '1');
-    // „Braucieni” (SQL Nr. 58): pieprasījuma veidu izvēlas lietotne („Taksis” / „Pa ceļam”). Līdz lietotnes daļai šis pieprasījums
-    // kļūst par „Taksis” tieši datubāzē (veids pēc izveides nav maināms — trigeri šim vienam labojumam izslēdz); tālāk — tarifa ceļš.
-    q(`set session_replication_role = replica; update ride_requests set kind = 'taxi' where user_id = '${pid}' and status = 'open'; set session_replication_role = origin`);
-    step('serverī: pieprasījums — „Taksis” (Rīgā atļauts)', q(`select kind || '/' || cz_taxi_ok(from_lat, from_lng) from ride_requests where user_id = '${pid}' and status = 'open'`) === 'taxi/true');
+    step('serverī: pieprasījums — „Taksis” (izvēlēts lietotnē; Rīgā atļauts)', q(`select kind || '/' || cz_taxi_ok(from_lat, from_lng) from ride_requests where user_id = '${pid}' and status = 'open'`) === 'taxi/true');
 
     // ---------- Šoferis (~1 km attālumā) ----------
     const D = await person('šoferis', 56.9560, 24.1250);
-    await ok('šoferis: piekrišana, „Kopā” → „Es braucu”, profils ar auto', async () => {
+    await ok('šoferis: piekrišana, „Braucieni” → „Es braucu”, profils ar auto', async () => {
       await pickLv(D);
       await D.locator('#consentGate button[data-act="accept"]').click({ timeout: T });
       await ready(D);
@@ -151,12 +151,23 @@ function step(name, ok, detail = '') {
       await D.fill('#rpName', 'Jānis'); await D.fill('#rpPhone', '+371 20000002'); await D.fill('#rpCar', 'pelēka Škoda');
       await click(D, 'Saglabāt');
     });
-    await ok('šoferis redz pieprasījumu tikai aptuveni (bez vārda un piezīmes)', async () => {
+    await ok('šoferis „Braucu pa ceļam”: „Taksis” pieprasījumu neredz (veidi nesajaucas)', async () => {
+      const n = await D.evaluate(async () => [(await rides.store.openRequests(ridesBox(), 'share')).length, (await rides.store.openRequests(ridesBox(), 'taxi')).length]);
+      if (n.join() !== '0,1') throw new Error('serveris: share/taxi = ' + n.join());
+      await body(D).getByText('Pašlaik neviens negaida brauciena', { exact: false }).waitFor({ timeout: T });
+      if (await body(D).getByRole('button', { name: 'Paņemšu', exact: true }).count()) throw new Error('„Pa ceļam” sarakstā redzams taksometra pieprasījums');
+    });
+    await ok('šoferis: „Strādāju kā taksists” bez licences — saraksta nav, tikai licence', async () => {
+      await body(D).locator('.r-mode-taxi').click({ timeout: T });
+      await body(D).getByText('Taksometra pasūtījumus redzēsi tikai pēc tam', { exact: false }).waitFor({ timeout: T });
+      if (await body(D).getByRole('button', { name: 'Paņemšu', exact: true }).count()) throw new Error('bez licences redzams saraksts');
+    });
+    const coarseCheck = async () => {
       try { await body(D).getByRole('button', { name: 'Paņemšu', exact: true }).waitFor({ timeout: T }); }
       catch (e) { throw new Error(e.message.split('\n')[0] + ' | ' + JSON.stringify(await D.evaluate(() => ({ me: state.me && [state.me.lat, state.me.lng], center: map.getCenter(), tab: rides.tab, open: rides.openList.length, prof: !!rides.profile, text: document.getElementById('ridesBody').innerText.slice(0, 300) })))); }
       const t = await body(D).innerText();
       if (/Anna|pie veikala/.test(t) || !/aptuveni/.test(t)) throw new Error('kartītē: ' + t.slice(0, 400));
-    });
+    };
     // ---------- Licencēts pārvadātājs (supabase/fares-1-tariff.sql): iesniedz → īpašnieks apstiprina → cena pēc tarifa ----------
     const did = await userId(D);
     await ok('šoferis: „Pievieno licenci” → forma → „Iesniegt pārbaudei” → gaida pārbaudi', async () => {
@@ -174,6 +185,7 @@ function step(name, ok, detail = '') {
       await body(D).getByText('Cena pēc tarifa', { exact: true }).first().waitFor({ timeout: T });
       if (await body(D).locator('.r-card .r-price').count()) throw new Error('licencētam nav jāievada summa');
     });
+    await ok('šoferis redz „Taksis” pieprasījumu tikai aptuveni (bez vārda un piezīmes)', coarseCheck);
     await ok('šoferis: „Paņemšu” → piedāvājums nosūtīts', async () => {
       await click(D, 'Paņemšu');
       await body(D).getByText('Gaida pasažiera atbildi').waitFor({ timeout: T });
