@@ -95,7 +95,9 @@ jobs:
   map:
     name: Kartes dūmu tests (MapLibre)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # 17.12.2026: darba kopējais budžets 15 → 20 min (13 pārlūka testi pēc kārtas jau ilga 11,5–14 min; + produkcijas
+    # sargs ar tīkla žurnālu). Testu gaidīšanas laiki nav mainīti.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -126,6 +128,12 @@ jobs:
         run: node tests/landscape-smoke.js . "$RUNNER_TEMP/landscape"
       - name: Teksti mazos ekrānos (Z2) — LV / EN / RU, 360 / 375 / 390 px
         run: node tests/ui-fit.js . "$RUNNER_TEMP/ui-fit"
+      - name: Jautājums pēc brauciena (A4, 10.12.2026) — braucot nekā, stāvot ≥ 2 min / pēc navigācijas — kartīte, atbilde stāvot
+        run: node tests/ask-smoke.js . "$RUNNER_TEMP/ask"
+      - name: Piekrišanas logs mazos ekrānos (Z4) — LV / EN / RU × 360 / 375 / 390, visas izvēles vai bultiņa „vēl izvēles”
+        run: node tests/gate-fit.js . "$RUNNER_TEMP/gate-fit"
+      - name: B1 zīmes no foto (preview)
+        run: node tests/b1-smoke.js . "$RUNNER_TEMP/b1"
       # B15: vietne, kas tiks izvietota — tīra kopija, saspiesti faili, versijas pēc satura; tie paši testi būvētajai vietnei
       - name: Vietnes būvēšana (B15)
         run: |
@@ -136,6 +144,7 @@ jobs:
         run: |
           node tests/map-smoke.js "$RUNNER_TEMP/site" "$RUNNER_TEMP/smoke-site"
           node tests/offline-smoke.js "$RUNNER_TEMP/site" "$RUNNER_TEMP/offline-site"
+          node tests/b1-smoke.js "$RUNNER_TEMP/site" "$RUNNER_TEMP/b1-site"
       - uses: actions/upload-artifact@v4
         with:
           name: vietne

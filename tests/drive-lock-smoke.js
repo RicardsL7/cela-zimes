@@ -6,13 +6,14 @@
 //   4) Apstājas (< 5 km/h ≥ 3 s) → kartīte pazūd; nākamajā braucienā atkal slēgts.
 // Lietošana: node tests/drive-lock-smoke.js <repo mape> [izvades prefikss]
 const { chromium } = require('playwright');
+const { guardedLaunch } = require('./prod-guard.js');   // 17.12: produkcijas datubāze bloķēta
 const fs = require('fs'), path = require('path');
 const ROOT = path.resolve(process.argv[2] || '.'), OUT = process.argv[3] || '/tmp/drive-lock-smoke';
 const STYLE = { version: 8, sources: {}, layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#dde' } }] };
 const mime = f => /\.m?js$/.test(f) ? 'text/javascript' : f.endsWith('.css') ? 'text/css' : f.endsWith('.html') ? 'text/html' : f.endsWith('.json') ? 'application/json' : f.endsWith('.svg') ? 'image/svg+xml' : f.endsWith('.png') ? 'image/png' : f.endsWith('.woff2') ? 'font/woff2' : 'application/octet-stream';
 
 (async () => {
-  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const browser = await guardedLaunch(chromium, { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const ctx = await browser.newContext({ timezoneId: 'Europe/Riga', serviceWorkers: 'block', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const authSrc = fs.readFileSync(path.join(ROOT, 'auth.js'), 'utf8');
   const v = { terms: (authSrc.match(/CZ_TERMS_VERSION\s*=\s*['"]([^'"]+)/) || [])[1], privacy: (authSrc.match(/CZ_PRIVACY_VERSION\s*=\s*['"]([^'"]+)/) || [])[1] };

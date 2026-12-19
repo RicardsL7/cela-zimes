@@ -43,7 +43,7 @@ function czPwaBanner(w, state) {
   clearTimeout(CZ_PWA.hideTimer);
   czPwaPlace(w, el);
   if (state === 'offline') {
-    el.textContent = 'Nav interneta — rāda saglabāto karti. Maršruts, meklēšana un „Kopā” — kad būs internets.';
+    el.textContent = 'Nav interneta — rāda saglabāto karti. Maršruts, meklēšana un „Braucieni” — kad būs internets.';
     el.classList.remove('back');
     el.hidden = false;
   } else if (state === 'online' && !el.hidden) {

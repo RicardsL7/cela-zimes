@@ -5,6 +5,7 @@
 // Lietošana: node tests/nav-lag.js <repo mape> <izvades prefikss> [--max-mean-m=N]
 // Rezultāts: <prefikss>.json; ar --max-mean-m — kļūda (exit 1), ja vidējā bultas nobīde kādā ātrumā > N m.
 const { chromium } = require('playwright');
+const { guardedLaunch } = require('./prod-guard.js');   // 17.12: produkcijas datubāze bloķēta
 const fs = require('fs'), path = require('path');
 const ARGS = process.argv.slice(2).filter(a => !a.startsWith('--'));
 const ROOT = ARGS[0], OUT = ARGS[1] || '/tmp/nav-lag';
@@ -127,7 +128,7 @@ async function drive(browser, kmh) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const browser = await guardedLaunch(chromium, { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const res = [];
   for (const kmh of [50, 90]) res.push(await drive(browser, kmh));
   await browser.close();

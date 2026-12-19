@@ -3,6 +3,7 @@
 //   2) „Vai drīkstu šeit stāvēt?”: zīmes gaida ≤ 8 s, atbilde ≤ ~11 s (+ OSM ≤ 2,5 s), nevis „Pārbaudu vietu…” uz visu sesiju.
 // Mapillary atslēga — testa vērtība (īstā netiek lietota); tīkls bloķēts. Lietošana: node tests/mly-smoke.js <repo mape> [izvades prefikss]
 const { chromium } = require('playwright');
+const { guardedLaunch } = require('./prod-guard.js');   // 17.12: produkcijas datubāze bloķēta
 const fs = require('fs'), path = require('path');
 const ROOT = process.argv[2] || '.', OUT = process.argv[3] || '/tmp/mly-smoke';
 const STYLE = { version: 8, sources: {}, layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#dde' } }] };
@@ -10,7 +11,7 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
 const hang = route => new Promise(r => setTimeout(r, 60000)).then(() => route.abort().catch(() => {}));
 
 (async () => {
-  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const browser = await guardedLaunch(chromium, { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const ctx = await browser.newContext({ timezoneId: 'Europe/Riga', serviceWorkers: 'block', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const authSrc = fs.readFileSync(path.join(ROOT, 'auth.js'), 'utf8');
   const v = { terms: (authSrc.match(/CZ_TERMS_VERSION = '([^']+)'/) || [])[1], privacy: (authSrc.match(/CZ_PRIVACY_VERSION = '([^']+)'/) || [])[1] };

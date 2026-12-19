@@ -170,6 +170,19 @@ GitHub tos palaiž automātiski katrai izmaiņai (cilne **Actions** → „Testi
 - **E2E — kopbrauciens caur lietotni** (Playwright + Chromium + lokāls PostgreSQL + Supabase Auth un PostgREST programmas):
   `PGHOST=localhost PGUSER=postgres PGPASSWORD=… CZ_E2E_BIN=<mape ar auth, postgrest> node tests/e2e/rides-flow.js` — sk. „Uzvedības testi (B17)”.
 
+## B1 pilottests: AI zīmju nolasīšana (01.12.2026, tikai testa vide)
+
+Mape `b1-pilot/` (sk. tās README): 31 atvērtais foto ar licencēm, pareizās atbildes, Edge Function
+`supabase/functions/b1-pilot` (izvieto **tikai** atsevišķā testa projektā `cela-zimes-test`, nekad produkcijā) un vērtējums
+`node tools/b1-score.mjs <rezultāti>`. Lēmumu „drīkst / nedrīkst” pieņem `parking.js`, nevis AI. Lietotnē nekas nemainās.
+
+## B1: zīmes no foto (01.12.2026, tikai PREVIEW)
+
+Stāvēšanas kartītē „Nofotografēt zīmes” (`sign-read.js`): foto ≤ 1280 px bez EXIF → `supabase/functions/b1-read` (tikai testa
+projektā `cela-zimes-test`) → Gemini 3.1 Flash-Lite ES galapunktā nolasa zīmes → lēmums `b1-core.js` + `parking.js`. Redzams tikai
+preview versijā (`window.CZ_B1_URL` no `tools/build-preview.mjs`). Izvietošana testa projektā: `node tools/b1-bundle.mjs` →
+`b1-read/deploy.ts` Supabase panelī (Verify JWT izslēgts), SQL `b1-pilot/sql/b1-read-quota.sql`. Tests: `node tests/b1-smoke.js . <prefikss>`.
+
 ## Visa pasaule: laika joslas un valstu noteikumi (29.11.2026)
 
 - Laiku vērtē vietējā laika joslā (`vendor/tz-lookup-11.8.0.js`, `czTzAt`, `timesSetZone` — `times.js`), nevis vienmēr Latvijā.
@@ -296,16 +309,25 @@ GitHub tos palaiž automātiski katrai izmaiņai (cilne **Actions** → „Testi
   atrod katru tiešo izsaukumu `rides.js`, `auth.js`, `traffic-gl.js`, `ride-pay` un pārbauda, ka tiesības ir.
 - Ja lietotnē parādās „permission denied for table …” — trūkst tieši vienas tiesības; NEdod „grant all”.
 
-## Privātuma politikas un noteikumu izmaiņas (B23)
-- **Būtiska izmaiņa** (jauni dati, jauns saņēmējs, ilgāka glabāšana, jauns pienākums lietotājam) → jauna versija:
-  `privacy.html` / `terms.html` „Versija” un izmaiņu ieraksts sadaļā „Izmaiņas”, tā pati versija `auth.js`
-  (`CZ_PRIVACY_VERSION` / `CZ_TERMS_VERSION`), īss teksts `CZ_POLICY_CHANGES` (to rāda piekrišanas logā „kas mainījies”)
-  un tulkojumi (`*-en.html`, `*-ru.html`, vārdnīcas). Lietotājiem parādās piekrišanas logs.
-- **Būtiskas izmaiņas krāj vienā laidienā:** abus dokumentus maina vienā dienā, starp laidieniem ≥ 14 dienas (tests).
-- **Nebūtisks precizējums** (skaidrāks formulējums, mazāka datu apstrāde, tulkojums) → tikai ieraksts
-  „GGGG-MM-DD (precizējums, bez jaunas piekrišanas): …”, versiju **nemaina** — logs neparādās (kā `TR_SHARE_VERSION`, A16).
-- `tests/run.js` (B23) pārbauda: lapas versija = `auth.js` = jaunākā piekrišanu prasošā izmaiņa; `CZ_POLICY_CHANGES` = lapu
-  ieraksti; 14 dienu noteikums; tulkojumos tie paši ieraksti. Kartes dūmu tests — logs ar „kas mainījies” vecas versijas lietotājam.
+## Piekrišanas modelis un politikas izmaiņas (05.12.2026; jurists apstiprināja 09.12.2026 ar labojumiem)
+- **Pirmajā atvēršanā — viens ekrāns:** valoda, īss teksts, „Pēc izvēles” slēdži brīvprātīgajām funkcijām (noklusēti izslēgti)
+  un viena poga **„Piekrītu un turpināt”**. Atzīmētās funkcijas ieslēdzas tikai pēc pogas (`czGateFeaturesApply`).
+- **Ikdienā — nekādu logu un joslu.** Ātruma dalīšanas uznirstošais jautājums (navigācijā / braucot) ir noņemts.
+- **Privātuma izmaiņa, kas precizē esošo apstrādi** (`consent: false, material: true`, lapā „(paziņojums, bez jaunas piekrišanas)”):
+  nebloķējoša josla „Kas mainījies” **bez jaunas piekrišanas, redzama, līdz lietotājs to aizver** („Sapratu” vai ×); tikai tad
+  `cz.policy.seen` (ierīcē). Virsraksts pēc dokumentiem (politika / noteikumi / abi).
+- **Redakcionāls labojums** (`material: false`, „(precizējums, bez jaunas piekrišanas)”) — nekas netiek rādīts.
+- **Jauns, nesavietojams nolūks vai jauns datu saņēmējs** — informē PIRMS apstrādes (josla; funkcija sāk darboties pēc tam);
+  ja funkcija balstās uz piekrišanu — piekrišana no jauna (funkcijas versija → „Piekrītu un …” / slēdzis).
+- **Noteikumu izmaiņa, kas būtiski pasliktina tiesības / pienākumus** (`consent: true`) — piekrišanas ekrāns nākamajā atvēršanā:
+  skaidra piekrišana vai „Nepiekrītu” (pārtraukt lietošanu; teksts par konta dzēšanu — `.declined-again`). Mehānisms paliek.
+- **Brīvprātīgās funkcijas**: pirmajā ekrānā, iestatījumos „Privātums” vai kopā ar darbību `czFeatureUse(...)` („Piekrītu un …”).
+  Nav „Ne tagad / 30 dienas”. Atsaukšana — „Privātums”. „Privātums” → „Kas mainījies” — jaunākās 8 izmaiņas.
+- B1 un B3 politikā aprakstīti ar norādi „vēl nedarbojas — tiks aktivizēta vēlāk”. Pirms palaišanas jurists vēlreiz pārbauda
+  B3 juridisko pamatu un to, ka B1 neatstāj pagaidu failus / žurnālus (arī Supabase Edge Function un Google Vertex) — B1 PR laikā.
+- Noteikumu 7. punkts — monētas un Garāžas tēli (bez naudas vērtības; kļūdaini / krāpnieciski iegūtus var koriģēt vai atsaukt).
+- `tests/run.js` pārbauda: izmaiņu saraksti = lapu ieraksti; josla līdz aizvēršanai; pirmā ekrāna slēdži izslēgti; punkti 1–10
+  visās valodās; monētu punkts, B1 / B3 „vēl nedarbojas” LV / EN / RU.
 
 ## Maksājumu funkcijas CORS (B22)
 - `ride-pay` pieņem pārlūka pieprasījumus tikai no lietotnes adresēm: `https://growlab.cc`, `https://www.growlab.cc`,
@@ -337,6 +359,16 @@ GitHub tos palaiž automātiski katrai izmaiņai (cilne **Actions** → „Testi
 - **Maksas braucieni (K6):** tikai valstīs ar `status: 'verified'` un `legal.ridePayments` (`ridePaymentsAt`, `rideFreeOnlyText` —
   rides.js); citur „Braukt kopā” ir bezmaksas kopbrauciens. Jauna valsts ar maksājumiem = datu ieraksts pēc juridiskas pārbaudes.
 - **Audits, plāns un statuss:** `docs/GLOBAL-AUDIT.md`.
+
+### Kopienas zīmju pārbaude (B3, 01.12.2026 — SQL Nr. 53, vēl nav produkcijā)
+
+Tikai ar stāvošu mašīnu: stāvot ≥ 10 s lietotne var vienreiz pajautāt par tuvāko zīmi (≤ 50 m) — „Pareiza / Nepareiza /
+Nav zīmes”. Serveris (`supabase/signs-1-checks.sql`) pārbauda to pašu (stāv, attālums, GPS, limiti); monētas — tikai, kad vēl
+vismaz 2 cilvēki atbild tāpat. Zīmes, kuras kopiena atzīmējusi kā „nav / nepareiza”, kartē netiek zīmētas (nekas netiek
+dzēsts); kopienas apstiprinātai ātruma zīmei — ✓ (B4), ja arī OSM ātrums tajā vietā ir tāds pats. Atsevišķas atbildes glabā 12 mēnešus.
+K3 (audits 09.12): jautā un atbildes pieņem tikai no kontiem ar apstiprinātu e-pastu, kas vecāki par 7 dienām (anonīmiem —
+nejautā); drošības zīmes (pārejas, pārbrauktuves, luksofori, „Stop” / „Dodiet ceļu”, bīstamības, bērni, ātrumvaļņi) kopiena
+nevar paslēpt.
 
 ### PREVIEW / TESTS versija (30.11.2026)
 

@@ -1,0 +1,4 @@
+{
+  "_": "V8 (audits, 11.12.2026): faili, kas growlab.cc jābūt publiski redzamiem bez Cloudflare Access PIN (Google Play prasa publisku politiku). Tieši šis saraksts ir Cloudflare Access lietotnē „Ceļa Zīmes — juridiskās lapas (publiskas)” ar Bypass — Everyone (docs/PUBLISKAS-LAPAS.md). Jauns fails juridiskajā lapā → jāpievieno šeit UN Cloudflare; tests/run.js to pārbauda.",
+  "paths": ["privacy.html", "privacy-en.html", "privacy-ru.html", "terms.html", "terms-en.html", "terms-ru.html", "legal.css", "guard.js"]
+}

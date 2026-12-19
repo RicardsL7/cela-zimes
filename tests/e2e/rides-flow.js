@@ -7,6 +7,7 @@
 // Lietošana: PGHOST=… PGUSER=… PGPASSWORD=… CZ_E2E_BIN=<mape ar auth, postgrest> node tests/e2e/rides-flow.js [<lietotnes mape>]
 // Lietotnes mape — repozitorijs (noklusēti) vai būvētā vietne. Kods 1, ja kāds solis neizdodas.
 const { chromium } = require('playwright');
+const { guardedLaunch } = require('../prod-guard.js');   // 17.12: produkcijas datubāze bloķēta
 const fs = require('fs'), path = require('path');
 const { czE2eStart } = require('./stack.js');
 
@@ -28,7 +29,7 @@ function step(name, ok, detail = '') {
 
 (async () => {
   const st = await czE2eStart({ log: m => console.log('  · ' + m) });
-  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const browser = await guardedLaunch(chromium, { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const errors = {};
   const config = `const RIDES_CONFIG = { url: 'https://app.test', anonKey: '${st.anonKey}', captchaSiteKey: '' };\n`;
 
@@ -56,12 +57,33 @@ function step(name, ok, detail = '') {
     if (u.hostname === 'photon.komoot.io') return r.fulfill({ status: 200, body: JSON.stringify(PHOTON), headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' } });
     return r.fulfill({ status: 503, body: '', headers: { 'access-control-allow-origin': '*' } });
   }
+  const people = [];
+  // Kļūmes gadījumā: katra lietotāja kopbraucienu stāvoklis un pēdējie pieprasījumi (lai cēlonis būtu redzams uzreiz)
+  async function diag(label) {
+    for (const x of people) {
+      let st = null;
+      try {
+        st = await x.page.evaluate(() => typeof rides === 'undefined' ? null : ({ refreshing: !!rides.refreshing, again: rides.refreshAgain, timer: !!rides.timer,
+          open: rides.open, tab: rides.tab, chat: !!rides.chat, reqs: rides.myReqs.map(r => r.status),
+          offers: Object.values(rides.offers).flat().map(o => [o.status, o.trip, o.phone ? 'tālrunis' : 'bez tālruņa']),
+          myOffers: rides.myOffers.map(o => [o.status, o.trip, o.phone ? 'tālrunis' : 'bez tālruņa']) }));
+      } catch (e) { st = 'nevar nolasīt: ' + (e && e.message || e).slice(0, 120); }
+      console.log(`  DIAG ${label} — ${x.name}: ${JSON.stringify(st)}`);
+      for (const n of x.net.slice(-25)) console.log('    ' + JSON.stringify(n));
+    }
+  }
   async function person(name, lat, lng) {
     const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 420, height: 860 }, geolocation: { latitude: lat, longitude: lng }, permissions: ['geolocation'], locale: 'lv-LV' });
     await ctx.addInitScript(() => { window.__csp = []; document.addEventListener('securitypolicyviolation', e => window.__csp.push(e.effectiveDirective + ' ' + (e.blockedURI || ''))); });
     await ctx.route('**/*', route);
     const page = await ctx.newPage();
     errors[name] = [];
+    // 17.12.2026: diagnostika kļūmes gadījumam — pēdējie servera pieprasījumi un brīdinājumi (gaidīšanas laiki nemainās)
+    const t0 = Date.now(), net = [];
+    page.on('response', r => { const u = r.url(); if (/\/(rest|functions|auth)\/v1\//.test(u)) net.push([Date.now() - t0, r.request().method(), r.status(), u.replace(/^.*?\/(rest|functions|auth)\/v1\//, '$1:').slice(0, 110)]); if (net.length > 80) net.shift(); });
+    page.on('requestfailed', r => { net.push([Date.now() - t0, 'FAILED', r.failure() && r.failure().errorText, r.url().slice(0, 110)]); if (net.length > 80) net.shift(); });
+    page.on('console', m => { if (/warn|error/.test(m.type())) { net.push([Date.now() - t0, 'console.' + m.type(), m.text().slice(0, 200)]); if (net.length > 80) net.shift(); } });
+    people.push({ name, page, net });
     page.on('pageerror', e => errors[name].push(String(e && e.stack || e).slice(0, 400)));
     await page.goto('https://app.test/');
     return page;
@@ -72,7 +94,7 @@ function step(name, ok, detail = '') {
   }
   const body = p => p.locator('#ridesBody');
   const click = (p, text) => body(p).getByRole('button', { name: text, exact: true }).first().click();
-  const ok = async (name, fn) => { try { const r = await fn(); step(name, r !== false, r === false ? 'false' : ''); return true; } catch (e) { step(name, false, e && e.message || e); return false; } };
+  const ok = async (name, fn) => { try { const r = await fn(); step(name, r !== false, r === false ? 'false' : ''); if (r === false) await diag(name); return true; } catch (e) { step(name, false, e && e.message || e); await diag(name); return false; } };
   const userId = p => p.evaluate(() => rides.store.id);
   // B20: pirmajā atvēršanā — valodas izvēle (pārlūks latviski → „Latviešu” jau atzīmēta)
   // A2: valoda ir piekrišanas logā — „Latviešu” jau atzīmēta; atsevišķa valodas loga nav
@@ -91,7 +113,7 @@ function step(name, ok, detail = '') {
       await P.locator('#consentGate button[data-act="accept"]').click();
       await P.locator('#consentGate').waitFor({ state: 'hidden', timeout: T });
     });
-    await ok('pasažieris: „Kopā” → anonīms konts (Auth) → profila forma', async () => {
+    await ok('pasažieris: „Braucieni” → anonīms konts (Auth) → profila forma', async () => {
       await ready(P);
       await P.locator('#ridesBtn').click();
       await P.locator('#rpName').waitFor({ timeout: T });
@@ -108,14 +130,18 @@ function step(name, ok, detail = '') {
       await P.locator('#rqTo').pressSequentially('Salaspils', { delay: 30 });
       await body(P).locator('.r-suggest button').first().click({ timeout: T });
       await P.fill('#rqNote', 'pie veikala ieejas');
+      await body(P).locator('.r-mode-taxi').click({ timeout: T });            // Braucieni (Nr. 58): „Taksis” — Rīgā pieejams
+      await body(P).locator('.r-mode-taxi[aria-checked="true"]').waitFor({ timeout: T });
+      if ((await P.inputValue('#rqNote')) !== 'pie veikala ieejas' || (await P.inputValue('#rqTo')) !== 'Salaspils') throw new Error('veida izvēle notīrīja formu');
       await click(P, 'Meklēt šoferi');
-      await body(P).getByText('Meklē šoferi…').waitFor({ timeout: T });
+      await body(P).getByText('Meklē taksi…').waitFor({ timeout: T });
     });
     step('serverī: 1 atvērts pieprasījums ar precīzu vietu', q(`select count(*) from ride_requests where user_id = '${pid}' and status = 'open' and to_name = 'Salaspils'`) === '1');
+    step('serverī: pieprasījums — „Taksis” (izvēlēts lietotnē; Rīgā atļauts)', q(`select kind || '/' || cz_taxi_ok(from_lat, from_lng) from ride_requests where user_id = '${pid}' and status = 'open'`) === 'taxi/true');
 
     // ---------- Šoferis (~1 km attālumā) ----------
     const D = await person('šoferis', 56.9560, 24.1250);
-    await ok('šoferis: piekrišana, „Kopā” → „Es braucu”, profils ar auto', async () => {
+    await ok('šoferis: piekrišana, „Braucieni” → „Es braucu”, profils ar auto', async () => {
       await pickLv(D);
       await D.locator('#consentGate button[data-act="accept"]').click({ timeout: T });
       await ready(D);
@@ -125,12 +151,23 @@ function step(name, ok, detail = '') {
       await D.fill('#rpName', 'Jānis'); await D.fill('#rpPhone', '+371 20000002'); await D.fill('#rpCar', 'pelēka Škoda');
       await click(D, 'Saglabāt');
     });
-    await ok('šoferis redz pieprasījumu tikai aptuveni (bez vārda un piezīmes)', async () => {
+    await ok('šoferis „Braucu pa ceļam”: „Taksis” pieprasījumu neredz (veidi nesajaucas)', async () => {
+      const n = await D.evaluate(async () => [(await rides.store.openRequests(ridesBox(), 'share')).length, (await rides.store.openRequests(ridesBox(), 'taxi')).length]);
+      if (n.join() !== '0,1') throw new Error('serveris: share/taxi = ' + n.join());
+      await body(D).getByText('Pašlaik neviens negaida brauciena', { exact: false }).waitFor({ timeout: T });
+      if (await body(D).getByRole('button', { name: 'Paņemšu', exact: true }).count()) throw new Error('„Pa ceļam” sarakstā redzams taksometra pieprasījums');
+    });
+    await ok('šoferis: „Strādāju kā taksists” bez licences — saraksta nav, tikai licence', async () => {
+      await body(D).locator('.r-mode-taxi').click({ timeout: T });
+      await body(D).getByText('Taksometra pasūtījumus redzēsi tikai pēc tam', { exact: false }).waitFor({ timeout: T });
+      if (await body(D).getByRole('button', { name: 'Paņemšu', exact: true }).count()) throw new Error('bez licences redzams saraksts');
+    });
+    const coarseCheck = async () => {
       try { await body(D).getByRole('button', { name: 'Paņemšu', exact: true }).waitFor({ timeout: T }); }
       catch (e) { throw new Error(e.message.split('\n')[0] + ' | ' + JSON.stringify(await D.evaluate(() => ({ me: state.me && [state.me.lat, state.me.lng], center: map.getCenter(), tab: rides.tab, open: rides.openList.length, prof: !!rides.profile, text: document.getElementById('ridesBody').innerText.slice(0, 300) })))); }
       const t = await body(D).innerText();
       if (/Anna|pie veikala/.test(t) || !/aptuveni/.test(t)) throw new Error('kartītē: ' + t.slice(0, 400));
-    });
+    };
     // ---------- Licencēts pārvadātājs (supabase/fares-1-tariff.sql): iesniedz → īpašnieks apstiprina → cena pēc tarifa ----------
     const did = await userId(D);
     await ok('šoferis: „Pievieno licenci” → forma → „Iesniegt pārbaudei” → gaida pārbaudi', async () => {
@@ -148,6 +185,7 @@ function step(name, ok, detail = '') {
       await body(D).getByText('Cena pēc tarifa', { exact: true }).first().waitFor({ timeout: T });
       if (await body(D).locator('.r-card .r-price').count()) throw new Error('licencētam nav jāievada summa');
     });
+    await ok('šoferis redz „Taksis” pieprasījumu tikai aptuveni (bez vārda un piezīmes)', coarseCheck);
     await ok('šoferis: „Paņemšu” → piedāvājums nosūtīts', async () => {
       await click(D, 'Paņemšu');
       await body(D).getByText('Gaida pasažiera atbildi').waitFor({ timeout: T });

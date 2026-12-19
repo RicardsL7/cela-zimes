@@ -20,6 +20,7 @@
 //            policeReview — datums, līdz kuram statuss jāpārbauda vēlreiz (piem. ES: DGT gatavo aizliegumu) ·
 //            ridePayments: vai „Braukt kopā” maksas braucieni lietotnē atļauti (tikai pārbaudītām valstīm)
 //   money    currency (ISO 4217) maksājumiem
+//   reportAsk A4: kad jautāt par citu ziņojumiem (tikai pēc brauciena) — sk. _default
 // Braukšanas puse un ātruma vienība nāk no robežu datiem (data/borders.json), te tās vajag tikai, ja jālabo.
 const CZ_COUNTRY_DATA = {
   // Nezināma valsts: nekas netiek pieņemts. Ātruma noklusējumu nav (rāda tikai zīmes / OSM tiešās vērtības), stāvēšanas
@@ -32,6 +33,10 @@ const CZ_COUNTRY_DATA = {
     legal: { speedCameraAlerts: 'unknown', policeAlerts: 'unknown', ridePayments: false },
     money: null,
     sources: [],
+    // A4 (īpašnieka lēmums 10.12.2026; lietotnes noteikums, nevis likums): par citu ziņojumiem jautā tikai pēc brauciena —
+    // stāv ≥ stopS s vai navigācija pabeigta (afterNavEnd), ≤ windowMin min pēc garāmbraukšanas (serveris: ≤ 60), ≤ maxRow
+    // pēc kārtas, starp jautājumiem stāvot ≥ gapS s. Valstij var ierakstīt savu (piem. stingrāku), reports.js reportAskRules.
+    reportAsk: { stopS: 120, afterNavEnd: true, windowMin: 60, maxRow: 3, gapS: 120 },
   },
 
   LV: {
@@ -62,7 +67,8 @@ const CZ_COUNTRY_DATA = {
       cite: { crossing: ' (CSN 121.5)', onCrossing: ' (CSN 121.5)', junction: ' (CSN 121.6)', stop: ' (CSN 121.7)', rail: ' (CSN 122.1)', bridge: ' (CSN 121.3)', tunnel: ' (CSN 121.2)' },
     },
     // V3: CSN 225.2 aizliedz tikai ierīces, kas uztver radara signālus vai traucē mērījumus; lietotnes un ziņojumi — nav aizliegti
-    legal: { ridePayments: true, speedCameraAlerts: 'allowed', policeAlerts: 'allowed' },
+    // Braucieni → „Taksis”: tikai, kur lietotnē ir licencētu pārvadātāju pārbaude (ATD speciālā atļauja; serveris — Nr. 58)
+    legal: { ridePayments: true, taxiLicence: true, speedCameraAlerts: 'allowed', policeAlerts: 'allowed' },
     money: { currency: 'EUR' },
   },
 

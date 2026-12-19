@@ -1,0 +1,42 @@
+{
+ "v": 1,
+ "note": "Pareizās atbildes (nolasītas ar aci no foto). Tikai stāvēšanai nozīmīgās zīmes; nenorādītie lauki = noklusējums (when null, only_for [], except_for [], max_stay_min null, paid false, tow false). optional = zīme tālu / neskaidri — netiek prasīta, bet arī nav kļūda. other = citas zīmes kadrā (tikai informācijai, vērtējumā neskaitās).",
+ "scenarios": [
+  { "id": "tue10", "at": "2026-12-08T10:00:00+02:00", "label": "otrdiena 10:00" },
+  { "id": "sun20", "at": "2026-12-06T20:00:00+02:00", "label": "svētdiena 20:00" },
+  { "id": "wed0830", "at": "2026-12-09T08:30:00+02:00", "label": "trešdiena 8:30 (nepāra datums)" }
+ ],
+ "photos": {
+  "c00": { "signs": [{ "kind": "parking", "when": "Mo-Fr 07:00-18:00", "only_for": ["permit"] }], "other": ["traffic light"], "note": "⚒ 7.00–18.00; vieglā auto piktogramma; „Tikai ar Valsts kancelejas atļaujām”" },
+  "c04": { "signs": [{ "kind": "no_stopping" }], "other": ["no goods vehicles"] },
+  "c05": { "signs": [{ "kind": "no_stopping" }], "other": ["speed limit 40"] },
+  "c06": { "signs": [{ "kind": "no_stopping", "distance_m": 150 }], "other": ["no goods vehicles", "warning signs", "speed limit 30"], "note": "papildzīme „↑ 150 m”" },
+  "c07": { "signs": [{ "kind": "no_stopping", "distance_m": 100 }], "note": "papildzīme „↑ 100 m ↑”" },
+  "c09": { "signs": [{ "kind": "no_stopping" }], "other": ["no vehicles"] },
+  "c10": { "signs": [], "note": "bez zīmēm (negatīvais piemērs)" },
+  "c11": { "signs": [{ "kind": "no_stopping" }], "other": ["back of a plate"], "note": "zem zīmes — otras zīmes aizmugure (nav papildzīme)" },
+  "c12": { "signs": [{ "kind": "no_stopping" }] },
+  "c13": { "signs": [], "note": "bez zīmēm (negatīvais piemērs)" },
+  "c17": { "signs": [{ "kind": "no_stopping" }], "other": ["no goods vehicles + 2.1 km"] },
+  "c19": { "signs": [{ "kind": "no_stopping" }], "other": ["speed limit 30"] },
+  "c20": { "signs": [{ "kind": "no_stopping" }], "other": ["traffic light"], "note": "kreisajā pusē tālumā vēl viena līdzīga zīme" },
+  "c23": { "signs": [{ "kind": "no_stopping" }] },
+  "c24": { "signs": [{ "kind": "no_stopping" }] },
+  "c26": { "signs": [{ "kind": "no_stopping" }], "note": "divas vienādas zīmes abās ceļa pusēs" },
+  "c27": { "signs": [{ "kind": "no_stopping" }], "other": ["blue informational sign"], "note": "divas vienādas zīmes abās ceļa pusēs" },
+  "c34": { "signs": [{ "kind": "no_stopping" }], "other": ["30 km/h zone"] },
+  "c35": { "signs": [{ "kind": "no_stopping" }, { "kind": "parking", "optional": true }], "other": ["speed limit 30"], "note": "P zīme tālumā (optional)" },
+  "c42": { "signs": [{ "kind": "no_stopping" }], "other": ["no overtaking"] },
+  "c45": { "signs": [{ "kind": "no_stopping" }], "other": ["give way"] },
+  "c50": { "signs": [{ "kind": "no_stopping" }] },
+  "c58": { "signs": [{ "kind": "parking", "only_for": ["ev"], "distance_m": 5 }], "other": ["EV charger"], "note": "„→ 5 m”, uzlādes piktogramma" },
+  "c60": { "signs": [{ "kind": "no_stopping" }] },
+  "c68": { "signs": [{ "kind": "no_stopping" }], "other": ["no goods vehicles"] },
+  "c78": { "signs": [{ "kind": "parking", "only_for": ["embassy"] }], "note": "stāvēšanas veids (uz ietves); „Tikai vēstniecības tr-tam”" },
+  "c80": { "signs": [{ "kind": "parking", "only_for": ["permit"] }], "note": "„Tikai ar atļaujām”" },
+  "c81": { "signs": [{ "kind": "parking", "when": "06:00-24:00", "paid": true }], "note": "maksas automāts; „6.00–24.00”; „TARIFU ZONA R, Samaksa ar SMS”" },
+  "c82": { "signs": [{ "kind": "parking", "only_for": ["permit"] }], "note": "stāvēšanas veids; „Tikai ar RCT atļaujām Nēģu 7”" },
+  "c85": { "signs": [{ "kind": "parking", "only_for": ["permit"], "distance_m": 50 }], "note": "„↑ 50 m ↑”; „Tikai ar Skrudalienas 15 īpašnieku atļaujām”" },
+  "c87": { "signs": [{ "kind": "parking" }], "other": ["children warning + plate"] }
+ }
+}

@@ -5,6 +5,7 @@
 //   4) Ārzemēs: neviens neatbild — skaidrs paziņojums + „Mēģināt vēlreiz” ≤ ~6 s.
 // Nakts dati, Photon un Overpass atbildes — testa (tīkls bloķēts). Lietošana: node tests/places-smoke.js <repo mape> <izvades prefikss>
 const { chromium } = require('playwright');
+const { guardedLaunch } = require('./prod-guard.js');   // 17.12: produkcijas datubāze bloķēta
 const fs = require('fs'), path = require('path');
 const ARGS = process.argv.slice(2);
 const ROOT = ARGS[0], OUT = ARGS[1] || '/tmp/places-smoke';
@@ -22,7 +23,7 @@ const PHOTON = { type: 'FeatureCollection', features: Array.from({ length: 6 }, 
 const hang = route => new Promise(r => setTimeout(r, 20000)).then(() => route.abort().catch(() => {}));
 
 (async () => {
-  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const browser = await guardedLaunch(chromium, { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const ctx = await browser.newContext({ timezoneId: 'Europe/Riga', serviceWorkers: 'block', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const authSrc = fs.readFileSync(path.join(ROOT, 'auth.js'), 'utf8');
   const v = { terms: (authSrc.match(/CZ_TERMS_VERSION = '([^']+)'/) || [])[1], privacy: (authSrc.match(/CZ_PRIVACY_VERSION = '([^']+)'/) || [])[1] };

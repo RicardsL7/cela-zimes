@@ -9,6 +9,7 @@
 // Lietošana: node tests/offline-smoke.js <repo mape> <izvades prefikss>  → <prefikss>.json, <prefikss>.png
 process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1';   // service worker pieprasījumi arī caur ctx.route
 const { chromium } = require('playwright');
+const { guardedLaunch } = require('./prod-guard.js');   // 17.12: produkcijas datubāze bloķēta
 const http = require('http'), fs = require('fs'), path = require('path');
 const [ROOT, OUT] = process.argv.slice(2);
 // Kartes stils: testa stils ar avotu „t” ielādēts (nevis rezerves klasiskais). map.isStyleLoaded() gaida arī visus avotus un
@@ -39,7 +40,7 @@ function serve(port) {
   const res = {}, logs = [];
   let srv = await serve(0);
   const port = srv.address().port, base = `http://127.0.0.1:${port}/`;
-  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const browser = await guardedLaunch(chromium, { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const ctx = await browser.newContext({ timezoneId: 'Europe/Riga', viewport: { width: 420, height: 860 } });
   const authSrc = fs.readFileSync(path.join(__dirname, '..', 'auth.js'), 'utf8');
   const consentV = { terms: (authSrc.match(/CZ_TERMS_VERSION = '([^']+)'/) || [])[1], privacy: (authSrc.match(/CZ_PRIVACY_VERSION = '([^']+)'/) || [])[1] };

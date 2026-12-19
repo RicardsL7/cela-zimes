@@ -3,6 +3,7 @@
 // Lietošana: node tests/first-open.js <būvētā vietne> <izvade.json> [lat lng]   (būvē: node tools/build.mjs <mape> --minify)
 // Izvadē: faili ar izmēru (nesaspiests / gzip; 304 — no kešatmiņas), kopsummas līdz lapas „load” un pēc 15 s, JS atmiņa.
 const { chromium } = require('playwright');
+const { guardedLaunch } = require('./prod-guard.js');   // 17.12: produkcijas datubāze bloķēta
 const http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib');
 const [ROOT, OUT, LAT = '56.9496', LNG = '24.1052'] = process.argv.slice(2);
 const mime = f => /\.m?js$/.test(f) ? 'text/javascript' : f.endsWith('.css') ? 'text/css' : f.endsWith('.html') ? 'text/html; charset=utf-8'
@@ -29,8 +30,8 @@ function serve() {
   const srv = await serve(), base = `http://127.0.0.1:${srv.address().port}/`;
   // Bez ctx.route: Playwright ar maršrutēšanu izslēdz pārlūka HTTP kešatmiņu, bet tieši to sw.js uzstādīšana izmanto (V9).
   // Ārējie serveri — nesasniedzami (host-resolver-rules); kartes stils tad neielādējas, tāpēc „gatavs” = lapas „load” + karte izveidota.
-  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-precise-memory-info',
-    '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] });
+  const browser = await guardedLaunch(chromium, { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-precise-memory-info',
+    '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] }, { route: 'cdp' });
   const ctx = await browser.newContext({ timezoneId: 'Europe/Riga', viewport: { width: 420, height: 860 },
     geolocation: { latitude: +LAT, longitude: +LNG, accuracy: 10 }, permissions: ['geolocation'] });
   const authSrc = fs.readFileSync(path.join(ROOT, 'auth.js'), 'utf8');

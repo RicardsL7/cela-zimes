@@ -50,3 +50,12 @@
 47 global-5-radar-error-codes.sql
 48 global-6-coin-day-tz.sql
 49 shop-1-daily.sql
+50 reports-3-ask-after-drive.sql
+51 reports-4-coin-guard.sql
+52 client-errors-2-guard.sql
+53 signs-1-checks.sql
+54 reports-5-police-legal.sql
+55 shop-2-tz-location.sql
+56 traffic-3-min-samples.sql
+57 user-reports-2-retention.sql
+58 rides-22-kind.sql

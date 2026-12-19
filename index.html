@@ -9,8 +9,8 @@
   <script src="guard.js?v=151"></script>
   <script src="errlog.js?v=166"></script>
   <!-- B20: valodas — i18n.js ielādē vajadzīgo vārdnīcu (šie tagi netiek izpildīti, tikai norāda failu un versiju) -->
-  <script type="text/x-cz-i18n" data-lang="en" src="i18n-en.js?v=7"></script>
-  <script type="text/x-cz-i18n" data-lang="ru" src="i18n-ru.js?v=7"></script>
+  <script type="text/x-cz-i18n" data-lang="en" src="i18n-en.js?v=17"></script>
+  <script type="text/x-cz-i18n" data-lang="ru" src="i18n-ru.js?v=17"></script>
   <script src="i18n.js?v=3"></script>
   <!-- Gaišs / tumšs pēc saules (theme.js) — pirms CSS, lai naktī lapa uzreiz ir tumša -->
   <script src="theme.js?v=1"></script>
@@ -22,7 +22,7 @@
   <link rel="icon" href="icons/icon-192.png" sizes="192x192">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="vendor/maplibre-gl-6.15.0/maplibre-gl.css">
-  <link rel="stylesheet" href="style-gl.css?v=175">
+  <link rel="stylesheet" href="style-gl.css?v=184">
 </head>
 <body>
   <div id="map" aria-label="Karte"></div>
@@ -65,7 +65,7 @@
       </div>
       <nav class="drawer-list" aria-label="Izvēlne">
         <button type="button" class="dr-item" data-go="ridesBtn">
-          <span class="dr-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><circle cx="8.5" cy="7.5" r="3" fill="currentColor"/><circle cx="16" cy="8.5" r="2.5" fill="currentColor" opacity=".75"/><path d="M2.5 19c.5-3.8 2.9-6 6-6s5.5 2.2 6 6Z" fill="currentColor"/><path d="M15.2 12.6c2.8 0 5 1.9 5.6 5.4h-4.7c-.2-2-1-3.8-2.4-5.2.5-.1 1-.2 1.5-.2Z" fill="currentColor" opacity=".75"/></svg></span><span class="dr-txt">Braukt kopā</span><svg class="dr-chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="dr-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M5.2 10.2 6.9 6.1A2 2 0 0 1 8.7 5h6.6a2 2 0 0 1 1.8 1.1l1.7 4.1A2.4 2.4 0 0 1 20.5 12.5V17a1 1 0 0 1-1 1h-1.2a1 1 0 0 1-1-1v-1H6.7v1a1 1 0 0 1-1 1H4.5a1 1 0 0 1-1-1v-4.5a2.4 2.4 0 0 1 1.7-2.3Z" fill="currentColor"/><path d="M7.4 10 8.6 7.2h6.8l1.2 2.8Z" fill="#fff" opacity=".9"/><circle cx="7.3" cy="13.2" r="1.3" fill="#fff"/><circle cx="16.7" cy="13.2" r="1.3" fill="#fff"/></svg></span><span class="dr-txt">Braucieni</span><svg class="dr-chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
         <button type="button" class="dr-item" data-go="placesBtn">
           <span class="dr-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 2.5c-3.9 0-7 3-7 6.8C5 14.5 12 21.5 12 21.5s7-7 7-12.2c0-3.8-3.1-6.8-7-6.8Z" fill="currentColor"/><circle cx="12" cy="9.4" r="2.6" fill="#fff"/></svg></span><span class="dr-txt">Atrast tuvumā</span><svg class="dr-chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -144,9 +144,9 @@
 
   <!-- Pogas labajā pusē -->
   <nav class="fab-stack" aria-label="Kartes vadība">
-    <button id="ridesBtn" class="fab rides-fab" title="Braukt kopā — atrodi šoferi vai paņem pasažieri" aria-controls="ridesSheet" aria-expanded="false">
-      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="8.5" cy="7.5" r="3" fill="currentColor"/><circle cx="16" cy="8.5" r="2.5" fill="currentColor" opacity=".75"/><path d="M2.5 19c.5-3.8 2.9-6 6-6s5.5 2.2 6 6Z" fill="currentColor"/><path d="M15.2 12.6c2.8 0 5 1.9 5.6 5.4h-4.7c-.2-2-1-3.8-2.4-5.2.5-.1 1-.2 1.5-.2Z" fill="currentColor" opacity=".75"/></svg>
-      <span class="fab-label">Kopā</span>
+    <button id="ridesBtn" class="fab rides-fab" title="Braucieni — pa ceļam vai taksis" aria-controls="ridesSheet" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M5.2 10.2 6.9 6.1A2 2 0 0 1 8.7 5h6.6a2 2 0 0 1 1.8 1.1l1.7 4.1A2.4 2.4 0 0 1 20.5 12.5V17a1 1 0 0 1-1 1h-1.2a1 1 0 0 1-1-1v-1H6.7v1a1 1 0 0 1-1 1H4.5a1 1 0 0 1-1-1v-4.5a2.4 2.4 0 0 1 1.7-2.3Z" fill="currentColor"/><path d="M7.4 10 8.6 7.2h6.8l1.2 2.8Z" fill="#fff" opacity=".9"/><circle cx="7.3" cy="13.2" r="1.3" fill="#fff"/><circle cx="16.7" cy="13.2" r="1.3" fill="#fff"/></svg>
+      <span class="fab-label">Braucieni</span>
     </button>
     <button id="reportBtn" class="fab report-fab" title="Ziņot par notikumu uz ceļa" aria-controls="reportSheet" aria-expanded="false">
       <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3 21.5 19.5h-19Z" fill="currentColor"/><path d="M12 9v5" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="16.8" r="1.2" fill="#fff"/></svg>
@@ -340,10 +340,10 @@
     </div>
   </section>
 
-  <!-- Braukt kopā (kopbraucieni) -->
+  <!-- Braucieni: „Pa ceļam” (kopbraucieni) un „Taksis” -->
   <section id="ridesSheet" class="sheet rides-sheet" hidden aria-labelledby="ridesTitle">
     <div class="sheet-head">
-      <h2 id="ridesTitle">Braukt kopā</h2>
+      <h2 id="ridesTitle">Braucieni</h2>
       <button id="closeRides" class="link-btn" type="button">Aizvērt</button>
     </div>
     <p id="ridesDemo" class="rides-demo" hidden>Demo režīms: pieprasījumi redzami tikai šajā ierīcē.
@@ -396,6 +396,11 @@
       <button id="accountBtn" type="button" class="set-row set-link">
         <svg class="set-ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.8 20c.6-4 3.6-6.2 7.2-6.2s6.6 2.2 7.2 6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         <span class="set-txt"><b>Konts un dati</b><small>Saglabāt kontu, izrakstīties, dzēst</small></span>
+        <svg class="set-chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button type="button" class="set-row set-link" data-set-page="privacy">
+        <svg class="set-ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3 19.5 6v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m8.8 12 2.2 2.2 4.2-4.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="set-txt"><b>Privātums</b><small>Brīvprātīgās funkcijas, piekrišanas</small></span>
         <svg class="set-chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
       <button type="button" class="set-row set-link" data-set-page="about">
@@ -550,6 +555,34 @@
 
     </div>
 
+    <!-- Jaunais piekrišanas modelis (05.12.2026): brīvprātīgās funkcijas vienā vietā — ieslēgt / atsaukt (consents.js) -->
+    <div class="set-page" data-page="privacy" data-title="Privātums" hidden>
+      <div class="set-group">
+        <p class="set-note">Šīs funkcijas ir brīvprātīgas un darbojas tikai ar tavu piekrišanu. Izslēdzot piekrišana tiek atsaukta un funkcija apstājas. Pārējā lietotne strādā tāpat.</p>
+        <div id="featConsents"></div>
+        <p id="featConsentsNone" class="set-note" hidden>Brīvprātīgu funkciju pašlaik nav.</p>
+      </div>
+      <div class="set-group">
+        <a class="set-row set-link" href="privacy.html" target="_blank" rel="noopener">
+          <svg class="set-ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          <span class="set-txt"><b>Privātuma politika</b><small>Kādus datus apstrādājam un kāpēc</small></span>
+          <svg class="set-chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <a class="set-row set-link" href="terms.html" target="_blank" rel="noopener">
+          <svg class="set-ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20z M14 3.5V8h4 M9.5 12h6 M9.5 15.5h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+          <span class="set-txt"><b>Lietošanas noteikumi</b><small>Kā lietot lietotni</small></span>
+          <svg class="set-chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+      </div>
+      <!-- Visas izmaiņas (arī nebūtiskās) — tikai šeit un dokumentos, bez joslām (consents.js czPolicyChangesRender) -->
+      <div class="set-group">
+        <details class="pc-wrap">
+          <summary class="set-row"><span class="set-txt"><b>Kas mainījies</b><small>Noteikumu un privātuma politikas izmaiņas</small></span></summary>
+          <ul id="policyChanges" class="pc-list"></ul>
+        </details>
+      </div>
+    </div>
+
     <div class="set-page" data-page="about" data-title="Par lietotni" hidden>
       <div class="set-group">
       <a class="set-row set-link" href="terms.html" target="_blank" rel="noopener">
@@ -577,6 +610,20 @@
     </div>
   </section>
 
+  <!-- Izmaiņas bez jaunas piekrišanas — nebloķējoša josla (auth.js czPolicyNotice) -->
+  <div id="policyNotice" class="policy-notice" role="status" hidden>
+    <div class="pn-row">
+      <span class="pn-t">Atjaunināta privātuma politika</span>
+      <button type="button" class="pn-more" data-act="more" aria-expanded="false" aria-controls="policyNoticeMore">Kas mainījies</button>
+      <button type="button" class="pn-x" data-act="close" aria-label="Aizvērt">×</button>
+    </div>
+    <div id="policyNoticeMore" class="pn-body" hidden>
+      <ul id="policyNoticeList"></ul>
+      <p class="pn-links"><a href="privacy.html#izmainas" target="_blank" rel="noopener">Privātuma politika</a> · <a href="terms.html#izmainas" target="_blank" rel="noopener">Lietošanas noteikumi</a></p>
+      <button type="button" class="btn small primary" data-act="ok">Sapratu</button>
+    </div>
+  </div>
+
   <!-- Piekrišana noteikumiem (pirmajā atvēršanā) -->
   <div id="consentGate" class="consent-gate" hidden role="dialog" aria-modal="true" aria-labelledby="consentTitle">
     <div class="consent-card" data-step="ask">
@@ -595,26 +642,33 @@
       <ul class="consent-short">
         <li>Ceļa zīmes, ātrums un radari, maršruts un kopbraucieni.</li>
         <li>Atrašanās vieta — kartei, navigācijai un brīdinājumiem; maršrutam un meklēšanai tā tiek nosūtīta karšu pakalpojumiem.</li>
-        <li>Konts — tikai „Kopā”, ziņošanai vai ātruma dalīšanai.</li>
+        <li>Konts (anonīms, bez e-pasta) — „Braucieni”, ziņošanai, radaru sarakstam un brīvprātīgajām funkcijām.</li>
       </ul>
       <details class="consent-more">
         <summary>Lasīt vairāk</summary>
         <p>Ceļa Zīmes rāda ceļa zīmes, ātruma ierobežojumus un radarus, ved pa maršrutu un palīdz braukt kopā. Lai lietotu lietotni, jāpiekrīt lietošanas noteikumiem un privātuma politikai.</p>
         <ul class="consent-list">
           <li>Atrašanās vietu lietotne izmanto kartei, navigācijai un brīdinājumiem; maršruta aprēķinam un meklēšanai vieta tiek nosūtīta karšu pakalpojumiem.</li>
-          <li>Konts tiek izveidots tikai tad, ja izmanto „Kopā” (kopbraucienus), ziņo par notikumu uz ceļa vai pats ieslēdz ātruma dalīšanu.</li>
-          <li>Ātruma dalīšana sastrēgumu kartei ir atsevišķa, brīvprātīga izvēle — to vari ieslēgt vai izslēgt jebkurā brīdī.</li>
+          <li>Konts tiek izveidots tikai tad, ja izmanto „Braucieni” (kopbraucienus vai taksi), ziņo par notikumu uz ceļa, ierīce ziņo par atrastu radaru vai pats ieslēdz brīvprātīgu funkciju. Sākumā tas ir anonīms (bez e-pasta).</li>
+          <li>Ātruma dalīšana sastrēgumu kartei un „Rādīt mani citu kartē” ir atsevišķas, brīvprātīgas izvēles — tās vari ieslēgt vai izslēgt jebkurā brīdī.</li>
         </ul>
       </details>
       <p class="consent-links"><a href="terms.html" target="_blank" rel="noopener">Lietošanas noteikumi</a> · <a href="privacy.html" target="_blank" rel="noopener">Privātuma politika</a></p>
+      <!-- 05.12.2026: brīvprātīgās funkcijas tajā pašā ekrānā — noklusēti izslēgtas, nav obligātas (consents.js czGateFeaturesRender) -->
+      <div id="gateOptional" class="gate-opt" hidden>
+        <div class="gate-opt-h">Pēc izvēles <small>— vari ieslēgt arī vēlāk iestatījumos „Privātums”</small></div>
+        <div id="gateFeatures"></div>
+      </div>
       <div class="consent-btns">
-        <button type="button" class="btn ghost" data-act="decline">Nepiekrītu</button>
-        <button type="button" class="btn primary" data-act="accept">Piekrītu un turpināt</button>
+        <button type="button" class="consent-more-cue" data-act="scroll" aria-label="Ritināt uz leju — vēl izvēles"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button type="button" class="consent-decline" data-act="decline">Nepiekrītu</button>
+        <button type="button" class="btn primary consent-go" data-act="accept">Piekrītu un turpināt</button>
       </div>
     </div>
     <div class="consent-card" data-step="declined" hidden>
       <h2>Bez piekrišanas lietotni izmantot nevar</h2>
-      <p>Ceļa Zīmes nevar darboties, ja nepiekrīti lietošanas noteikumiem un privātuma politikai. Konts netika izveidots, un tava atrašanās vieta netika izmantota.</p>
+      <p class="declined-new">Ceļa Zīmes nevar darboties, ja nepiekrīti lietošanas noteikumiem un privātuma politikai. Konts netika izveidots, un tava atrašanās vieta netika izmantota.</p>
+      <p class="declined-again" hidden>Bez piekrišanas jaunajai versijai lietotni turpināt lietot nevar — vari pārtraukt lietošanu. Ja tev ir konts, tas un tavi dati paliek līdz dzēšanai; dzēst tos vari, rakstot uz support.travel24@gmail.com.</p>
       <div class="consent-btns"><button type="button" class="btn primary" data-act="back">Pārskatīt vēlreiz</button></div>
     </div>
   </div>
@@ -622,8 +676,8 @@
   <!-- A07: MapLibre 6 ir tikai ES modulis (bez UMD). maplibre-load.js uzliek window.maplibregl; visi nākamie skripti ir defer —
        pārlūks tos izpilda pēc šī moduļa, tādā pašā secībā kā līdz šim. A10: MapLibre no vendor/ (nevis unpkg). -->
   <script defer src="netguard.js?v=162"></script>
-  <script defer src="services.js?v=162"></script>
-  <script defer src="pwa.js?v=168"></script>
+  <script defer src="services.js?v=163"></script>
+  <script defer src="pwa.js?v=169"></script>
   <script type="module" src="maplibre-load.js?v=151"></script>
   <script defer src="cache.js?v=93"></script>
   <script defer src="sheets.js?v=161"></script>
@@ -638,19 +692,20 @@
   <script defer src="nav-guide.js?v=2"></script>
   <script defer src="nav-alerts.js?v=1"></script>
   <script defer src="vendor/tz-lookup-11.8.0.js"></script>
-  <script defer src="data/countries.js?v=3"></script>
-  <script defer src="country.js?v=3"></script>
+  <script defer src="data/countries.js?v=5"></script>
+  <script defer src="country.js?v=4"></script>
   <script defer src="units.js?v=1"></script>
   <script defer src="geo.js?v=1"></script>
   <script defer src="times.js?v=93"></script>
-  <script defer src="alerts.js?v=145"></script>
-  <script defer src="reports.js?v=160"></script>
-  <script defer src="places.js?v=163"></script>
+  <script defer src="alerts.js?v=146"></script>
+  <script defer src="reports.js?v=164"></script>
+  <script defer src="places.js?v=164"></script>
   <script defer src="model.js?v=93"></script>
   <script defer src="rides-config.js?v=164"></script>
   <script defer src="app-native.js?v=156"></script>
   <script defer src="captcha.js?v=163"></script>
-  <script defer src="auth.js?v=165"></script>
+  <script defer src="auth.js?v=171"></script>
+  <script defer src="consents.js?v=3"></script>
   <script defer src="mly-config.js?v=93"></script>
   <script defer src="traffic.js?v=93"></script>
   <script defer src="lazy.js?v=168"></script>
@@ -658,24 +713,27 @@
   <script defer src="drive-lock.js?v=2"></script>
   <script defer src="osm-local.js?v=1"></script>
   <script defer src="search-keys.js?v=1"></script>
-  <script defer src="app-gl.js?v=175"></script>
+  <script defer src="app-gl.js?v=177"></script>
   <!-- B16: app-gl.js daļas (tas pats globālais tvērums) un palaišana — tieši šajā secībā -->
-  <script defer src="app-osm-gl.js?v=172"></script>
+  <script defer src="app-osm-gl.js?v=173"></script>
   <script defer src="app-alerts-gl.js?v=170"></script>
-  <script defer src="app-reports-gl.js?v=170"></script>
+  <script defer src="app-reports-gl.js?v=172"></script>
   <script defer src="places-local.js?v=1"></script>
   <script defer src="app-places-gl.js?v=171"></script>
   <script defer src="app-start.js?v=169"></script>
-  <script defer src="traffic-gl.js?v=164"></script>
+  <script defer src="traffic-gl.js?v=165"></script>
+  <script defer src="sign-check.js?v=2"></script>
   <!-- B15: vēlā ielāde (lazy.js) — pēc kartes palaišanas, šajā secībā; data-init izsauc pēc faila -->
   <script type="text/x-cz-lazy" src="parking.js?v=94"></script>
-  <script type="text/x-cz-lazy" src="park-gl.js?v=162"></script>
+  <script type="text/x-cz-lazy" src="park-gl.js?v=164"></script>
   <script type="text/x-cz-lazy" src="park-dest-gl.js?v=94"></script>
-  <script type="text/x-cz-lazy" src="rides.js?v=160"></script>
-  <script type="text/x-cz-lazy" src="rides-ui.js?v=164" data-init="ridesInit"></script>
+  <script type="text/x-cz-lazy" src="rides.js?v=162"></script>
+  <script type="text/x-cz-lazy" src="rides-ui.js?v=167" data-init="ridesInit"></script>
+  <script type="text/x-cz-lazy" src="b1-core.js?v=1"></script>
+  <script type="text/x-cz-lazy" src="sign-read.js?v=1"></script>
   <script type="text/x-cz-lazy" src="skins-art.js?v=125"></script>
   <script type="text/x-cz-lazy" src="skins.js?v=126"></script>
-  <script type="text/x-cz-lazy" src="shop.js?v=1"></script>
+  <script type="text/x-cz-lazy" src="shop.js?v=2"></script>
   <script type="text/x-cz-lazy" src="garage.js?v=159" data-init="garageInit"></script>
   <script type="text/x-cz-lazy" src="presence.js?v=158" data-init="presenceInit"></script>
 </body>
