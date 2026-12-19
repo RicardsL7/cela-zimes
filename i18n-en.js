@@ -529,6 +529,8 @@
   "Foto nav pieejams.": "Photo not available.",
   "Foto neizdevās ielādēt.": "Couldn't load the photo.",
   "Foto neizdevās sagatavot — nofotografē vēlreiz.": "The photo could not be prepared — take it again.",
+  "Foto nolasīšana šobrīd nav pieejama — mēģini vēlreiz vēlāk.": "Photo reading is not available right now — try again later.",
+  "Zīmes šobrīd neizdevās nolasīt — mēģini vēlreiz pēc brīža.": "Could not read the signs right now — try again in a moment.",
   "Foto nolasīšana šajā versijā nav pieejama.": "Photo reading is not available in this version.",
   "Foto nolasīšanai vajag kontu — mēģini vēlreiz pēc brīža.": "Reading a photo needs an account — try again in a moment.",
   "Foto: Mapillary — plāksnītes zem zīmes rāda laiku un zonu": "Photo: Mapillary — plates under the sign show the time and zone",

@@ -134,6 +134,8 @@ jobs:
         run: node tests/gate-fit.js . "$RUNNER_TEMP/gate-fit"
       - name: B1 zīmes no foto (preview)
         run: node tests/b1-smoke.js . "$RUNNER_TEMP/b1"
+      - name: B1 angliski un krieviski (Z6) — piekrišanas kartīte, JĀ / NĒ kartītes, kļūdas — ekrānā nav latviešu teksta
+        run: node tests/b1-i18n.js . "$RUNNER_TEMP/b1-i18n"
       # B15: vietne, kas tiks izvietota — tīra kopija, saspiesti faili, versijas pēc satura; tie paši testi būvētajai vietnei
       - name: Vietnes būvēšana (B15)
         run: |
