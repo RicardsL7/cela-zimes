@@ -49,19 +49,31 @@ const B1_PERMIT_GENERIC = new Set(['riga', 'rigas', 'centrs', 'centra', 'centru'
   'city', 'only', 'except', 'korpuss', 'korpusa', 'kvartals', 'kvartala', 'maja', 'nr']);
 const B1_PERMIT_GENERIC_ROOT = /^(klient|pircej|apmeklet|viesi|viesn|veikal|customer|client|guest|shop|store|visitor|resident|iedzivot|darbinie|staff|employ)/;
 const b1Generic = w => B1_PERMIT_GENERIC.has(w) || B1_PERMIT_GENERIC_ROOT.test(w);
-const b1Exact = w => /^\d+$/.test(w) || w.length === 1 || (/\d/.test(w) && /[a-z]/.test(w));
+// Divu burtu vārdi, kas nav kodi (saikļi, prievārdi, „Nr.”) — citi divu burtu vārdi („RA”, „II”) ir precīzi
+const B1_SHORT_WORDS = new Set(['ar', 'un', 'no', 'uz', 'pa', 'ir', 'nr', 'as', 'to', 'of', 'in', 'on', 'at', 'by', 'or', 'an', 'if', 'ja', 'ka', 'ne', 'pr', 'st', 'iz']);
+const b1Exact = w => /^\d+$/.test(w) || w.length === 1 || (w.length === 2 && !B1_SHORT_WORDS.has(w)) || (/\d/.test(w) && /[a-z]/.test(w));
+// Laiks un ilgums („19-8”, „7.00-18.00”, „1,5 h”, „90 min”) neidentificē atļauju — pirms salīdzināšanas izmet
+const b1NoTimes = t => String(t || '').replace(/\d{1,2}[:.]\d{2}\s*[-–—]\s*\d{1,2}[:.]\d{2}/g, ' ').replace(/(^|\s)\d{1,2}\s*[-–—]\s*\d{1,2}(?=[\s.,;!]|$)/g, ' ')
+  .replace(/\d+(?:[.,]\d+)?\s*(?:h|min|st|stundas?|minūtes?|minutes?)(?=[\s.,;!]|$)/gi, ' ');
+// Zonas / mājas / korpusa apzīmējums jebkurā plāksnē („Zona B”, „Mājai Nr. 2”) — jāsakrīt arī tad, ja tas nav izņēmuma plāksnē
+const B1_MARK_RE = /^(zona|zonas|zonai|zone|maja|majai|majas|nr|korpuss|korpusa|korpusam|kvartals|kvartala|sekcija|sekcijas|maju)$/;
 // Vārdi no teksta → { words: nozīmīgie (≥ 3 burti, bez „tikai”, „atļauja”, juridiskās formas), exact: precīzie }
 function b1PermitTokens(text) {
-  const t = b1Fold(text).split(' ').filter(Boolean);
+  const t = b1Fold(b1NoTimes(text)).split(' ').filter(Boolean);
   return { words: t.filter(w => !b1Exact(w) && w.length >= 3 && !B1_PERMIT_STOP.has(w) && !B1_PERMIT_LEGAL.has(w)), exact: t.filter(b1Exact) };
 }
 const b1PermitWords = name => b1PermitTokens(name).words;
 const b1Distinct = words => words.filter(w => !b1Generic(w));
 // Identificējošs: ne vispārīgs vārds vai kods ar burtiem un cipariem („R1”, „A12”) — tīrs skaitlis vai viens burts vien nepietiek
-const b1HasId = T => b1Distinct(T.words).length > 0 || T.exact.some(w => /\d/.test(w) && /[a-z]/.test(w));
+const b1HasId = T => b1Distinct(T.words).length > 0;   // kods vien („R1”) neidentificē — tāds var būt vairākās pilsētās
+function b1Marks(text) {
+  const t = b1Fold(b1NoTimes(text)).split(' ').filter(Boolean), out = [];
+  for (let i = 0; i < t.length - 1; i++) if (B1_MARK_RE.test(t[i])) { let j = i + 1; if (t[j] === 'nr' && j + 1 < t.length) j++; if (b1Exact(t[j])) out.push(t[j]); }
+  return out;
+}
 // Vārds tekstā ar locījumu: ≤ 5 burti — tieši; garākiem kopīgs sākums ≥ garums − 2 („iedzīvotāja” ~ „iedzīvotājiem”)
 function b1WordIn(w, words) {
-  if (w.length <= 5) return words.includes(w);
+  if (w.length <= 5) return words.some(x => x === w || (w.length >= 4 && x.length - w.length <= 2 && x.length - w.length >= -2 && (x.startsWith(w) || w.startsWith(x))));
   const k = w.length - 2;
   return words.some(x => x === w || (x.length >= k && x.slice(0, k) === w.slice(0, k)));
 }
@@ -84,6 +96,7 @@ function b1PermitMatch(s, permits) {
   const cats = s.kind === 'parking' || s.kind === 'paid_zone' ? s.only_for : s.except_for;
   if (!cats || !cats.length || !Array.isArray(permits) || !permits.length) return null;
   const A = b1PermitTokens(s.plate_texts.join(' ')), K = b1PermitTokens(b1PermitPlates(s).join(' '));
+  for (const x of b1Marks(s.plate_texts.join(' '))) if (!K.exact.includes(x)) K.exact.push(x);
   for (const p of permits) {
     if (!p || !B1_PERMIT_KINDS.includes(p.kind)) continue;
     if ((p.kind === 'disabled' || p.kind === 'ev') && cats.includes(p.kind)) return { sure: true, permit: p };
@@ -108,8 +121,8 @@ function b1PermitSuggest(s) {
   const kind = ['disabled', 'ev', 'residents', 'permit'].find(k => cats.includes(k)) || null;
   if (!kind) return null;
   if (kind === 'disabled' || kind === 'ev') return { kind, name: '' };
-  const t = b1PermitPlates(s).join(' ');
-  const name = t.replace(/^\s*(tikai|izņemot)\s+(ar\s+)?/i, '').replace(/\s+(atļaujām|atļaujas|atļauju|transportam)\.?\s*$/i, '').trim();
+  const name = b1PermitPlates(s).map(t => t.replace(/^\s*(tikai|izņemot)\s+(ar\s+)?/i, '').replace(/(^|\s+)(ar\s+)?(atļaujām|atļaujas|atļauju|transportam)\.?\s*$/i, '').trim())
+    .filter(Boolean).join(' ');
   return b1Distinct(b1PermitWords(name)).length ? { kind, name } : null;
 }
 

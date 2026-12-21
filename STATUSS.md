@@ -2165,6 +2165,7 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
   `b1PermitSuggest` nepiedāvā atļauju, kas nekad nesakristu. Vecās klienta atļaujas bez veikala — izmestas.
 - `sign-read.js`: atļaujas formā klientam jānorāda veikals („Veikals kā uz zīmes”, „piem. LIDL”); LV / EN / RU.
 - Neatkarīgs pārskats (aģents): atrada 8 papildu gadījumus (mājas / korpusa numuri, zonas A/B, „Klienta”, „Depo”, pēdiņas,
-  ieteikumu poga) — visi izlaboti un ir testos.
+  ieteikumu poga) — visi izlaboti; 2. pārskats — vēl 5 (divu burtu kodi „RA”, „II”; zona / māja citā plāksnē; tikai kods
+  „R1” → „varbūt”; laiks „19-8” izņēmuma plāksnē; ieteikuma nosaukums) — izlaboti, testos.
 - Testi: run.js B1 21.12 (+27 gadījumi; „Tikai Rīgas iedzīvotājiem” + „Rīgas iedzīvotāja atļauja” un īsais „Rīdzene” tagad
   „varbūt” — tieši tas, ko audits / pārskats atzina par nedrošu), b1-smoke (klienta forma). Ar veco kodu krīt.

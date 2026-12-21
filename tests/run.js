@@ -8330,7 +8330,19 @@ test('15.12 Z4: piekrišanas logs mazā ekrānā — kompaktāk zemos ekrānos, 
     eq(R(['Tikai „Anniņmuižas nami” 5. korpusa iedzīvotājiem'], 'residents', 'Anniņmuižas nami 3. korpuss'), 'maybe', 'korpuss 5 ≠ 3');
     eq(R(['Tikai ar Purvciema A atļaujām'], 'permit', 'Purvciema B atļauja', 'permit'), 'maybe', 'zona A ≠ B');
     eq(R(['Tikai Jūrmalas iedzīvotājiem', 'Zona B'], 'residents', 'Jūrmalas iedzīvotāja atļauja, zona A'), 'maybe', 'zona B citā plāksnē ≠ A');
-    eq(R(['7.00-18.00', 'Tikai ar R1 zonas atļaujām'], 'permit', 'R1 zonas atļauja', 'permit'), 'sure', 'kods R1 identificē (laiks citā plāksnē netraucē)');
+    eq(R(['7.00-18.00', 'Tikai ar Imantas R1 zonas atļaujām'], 'permit', 'Imantas R1 zonas atļauja', 'permit'), 'sure', 'nosaukums + kods R1 (laiks citā plāksnē netraucē)');
+    eq(R(['Tikai ar R1 zonas atļaujām'], 'permit', 'R1 zonas atļauja', 'permit'), 'maybe', 'tikai kods R1 — var būt citas pilsētas R1 (2. pārskats)');
+    // 2. pārskats: divu burtu kodi, zona / māja citā plāksnē, laiks izņēmuma plāksnē, īsi locījumi
+    eq(R(['Tikai ar Imantas RA atļaujām'], 'permit', 'Imantas RB', 'permit'), 'maybe', 'RA ≠ RB');
+    eq(R(['Tikai ar Imantas RA atļaujām'], 'permit', 'Imantas', 'permit'), 'maybe', 'atļaujā nav RA');
+    eq(R(['Tikai ar Imantas RA atļaujām'], 'permit', 'Imantas RA', 'permit'), 'sure', 'Imantas RA = Imantas RA');
+    eq(R(['Tikai DzĪB „Ozols II” iedzīvotājiem'], 'residents', 'DzĪB "Ozols"'), 'maybe', 'Ozols II ≠ Ozols');
+    eq(R(['Tikai Jūrmalas iedzīvotājiem', 'Zona B'], 'residents', 'Jūrmalas iedzīvotāja atļauja'), 'maybe', 'zona B citā plāksnē, atļaujā nav');
+    eq(R(['Tikai Jūrmalas iedzīvotājiem', 'Zona B'], 'residents', 'Jūrmalas iedzīvotāja atļauja zona B'), 'sure', 'zona B abās');
+    eq(R(['Tikai Dzirciema iedzīvotājiem', 'Mājai Nr. 2'], 'residents', 'Dzirciema iedzīvotājs'), 'maybe', 'māja Nr. 2 citā plāksnē');
+    eq(R(['Tikai DzĪB „Anniņmuižas nami” iedzīvotājiem 19-8'], 'residents', 'DzĪB „Anniņmuižas nami”'), 'sure', 'laiks 19-8 netraucē');
+    eq(R(['Tikai Teikas iedzīvotājiem'], 'residents', 'Teika'), 'sure', 'Teika ~ Teikas (īss vārds, ±2 burti)');
+    eq(JSON.stringify(B.b1PermitSuggest(S({ kind: 'parking', only_for: ['permit'], plate_texts: ['DzĪB „Anniņmuižas nami”', 'Tikai ar atļaujām'] }))), JSON.stringify({ kind: 'permit', name: 'DzĪB „Anniņmuižas nami”' }), 'poga: nosaukums no katras plāksnes atsevišķi');
     eq(R(['Tikai ar R1 zonas atļaujām'], 'permit', 'R12 zona', 'permit'), 'maybe', 'R1 ≠ R12');
     eq(R(['Tikai klientiem'], 'customers', 'Klienta', 'customers'), 'null', 'klients „Klienta” — vispārīgs vārds');
     eq(R(['Tikai veikala pircējiem'], 'customers', 'pircējs', 'customers'), 'null', '„pircējs” — vispārīgs vārds');
