@@ -159,6 +159,12 @@ function jpegInfo(b) {
     // 21.12 regresija: bezmaksas laiks ar disku, ZONA, „Iebraukt aizliegts”, tikai klientiem
     await card('45 min bez maksas (disks)', [S({ kind: 'parking', paid: true, max_stay_min: 45, plate_texts: ['45 min. bez maksas norādot stāvēšanas laiku'] })]);
     await card('ZONA — visā zonā', [S({ kind: 'no_parking', zone: true, except_for: ['permit'] }), S({ kind: 'no_entry', except_for: ['permit'] })]);
+    await card('tikai ar atļauju (poga)', [S({ kind: 'parking', zone: true, only_for: ['permit'], plate_texts: ['Tikai ar DzĪB "Anniņmuižas nami" atļaujām'], box: [50, 300, 800, 700] })]);
+    await page.click('#parkBody .b1-iperm'); await check('atļaujas forma');
+    await page.click('#parkBody .b1-pf-save');
+    await page.waitForFunction(() => !document.querySelector('#parkBody .b1-pform'), null, { timeout: 5000 });
+    heads.push(LANG + ' ar atļauju: ' + await page.evaluate(() => document.querySelector('#parkBody .pk-head').textContent)); await check('ar atļauju');
+    await page.evaluate(() => localStorage.removeItem('cz.b1.permits'));
     await card('tikai klientiem', [S({ kind: 'parking', paid: true, only_for: ['customers'], when: '06:00-24:00', plate_texts: ['1,5 h bez maksas'] })]);
     await card('papildzīme nenolasāma', [S({ kind: 'parking', plates_unreadable: true })]);
     await card('laiks nesaprotams', [S({ kind: 'parking', when: 'skolas dienās' })]);

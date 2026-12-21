@@ -492,9 +492,9 @@ async function parkCheck(lat, lng, opts = {}) {
 function parkSaveCar(p) {
   const v = p.verdict;
   const car = { lat: p.lat, lng: p.lng, dir: p.dir, t: Date.now(), state: v.state, headline: v.headline,
-    until: v.until ? +v.until : null, remindAt: null };
+    until: v.until ? +v.until : null, remindAt: null, reminders: null };
   const old = parkLoadCar();
-  if (old && distM(old.lat, old.lng, p.lat, p.lng) < 25 && old.remindAt) car.remindAt = old.remindAt;   // tā pati vieta — atgādinājums paliek
+  if (old && distM(old.lat, old.lng, p.lat, p.lng) < 25 && old.remindAt) { car.remindAt = old.remindAt; car.reminders = old.reminders || null; }   // tā pati vieta — atgādinājums paliek
   parkStore(car);
   parkShowCar();
 }
@@ -558,6 +558,7 @@ function installParkGrip() {
 }
 function closeParkSheet() {
   parkSeq++;
+  if (typeof b1Forget === 'function') b1Forget(parkCur);              // B1: foto tikai atmiņā — līdz kartītes aizvēršanai
   $('parkSheet').hidden = true;
   document.documentElement.classList.remove('parking');
   clearInterval(parkTick);
@@ -598,6 +599,8 @@ function parkRender() {
   card.querySelector('.pk-sub').textContent = v.sub;
   card.querySelector('.pk-conf').textContent = p.ctx.osmPending ? 'Papildina ar pārejām, pieturām un stāvlaukumiem…' : v.confidenceText;
   body.appendChild(card);
+  // B1 (PREVIEW): „Kāpēc tā?” (foto ar rāmi — tikai atmiņā) un „Man ir šī atļauja” (sign-read.js)
+  if (v.b1 && typeof b1CardExtras === 'function') b1CardExtras(p, body);
   if (p.ctx.osmWay || p.ctx.area) {
     const where = document.createElement('p');
     where.className = 'pk-where';
@@ -616,12 +619,14 @@ function parkRender() {
   };
   const car = parkLoadCar();
   const isCar = car && distM(car.lat, car.lng, p.lat, p.lng) < 25;
-  if (v.remindAt) {
-    const armed = isCar && car.remindAt && Math.abs(car.remindAt - v.remindAt) < 60000;
+  const rems = parkReminders(v);
+  if (rems.length) {
+    const armed = isCar && car.remindAt && Math.abs(car.remindAt - rems[0].at) < 60000;
+    const when = rems.map(r => pkWhen(r.at, new Date())).join(' un ');
     btn('pk-remind' + (armed ? ' on' : ''), '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3.5a5.5 5.5 0 0 0-5.5 5.5v3.6L5 15.5h14l-1.5-2.9V9A5.5 5.5 0 0 0 12 3.5Z" fill="currentColor"/><path d="M10 18a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
-      armed ? 'Atgādināšu ' + pkWhen(v.remindAt, new Date()) : 'Atgādināt ' + pkWhen(v.remindAt, new Date()), () => parkSetReminder(p), 'Atgādinājums lietotnē (kamēr lietotne ir atvērta)');
+      armed ? 'Atgādināšu ' + when : 'Atgādināt ' + when, () => parkSetReminder(p), 'Atgādinājums lietotnē (kamēr lietotne ir atvērta)');
     btn('pk-cal', '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>',
-      'Kalendārā', () => parkCalendar(p), 'Pievienot telefona kalendāram — atgādinās vienmēr');
+      rems.length > 1 ? `Kalendārā (${rems.length})` : 'Kalendārā', () => parkCalendar(p), 'Pievienot telefona kalendāram — atgādinās vienmēr');
   }
   if (!p.ctx.area && p.ctx.roadKnown) btn('pk-flip', '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 4v14m0 0-3-3m3 3 3-3M17 20V6m0 0-3 3m3-3 3 3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     'Otrā virzienā', () => parkCheck(p.lat, p.lng, { dir: (p.dir + 180) % 360, own: p.own }), 'Mašīna stāv pretējā virzienā vai otrā ielas pusē');
@@ -835,44 +840,67 @@ async function parkWalkToCar(car, label) {
 // ---------- Atgādinājums ----------
 // Audits 21.12 Nr. 17: paziņojums un kalendāra notikums ir ārpus lapas — i18n.js tos netulko (tulko tikai DOM), tāpēc czT
 const parkTr = s => (typeof czT === 'function' ? czT(s) : s);
+// 21.12: vairāki atgādinājumi pēc kārtas (B1: bezmaksas laika beigas un aizlieguma sākums); parasti — viens (parkVerdict remindAt)
+function parkReminders(v) {
+  if (Array.isArray(v.reminders)) return v.reminders;
+  if (!v.remindAt) return [];
+  return [{ at: v.remindAt, end: v.until || null, kind: 'ban',
+    text: v.until ? `No ${pkWhen(v.until, v.remindAt)} mašīnu te atstāt nedrīkst. Pārliec to!` : 'Laiks pārlikt mašīnu.' }];
+}
 function parkReminderText(car) {
   const u = car.until ? new Date(car.until) : null;
   return u ? `No ${pkWhen(u, new Date())} mašīnu te atstāt nedrīkst. Pārliec to!` : 'Laiks pārlikt mašīnu.';
 }
+// Saglabātās mašīnas atgādinājumi (vecais formāts — viens remindAt)
+function parkCarRems(car) {
+  if (!car) return [];
+  if (Array.isArray(car.reminders) && car.reminders.length) return car.reminders;
+  return car.remindAt ? [{ at: car.remindAt, text: parkReminderText(car), fired: !!car.fired }] : [];
+}
 async function parkSetReminder(p) {
-  if (!p.verdict.remindAt) return;
+  const rems = parkReminders(p.verdict);
+  if (!rems.length) return;
   if (p.own === false && !(parkLoadCar() && distM(parkLoadCar().lat, parkLoadCar().lng, p.lat, p.lng) < 25)) parkSaveCar(p);
   const car = parkLoadCar();
-  car.remindAt = +p.verdict.remindAt; car.until = p.verdict.until ? +p.verdict.until : car.until;
+  car.reminders = rems.map(r => ({ at: +r.at, end: r.end ? +r.end : null, text: r.text, fired: false }));
+  car.remindAt = car.reminders[0].at; car.fired = false;
+  car.until = p.verdict.until ? +p.verdict.until : car.until;
   parkStore(car);
   try { if ('Notification' in window && Notification.permission === 'default') await Notification.requestPermission(); } catch {}
   parkArmReminder(car);
   parkShowCar();
   parkRender();
-  parkToast(`Atgādināšu ${pkWhen(p.verdict.remindAt, new Date())}. Drošākam atgādinājumam pievieno arī kalendāram.`);
+  parkToast(`Atgādināšu ${rems.map(r => pkWhen(r.at, new Date())).join(' un ')}. Drošākam atgādinājumam pievieno arī kalendāram.`);
 }
 function parkArmReminder(car) {
   clearTimeout(parkReminderTimer);
-  if (!car || !car.remindAt) return;
-  const ms = car.remindAt - Date.now();
-  if (ms <= 0) { if (ms > -30 * 60000 && !car.fired) parkFire(car); return; }
+  const next = parkCarRems(car).find(r => !r.fired);
+  if (!next) return;
+  const ms = next.at - Date.now();
+  if (ms <= 0) { if (ms > -30 * 60000) parkFire(car); else { next.fired = true; parkStore(car); parkArmReminder(car); } return; }
   parkReminderTimer = setTimeout(() => parkFire(parkLoadCar() || car), Math.min(ms, 2 ** 31 - 1));
 }
 function parkFire(car) {
-  if (!car || car.fired) return;
-  car.fired = true; parkStore(car);
-  const text = parkReminderText(car);
-  try { if ('Notification' in window && Notification.permission === 'granted') new Notification(parkTr('Ceļa Zīmes — mašīna'), { body: parkTr(text), tag: 'cz-park' }); } catch {}
+  if (!car) return;
+  const rems = parkCarRems(car), r = rems.find(x => !x.fired && x.at <= Date.now() + 1000);
+  if (!r) { parkArmReminder(car); return; }
+  r.fired = true;
+  if (Array.isArray(car.reminders) && car.reminders.length) { car.reminders = rems; const n = rems.find(x => !x.fired); car.remindAt = n ? n.at : r.at; car.fired = !n; }
+  else car.fired = true;
+  parkStore(car);
+  const text = r.text || parkReminderText(car);
+  try { if ('Notification' in window && Notification.permission === 'granted') new Notification(parkTr('Ceļa Zīmes — mašīna'), { body: parkTr(text), tag: 'cz-park-' + r.at }); } catch {}
   try { navigator.vibrate && navigator.vibrate([250, 120, 250, 120, 400]); } catch {}
   parkToast(text, true);
   parkUpdateCarChip();
+  parkArmReminder(car);
 }
 function parkCalendar(p) {
-  const v = p.verdict;
-  if (!v.remindAt) return;
-  const ics = parkIcs({ start: v.remindAt, end: v.until || new Date(v.remindAt.getTime() + 15 * 60000),
-    title: parkTr('Pārliec mašīnu'), text: (v.until ? parkTr(`No ${pkWhen(v.until, v.remindAt)} te stāvēt aizliegts.`) + ' ' : '') + 'Ceļa Zīmes',
-    lat: p.lat, lng: p.lng, alarmMin: 0, uid: 'park-' + Math.round(p.lat * 1e5) + '-' + Math.round(p.lng * 1e5) + '-' + (+v.remindAt) + '@cela-zimes' });
+  const v = p.verdict, rems = parkReminders(v);
+  if (!rems.length) return;
+  const ics = parkIcs({ events: rems.map(r => ({ start: r.at, end: r.end || new Date(r.at.getTime() + 15 * 60000),
+    title: parkTr(r.kind === 'free' ? 'Beidzas bezmaksas laiks' : 'Pārliec mašīnu'), text: parkTr(r.text) + ' · Ceļa Zīmes',
+    uid: 'park-' + Math.round(p.lat * 1e5) + '-' + Math.round(p.lng * 1e5) + '-' + (+r.at) + '@cela-zimes' })), lat: p.lat, lng: p.lng, alarmMin: 0 });
   const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
   const a = document.createElement('a');
   a.href = url; a.download = 'parvietot-masinu.ics';

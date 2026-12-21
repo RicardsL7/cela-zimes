@@ -32,6 +32,47 @@ function b1Norm(s) {
 const b1IsZone = s => s.zone === true || /\bZONA\b/i.test(s.name || '') || s.plate_texts.some(t => /^\s*ZONA\s*$/i.test(t));
 // „Iebraukt aizliegts” (p3: kind no_entry; p2: other + nosaukums)
 const b1IsNoEntry = s => s.kind === 'no_entry' || (s.kind === 'other' && /no[\s_-]*entry|do not enter|iebraukt aizliegts/i.test(s.name || ''));
+// ---------- 21.12: „Man ir atļauja” (glabājas TIKAI ierīcē; sign-read.js b1PermitsLoad) ----------
+// Atļauja: { kind: 'permit'|'residents'|'disabled'|'ev'|'customers', name: 'DzĪB "Anniņmuižas nami"' }
+const B1_PERMIT_KINDS = ['permit', 'residents', 'disabled', 'ev', 'customers'];
+const B1_PERMIT_NAME = { permit: 'Atļauja', residents: 'Iedzīvotāja atļauja', disabled: 'Invalīda karte', ev: 'Elektroauto', customers: 'Klients' };
+const B1_PERMIT_STOP = new Set(['tikai', 'iznemot', 'atlauju', 'atlaujam', 'atlaujas', 'atlauja', 'transportam', 'transportlidzekliem',
+  'auto', 'automasinam', 'stavvieta', 'stavvietas', 'karte', 'kartem', 'kartes', 'iedzivotajiem', 'iedzivotaju', 'iedzivotaja', 'iedzivotajs', 'klientiem', 'klients', 'the', 'and']);
+const b1Fold = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+// Nozīmīgie vārdi no atļaujas nosaukuma (≥ 3 burti, bez „tikai”, „atļauja” u. tml.)
+const b1PermitWords = name => b1Fold(name).split(' ').filter(w => w.length >= 3 && !B1_PERMIT_STOP.has(w));
+// Vārds tekstā ar locījumu: kopīgs sākums ≥ max(4, garums − 2) („iedzīvotāja” ~ „iedzīvotājiem”)
+function b1WordIn(w, words) {
+  const k = Math.max(Math.min(4, w.length), w.length - 2);
+  return words.some(x => x === w || (x.length >= k && w.length >= k && x.slice(0, k) === w.slice(0, k)));
+}
+// Zīmes „tikai …” / „izņemot …” un mūsu atļaujas → { sure, permit } | { maybe } | null
+//   sure: veids sakrīt (invalīdi, elektroauto, klienti) VAI nosaukta atļauja, kuras VISI nozīmīgie vārdi ir zīmes tekstā;
+//   maybe: zīme prasa atļauju / iedzīvotāja atļauju, bet nosaukums nesakrīt vai uz zīmes nav nosaukuma.
+function b1PermitMatch(s, permits) {
+  const cats = s.kind === 'parking' || s.kind === 'paid_zone' ? s.only_for : s.except_for;
+  if (!cats || !cats.length || !Array.isArray(permits) || !permits.length) return null;
+  const words = b1Fold(s.plate_texts.join(' ')).split(' ').filter(Boolean);
+  for (const p of permits) {
+    if (!p || !B1_PERMIT_KINDS.includes(p.kind)) continue;
+    if ((p.kind === 'disabled' || p.kind === 'ev' || p.kind === 'customers') && cats.includes(p.kind)) return { sure: true, permit: p };
+    if ((p.kind === 'permit' || p.kind === 'residents') && (cats.includes('permit') || cats.includes('residents') || cats.includes('other'))) {
+      const w = b1PermitWords(p.name);
+      if (w.length && w.every(x => b1WordIn(x, words))) return { sure: true, permit: p };
+    }
+  }
+  return cats.some(c => c === 'permit' || c === 'residents') ? { maybe: true } : null;
+}
+// Ieteikums pogai „Man ir šī atļauja”: veids un nosaukums no zīmes teksta
+function b1PermitSuggest(s) {
+  const cats = s.kind === 'parking' || s.kind === 'paid_zone' ? s.only_for : s.except_for;
+  const kind = ['disabled', 'ev', 'residents', 'permit'].find(k => cats.includes(k)) || (cats.includes('other') ? 'permit' : null);
+  if (!kind) return null;
+  const t = s.plate_texts.find(x => /atļauj|iedzīvotāj|invalīd|kart/i.test(x)) || '';
+  const name = t.replace(/^\s*(tikai|izņemot)\s+(ar\s+)?/i, '').replace(/\s+(atļaujām|atļaujas|atļauju|transportam)\.?\s*$/i, '').trim();
+  return { kind, name: kind === 'disabled' || kind === 'ev' ? '' : name };
+}
+
 // Laika aizliegums plāksnes TEKSTĀ („Periodā 00:00 - 6:00 autostāvvietu izmantot aizliegts!”) → opening_hours vai null
 function b1TextBan(s) {
   for (const t of s.plate_texts) {
@@ -89,7 +130,7 @@ function b1Label(s) {
 }
 
 // AI nolasījums → parkVerdict konteksts (foto zīmes + vietas noteikumi no base, ja ir)
-function b1Context(base, read) {
+function b1Context(base, read, permits) {
   // Zīmes ir foto — ceļa un virziena dati tām nav vajadzīgi (pārejas, krustojumi u. c. no base paliek, ja zināmi)
   const ctx = Object.assign({ osmOk: true, acc: 6, country: 'LV', zone: 'Europe/Riga', near: {} }, base || {}, { roadKnown: true, dirKnown: true });
   const signs = (ctx.signs || []).slice(), ref = { b1: true };
@@ -98,13 +139,17 @@ function b1Context(base, read) {
     const s = b1Norm(s0);
     if (!B1_KINDS.includes(s.kind)) continue;
     const cond = b1Cond(s.when);
+    const pm = b1PermitMatch(s, permits);
+    if (pm && pm.sure) { ctx.b1Permit = pm.permit; ctx.b1PermitSign = s; }
+    else if (pm && pm.maybe) ctx.b1PermitMaybe = s;
+    if ((s.kind === 'no_stopping' || s.kind === 'no_parking') && pm && pm.sure) continue;          // „izņemot ar …” — tava atļauja
     if ((s.kind === 'no_stopping' || s.kind === 'no_parking') && b1ForUs(s))
       signs.push({ kind: s.kind === 'no_stopping' ? 'no-stopping' : 'no-parking', at: -5, cond, sure: true, tow: s.tow, title: B1_NAME[s.kind], ref });
     else if (s.kind === 'no_parking_odd' || s.kind === 'no_parking_even')
       signs.push({ kind: 'no-parking', at: -5, cond: b1Parity(s.kind === 'no_parking_odd'), sure: true, tow: s.tow, title: B1_NAME[s.kind], ref });
     else if (s.kind === 'parking' || s.kind === 'paid_zone') {
       // Stāvvieta „tikai …” (atļaujas, invalīdi, …) — mums tajā laikā stāvēt aizliegts
-      if (!b1ForUs(s)) { signs.push({ kind: 'no-parking', at: -5, cond, sure: true, tow: s.tow, title: B1_NAME[s.kind] + ' — ' + b1Label(s), ref }); continue; }
+      if (!b1ForUs(s) && !(pm && pm.sure)) { signs.push({ kind: 'no-parking', at: -5, cond, sure: true, tow: s.tow, title: B1_NAME[s.kind] + ' — ' + b1Label(s), ref }); continue; }
       const free = b1Free(s);
       if (s.paid || s.kind === 'paid_zone') fee = { test: cond ? d => cond.test(d) : null, label: cond ? cond.ui : '' };
       // Bezmaksas laiks nav maksimālais laiks (AI to dažreiz liek max_stay_min) — pēc tā maksā, nevis jābrauc prom
@@ -142,7 +187,8 @@ function b1Quality(rgba, w, h) {
 }
 
 // Lēmums lietotnes kartītei (parkVerdict formā: state, headline, sub, until, remindAt, reasons, …)
-function b1Decide(base, read, now = new Date()) {
+function b1Decide(base, read, now = new Date(), opts = {}) {
+  const permits = Array.isArray(opts.permits) ? opts.permits : typeof b1PermitsLoad === 'function' ? b1PermitsLoad() : [];
   const doubt = b1Doubt(read);
   const all = ((read && read.signs) || []).map(b1Norm);
   const lines = all.filter(s => B1_KINDS.includes(s.kind))
@@ -154,7 +200,7 @@ function b1Decide(base, read, now = new Date()) {
   if (doubt) return { state: 'unknown', headline: 'NEVAR DROŠI NOTEIKT', sub: doubt, until: null, from: null, remindAt: null, b1: true,
     reasons: lines.length ? lines : [{ level: 'info', text: 'Stāvēšanai nozīmīgas zīmes foto nav atrastas', src: 'tavs foto · AI nolasīja' }],
     confidence: 'low', confidenceText: 'Pārbaudi zīmes pats vai nofotografē vēlreiz', proof: null };
-  const ctx = b1Context(base, read);
+  const ctx = b1Context(base, read, permits);
   if (B1_T.timesSetZone) B1_T.timesSetZone(ctx.zone || 'Europe/Riga');
   const v = Object.assign({}, B1_P.parkVerdict(ctx, now));
   // Maksa / ilgums no foto (parkVerdict tos sauc par OpenStreetMap, jo tie iet caur ctx.osm)
@@ -168,6 +214,16 @@ function b1Decide(base, read, now = new Date()) {
   for (const r of reasons) if (/^zīme \d+ m aiz tevis/.test(r.src || '')) r.src = zone ? 'tavs foto · visā zonā' : 'tavs foto';
   if (ctx.b1Customers) { reasons.push({ level: 'warn', text: 'Tikai klientiem', src: 'tavs foto' }); if (v.state === 'ok') v.state = 'warn'; }
   if (all.some(b1IsNoEntry) && v.state === 'ok') v.state = 'warn';
+  // 21.12: atļauja (tikai ierīcē) — „JĀ — tev ir atļauja” (oranžs: derīgumu un redzamību lietotne nezina)
+  const permitYes = !!ctx.b1Permit && v.state !== 'no' && v.state !== 'unknown';
+  if (ctx.b1Permit) {
+    const nm = ctx.b1Permit.name ? '„' + ctx.b1Permit.name + '”' : B1_PERMIT_NAME[ctx.b1Permit.kind];
+    reasons.unshift({ level: 'ok', text: 'Tava atļauja sakrīt ar zīmi: ' + nm, detail: 'saglabāta tikai šajā ierīcē', src: 'tavs foto' });
+    if (v.state === 'ok') v.state = 'warn';
+  } else if (ctx.b1PermitMaybe && v.state === 'no')
+    reasons.push({ level: 'info', text: 'Ja tev ir šīs vietas atļauja, te drīkst stāvēt — pārbaudi, vai tā der šai zīmei', src: 'tavs foto' });
+  const askSign = all.find(s => B1_KINDS.includes(s.kind) && b1PermitSuggest(s));
+  const ask = !ctx.b1Permit && askSign ? b1PermitSuggest(askSign) : null;
   // Bezmaksas laiks maksas stāvvietā: „JĀ, 45 min bez maksas” + norādi ierašanās laiku; pēc tam — par maksu
   const free = v.state !== 'no' && v.state !== 'unknown' && v.paid ? ctx.b1Free : null;
   let freeEnd = null;
@@ -181,17 +237,39 @@ function b1Decide(base, read, now = new Date()) {
   // Z6: JĀ / NĒ pēc lēmuma laukiem (stop, paid), nevis pēc latviešu virsraksta teksta
   const head = v.state === 'no' ? (v.stop ? 'NĒ — apstāties aizliegts' : 'NĒ — stāvēt nedrīkst')
     : v.state === 'unknown' ? 'NEVAR DROŠI NOTEIKT'
+      : permitYes && !freeEnd && !t ? 'JĀ — tev ir atļauja'
       : freeEnd ? `JĀ, ${fm} bez maksas`
         : paid ? (t ? `JĀ līdz ${t}, par maksu` : 'JĀ, par maksu') : check ? (t ? `JĀ līdz ${t}, bet pārbaudi` : 'JĀ, bet pārbaudi') : (t ? `JĀ līdz ${t}` : 'JĀ');
   if (freeEnd) {
     const fe = B1_P.pkWhen(freeEnd, now);
     v.sub = free.disc ? `Norādi ierašanās laiku (stāvēšanas disks) · bez maksas līdz ${fe}, pēc tam par maksu` : `Bez maksas līdz ${fe}, pēc tam par maksu`;
-    v.remindAt = new Date(freeEnd.getTime() - 15 * 60000);
     v.freeUntil = freeEnd;
     reasons.unshift({ level: 'warn', text: free.disc ? `Pirmās ${fm} bez maksas, ja norādi ierašanās laiku (stāvēšanas disks vai pulkstenis aiz stikla); pēc tam — par maksu` : `Pirmās ${fm} bez maksas; pēc tam — par maksu`, src: 'tavs foto' });
   }
-  return Object.assign({}, v, { headline: head, reasons: lines.concat(reasons), b1: true,
+  if (permitYes && !freeEnd) {
+    const nm = ctx.b1Permit.name ? '„' + ctx.b1Permit.name + '”' : B1_PERMIT_NAME[ctx.b1Permit.kind];
+    v.sub = t ? `līdz ${t} · ${nm} · pārliecinies, ka atļauja ir derīga un redzama` : `${nm} · pārliecinies, ka atļauja ir derīga un redzama`;
+  }
+  // 21.12: atgādinājumi — bezmaksas laika beigas UN aizlieguma / maks. laika sākums (15 min pirms; ja tuvāk — 5 min)
+  const rem = [];
+  const before = d => new Date(d.getTime() - (d - now > 40 * 60000 ? 15 : 5) * 60000);
+  if (freeEnd) rem.push({ at: before(freeEnd), end: freeEnd, kind: 'free', text: `Beidzas bezmaksas laiks (${B1_P.pkWhen(freeEnd, now)}) — samaksā vai pārliec mašīnu` });
+  if (v.until && v.state !== 'no' && v.state !== 'unknown') {
+    const banSoon = reasons.some(r => /^No .* te stāvēt būs aizliegts$/.test(r.text));
+    rem.push({ at: before(v.until), end: v.until, kind: banSoon ? 'ban' : 'max',
+      text: banSoon ? `No ${t} stāvēt aizliegts — pārliec mašīnu` : `Beidzas atļautais stāvēšanas laiks (${t}) — pārliec mašīnu` });
+  }
+  v.reminders = rem.filter(r => r.at > now).sort((a, b) => a.at - b.at);
+  v.remindAt = v.reminders.length ? v.reminders[0].at : null;
+  // 21.12: „Kāpēc tā?” — zīmes, no kurām nāk lēmums (AI rāmis box: [ymin, xmin, ymax, xmax] 0…1000, p4)
+  const active = s => { const c = b1Cond(s.when); return !c || !!c.test(now); };
+  const decisive = s => v.state === 'no'
+    ? ((s.kind === 'no_stopping' || s.kind === 'no_parking' || s.kind === 'no_parking_odd' || s.kind === 'no_parking_even') && active(s)) || ((s.kind === 'parking' || s.kind === 'paid_zone') && !b1ForUs(s) && !(b1PermitMatch(s, permits) || {}).sure) || (s.kind === 'parking' && !!b1TextBan(s))
+    : s.kind === 'parking' || s.kind === 'paid_zone' || s.kind === 'zone_end' || s.kind === 'restriction_end' || (ctx.b1Permit && s === ctx.b1PermitSign);
+  const boxOk = b => Array.isArray(b) && b.length === 4 && b.every(x => typeof x === 'number' && x >= 0 && x <= 1000) && b[2] > b[0] && b[3] > b[1];
+  v.b1Boxes = all.filter(s => (B1_KINDS.includes(s.kind) || b1IsNoEntry(s)) && boxOk(s.box)).map(s => ({ box: s.box, main: !!decisive(s), label: b1Label(s) }));
+  return Object.assign({}, v, { headline: head, reasons: lines.concat(reasons), b1: true, b1Ask: ask,
     confidenceText: 'Zīmes no tava foto nolasīja AI — pārbaudi, vai tās attiecas uz vietu, kur stāvi' });
 }
 
-if (typeof module !== 'undefined') module.exports = { B1_MIN_CONF, B1_KINDS, b1Norm, b1Doubt, b1Context, b1Decide, b1Label, b1Free, b1IsZone, b1PlateOk, b1Quality };
+if (typeof module !== 'undefined') module.exports = { B1_MIN_CONF, B1_KINDS, b1Norm, b1Doubt, b1Context, b1Decide, b1Label, b1Free, b1IsZone, b1PlateOk, b1Quality, b1PermitMatch, b1PermitSuggest, B1_PERMIT_KINDS, B1_PERMIT_NAME };

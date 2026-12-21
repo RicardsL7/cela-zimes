@@ -182,6 +182,33 @@ function jpegInfo(b) {
   await page.click('#parkBody .pk-savecar');
   res.steps.carSaved = await page.evaluate(() => { const c = parkLoadCar(); return !!c && /JĀ līdz 07:00/.test(c.headline) && c.until === new Date('2026-12-07T07:00:00+02:00').getTime(); });
   res.steps.liveKeepsB1 = await page.evaluate(() => { parkRefreshLive(); return /JĀ līdz 07:00/.test(document.querySelector('#parkBody .pk-head').textContent); });
+  // b2) 21.12: divi atgādinājumi (bezmaksas beigas + aizlieguma sākums) un „Kāpēc tā?” — foto ar rāmi (p4 box)
+  reply = { body: { ok: true, prompt: 'p4', read: { unreadable: false, signs: [
+    S({ kind: 'parking', paid: true, when: '06:00-24:00', only_for: ['customers'], max_stay_min: 90, plate_texts: ['Veikala LIDL apmeklētājiem 1,5 h bez maksas'], box: [100, 80, 700, 480] }),
+    S({ kind: 'no_parking', when: '00:00-06:00', plate_texts: ['ZONA', '00.00-6.00'], box: [120, 540, 700, 920] })] } } };
+  await shoot();
+  await page.waitForFunction(() => /JĀ, 90 min bez maksas/.test(document.querySelector('#parkBody .pk-head').textContent), null, { timeout: 15000 });
+  res.steps.twoReminders = await page.evaluate(() => (document.querySelector('#parkBody .pk-remind') || {}).textContent);
+  res.steps.calTwo = await page.evaluate(() => (document.querySelector('#parkBody .pk-cal') || {}).textContent);
+  res.steps.why = await page.evaluate(() => { const w = document.querySelector('#parkBody .b1-why'); return w ? [w.querySelectorAll('.b1-why-box').length, w.querySelectorAll('.b1-why-box.main').length, /^blob:/.test(w.querySelector('img').src)] : null; });
+  await page.screenshot({ path: OUT + '-why.png' });
+  await page.click('#parkBody .pk-remind');
+  res.steps.carRems = await page.evaluate(() => { const c = parkLoadCar(); return c && c.reminders ? c.reminders.map(r => new Date(r.at).toTimeString().slice(0, 5)) : null; });
+  res.steps.noPhotoInCar = await page.evaluate(() => !JSON.stringify(parkLoadCar()).includes('blob:') && !Object.keys(localStorage).some(k => /blob:/.test(localStorage.getItem(k) || '')));
+  // b3) 21.12: „Man ir šī atļauja” → saglabā ierīcē → „JĀ — tev ir atļauja”; nekas netiek sūtīts
+  reply = { body: { ok: true, prompt: 'p4', read: { unreadable: false, signs: [S({ kind: 'parking', zone: true, only_for: ['permit'], plate_texts: ['Tikai ar DzĪB "Anniņmuižas nami" atļaujām'], box: [50, 300, 800, 700] })] } } };
+  await shoot();
+  await page.waitForFunction(() => /NĒ — stāvēt nedrīkst/.test(document.querySelector('#parkBody .pk-head').textContent), null, { timeout: 15000 });
+  const callsBefore = calls;
+  await page.click('#parkBody .b1-iperm');
+  res.steps.permitPrefill = await page.$eval('#parkBody .b1-pf-name', e => e.value);
+  await page.screenshot({ path: OUT + '-permit.png' });
+  await page.click('#parkBody .b1-pf-save');
+  await page.waitForFunction(() => /JĀ — tev ir atļauja/.test(document.querySelector('#parkBody .pk-head').textContent), null, { timeout: 5000 });
+  res.steps.permitYes = true;
+  res.steps.permitStored = await page.evaluate(() => localStorage.getItem('cz.b1.permits'));
+  res.steps.permitNotSent = calls === callsBefore;
+  res.steps.permitsRow = await page.evaluate(() => !document.getElementById('permitsRow').hidden);
   // c) Nedroša nolasīšana
   reply = { body: { ok: true, prompt: 'p2', read: { unreadable: false, signs: [S({ kind: 'no_parking', confidence: 0.6 })] } } };
   await shoot();
@@ -203,6 +230,9 @@ function jpegInfo(b) {
   await page.waitForSelector('#parkBody .b1-notice', { timeout: 15000 });
   res.steps.noConsentAsks = await page.evaluate(() => localStorage.getItem('cz.b1.notice') === null);
   res.steps.calls = calls;
+  // 21.12: aizverot kartīti — foto atmiņā izdzēsts
+  await page.evaluate(() => closeParkSheet());
+  res.steps.photoForgotten = await page.evaluate(() => !parkCur || !parkCur.b1Img);
   res.steps.previewCsp = await page.evaluate(() => window.__csp);
   await page.screenshot({ path: OUT + '.png' });
   await ctx.close();
@@ -212,8 +242,10 @@ function jpegInfo(b) {
   const d = s.design || {};
   const designOk = d.first && d.bg === 'rgb(255, 198, 26)' && d.color === 'rgb(42, 31, 0)' && d.h >= 56 && d.wide && /Nofotografē zīmi/.test(d.text) && d.isNew && d.weight >= 700 && d.size >= 18;
   const ok = designOk && s.newGone && s.prodNoButton && !s.prodCsp && s.previewButton && s.notice && s.photoHasExif && s.sentJpeg && s.sentNoExif && s.sentMax1280 && s.onlyImageSent
-    && s.reasonFromPhoto && s.fineB1 && s.noticeOnce && s.yesUntil && s.reminder && s.carSaved && s.liveKeepsB1 && s.unsure && s.limitToast && s.calls === 6
+    && s.reasonFromPhoto && s.fineB1 && s.noticeOnce && s.yesUntil && s.reminder && s.carSaved && s.liveKeepsB1 && s.unsure && s.limitToast && s.calls === 8
     && s.cropShown && s.cropSent && s.cropLabel === 'Sūtīt iezīmēto' && /Par tumšu/.test(s.darkWarn || '') && s.darkNotSent && s.retakeSent
+    && s.twoReminders === 'Atgādināt 07:15 un 23:45' && s.calTwo === 'Kalendārā (2)' && JSON.stringify(s.why) === '[2,1,true]' && JSON.stringify(s.carRems) === '["07:15","23:45"]' && s.noPhotoInCar
+    && s.permitPrefill === 'DzĪB "Anniņmuižas nami"' && s.permitYes && /Anniņmuižas nami/.test(s.permitStored || '') && s.permitNotSent && s.permitsRow && s.photoForgotten
     && s.sentJwt && s.consentSaved && s.noConsentAsks
     && !s.previewCsp.length && !res.errors.length;
   console.log(ok ? 'B1 tests: viss kārtībā' : 'B1 tests: KĻŪDA ' + JSON.stringify(res));

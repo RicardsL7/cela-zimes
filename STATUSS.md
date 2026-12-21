@@ -2136,3 +2136,18 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
   ignorēt. Lietotne strādā ar p2 un p3. **Testa projektā vēl p2 — p3 izvietošana tikai ar īpašnieka atļauju.**
 - Regresija: `tests/fixtures/b1-regression.json` (AI nolasījumi no ekrānšāviņiem + pareizās atbildes; foto repozitorijā NAV — privāti),
   `run.js` (+2), `b1-smoke` (iezīmēšana, tumšs foto, pārfotografēšana), `b1-i18n` (jaunie teksti EN/RU).
+
+## B1: atļaujas, divi atgādinājumi, „Kāpēc tā?” (21.12.2026, īpašnieka plāns un politikas teksti (a)(b) apstiprināti)
+
+- „Man ir atļauja”: Iestatījumi → „Manas atļaujas” (tikai, kur B1 ieslēgts) un poga „Man ir šī atļauja” rezultātā (veids + nosaukums
+  no zīmes teksta). Glabājas TIKAI ierīcē (`localStorage` `cz.b1.permits`), netiek sūtītas. Droši sakrīt (`b1PermitMatch`): veids
+  (invalīdi, elektroauto, klienti) vai visi nozīmīgie nosaukuma vārdi zīmes tekstā (bez garumzīmēm, ar locījumiem) → „JĀ — tev ir
+  atļauja” (oranžs, „pārliecinies, ka atļauja ir derīga un redzama”); nedroši → kā agrāk („NĒ” + „Ja tev ir šīs vietas atļauja …”).
+- Atgādinājumi: `reminders` — bezmaksas laika beigas UN aizlieguma / maks. laika sākums (15 min pirms; tuvāk — 5 min); poga
+  „Atgādināt 18:51 un 23:45”, kalendārā abi (`parkIcs({ events })`), atgādina pēc kārtas; vecais saglabātās mašīnas formāts der.
+- „Kāpēc tā?”: AI instrukcija p4 — `box` katrai zīmei; rezultātā nosūtītais foto ar dzelteno rāmi ap noteicošo zīmi. Foto tikai
+  atmiņā (`blob:`), izdzēsts, aizverot kartīti vai uzņemot jaunu; mašīnas ierakstā un ierīces atmiņā nav.
+- Privātuma politika (apstiprināts 21.12): ierīces atmiņas tabulā — saglabātās atļaujas; 8. punktā — foto ierīces atmiņā līdz rezultāta
+  aizvēršanai (LV/EN/RU; precizējums, versija nemainās).
+- Testi: `run.js` (+1, regresijas faila +3 gadījumi ar atļaujām), `b1-smoke` (atgādinājumi, „Kāpēc tā?”, atļauja, foto izdzēsts),
+  `b1-i18n` (atļaujas forma EN/RU).

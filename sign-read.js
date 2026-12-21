@@ -230,6 +230,9 @@ async function b1Shoot(p) {
     try { blob = await b1Encode(src, pick.crop); } finally { if (src.close) src.close(); }
     const res = await b1Send(blob);
     if (parkCur !== p) return;
+    // 21.12: „Kāpēc tā?” — nosūtītais (samazinātais / iezīmētais) foto TIKAI atmiņā līdz kartītes aizvēršanai
+    b1Forget(p);
+    p.b1Img = URL.createObjectURL(blob);
     p.b1 = res.read;
     p.verdict = b1Decide(p.ctx, res.read, new Date());
     const car = parkLoadCar();
@@ -246,5 +249,128 @@ async function b1Shoot(p) {
     parkToast(B1_ERR[e && (e.code || e.message)] || 'Neizdevās nolasīt zīmes — pārbaudi internetu un mēģini vēlreiz.', true);
   }
 }
+
+// ---------- 21.12: atļaujas (TIKAI šajā ierīcē; uz serveri netiek sūtītas) ----------
+const B1_PERMITS_KEY = 'cz.b1.permits';
+function b1PermitsLoad() {
+  try {
+    const a = JSON.parse(localStorage.getItem(B1_PERMITS_KEY) || '[]');
+    return Array.isArray(a) ? a.filter(x => x && typeof x.kind === 'string' && B1_PERMIT_KINDS.includes(x.kind)).map(x => ({ kind: x.kind, name: String(x.name || '').slice(0, 120) })) : [];
+  } catch { return []; }
+}
+function b1PermitsSave(list) { try { localStorage.setItem(B1_PERMITS_KEY, JSON.stringify(list.slice(0, 30))); } catch { /* */ } }
+function b1PermitAdd(kind, name) {
+  const list = b1PermitsLoad(), n = String(name || '').trim().slice(0, 120);
+  if (!B1_PERMIT_KINDS.includes(kind)) return false;
+  if ((kind === 'permit' || kind === 'residents') && !n) return false;
+  if (!list.some(x => x.kind === kind && x.name.toLowerCase() === n.toLowerCase())) list.push({ kind, name: n });
+  b1PermitsSave(list);
+  return true;
+}
+function b1PermitRemove(i) { const list = b1PermitsLoad(); list.splice(i, 1); b1PermitsSave(list); }
+const B1_PERMIT_SUB = { permit: 'atļauja', residents: 'iedzīvotāja atļauja', disabled: 'invalīdiem', ev: 'elektroauto', customers: 'klients' };
+// Foto tikai atmiņā: aizverot kartīti vai uzņemot jaunu — izdzēš
+function b1Forget(p) { if (p && p.b1Img) { try { URL.revokeObjectURL(p.b1Img); } catch { /* */ } p.b1Img = null; } }
+function b1Redecide(p) {
+  if (!p || !p.b1) return;
+  p.verdict = b1Decide(p.ctx, p.b1, new Date());
+  parkRender();
+  parkDrawZone();
+}
+// Atļaujas forma (kartītē un iestatījumos)
+function b1PermitForm(pre, onSave, onCancel) {
+  const f = document.createElement('div'); f.className = 'b1-pform';
+  const kl = document.createElement('label'); kl.className = 'b1-pf-row';
+  const kt = document.createElement('span'); kt.textContent = 'Veids';
+  const sel = document.createElement('select'); sel.className = 'set-select b1-pf-kind';
+  for (const k of B1_PERMIT_KINDS) { const o = document.createElement('option'); o.value = k; o.textContent = B1_PERMIT_NAME[k]; sel.appendChild(o); }
+  sel.value = pre && pre.kind ? pre.kind : 'permit';
+  kl.append(kt, sel);
+  const nl = document.createElement('label'); nl.className = 'b1-pf-row';
+  const nt = document.createElement('span'); nt.textContent = 'Nosaukums kā uz zīmes';
+  const inp = document.createElement('input'); inp.type = 'text'; inp.className = 'b1-pf-name'; inp.maxLength = 120; inp.autocomplete = 'off';
+  inp.placeholder = 'piem. DzĪB "Anniņmuižas nami"'; inp.value = pre && pre.name ? pre.name : '';
+  nl.append(nt, inp);
+  const err = document.createElement('p'); err.className = 'b1-pf-err'; err.setAttribute('role', 'alert'); err.hidden = true;
+  const note = document.createElement('p'); note.className = 'b1-pf-note'; note.textContent = 'Glabājas tikai šajā ierīcē, uz serveri netiek sūtīta.';
+  const row = document.createElement('div'); row.className = 'b1-row';
+  const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'pk-btn b1-pf-save'; ok.textContent = 'Saglabāt atļauju';
+  row.appendChild(ok);
+  if (onCancel) { const no = document.createElement('button'); no.type = 'button'; no.className = 'link-btn'; no.textContent = 'Atcelt'; no.addEventListener('click', onCancel); row.appendChild(no); }
+  const named = () => sel.value === 'permit' || sel.value === 'residents';
+  const sync = () => { nl.hidden = !named(); err.hidden = true; };
+  sel.addEventListener('change', sync); inp.addEventListener('input', () => { err.hidden = true; });
+  sync();
+  ok.addEventListener('click', () => {
+    if (named() && !inp.value.trim()) { err.textContent = 'Ieraksti atļaujas nosaukumu, kā tas rakstīts uz zīmes.'; err.hidden = false; inp.focus(); return; }
+    if (b1PermitAdd(sel.value, named() ? inp.value : '')) onSave();
+  });
+  f.append(kl, nl, err, note, row);
+  return f;
+}
+// Kartītē: „Kāpēc tā?” (foto ar rāmjiem) + „Man ir šī atļauja” / „Noņemt atļauju”
+function b1CardExtras(p, body) {
+  const v = p.verdict;
+  if (p.b1Img) {
+    const w = document.createElement('figure'); w.className = 'b1-why';
+    const cap = document.createElement('figcaption'); cap.className = 'b1-why-t';
+    const main = (v.b1Boxes || []).filter(b => b.main);
+    cap.textContent = main.length ? 'Kāpēc tā? Lēmums no iezīmētās zīmes' : 'Kāpēc tā? Tavs foto';
+    const st = document.createElement('div'); st.className = 'b1-why-img';
+    const im = document.createElement('img'); im.alt = 'Tavs foto ar nolasītajām zīmēm'; im.src = p.b1Img;
+    st.appendChild(im);
+    for (const b of v.b1Boxes || []) {
+      const r = document.createElement('span'); r.className = 'b1-why-box' + (b.main ? ' main' : '');
+      Object.assign(r.style, { top: b.box[0] / 10 + '%', left: b.box[1] / 10 + '%', height: (b.box[2] - b.box[0]) / 10 + '%', width: (b.box[3] - b.box[1]) / 10 + '%' });
+      r.title = b.label;
+      st.appendChild(r);
+    }
+    w.append(cap, st);
+    body.appendChild(w);
+  }
+  const have = v.reasons.some(r => /^Tava atļauja sakrīt ar zīmi/.test(r.text));
+  if (v.b1Ask && !have) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'pk-btn b1-iperm'; b.textContent = 'Man ir šī atļauja';
+    b.addEventListener('click', () => {
+      const f = b1PermitForm(v.b1Ask, () => b1Redecide(p), () => { f.replaceWith(b); b.focus(); });
+      b.replaceWith(f);
+      const n = f.querySelector('.b1-pf-name'); (n && !n.closest('[hidden]') ? n : f.querySelector('select')).focus();
+    });
+    body.appendChild(b);
+  } else if (have) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'link-btn b1-noperm'; b.textContent = 'Pārvaldīt atļaujas';
+    b.addEventListener('click', () => { if (typeof czOpenSettings === 'function') { czOpenSettings('permits'); b1PermitsPage(); } });
+    body.appendChild(b);
+  }
+}
+// Iestatījumi → „Manas atļaujas” (redzams tikai, kur B1 ieslēgts)
+function b1PermitsPage() {
+  const list = $('permitsList');
+  if (!list) return;
+  list.textContent = '';
+  const items = b1PermitsLoad();
+  if (!items.length) { const e = document.createElement('p'); e.className = 'b1-pf-empty'; e.textContent = 'Vēl nav saglabātu atļauju.'; list.appendChild(e); }
+  items.forEach((x, i) => {
+    const r = document.createElement('div'); r.className = 'set-row b1-perm-row';
+    const t = document.createElement('span'); t.className = 'set-txt';
+    const b = document.createElement('b'); b.textContent = x.name || B1_PERMIT_NAME[x.kind];
+    const sm = document.createElement('small'); sm.textContent = B1_PERMIT_SUB[x.kind];
+    t.append(b, sm);
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'link-btn'; del.textContent = 'Dzēst';
+    del.setAttribute('aria-label', 'Dzēst atļauju');
+    del.addEventListener('click', () => { b1PermitRemove(i); b1PermitsPage(); if (parkCur && parkCur.b1) b1Redecide(parkCur); });
+    r.append(t, del);
+    list.appendChild(r);
+  });
+  const add = $('permitAddBox');
+  if (add && !add.firstChild) add.appendChild(b1PermitForm(null, () => { add.textContent = ''; b1PermitsPage(); if (parkCur && parkCur.b1) b1Redecide(parkCur); }, null));
+}
+function b1PermitsInit() {
+  const row = $('permitsRow');
+  if (!row) return;
+  row.hidden = !b1Enabled();
+  row.addEventListener('click', () => b1PermitsPage());
+}
+if (typeof document !== 'undefined') { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', b1PermitsInit); else b1PermitsInit(); }
 
 if (typeof module !== 'undefined') module.exports = { b1Fit, b1Enabled, b1Rect };
