@@ -735,6 +735,21 @@ html:not(.navigating):not(.previewing) .loader { top: calc(env(safe-area-inset-t
 .b1-notice .b1-draft { font-size: 12px; opacity: .75; }
 .b1-row { display: flex; gap: 12px; align-items: center; margin-top: 8px; }
 .b1-wait { margin: 0 0 10px; padding: 12px 14px; border-radius: 14px; background: var(--panel); border: 1px dashed var(--accent); font-weight: 600; }
+/* 21.12: „Iezīmē zīmi” pirms sūtīšanas — pilnekrāna, velk pāri zīmei; brīdinājums par tumšu / izplūdušu foto */
+.b1-crop { position: fixed; inset: 0; z-index: 2147483000; display: flex; flex-direction: column; gap: 10px; padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  background: #0b0d12; color: #fff; }
+.b1-crop-head b { font-size: 20px; }
+.b1-crop-head p { margin: 4px 0 0; font-size: 14px; line-height: 1.35; opacity: .85; }
+.b1-crop-stage { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.b1-crop-img { max-width: 100%; max-height: 100%; touch-action: none; border-radius: 8px; cursor: crosshair; }
+.b1-crop-sel { position: absolute; border: 3px solid #ffc61a; border-radius: 4px; box-shadow: 0 0 0 9999px rgba(0, 0, 0, .45); pointer-events: none; }
+.b1-crop-warn { margin: 0; padding: 10px 12px; border-radius: 12px; background: #5a1d14; border: 1px solid #ff8a65; font-weight: 600; line-height: 1.35; }
+.b1-crop-row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.b1-crop-row .b1-go { flex: 1 1 100%; min-height: 52px; font-size: 18px; background: #ffc61a; color: #2a1f00; border: 0; border-radius: 14px; font-weight: 700; }
+.b1-crop-row .link-btn { min-height: 44px; color: #9cc3ff; font-size: 16px; }
+/* Slikts foto: galvenā poga — „Nofotografē vēlreiz”, „Sūtīt tik un tā” — mazāka */
+.b1-bad .b1-crop-row .b1-again { order: -1; flex: 1 1 100%; min-height: 52px; font-size: 18px; background: #ffc61a; color: #2a1f00; border-radius: 14px; font-weight: 700; text-decoration: none; }
+.b1-bad .b1-crop-row .b1-go { flex: 0 1 auto; min-height: 44px; background: none; color: #9cc3ff; font-size: 16px; font-weight: 600; text-decoration: underline; }
 
 .pk-reasons { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 2px; }
 .pk-r { display: flex; gap: 11px; align-items: flex-start; padding: 9px 4px; border-bottom: 1px solid var(--line); }

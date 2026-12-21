@@ -1,0 +1,43 @@
+{
+  "note": "B1 regresija: 21.12.2026 nakts foto tests Rīgā (7 zīmes). AI nolasījumi atjaunoti no lietotnes ekrānšāviņiem (p2) un ar p3 laukiem; pareizās atbildes — īpašnieks. Foto netiek glabāti repozitorijā (privāti). now — UTC (Rīgā +2 h).",
+  "cases": [
+    { "id": "1-anninmuiza", "about": "P ZONA + „Tikai ar DzĪB „Anniņmuižas nami” atļaujām”", "now": "2026-12-21T15:17:00Z",
+      "signs": [{ "kind": "parking", "zone": true, "only_for": ["permit"], "plate_texts": ["Tikai ar DzĪB \"Anniņmuižas nami\" atļaujām"] }],
+      "expect": { "state": "no", "headline": "^NĒ — stāvēt nedrīkst$", "sub": "visā zonā līdz zonas beigu zīmei" } },
+    { "id": "2a-zonas-beigas-nenolasama", "about": "Stāvvietu zonas beigas + nenolasāma plāksne", "now": "2026-12-21T15:17:00Z",
+      "signs": [{ "kind": "zone_end", "plates_unreadable": true }],
+      "expect": { "state": "unknown", "sub": "papildzīme, ko nevar nolasīt" } },
+    { "id": "2b-zonas-beigas", "about": "Stāvvietu zonas beigas (otrais foto)", "now": "2026-12-21T15:18:00Z",
+      "signs": [{ "kind": "zone_end" }],
+      "expect": { "state": "ok", "headline": "^JĀ$" } },
+    { "id": "3-p-maksas-45min", "about": "P ar maksas automātu + „37,5 m” + „45 min. bez maksas norādot stāvēšanas laiku”", "now": "2026-12-21T15:23:00Z",
+      "signs": [{ "kind": "parking", "paid": true, "max_stay_min": 45, "distance_m": 37, "plate_texts": ["37,5m", "45 min. bez maksas norādot stāvēšanas laiku"] }],
+      "expect": { "state": "warn", "headline": "^JĀ, 45 min bez maksas$", "sub": "^Norādi ierašanās laiku \\(stāvēšanas disks\\) · bez maksas līdz 18:08, pēc tam par maksu$",
+        "reason": "Pirmās 45 min bez maksas, ja norādi ierašanās laiku", "noReason": "^Maksimālais stāvēšanas laiks" } },
+    { "id": "4-apstaties-aizliegts", "about": "Apstāties aizliegts + bultas abos virzienos", "now": "2026-12-21T15:34:00Z",
+      "signs": [{ "kind": "no_stopping", "plate_texts": ["↕"] }],
+      "expect": { "state": "no", "headline": "^NĒ — apstāties aizliegts$", "sub": "līdz tuvākajam krustojumam" } },
+    { "id": "5a-lidl-17-36", "about": "LIDL: P maksas 6.00–24.00, apmeklētājiem 1,5 h bez maksas + Stāvēt aizliegts ZONA 00.00–6.00 + videonovērošanas plāksne; pl. 17:36", "now": "2026-12-21T15:36:00Z",
+      "signs": [
+        { "kind": "parking", "paid": true, "when": "06:00-24:00", "only_for": ["customers"], "max_stay_min": 90, "plate_texts": ["6.00-24.00", "Veikala LIDL apmeklētājiem 1,5 h bez maksas"] },
+        { "kind": "no_parking", "zone": true, "when": "00:00-06:00", "plate_texts": ["ZONA", "00.00-6.00", "Pārzinis: SIA Lidl Latvija Juridiskā adrese: Dzelzavas iela 131, Rīga, LV-1021, tālr. +371 63975111 Juridiskais pamats un mērķis: noziedzīgu nodarījumu novēršana"] }],
+      "expect": { "state": "warn", "headline": "^JĀ, 90 min bez maksas$", "sub": "^Bez maksas līdz 19:06, pēc tam par maksu$", "reason": "^Tikai klientiem$", "noText": "Pārzinis|Juridisk" } },
+    { "id": "5b-lidl-00-30", "about": "Tas pats pl. 00:30 — aizliegts līdz 06:00", "now": "2026-12-21T22:30:00Z", "same": "5a-lidl-17-36",
+      "expect": { "state": "no", "sub": "^Drīkstēs no 06:00" } },
+    { "id": "5c-lidl-23-50", "about": "Tas pats pl. 23:50 — drīkst līdz 24:00", "now": "2026-12-21T21:50:00Z", "same": "5a-lidl-17-36",
+      "expect": { "state": "warn", "headline": "^JĀ līdz 24:00" } },
+    { "id": "6-ridzene", "about": "Iebraukt aizliegts + Stāvēt aizliegts ZONA, abiem „Izņemot ar … „Rīdzene” atļaujām”", "now": "2026-12-21T15:38:00Z",
+      "signs": [
+        { "kind": "no_entry", "except_for": ["permit"], "plate_texts": ["Izņemot ar Rīgas bērnu un jaunatnes sporta skolas „Rīdzene” atļaujām"] },
+        { "kind": "no_parking", "zone": true, "except_for": ["permit"], "plate_texts": ["Izņemot ar Rīgas bērnu un jaunatnes sporta skolas „Rīdzene” atļaujām"] }],
+      "expect": { "state": "no", "headline": "^NĒ — stāvēt nedrīkst$", "sub": "visā zonā līdz zonas beigu zīmei", "reason": "^Iebraukt aizliegts · izņemot" } },
+    { "id": "6p2-ridzene-veca-instrukcija", "about": "Tas pats ar p2 nolasījumu (Iebraukt aizliegts = other)", "now": "2026-12-21T15:38:00Z",
+      "signs": [
+        { "kind": "other", "name": "No entry", "except_for": ["permit"], "plate_texts": ["Izņemot ar Rīgas bērnu un jaunatnes sporta skolas „Rīdzene” atļaujām"] },
+        { "kind": "no_parking", "except_for": ["permit"], "plate_texts": ["Izņemot ar Rīgas bērnu un jaunatnes sporta skolas „Rīdzene” atļaujām"] }],
+      "expect": { "state": "no", "reason": "^Iebraukt aizliegts · izņemot" } },
+    { "id": "7-lidl-europark", "about": "LIDL/EuroPark plāksnes: bezmaksas līdz 1.5 h, pēc tam EuroPark, 00:00–6:00 aizliegts", "now": "2026-12-21T15:41:00Z",
+      "signs": [{ "kind": "parking", "paid": true, "max_stay_min": 90, "plate_texts": ["LIDL darba laikā BEZMAKSAS LAIKS LĪDZ 1.5 h tiek piešķirts automātiski", "Ārpus LIDL darba laika vai pēc bezmaksas laika beigām jāveic priekšapmaksa ar EuroPark app. Periodā 00:00 - 6:00 autostāvvietu izmantot aizliegts!", "Maksā ar EuroPark app"] }],
+      "expect": { "state": "warn", "headline": "^JĀ, 90 min bez maksas$", "reason": "^No 24:00 te stāvēt būs aizliegts$" } }
+  ]
+}

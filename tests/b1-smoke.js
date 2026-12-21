@@ -99,17 +99,21 @@ function jpegInfo(b) {
       text: b.textContent, isNew: !!b.querySelector('.b1-new'), weight: +cs.fontWeight, size: parseFloat(cs.fontSize) };
   });
   // Testa foto: 2400×1800 JPEG ar EXIF (GPS)
-  const jpg = Buffer.from(await page.evaluate(async () => {
+  // (zīme ar svītrām — ass, gaišs; tumšais — tas pats ar 12 % gaišuma: 21.12 gaišuma pārbaude)
+  const mkJpg = async k => Buffer.from(await page.evaluate(async k => {
     const c = document.createElement('canvas'); c.width = 2400; c.height = 1800;
     const g = c.getContext('2d'); g.fillStyle = '#2a6'; g.fillRect(0, 0, 2400, 1800); g.fillStyle = '#c00'; g.beginPath(); g.arc(1200, 900, 400, 0, 7); g.fill();
+    g.fillStyle = '#fff'; for (let x = 0; x < 2400; x += 60) g.fillRect(x, 0, 24, 1800);
+    if (k < 1) { g.fillStyle = `rgba(0,0,0,${1 - k})`; g.fillRect(0, 0, 2400, 1800); }
     const b = new Uint8Array(await (await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9))).arrayBuffer());
     return Array.from(b);
-  }));
+  }, k));
+  const jpg = await mkJpg(1), dark = await mkJpg(0.12);
   const app1 = Buffer.concat([Buffer.from([0xff, 0xe1, 0, 0]), Buffer.from('Exif\0\0GPS 56.950000 24.110000 iPhone')]);
   app1.writeUInt16BE(app1.length - 2, 2);
   const photo = Buffer.concat([jpg.subarray(0, 2), app1, jpg.subarray(2)]);
   res.steps.photoHasExif = jpegInfo(photo).exif;
-  const shoot = async () => {
+  const shoot = async (opts = {}) => {
     const fc = page.waitForEvent('filechooser', { timeout: 10000 }).catch(() => null);
     await page.click('#parkBody .pk-photo');
     let chooser;
@@ -120,16 +124,28 @@ function jpegInfo(b) {
       chooser = await fc2;
     } else chooser = await fc;
     if (!chooser) throw new Error('kamera neatvērās: ' + JSON.stringify(await page.evaluate(() => [document.querySelector('#parkBody').innerText.slice(0, 300), typeof b1Start, typeof b1Pick])));
-    await chooser.setFiles({ name: 'zime.jpg', mimeType: 'image/jpeg', buffer: photo });
+    await chooser.setFiles({ name: 'zime.jpg', mimeType: 'image/jpeg', buffer: opts.buf || photo });
+    // 21.12: „Iezīmē zīmi” — pēc izvēles iezīmē apgabalu (daļās) un sūta
+    await page.waitForSelector('.b1-crop .b1-crop-img', { timeout: 10000 });
+    res.steps.cropShown = true;
+    if (opts.crop) {
+      const b = await page.$eval('.b1-crop .b1-crop-img', e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });
+      await page.mouse.move(b[0] + b[2] * opts.crop[0], b[1] + b[3] * opts.crop[1]); await page.mouse.down();
+      await page.mouse.move(b[0] + b[2] * opts.crop[2], b[1] + b[3] * opts.crop[3], { steps: 5 }); await page.mouse.up();
+      res.steps.cropLabel = await page.$eval('.b1-crop .b1-go', e => e.textContent);
+      if (!res.steps.cropShot) { res.steps.cropShot = true; await page.screenshot({ path: OUT + '-crop.png' }); }
+    }
+    if (opts.stop) return;
+    await page.click('.b1-crop .b1-go');
   };
   // a) Apstāties aizliegts
   reply = { body: { ok: true, prompt: 'p2', read: { unreadable: false, signs: [S({ kind: 'no_stopping' }), S({ kind: 'other', name: 'speed limit 30' })] } } };
-  await shoot();
+  await shoot({ crop: [0.25, 0.25, 0.75, 0.75] });
   await page.waitForFunction(() => /NĒ — apstāties aizliegts/.test(document.querySelector('#parkBody .pk-head').textContent), null, { timeout: 15000 })
     .catch(async e => { console.error('DEBUG', calls, res.errors, await page.evaluate(() => [document.querySelector('#parkBody .pk-head').textContent, (document.getElementById('parkToast') || {}).textContent, window.__csp, !!document.querySelector('.b1-notice'), !!document.querySelector('.b1-wait')]), await page.evaluate(async () => { const a = czAuthGet(); try { return [!!a, typeof RIDES_CONFIG !== 'undefined' && RIDES_CONFIG.url, !!(a && a.captcha), await a.token({ create: true })]; } catch (x) { return ['ERR', x.code, x.message, x.status]; } })); throw e; });
   const sent = Buffer.from(lastBody.image, 'base64'), info = jpegInfo(sent);
   res.steps.sentJpeg = info.jpeg; res.steps.sentNoExif = !info.exif && !sent.includes(Buffer.from('GPS 56.95'));
-  res.steps.sentSize = [info.w, info.h]; res.steps.sentMax1280 = Math.max(info.w, info.h) <= 1280 && info.w > 0;
+  res.steps.sentSize = [info.w, info.h]; res.steps.cropSent = info.w === 1200 && info.h === 900; res.steps.sentMax1280 = Math.max(info.w, info.h) <= 1280 && info.w > 0;
   res.steps.onlyImageSent = JSON.stringify(Object.keys(lastBody)) === '["image"]';
   // A7: ar konta JWT un piekrišanu serverī (parking_photo) — pirms foto sūtīšanas
   res.steps.sentJwt = lastHeaders.authorization === 'Bearer ' + JWT && !!lastHeaders.apikey;
@@ -138,6 +154,24 @@ function jpegInfo(b) {
   res.steps.fineB1 = await page.evaluate(() => /AI nolasīja no tava foto/.test(document.querySelector('#parkBody .pk-fine').textContent));
   res.steps.noticeOnce = await page.evaluate(() => localStorage.getItem('cz.b1.notice') === '1');
   res.steps.newGone = await page.evaluate(() => !document.querySelector('#parkBody .b1-new') && /Nofotografē vēlreiz/.test(document.querySelector('#parkBody .b1-big').textContent));
+  // a2) Tumšs foto → „Par tumšu …”, netiek sūtīts; „Nofotografē vēlreiz” atver kameru atkal → labs foto tiek sūtīts
+  {
+    const before = calls;
+    await shoot({ buf: dark, stop: true });
+    await page.click('.b1-crop .b1-go');
+    await page.waitForSelector('.b1-crop .b1-crop-warn:not([hidden])', { timeout: 5000 });
+    res.steps.darkWarn = await page.$eval('.b1-crop .b1-crop-warn', e => e.textContent);
+    await page.screenshot({ path: OUT + '-dark.png' });
+    res.steps.darkNotSent = calls === before;
+    const fc = page.waitForEvent('filechooser', { timeout: 10000 });
+    await page.click('.b1-crop .b1-again');
+    await (await fc).setFiles({ name: 'zime.jpg', mimeType: 'image/jpeg', buffer: photo });
+    await page.waitForSelector('.b1-crop .b1-go', { timeout: 10000 });
+    await page.click('.b1-crop .b1-go');
+    for (let i = 0; i < 150 && calls < before + 1; i++) await page.waitForTimeout(100);
+    await page.waitForFunction(() => !document.querySelector('.b1-crop') && !document.querySelector('#parkBody .b1-wait'), null, { timeout: 15000 });
+    res.steps.retakeSent = calls === before + 1;
+  }
   // b) Stāvvieta tikai ar atļauju darbdienās 7–18; pārbaude pirmdien 06:00 → JĀ līdz 07:00 + atgādinājums
   await page.evaluate(() => { const D = Date; const t = new D('2026-12-07T06:00:00+02:00').getTime(); window.Date = class extends D { constructor(...a) { super(...(a.length ? a : [t])); } static now() { return t; } }; });
   reply = { body: { ok: true, prompt: 'p2', read: { unreadable: false, signs: [S({ kind: 'parking', when: 'Mo-Fr 07:00-18:00', only_for: ['permit'], plate_texts: ['7.00-18.00', 'Tikai ar atļaujām'] })] } } };
@@ -164,6 +198,7 @@ function jpegInfo(b) {
     const fc = page.waitForEvent('filechooser', { timeout: 10000 });
     await page.click('#parkBody .pk-photo');
     await (await fc).setFiles({ name: 'zime.jpg', mimeType: 'image/jpeg', buffer: photo });
+    await page.click('.b1-crop .b1-go');
   }
   await page.waitForSelector('#parkBody .b1-notice', { timeout: 15000 });
   res.steps.noConsentAsks = await page.evaluate(() => localStorage.getItem('cz.b1.notice') === null);
@@ -177,7 +212,8 @@ function jpegInfo(b) {
   const d = s.design || {};
   const designOk = d.first && d.bg === 'rgb(255, 198, 26)' && d.color === 'rgb(42, 31, 0)' && d.h >= 56 && d.wide && /Nofotografē zīmi/.test(d.text) && d.isNew && d.weight >= 700 && d.size >= 18;
   const ok = designOk && s.newGone && s.prodNoButton && !s.prodCsp && s.previewButton && s.notice && s.photoHasExif && s.sentJpeg && s.sentNoExif && s.sentMax1280 && s.onlyImageSent
-    && s.reasonFromPhoto && s.fineB1 && s.noticeOnce && s.yesUntil && s.reminder && s.carSaved && s.liveKeepsB1 && s.unsure && s.limitToast && s.calls === 5
+    && s.reasonFromPhoto && s.fineB1 && s.noticeOnce && s.yesUntil && s.reminder && s.carSaved && s.liveKeepsB1 && s.unsure && s.limitToast && s.calls === 6
+    && s.cropShown && s.cropSent && s.cropLabel === 'Sūtīt iezīmēto' && /Par tumšu/.test(s.darkWarn || '') && s.darkNotSent && s.retakeSent
     && s.sentJwt && s.consentSaved && s.noConsentAsks
     && !s.previewCsp.length && !res.errors.length;
   console.log(ok ? 'B1 tests: viss kārtībā' : 'B1 tests: KĻŪDA ' + JSON.stringify(res));

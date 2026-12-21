@@ -1713,5 +1713,22 @@
   "Brauciens{*} samaksāts ar karti, atcelts bez automātiskas atmaksas un nav atmaksāts — kontu varēs dzēst pēc {*} vai uzreiz, ja atmaksāsi pasažierim („Mani braucieni” → „Atmaksāt”).": "The ride{*} was paid by card, cancelled without an automatic refund and has not been refunded — you can delete the account after {*}, or right away if you refund the passenger (“My rides” → “Refund”).",
   "Pasažiera ziņojums par samaksāto atcelto braucienu{*} vēl tiek izskatīts — kontu varēs dzēst pēc izskatīšanas vai uzreiz, ja atmaksāsi pasažierim („Mani braucieni” → „Atmaksāt”).": "The passenger’s report about the paid cancelled ride{*} is still being reviewed — you can delete the account once it has been reviewed, or right away if you refund the passenger (“My rides” → “Refund”).",
   "Šoferis nevar dzēst kontu, kamēr samaksāts atcelts brauciens nav atmaksāts vai izskatīts (ja ziņojuma nav — 30 dienas).": "A driver can't delete the account while a paid cancelled ride hasn't been refunded or reviewed (if there is no report — 30 days).",
-  "Konta dzēšana: šoferim — pēc atmaksas vai pasažiera ziņojuma izskatīšanas (ja ziņojuma nav — 30 dienas pēc atcelšanas).": "Account deletion: for a driver — after a refund or after the passenger’s report is reviewed (if there is no report — 30 days after the cancellation)."
+  "Konta dzēšana: šoferim — pēc atmaksas vai pasažiera ziņojuma izskatīšanas (ja ziņojuma nav — 30 dienas pēc atcelšanas).": "Account deletion: for a driver — after a refund or after the passenger’s report is reviewed (if there is no report — 30 days after the cancellation).",
+  "Bez maksas līdz {*}, pēc tam par maksu": "Free until {*}, then paid",
+  "Foto ir izplūdis — turi telefonu mierīgi un pieej tuvāk.": "The photo is blurred — hold the phone steady and move closer.",
+  "Iebraukt aizliegts · izņemot": "No entry · except",
+  "Iebraukt aizliegts · izņemot {*}": "No entry · except {*}",
+  "Iezīmē zīmi": "Mark the sign",
+  "JĀ, {*} bez maksas": "YES, {*} free",
+  "Norādi ierašanās laiku (stāvēšanas disks) · bez maksas līdz {*}, pēc tam par maksu": "Show your arrival time (parking disc) · free until {*}, then paid",
+  "Par tumšu — ieslēdz zibspuldzi vai pieej tuvāk.": "Too dark — turn on the flash or move closer.",
+  "Pirmās {*} bez maksas, ja norādi ierašanās laiku (stāvēšanas disks vai pulkstenis aiz stikla); pēc tam — par maksu": "First {*} free if you show your arrival time (parking disc or clock behind the windscreen); then paid",
+  "Pirmās {*} bez maksas; pēc tam — par maksu": "First {*} free; then paid",
+  "Sūtīt iezīmēto": "Send the marked area",
+  "Sūtīt tik un tā": "Send anyway",
+  "Sūtīt visu foto": "Send the whole photo",
+  "tavs foto · visā zonā": "your photo · in the whole zone",
+  "Velc ar pirkstu pāri zīmei un visām plāksnītēm zem tās — vai sūti visu foto.": "Drag your finger across the sign and all plates below it — or send the whole photo.",
+  "Visu diennakti · no zīmes līdz tuvākajam krustojumam": "All day · from the sign to the nearest junction",
+  "Visu diennakti · visā zonā līdz zonas beigu zīmei": "All day · in the whole zone, until the end-of-zone sign"
 };

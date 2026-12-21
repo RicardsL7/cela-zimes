@@ -2116,3 +2116,23 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
 - b1-core.js: JĀ / NĒ virsraksts pēc `v.stop` / `v.paid`, nevis pēc latviešu virsraksta teksta (`/apstāties/`, `/maks/`).
 - sign-read.js: servera kļūdām `unavailable`, `ai_failed`, `ai_bad` savs teksts (agrāk „pārbaudi internetu”).
 - Latviešu teksti ekrānā nav mainīti (izņemot 2 jaunos kļūdu tekstus). Piekrišanas kartītes (b1-notice) teksts nav mainīts.
+
+## B1: labojumi pēc 21.12 nakts foto testa (7 zīmes Rīgā)
+
+- Īpašnieka tests: nepareizu „JĀ” nav. Labots (īpašnieka saraksts 21.12):
+  1) LIDL „P 6–24, apmeklētājiem 1,5 h bez maksas” + „Stāvēt aizliegts ZONA 00–06” pl. 17:36 rādīja „NĒ, atļauts no 24:00”. Cēlonis —
+     „tikai klientiem” bija sarakstā „uz mums neattiecas” → stāvvieta 6–24 kļuva par aizliegumu 6–24. Tagad: „JĀ, 90 min bez maksas”,
+     brīdinājums „Tikai klientiem”, 00–06 aizliegts. Laika logi — Rīgas laikā neatkarīgi no ierīces laika joslas (tests ar TZ=America/New_York).
+  2) Pirms sūtīšanas — gaišuma un asuma pārbaude (`b1Quality`; robežas no 7 foto): „Par tumšu — ieslēdz zibspuldzi vai pieej tuvāk.”
+     / „Foto ir izplūdis …”, galvenā poga „Nofotografē vēlreiz”, var arī „Sūtīt tik un tā”.
+  3) Ne-ceļa plāksnes (videonovērošana, datu pārzinis, kontakti) netiek rādītas un lietotas.
+  4) „ZONA” zīmes: „visā zonā līdz zonas beigu zīmei”, nevis „līdz krustojumam”; foto zīmei vairs nav izdomāta attāluma („5 m aiz tevis”).
+  5) „45 min bez maksas, norādot stāvēšanas laiku”: „JĀ, 45 min bez maksas” — „Norādi ierašanās laiku (stāvēšanas disks) · bez maksas
+     līdz …, pēc tam par maksu” (bezmaksas laiks nav maksimālais laiks); atgādinājums 15 min pirms.
+  6) „Iebraukt aizliegts” blakus — rinda „Iebraukt aizliegts · izņemot …”.
+  7) „Iezīmē zīmi” — pēc foto var velkot iezīmēt zīmi (sūta tikai iezīmēto) vai sūtīt visu foto.
+  Papildus: LIDL/EuroPark teksts „Periodā 00:00 - 6:00 … aizliegts” → aizliegums 00–06.
+- AI instrukcija p3 (`b1-pilot/prompt.json`, `b1-read/deploy.ts`): lauki `zone`, `free_min`, `disc`, veids `no_entry`, ne-ceļa plāksnes
+  ignorēt. Lietotne strādā ar p2 un p3. **Testa projektā vēl p2 — p3 izvietošana tikai ar īpašnieka atļauju.**
+- Regresija: `tests/fixtures/b1-regression.json` (AI nolasījumi no ekrānšāviņiem + pareizās atbildes; foto repozitorijā NAV — privāti),
+  `run.js` (+2), `b1-smoke` (iezīmēšana, tumšs foto, pārfotografēšana), `b1-i18n` (jaunie teksti EN/RU).

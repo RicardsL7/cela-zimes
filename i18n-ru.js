@@ -1713,5 +1713,22 @@
   "Brauciens{*} samaksāts ar karti, atcelts bez automātiskas atmaksas un nav atmaksāts — kontu varēs dzēst pēc {*} vai uzreiz, ja atmaksāsi pasažierim („Mani braucieni” → „Atmaksāt”).": "Поездка{*} оплачена картой, отменена без автоматического возврата и деньги не возвращены — удалить аккаунт можно будет после {*} или сразу, если вернёшь деньги пассажиру («Мои поездки» → «Вернуть деньги»).",
   "Pasažiera ziņojums par samaksāto atcelto braucienu{*} vēl tiek izskatīts — kontu varēs dzēst pēc izskatīšanas vai uzreiz, ja atmaksāsi pasažierim („Mani braucieni” → „Atmaksāt”).": "Сообщение пассажира об оплаченной отменённой поездке{*} ещё рассматривается — удалить аккаунт можно будет после рассмотрения или сразу, если вернёшь деньги пассажиру («Мои поездки» → «Вернуть деньги»).",
   "Šoferis nevar dzēst kontu, kamēr samaksāts atcelts brauciens nav atmaksāts vai izskatīts (ja ziņojuma nav — 30 dienas).": "Водитель не может удалить аккаунт, пока оплаченная отменённая поездка не возвращена или не рассмотрена (если сообщения нет — 30 дней).",
-  "Konta dzēšana: šoferim — pēc atmaksas vai pasažiera ziņojuma izskatīšanas (ja ziņojuma nav — 30 dienas pēc atcelšanas).": "Удаление аккаунта: для водителя — после возврата денег или рассмотрения сообщения пассажира (если сообщения нет — 30 дней после отмены)."
+  "Konta dzēšana: šoferim — pēc atmaksas vai pasažiera ziņojuma izskatīšanas (ja ziņojuma nav — 30 dienas pēc atcelšanas).": "Удаление аккаунта: для водителя — после возврата денег или рассмотрения сообщения пассажира (если сообщения нет — 30 дней после отмены).",
+  "Bez maksas līdz {*}, pēc tam par maksu": "Бесплатно до {*}, потом платно",
+  "Foto ir izplūdis — turi telefonu mierīgi un pieej tuvāk.": "Фото размыто — держите телефон неподвижно и подойдите ближе.",
+  "Iebraukt aizliegts · izņemot": "Въезд запрещён · кроме",
+  "Iebraukt aizliegts · izņemot {*}": "Въезд запрещён · кроме {*}",
+  "Iezīmē zīmi": "Отметьте знак",
+  "JĀ, {*} bez maksas": "ДА, {*} бесплатно",
+  "Norādi ierašanās laiku (stāvēšanas disks) · bez maksas līdz {*}, pēc tam par maksu": "Укажите время прибытия (парковочный диск) · бесплатно до {*}, потом платно",
+  "Par tumšu — ieslēdz zibspuldzi vai pieej tuvāk.": "Слишком темно — включите вспышку или подойдите ближе.",
+  "Pirmās {*} bez maksas, ja norādi ierašanās laiku (stāvēšanas disks vai pulkstenis aiz stikla); pēc tam — par maksu": "Первые {*} бесплатно, если указать время прибытия (парковочный диск или часы за стеклом); потом платно",
+  "Pirmās {*} bez maksas; pēc tam — par maksu": "Первые {*} бесплатно; потом платно",
+  "Sūtīt iezīmēto": "Отправить отмеченное",
+  "Sūtīt tik un tā": "Всё равно отправить",
+  "Sūtīt visu foto": "Отправить всё фото",
+  "tavs foto · visā zonā": "ваше фото · во всей зоне",
+  "Velc ar pirkstu pāri zīmei un visām plāksnītēm zem tās — vai sūti visu foto.": "Проведите пальцем по знаку и всем табличкам под ним — или отправьте всё фото.",
+  "Visu diennakti · no zīmes līdz tuvākajam krustojumam": "Круглосуточно · от знака до ближайшего перекрёстка",
+  "Visu diennakti · visā zonā līdz zonas beigu zīmei": "Круглосуточно · во всей зоне до знака конца зоны"
 };

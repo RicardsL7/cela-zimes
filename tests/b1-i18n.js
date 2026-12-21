@@ -88,7 +88,7 @@ function jpegInfo(b) {
     return /[āčēģīķļņšūžĀČĒĢĪĶĻŅŠŪŽ]/.test(t) || LV_WORDS.test(t) ? t.replace(/\s+/g, ' ').trim().slice(0, 200) : ''; };
   const grab = async () => page.evaluate(() => {
     const out = [];
-    for (const sel of ['#parkBody', '#parkToast', '.b1-notice']) for (const el of document.querySelectorAll(sel)) {
+    for (const sel of ['#parkBody', '#parkToast', '.b1-notice', '.b1-crop']) for (const el of document.querySelectorAll(sel)) {
       if (el.offsetParent === null && getComputedStyle(el).position !== 'fixed') continue;
       for (const n of el.querySelectorAll('*')) if (!n.children.length && n.textContent.trim()) out.push(n.textContent.trim());
       for (const n of el.querySelectorAll('[title],[aria-label]')) out.push(n.getAttribute('title') || '', n.getAttribute('aria-label') || '');
@@ -109,7 +109,16 @@ function jpegInfo(b) {
       chooser = await fc2;
     } else chooser = await fc;
     await chooser.setFiles({ name: 'zime.jpg', mimeType: 'image/jpeg', buffer: photo });
+    // 21.12: „Iezīmē zīmi” + (melns testa foto) „Par tumšu …” → „Sūtīt tik un tā” — arī šie teksti jātulko
+    await page.waitForSelector('.b1-crop .b1-go', { timeout: 10000 });
+    if (!cropChecked) { cropChecked = true; await check('iezīmē zīmi'); }
+    await page.click('.b1-crop .b1-go');
+    if (await page.$('.b1-crop .b1-crop-warn:not([hidden])')) {
+      if (!darkChecked) { darkChecked = true; await check('par tumšu'); }
+      await page.click('.b1-crop .b1-go');
+    }
   };
+  let cropChecked = false, darkChecked = false;
   const card = async (name, signs, extra) => {
     reply = { body: { ok: true, prompt: 'p2', read: Object.assign({ unreadable: false, signs }, extra || {}) } };
     await page.evaluate(() => { document.querySelector('#parkBody .pk-head').textContent = ''; });
@@ -130,7 +139,7 @@ function jpegInfo(b) {
   };
   let page, ctx, photo;
   for (const L of ['en', 'ru']) {
-    LANG = L;
+    LANG = L; cropChecked = false; darkChecked = false;
     ({ ctx, page } = await run(true));
     await check('poga');
     const jpg = Buffer.from(await page.evaluate(async () => {
@@ -147,6 +156,10 @@ function jpegInfo(b) {
     await card('JĀ līdz (maks. laiks)', [S({ kind: 'parking', max_stay_min: 90, except_for: ['customers'] })]);
     await card('NĒ — tikai klientiem', [S({ kind: 'parking', only_for: ['customers', 'truck', 'motorcycle', 'bus', 'taxi', 'embassy', 'other'] })]);
     await card('nedroši', [S({ kind: 'no_parking', confidence: 0.6 })]);
+    // 21.12 regresija: bezmaksas laiks ar disku, ZONA, „Iebraukt aizliegts”, tikai klientiem
+    await card('45 min bez maksas (disks)', [S({ kind: 'parking', paid: true, max_stay_min: 45, plate_texts: ['45 min. bez maksas norādot stāvēšanas laiku'] })]);
+    await card('ZONA — visā zonā', [S({ kind: 'no_parking', zone: true, except_for: ['permit'] }), S({ kind: 'no_entry', except_for: ['permit'] })]);
+    await card('tikai klientiem', [S({ kind: 'parking', paid: true, only_for: ['customers'], when: '06:00-24:00', plate_texts: ['1,5 h bez maksas'] })]);
     await card('papildzīme nenolasāma', [S({ kind: 'parking', plates_unreadable: true })]);
     await card('laiks nesaprotams', [S({ kind: 'parking', when: 'skolas dienās' })]);
     await card('foto nenolasāms', [], { unreadable: true });

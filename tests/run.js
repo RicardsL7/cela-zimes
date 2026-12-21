@@ -8227,7 +8227,7 @@ test('15.12 Z4: piekrišanas logs mazā ekrānā — kompaktāk zemos ekrānos, 
     const ts = fs.readFileSync(path.join(F, 'b1-read', 'index.ts'), 'utf8'), sh = fs.readFileSync(path.join(F, '_shared', 'b1-gemini.ts'), 'utf8');
     const { b1Bundle } = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'tools', 'b1-bundle.mjs')).href);
     eq(fs.readFileSync(path.join(F, 'b1-read', 'deploy.ts'), 'utf8'), b1Bundle(), 'deploy.ts aktuāls (node tools/b1-bundle.mjs)');
-    ok(ts.includes("import PROMPT from '../b1-pilot/prompt.json'") && b1json(path.join(F, 'b1-pilot', 'prompt.json')).version === 'p2', 'tā pati instrukcija p2 kā pilottestā');
+    ok(ts.includes("import PROMPT from '../b1-pilot/prompt.json'") && b1json(path.join(F, 'b1-pilot', 'prompt.json')).version === 'p3', 'tā pati instrukcija p2 kā pilottestā');
     ok(ts.includes("(Deno.env.get('B1_LOCATION') || 'eu')") && ts.includes("'gemini-3.1-flash-lite'"), 'Gemini Flash-Lite, ES galapunkts');
     const warn = process.emitWarning; process.emitWarning = () => {};
     let core, shared;
@@ -8267,6 +8267,46 @@ test('15.12 Z4: piekrišanas logs mazā ekrānā — kompaktāk zemos ekrānos, 
     ok(ts.includes('if (!originOk(o)) return json(o, { error: \'origin\' }, 403);') && ts.includes("{ error: 'daily_limit' }, 429") && ts.includes('if (mimeOf(img) !== \'image/jpeg\' || hasExif(img)'), 'Origin, kvota, tikai JPEG bez EXIF');
     ok(!(ts + sh).includes('console.') && !ts.includes('/storage/v1/object') && !ts.toLowerCase().includes('insert'), 'foto netiek saglabāts, nekas žurnālā');
     ok(ts.includes('PAGAIDĀM TIKAI TESTA PROJEKTĀ'), 'brīdinājums failā');
+  });
+  test('B1 regresija (21.12 nakts foto, 7 zīmes): lēmums, virsraksts un teksti kā īpašnieka pareizās atbildes — arī citā laika joslā', () => {
+    const B = require('../b1-core.js');
+    const F = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'b1-regression.json'), 'utf8')).cases;
+    const D = { kind: 'other', name: '', when: null, only_for: [], except_for: [], max_stay_min: null, paid: false, tow: false, distance_m: null, plate_texts: [], plates_unreadable: false, confidence: 0.95 };
+    const byId = Object.fromEntries(F.map(c => [c.id, c]));
+    for (const c of F) {
+      const signs = (c.signs || byId[c.same].signs).map(s => Object.assign({}, D, s));
+      const v = B.b1Decide(null, { unreadable: false, signs }, new Date(c.now)), E = c.expect, all = v.reasons.map(r => r.text + ' ' + (r.detail || '')).join(' | ');
+      ok(v.state === E.state, c.id + ': ' + v.state + ' ≠ ' + E.state + ' (' + v.headline + ' · ' + v.sub + ')');
+      if (E.headline) ok(new RegExp(E.headline).test(v.headline), c.id + ': virsraksts „' + v.headline + '”');
+      if (E.sub) ok(new RegExp(E.sub).test(v.sub), c.id + ': „' + v.sub + '”');
+      if (E.reason) ok(v.reasons.some(r => new RegExp(E.reason).test(r.text)), c.id + ': nav „' + E.reason + '” — ' + all);
+      if (E.noReason) ok(!v.reasons.some(r => new RegExp(E.noReason).test(r.text)), c.id + ': lieks „' + E.noReason + '”');
+      if (E.noText) ok(!new RegExp(E.noText).test(all), c.id + ': ne-ceļa plāksne parādīta — ' + all);
+      ok(!v.reasons.some(r => /m aiz tevis/.test(r.src || '') || /m aiz tevis/.test(v.sub || '')), c.id + ': foto zīmei nav attāluma („5 m aiz tevis”)');
+    }
+    // Laika logi — vietējā (Rīgas) laikā neatkarīgi no ierīces laika joslas
+    const r = require('child_process').spawnSync(process.execPath, ['-e', `const B=require(${JSON.stringify(path.join(__dirname, '..', 'b1-core.js'))});
+      const D=${JSON.stringify(D)}; const s=${JSON.stringify(byId['5a-lidl-17-36'].signs)}.map(x=>Object.assign({},D,x));
+      console.log(['15:36','22:30','03:59','04:01'].map(t=>B.b1Decide(null,{unreadable:false,signs:s},new Date('2026-12-21T'+t+':00Z')).state).join())`],
+      { env: Object.assign({}, process.env, { TZ: 'America/New_York' }), encoding: 'utf8' });
+    eq(r.stdout.trim(), 'warn,no,no,warn', 'Ņujorkas laika joslā — tie paši Rīgas laika logi (17:36 JĀ, 00:30 NĒ, 05:59 NĒ, 06:01 JĀ)');
+  });
+  test('B1: foto kvalitāte pirms sūtīšanas — tumšs / izplūdis / labs (b1Quality)', () => {
+    const { b1Quality } = require('../b1-core.js');
+    const img = (w, h, f) => { const a = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = f(x, y), i = (y * w + x) * 4; a[i] = a[i + 1] = a[i + 2] = v; a[i + 3] = 255; } return a; };
+    const sign = (x, y) => (x > 20 && x < 80 && y > 20 && y < 80) ? ((x >> 3) % 2 ? 220 : 40) : 30;      // gaiša zīme ar burtiem tumšā naktī
+    const q1 = b1Quality(img(100, 100, sign), 100, 100);
+    ok(!q1.dark && !q1.blurry, 'labs nakts foto der: ' + JSON.stringify(q1));
+    const q2 = b1Quality(img(100, 100, (x, y) => Math.round(sign(x, y) * 0.15)), 100, 100);
+    ok(q2.dark, 'gandrīz melns → par tumšu: ' + JSON.stringify(q2));
+    const q3 = b1Quality(img(100, 100, (x, y) => 60 + Math.round(40 * Math.sin(x / 30) + 40 * Math.cos(y / 30))), 100, 100);
+    ok(q3.blurry && !q3.dark, 'bez asām malām → izplūdis: ' + JSON.stringify(q3));
+    const ui = fs.readFileSync(path.join(__dirname, '..', 'sign-read.js'), 'utf8');
+    ok(ui.includes("'Par tumšu — ieslēdz zibspuldzi vai pieej tuvāk.'") && ui.includes("'Nofotografē vēlreiz'") && ui.includes("'Sūtīt tik un tā'"), 'brīdinājums un pārfotografēšana');
+    ok(ui.includes("'Iezīmē zīmi'") && ui.includes('pick = await b1Review(src);') && ui.includes('b1Encode(src, pick.crop)'), '„Iezīmē zīmi” — sūta iezīmēto apgabalu');
+    const { b1Rect } = require('../sign-read.js');
+    eq(JSON.stringify(b1Rect(1000, 2000, [0.8, 0.5, 0.2, 0.1])), JSON.stringify({ x: 200, y: 200, w: 600, h: 800 }), 'apgabals — arī vilkts no apakšas uz augšu');
+    eq(JSON.stringify(b1Rect(1000, 2000, null)), JSON.stringify({ x: 0, y: 0, w: 1000, h: 2000 }), 'bez iezīmes — viss foto');
   });
   test('B1: foto sagatavošana pārlūkā — izgriezums un ≤ 1280 px', () => {
     const { b1CropRect } = require('../tools/b1-prepare.js');
