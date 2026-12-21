@@ -730,9 +730,6 @@ html:not(.navigating):not(.previewing) .loader { top: calc(env(safe-area-inset-t
 @media (max-width: 360px) { .b1-big { font-size: 18px; gap: 10px; padding: 14px 12px; } }
 @media (prefers-reduced-motion: reduce) { .b1-big:active { transform: none; } }
 /* B1 (preview): zīmes no foto — paziņojums pirmajā reizē un gaidīšana */
-.b1-notice { margin: 0 0 10px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--panel)); }
-.b1-notice p { margin: 6px 0; font-size: 14px; line-height: 1.4; }
-.b1-notice .b1-draft { font-size: 12px; opacity: .75; }
 .b1-row { display: flex; gap: 12px; align-items: center; margin-top: 8px; }
 .b1-wait { margin: 0 0 10px; padding: 12px 14px; border-radius: 14px; background: var(--panel); border: 1px dashed var(--accent); font-weight: 600; }
 /* 21.12: „Iezīmē zīmi” pirms sūtīšanas — pilnekrāna, velk pāri zīmei; brīdinājums par tumšu / izplūdušu foto */
@@ -1045,6 +1042,8 @@ html.navigating .alt-bubble { display: none; }
 .fc-use { position: fixed; inset: 0; z-index: 950; display: flex; align-items: flex-end; justify-content: center; padding: 12px;
   padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); background: color-mix(in srgb, #0b1220 45%, transparent); }
 .fc-use .fc-card { width: 100%; max-width: 480px; background: var(--panel); color: var(--fg); box-shadow: var(--shadow); margin: 0; }
+/* Audits 21.12 Nr. 4: garš teksts (B1) mazā ekrānā / lielā fontā — kartīte ritinās, nekas neiziet ārpus ekrāna */
+.fc-use .fc-card { max-height: calc(100dvh - 24px); overflow-y: auto; }
 /* Iestatījumi → Privātums → „Kas mainījies” */
 .pc-wrap summary { list-style: none; cursor: pointer; }
 .pc-wrap summary::-webkit-details-marker { display: none; }

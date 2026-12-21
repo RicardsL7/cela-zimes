@@ -20,11 +20,15 @@ create table if not exists public.b1_read_quota (
 alter table public.b1_read_quota enable row level security;
 revoke all on public.b1_read_quota from anon, authenticated;
 
--- Vai konts piekritis foto nolasīšanai (pēdējā izvēle; atsaukums — accepted = false)
+-- Vai konts piekritis foto nolasīšanai (pēdējā izvēle; atsaukums — accepted = false). Audits 21.12 Nr. 4: arī teksta versija ≥
+-- b1_consent_min() (skaitliski) — mainot piekrišanas tekstu, paaugstina abus (te un sign-read.js B1_CONSENT_VERSION).
+create or replace function public.b1_consent_min() returns int language sql immutable as $$ select 1 $$;
 create or replace function public.b1_consent_ok(u uuid) returns boolean
   language sql stable security definer set search_path = public as
-$$ select coalesce((select accepted from user_consents where user_id = u and kind = 'parking_photo'
+$$ select coalesce((select accepted and coalesce(nullif(regexp_replace(coalesce(version, ''), '\D', '', 'g'), '')::int, 0) >= b1_consent_min()
+                    from user_consents where user_id = u and kind = 'parking_photo'
                     order by created_at desc, id desc limit 1), false) $$;
+revoke all on function public.b1_consent_min() from public, anon, authenticated;
 revoke all on function public.b1_consent_ok(uuid) from public, anon, authenticated;
 
 -- Vecā (IP) versija prom

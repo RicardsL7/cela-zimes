@@ -262,6 +262,23 @@ function jpegInfo(b) {
     res.steps.cancelNoConsent = await page.evaluate(() => czFeatureConsent('parking_photo') === false);
     // b1Auth pats piekrišanu neieraksta: bez piekrišanas — need_consent, bez pieprasījumiem
     res.steps.authNeedsConsent = await page.evaluate(async () => { try { await b1Auth(); return 'ok'; } catch (e) { return e.code; } }) === 'need_consent';
+    // Pārskats (PR #72): piekrišana citam kontam neder — jautā vēlreiz, serverim „true” netiek sūtīts
+    const b2 = consents.length;
+    res.steps.otherAccount = await page.evaluate(async () => {
+      czFeatureConsentSave('parking_photo', true, { version: '1', via: 'test' });
+      localStorage.setItem(CZ_FEATURE_PREFIX + 'parking_photo.user', 'cits-konts');
+      let code = 'ok'; try { await b1Auth(); } catch (e) { code = e.code; }
+      return code === 'need_consent' && czFeatureConsent('parking_photo') === null && !localStorage.getItem(CZ_FEATURE_PREFIX + 'parking_photo.user');
+    }) && !consents.slice(b2).some(c => c.kind === 'parking_photo' && c.accepted === true);
+    // Pārskats: atsaukums, kas nenonāca serverī (bez tīkla / sesijas), tiek nosūtīts, tiklīdz ir sesija (b1ConsentReconcile)
+    const b3 = consents.length;
+    await page.evaluate(() => {
+      localStorage.removeItem('cz.consent.sent.parking_photo');
+      localStorage.setItem(CZ_FEATURE_PREFIX + 'parking_photo', JSON.stringify({ accepted: false, version: '1', at: 'x', via: 'settings' }));
+      b1ConsentReconcile();
+    });
+    await page.waitForTimeout(500);
+    res.steps.revokeReconciled = consents.slice(b3).some(c => c.kind === 'parking_photo' && c.accepted === false);
   }
   res.steps.calls = calls;
   // 21.12: aizverot kartīti — foto atmiņā izdzēsts
@@ -279,7 +296,7 @@ function jpegInfo(b) {
     && s.reasonFromPhoto && s.fineB1 && s.noticeOnce && s.yesUntil && s.reminder && s.carSaved && s.liveKeepsB1 && s.unsure && s.limitToast && s.calls === 8
     && s.cropShown && s.cropSent && s.cropLabel === 'Sūtīt iezīmēto' && /Par tumšu/.test(s.darkWarn || '') && s.darkNotSent && s.retakeSent
     && s.twoReminders === 'Atgādināt 07:15 un 23:45' && s.calTwo === 'Kalendārā (2)' && JSON.stringify(s.why) === '[2,1,true]' && JSON.stringify(s.carRems) === '["07:15","23:45"]' && s.noPhotoInCar
-    && s.noConsentBeforeAccept && s.settingsToggleOn && s.revokeSent && s.revokedLocal && s.revokedAsks && s.revokedNoSend && s.cancelNoConsent && s.authNeedsConsent && s.shopForm && s.shopForm.label === 'Veikals kā uz zīmes' && /veikala nosaukumu/.test(s.shopForm.err) && s.shopForm.saved === 0 && s.shopForm.saved2 === 1 && s.shopForm.stored && s.permitPrefill === 'DzĪB "Anniņmuižas nami"' && s.permitYes && /Anniņmuižas nami/.test(s.permitStored || '') && s.permitNotSent && s.permitsRow && s.photoForgotten
+    && s.noConsentBeforeAccept && s.settingsToggleOn && s.revokeSent && s.revokedLocal && s.revokedAsks && s.revokedNoSend && s.cancelNoConsent && s.authNeedsConsent && s.otherAccount && s.revokeReconciled && s.shopForm && s.shopForm.label === 'Veikals kā uz zīmes' && /veikala nosaukumu/.test(s.shopForm.err) && s.shopForm.saved === 0 && s.shopForm.saved2 === 1 && s.shopForm.stored && s.permitPrefill === 'DzĪB "Anniņmuižas nami"' && s.permitYes && /Anniņmuižas nami/.test(s.permitStored || '') && s.permitNotSent && s.permitsRow && s.photoForgotten
     && s.sentJwt && s.consentSaved && s.noConsentAsks
     && !s.previewCsp.length && !res.errors.length;
   console.log(ok ? 'B1 tests: viss kārtībā' : 'B1 tests: KĻŪDA ' + JSON.stringify(res));

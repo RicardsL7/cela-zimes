@@ -2181,3 +2181,9 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
   („Melnraksts”, „Turpināt”, `cz.b1.notice`) — izņemts. Teksts kartītē — pēc apstiprinātā politikas teikuma (b); LV / EN / RU.
 - Testi: b1-smoke (nekas netiek ierakstīts pirms „Piekrītu”; slēdzis „Privātums”; atsaukšana → serverī false, nākamais foto —
   kartīte, nekas netiek sūtīts; „Atcelt” → nekas; `b1Auth` → need_consent), b1-i18n (kartīte EN/RU), run.js (statiski).
+- Neatkarīgs pārskats (aģents): „var apvienot” + ieteikumi — izlaboti: piekrišana piesaistīta kontam (citam kontam neder — jautā
+  vēlreiz, nevis ieraksta „true”); atsaukums, kas nenonāca serverī (bez tīkla / sesijas), tiek nosūtīts, tiklīdz ir sesija
+  (`b1ConsentReconcile`, arī pie konta maiņas); `need_consent` nedzēš atsaukumu; piekrišanu pārbauda vēlreiz tieši pirms sūtīšanas;
+  versijas salīdzina skaitliski (`consents.js`) un serveris prasa versiju ≥ `b1_consent_min()` (b1-read-quota.sql, testa projektā
+  palaists); kartīte mazos ekrānos ritinās; nelietotie `.b1-notice` stili izņemti. Testi: b1-smoke (cits konts, atsaukuma
+  sinhronizācija), run.js (versijas 9 < 10), b1-quota-test.sql (+2).
