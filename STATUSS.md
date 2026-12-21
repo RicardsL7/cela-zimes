@@ -2157,10 +2157,14 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
 - Atradums (1. kārta, Augsts): `b1PermitMatch` deva drošu „JĀ — tev ir atļauja”, ja VISI atļaujas vārdi bija zīmē (vienā virzienā),
   arī vispārīgi vārdi („Rīga”, „nami”), arī zīmēm „other” („Tikai Rīgas domes transportam”), un klienta atļauja derēja jebkuram
   „tikai klientiem”.
-- Pamatcēlonis — nebija identificējoša vārda un abpusējas sakritības. Tagad (`b1-core.js`): zīmes atslēgas teksts — nosaukums
-  pēdiņās (vai plāksne ar izņēmumu); droši tikai, ja abos virzienos sakrīt un abās pusēs ir identificējošs vārds (ne
-  `B1_PERMIT_GENERIC`); „other” nekad; klientam — tikai ar veikala nosaukumu, kas ir plāksnē par klientiem. Citādi — „varbūt”
-  (paskaidrojums, bez „JĀ”). Invalīda karte, elektroauto — kā līdz šim.
+- Pamatcēlonis — nebija identificējoša vārda, abpusējas sakritības un precīzo daļu (skaitļi, zonas burti) salīdzināšanas.
+  Tagad (`b1-core.js`): izņēmuma plāksnes (ar izņēmuma vārdu vai nosaukumu pēdiņās) VISI nozīmīgie vārdi ir atļaujā UN visi
+  atļaujas vārdi ir zīmē; skaitļi, viena burta zonas, kodi („R1”) — tieši abos virzienos; abās pusēs identificējošs vārds
+  (ne Rīga / centrs / nami / klienti / viesi …); juridiskā forma (DzĪB, SIA) nav obligāta; ≤ 5 burtu vārdi — tieši (bez
+  locījuma); „other” nekad; klientam — tikai ar veikala nosaukumu, kas tieši ir plāksnē par klientiem. Citādi — „varbūt”.
+  `b1PermitSuggest` nepiedāvā atļauju, kas nekad nesakristu. Vecās klienta atļaujas bez veikala — izmestas.
 - `sign-read.js`: atļaujas formā klientam jānorāda veikals („Veikals kā uz zīmes”, „piem. LIDL”); LV / EN / RU.
-- Testi: run.js B1 21.12 (+12 gadījumi; „Tikai Rīgas iedzīvotājiem” + „Rīgas iedzīvotāja atļauja” tagad „varbūt” — tieši tas,
-  ko audits atzina par nedrošu; locījumu pārbaude pārcelta uz „Purvciema”), b1-smoke (klienta forma). Ar veco kodu krīt.
+- Neatkarīgs pārskats (aģents): atrada 8 papildu gadījumus (mājas / korpusa numuri, zonas A/B, „Klienta”, „Depo”, pēdiņas,
+  ieteikumu poga) — visi izlaboti un ir testos.
+- Testi: run.js B1 21.12 (+27 gadījumi; „Tikai Rīgas iedzīvotājiem” + „Rīgas iedzīvotāja atļauja” un īsais „Rīdzene” tagad
+  „varbūt” — tieši tas, ko audits / pārskats atzina par nedrošu), b1-smoke (klienta forma). Ar veco kodu krīt.

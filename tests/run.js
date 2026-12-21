@@ -8322,7 +8322,25 @@ test('15.12 Z4: piekrišanas logs mazā ekrānā — kompaktāk zemos ekrānos, 
     eq(m(shop, [{ kind: 'customers', name: 'LIDL' }]), 'sure', 'tā paša veikala klients');
     eq(m(S({ kind: 'parking', only_for: ['customers'], plate_texts: ['Tikai klientiem'] }), [{ kind: 'customers', name: 'LIDL' }]), 'null', 'zīmē nav veikala');
     eq(m(S({ kind: 'parking', only_for: ['residents'], plate_texts: ['Только для жителей'] }), [{ kind: 'residents', name: 'Rīgas iedzīvotāja atļauja' }]), 'maybe', 'teksts kirilicā — nedroši');
-    eq(m(S({ kind: 'no_parking', except_for: ['permit'], plate_texts: ['Izņemot ar Rīgas bērnu un jaunatnes sporta skolas „Rīdzene” atļaujām'] }), [{ kind: 'permit', name: 'Rīdzene' }]), 'sure', '„izņemot ar …”');
+    // Neatkarīgā pārskata gadījumi (PR #71): skaitļi, viena burta zonas, vispārīgi klienta vārdi, īsi nosaukumi, pēdiņas
+    const R = (pl, k, n, kind = 'residents', ex) => m(S(ex ? { kind: 'no_parking', except_for: [kind === 'customers' ? 'customers' : 'permit'], plate_texts: pl } : { kind: 'parking', only_for: [kind === 'permit' ? 'permit' : kind], plate_texts: pl }), [{ kind: k, name: n }]);
+    eq(R(['Tikai DzĪB „Dzirciems 2” iedzīvotājiem'], 'residents', 'DzĪB "Dzirciems 1"'), 'maybe', 'māja 2 ≠ māja 1');
+    eq(R(['Tikai DzĪB „Dzirciems 2” iedzīvotājiem'], 'residents', 'Dzirciems 2'), 'sure', 'māja 2 = māja 2 (DzĪB nav obligāts)');
+    eq(R(['Tikai Brīvības ielas 100 iedzīvotājiem'], 'residents', 'Brīvības ielas 102 iedzīvotāja atļauja'), 'maybe', 'nams 100 ≠ 102');
+    eq(R(['Tikai „Anniņmuižas nami” 5. korpusa iedzīvotājiem'], 'residents', 'Anniņmuižas nami 3. korpuss'), 'maybe', 'korpuss 5 ≠ 3');
+    eq(R(['Tikai ar Purvciema A atļaujām'], 'permit', 'Purvciema B atļauja', 'permit'), 'maybe', 'zona A ≠ B');
+    eq(R(['Tikai Jūrmalas iedzīvotājiem', 'Zona B'], 'residents', 'Jūrmalas iedzīvotāja atļauja, zona A'), 'maybe', 'zona B citā plāksnē ≠ A');
+    eq(R(['7.00-18.00', 'Tikai ar R1 zonas atļaujām'], 'permit', 'R1 zonas atļauja', 'permit'), 'sure', 'kods R1 identificē (laiks citā plāksnē netraucē)');
+    eq(R(['Tikai ar R1 zonas atļaujām'], 'permit', 'R12 zona', 'permit'), 'maybe', 'R1 ≠ R12');
+    eq(R(['Tikai klientiem'], 'customers', 'Klienta', 'customers'), 'null', 'klients „Klienta” — vispārīgs vārds');
+    eq(R(['Tikai veikala pircējiem'], 'customers', 'pircējs', 'customers'), 'null', '„pircējs” — vispārīgs vārds');
+    eq(R(['Tikai klientiem. Taras depozīta punkts'], 'customers', 'Depo', 'customers'), 'null', 'īss nosaukums — tikai tieši (Depo ≠ depozīta)');
+    eq(R(['Izņemot viesnīcas „Rīdzenes” viesiem'], 'permit', 'Rīdzene', 'permit', true), 'maybe', 'pēdiņu nosaukums nav vienīgā atslēga');
+    eq(R(['DzĪB „Anniņmuižas nami”', 'Stāvvieta iedzīvotājiem'], 'permit', 'DzĪB „Anniņmuižas nami”', 'permit'), 'sure', 'nosaukums pēdiņās citā plāksnē — sakrīt');
+    eq(B.b1PermitSuggest(S({ kind: 'parking', only_for: ['other'], plate_texts: ['Tikai Rīgas domes transportam'] })), null, 'poga: „other” — nepiedāvā');
+    eq(B.b1PermitSuggest(S({ kind: 'parking', only_for: ['residents'], plate_texts: ['Tikai Rīgas centra iedzīvotājiem'] })), null, 'poga: bez identificējoša vārda — nepiedāvā');
+    eq(m(S({ kind: 'no_parking', except_for: ['permit'], plate_texts: ['Izņemot ar Rīgas bērnu un jaunatnes sporta skolas „Rīdzene” atļaujām'] }), [{ kind: 'permit', name: 'Rīgas bērnu un jaunatnes sporta skolas „Rīdzene”' }]), 'sure', '„izņemot ar …” — pilns nosaukums (kā poga to ieliek)');
+    eq(m(S({ kind: 'no_parking', except_for: ['permit'], plate_texts: ['Izņemot ar Rīgas bērnu un jaunatnes sporta skolas „Rīdzene” atļaujām'] }), [{ kind: 'permit', name: 'Rīdzene' }]), 'maybe', 'tikai „Rīdzene” — zīmē vēl „sporta skolas” (audits 21.12 Nr. 3, pārskats: „viesnīcas „Rīdzenes” viesiem”)');
     eq(JSON.stringify(B.b1PermitSuggest(anninmuiza)), JSON.stringify({ kind: 'permit', name: 'DzĪB "Anniņmuižas nami"' }), 'poga: nosaukums no zīmes');
     const lidl = { unreadable: false, signs: [Object.assign({}, D, { kind: 'parking', paid: true, when: '06:00-24:00', only_for: ['customers'], max_stay_min: 90, plate_texts: ['Veikala LIDL apmeklētājiem 1,5 h bez maksas'], box: [100, 50, 600, 450] }),
       Object.assign({}, D, { kind: 'no_parking', when: '00:00-06:00', plate_texts: ['ZONA'], box: [100, 550, 600, 950] })] };

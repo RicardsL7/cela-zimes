@@ -252,10 +252,11 @@ async function b1Shoot(p) {
 
 // ---------- 21.12: atļaujas (TIKAI šajā ierīcē; uz serveri netiek sūtītas) ----------
 const B1_PERMITS_KEY = 'cz.b1.permits';
+// Audits 21.12 Nr. 3: klienta atļaujas bez veikala (agrākās versijas) nekad nesakrīt — izmet
 function b1PermitsLoad() {
   try {
     const a = JSON.parse(localStorage.getItem(B1_PERMITS_KEY) || '[]');
-    return Array.isArray(a) ? a.filter(x => x && typeof x.kind === 'string' && B1_PERMIT_KINDS.includes(x.kind)).map(x => ({ kind: x.kind, name: String(x.name || '').slice(0, 120) })) : [];
+    return Array.isArray(a) ? a.filter(x => x && typeof x.kind === 'string' && B1_PERMIT_KINDS.includes(x.kind)).map(x => ({ kind: x.kind, name: String(x.name || '').slice(0, 120) })).filter(x => x.kind !== 'customers' || x.name.trim()) : [];
   } catch { return []; }
 }
 function b1PermitsSave(list) { try { localStorage.setItem(B1_PERMITS_KEY, JSON.stringify(list.slice(0, 30))); } catch { /* */ } }
