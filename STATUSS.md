@@ -2169,3 +2169,15 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
   „R1” → „varbūt”; laiks „19-8” izņēmuma plāksnē; ieteikuma nosaukums) — izlaboti, testos.
 - Testi: run.js B1 21.12 (+27 gadījumi; „Tikai Rīgas iedzīvotājiem” + „Rīgas iedzīvotāja atļauja” un īsais „Rīdzene” tagad
   „varbūt” — tieši tas, ko audits / pārskats atzina par nedrošu), b1-smoke (klienta forma). Ar veco kodu krīt.
+
+## Audits 21.12 Nr. 4 — B1 piekrišanu dod un atsauc tikai lietotājs (zars `b1-consent`, bāze `b1-permit-match`, 22.12.2026)
+
+- Atradums (2. kārta, R2-03, Augsts): `b1Auth` pirms KATRAS sūtīšanas pats ierakstīja serverī `user_consents parking_photo = true`;
+  B1 nebija iestatījumos „Privātums” — atsaukt nevarēja, un servera piekrišanas pārbaude (09.12 A7) neko nesargāja.
+- `sign-read.js`: pirmajā reizē — `czFeatureUse` kartīte (mērķis, „Piekrītu un fotografēt”, „Atcelt” — nekas netiek saglabāts /
+  sūtīts); `czFeatureRegister({ id: 'parking_photo', gate: false })` — iestatījumos „Privātums” (atsaucot serverī accepted=false);
+  `b1Auth` bez ierīces piekrišanas → `need_consent` (nekas netiek sūtīts); serverim nosūta tikai jau dotu lietotāja izvēli (ja
+  konts izveidots tikai tagad). Serveris atbild `no_consent` → ierīces piekrišana notīrīta, jautā vēlreiz. Vecais paziņojums
+  („Melnraksts”, „Turpināt”, `cz.b1.notice`) — izņemts. Teksts kartītē — pēc apstiprinātā politikas teikuma (b); LV / EN / RU.
+- Testi: b1-smoke (nekas netiek ierakstīts pirms „Piekrītu”; slēdzis „Privātums”; atsaukšana → serverī false, nākamais foto —
+  kartīte, nekas netiek sūtīts; „Atcelt” → nekas; `b1Auth` → need_consent), b1-i18n (kartīte EN/RU), run.js (statiski).
