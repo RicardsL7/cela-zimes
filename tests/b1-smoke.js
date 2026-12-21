@@ -209,6 +209,17 @@ function jpegInfo(b) {
   res.steps.permitStored = await page.evaluate(() => localStorage.getItem('cz.b1.permits'));
   res.steps.permitNotSent = calls === callsBefore;
   res.steps.permitsRow = await page.evaluate(() => !document.getElementById('permitsRow').hidden);
+  // Audits 21.12 Nr. 3: klienta atļaujai jānorāda veikals (bez tā nesaglabā)
+  res.steps.shopForm = await page.evaluate(() => {
+    let saved = 0; const f = b1PermitForm(null, () => { saved++; }, null); document.body.appendChild(f);
+    const sel = f.querySelector('.b1-pf-kind'); sel.value = 'customers'; sel.dispatchEvent(new Event('change'));
+    f.querySelector('.b1-pf-save').click();
+    const out = { label: f.querySelector('.b1-pf-row:nth-of-type(2) span').textContent, err: f.querySelector('.b1-pf-err').textContent, saved };
+    f.querySelector('.b1-pf-name').value = 'LIDL'; f.querySelector('.b1-pf-save').click(); out.saved2 = saved;
+    out.stored = JSON.parse(localStorage.getItem('cz.b1.permits') || '[]').some(p => p.kind === 'customers' && p.name === 'LIDL');
+    b1PermitsSave(JSON.parse(localStorage.getItem('cz.b1.permits') || '[]').filter(p => p.kind !== 'customers')); f.remove();
+    return out;
+  });
   // c) Nedroša nolasīšana
   reply = { body: { ok: true, prompt: 'p2', read: { unreadable: false, signs: [S({ kind: 'no_parking', confidence: 0.6 })] } } };
   await shoot();
@@ -245,7 +256,7 @@ function jpegInfo(b) {
     && s.reasonFromPhoto && s.fineB1 && s.noticeOnce && s.yesUntil && s.reminder && s.carSaved && s.liveKeepsB1 && s.unsure && s.limitToast && s.calls === 8
     && s.cropShown && s.cropSent && s.cropLabel === 'Sūtīt iezīmēto' && /Par tumšu/.test(s.darkWarn || '') && s.darkNotSent && s.retakeSent
     && s.twoReminders === 'Atgādināt 07:15 un 23:45' && s.calTwo === 'Kalendārā (2)' && JSON.stringify(s.why) === '[2,1,true]' && JSON.stringify(s.carRems) === '["07:15","23:45"]' && s.noPhotoInCar
-    && s.permitPrefill === 'DzĪB "Anniņmuižas nami"' && s.permitYes && /Anniņmuižas nami/.test(s.permitStored || '') && s.permitNotSent && s.permitsRow && s.photoForgotten
+    && s.shopForm && s.shopForm.label === 'Veikals kā uz zīmes' && /veikala nosaukumu/.test(s.shopForm.err) && s.shopForm.saved === 0 && s.shopForm.saved2 === 1 && s.shopForm.stored && s.permitPrefill === 'DzĪB "Anniņmuižas nami"' && s.permitYes && /Anniņmuižas nami/.test(s.permitStored || '') && s.permitNotSent && s.permitsRow && s.photoForgotten
     && s.sentJwt && s.consentSaved && s.noConsentAsks
     && !s.previewCsp.length && !res.errors.length;
   console.log(ok ? 'B1 tests: viss kārtībā' : 'B1 tests: KĻŪDA ' + JSON.stringify(res));

@@ -2151,3 +2151,16 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
   aizvēršanai (LV/EN/RU; precizējums, versija nemainās).
 - Testi: `run.js` (+1, regresijas faila +3 gadījumi ar atļaujām), `b1-smoke` (atgādinājumi, „Kāpēc tā?”, atļauja, foto izdzēsts),
   `b1-i18n` (atļaujas forma EN/RU).
+
+## Audits 21.12 Nr. 3 — B1 atļauju sakritība bez nepareiza „JĀ” (zars `b1-permit-match`, bāze `b1-fixes`, 22.12.2026)
+
+- Atradums (1. kārta, Augsts): `b1PermitMatch` deva drošu „JĀ — tev ir atļauja”, ja VISI atļaujas vārdi bija zīmē (vienā virzienā),
+  arī vispārīgi vārdi („Rīga”, „nami”), arī zīmēm „other” („Tikai Rīgas domes transportam”), un klienta atļauja derēja jebkuram
+  „tikai klientiem”.
+- Pamatcēlonis — nebija identificējoša vārda un abpusējas sakritības. Tagad (`b1-core.js`): zīmes atslēgas teksts — nosaukums
+  pēdiņās (vai plāksne ar izņēmumu); droši tikai, ja abos virzienos sakrīt un abās pusēs ir identificējošs vārds (ne
+  `B1_PERMIT_GENERIC`); „other” nekad; klientam — tikai ar veikala nosaukumu, kas ir plāksnē par klientiem. Citādi — „varbūt”
+  (paskaidrojums, bez „JĀ”). Invalīda karte, elektroauto — kā līdz šim.
+- `sign-read.js`: atļaujas formā klientam jānorāda veikals („Veikals kā uz zīmes”, „piem. LIDL”); LV / EN / RU.
+- Testi: run.js B1 21.12 (+12 gadījumi; „Tikai Rīgas iedzīvotājiem” + „Rīgas iedzīvotāja atļauja” tagad „varbūt” — tieši tas,
+  ko audits atzina par nedrošu; locījumu pārbaude pārcelta uz „Purvciema”), b1-smoke (klienta forma). Ar veco kodu krīt.
