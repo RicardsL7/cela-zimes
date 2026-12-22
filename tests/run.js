@@ -1990,7 +1990,7 @@ test('14.12 V10: veikala josla no vietas — lietotne sūta aptuvenu GPS vietu (
 test('21.12 audits Nr. 25: CI — Chromium bez trešo pušu apt avotiem; darbības uz Node 24', () => {
   const root = path.join(__dirname, '..'), wfDir = path.join(root, '.github', 'workflows');
   const wfs = fs.readdirSync(wfDir).filter(f => f.endsWith('.yml')).map(f => [f, fs.readFileSync(path.join(wfDir, f), 'utf8')]);
-  for (const [f, w] of wfs) ok(!/--with-deps/.test(w), f + ': nav `playwright install --with-deps` (apt update visiem avotiem)');
+  for (const [f, w] of wfs) ok(!w.includes('--with-deps'), f + ': nav `playwright install --with-deps` (apt update visiem avotiem)');
   const t = wfs.find(([f]) => f === 'tests.yml')[1];
   eq((t.match(/bash tools\/ci-browser\.sh/g) || []).length, 2, 'tests.yml: map un e2e — tools/ci-browser.sh');
   // Pirmās major versijas ar runs.using: node24 (Node 20 darbības GitHub atzīmē kā novecojušas)
