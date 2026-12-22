@@ -2199,3 +2199,9 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
   nolasīšanu; tagad tā pati pārbaude atjauno to pašu objektu.
 - Testi: b1-smoke g) — citas vietas pārbaude atsauc iepriekšējo foto; aizverot nolasīšanas laikā foto netiek izveidots; run.js
   (statiski: `parkCur =` tikai `parkSetCur`). Ar veco kodu krīt.
+
+## Audits 21.12 Nr. 23 — b1-read izmēra robeža arī bez content-length (zars `b1-body-limit`, bāze `b1-forget`, 22.12.2026)
+
+- Pamatcēlonis: robeža balstījās uz `content-length` galveni; bez tās (chunked) `req.json()` nolasīja visu ķermeni atmiņā, garums
+  pārbaudīts tikai pēc tam. Tagad `readLimited` (`_shared/b1-gemini.ts`) lasa straumi un pārtrauc pie robežas → 413 `too_large`.
+- Tests: run.js „21.12 audits Nr. 23” (6,5 MB straume bez content-length → null, pārtrauc < 20 gabalos; ar veco kodu krīt).

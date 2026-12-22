@@ -17,7 +17,7 @@
 // Iestatījumi (Secrets): B1_GOOGLE_SA_JSON (obligāts); B1_LOCATION ('eu'); B1_GEMINI_MODEL; B1_USER_DAY (30); B1_TOTAL_DAY (300);
 //   B1_QUOTA_SALT (nav obligāts — ja nav, sāli atvasina no servera atslēgas, kas jau ir Secrets).
 import PROMPT from '../b1-pilot/prompt.json' with { type: 'json' };
-import { b1ReadOk, b64, geminiBody, geminiParse, googleToken, hasExif, mimeOf, shouldRetry, stripExif, unb64, vertexUrl } from '../_shared/b1-gemini.ts';
+import { b1ReadOk, b64, geminiBody, geminiParse, googleToken, hasExif, mimeOf, readLimited, shouldRetry, stripExif, unb64, vertexUrl } from '../_shared/b1-gemini.ts';
 
 const SB_URL = (Deno.env.get('SUPABASE_URL') ?? '').replace(/\/$/, '');
 function serverKey(): string {
@@ -97,8 +97,13 @@ Deno.serve(async req => {
   try { userId = await userOf(bearer(req.headers), (Deno.env.get('SUPABASE_ANON_KEY') || req.headers.get('apikey') || '').trim()); }
   catch { return json(o, { error: 'unavailable' }, 503); }
   if (!userId) return json(o, { error: 'need_account' }, 401);
+  // Audits 21.12 Nr. 23: robeža arī bez content-length (chunked) — lasa straumi līdz robežai
+  let raw: Uint8Array | null;
+  try { raw = await readLimited(req, B1_MAX_BYTES * 1.4 + 1000); } catch { return json(o, { error: 'bad_input' }, 400); }
+  if (!raw) return json(o, { error: 'too_large' }, 413);
   // deno-lint-ignore no-explicit-any
-  const body: any = await req.json().catch(() => null);
+  let body: any = null;
+  try { body = JSON.parse(new TextDecoder().decode(raw)); } catch { body = null; }
   if (!body || typeof body.image !== 'string' || body.image.length > B1_MAX_BYTES * 1.4) return json(o, { error: 'bad_input' }, 400);
   let img: Uint8Array;
   try { img = stripExif(unb64(body.image)); } catch { return json(o, { error: 'bad_input' }, 400); }
