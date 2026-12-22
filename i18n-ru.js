@@ -1771,5 +1771,6 @@
   "Tavs foto ar nolasītajām zīmēm": "Ваше фото с прочитанными знаками",
   "Veids": "Тип",
   "Vēl nav saglabātu atļauju.": "Сохранённых разрешений пока нет.",
-  "Braucot fotografēt nevar.": "Во время езды фотографировать нельзя."
+  "Braucot fotografēt nevar.": "Во время езды фотографировать нельзя.",
+  "Jauniem kontiem šodienas foto nolasīšanas limits ir sasniegts — mēģini rīt vai saglabā kontu ar e-pastu vai Google.": "Дневной лимит распознавания фото для новых аккаунтов исчерпан — попробуй завтра или сохрани аккаунт с e-mail или Google."
 };

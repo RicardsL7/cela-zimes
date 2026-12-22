@@ -2212,3 +2212,11 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
   braucot ≥ 10 km/h kartīte „Braucot fotografēt nevar.” ar „Esmu pasažieris” (drive-lock.js — virsraksts pēc darbības). EN/RU.
 - „Ziņot” braucot — nemainīts, kā V5 lēmumā (pieskārieni strādā).
 - Tests: b1-smoke h) drivingNoCamera (kamera neatveras, nekas netiek sūtīts; pasažieris — atveras). Ar veco kodu krīt.
+
+## Audits 21.12 Nr. 11 — B1 kvota ar anonīmiem kontiem (lēmums A, 22.12.2026; zars `b1-quota-anon`, bāze `b1-drive-lock`)
+
+- Problēma: daudzi tikko izveidoti anonīmi konti (katrs ≤ 30) varēja iztērēt kopējo dienas kvotu (300) visiem.
+- `b1-pilot/sql/b1-read-quota.sql` `b1_take`: anonīmi konti, jaunāki par 7 dienām, — kopīgs apakšlimits (rinda 'new', trešdaļa no
+  kopējā: 300 → 100) → 'new_limit'; konti ar e-pastu / Google vai vecāki — neskaitās. b1-read 429 'new_limit'; lietotnē teksts (LV/EN/RU).
+  Politika nemainās. Testa projektā — SQL palaists, b1-read atjaunots.
+- Testi: b1-quota-test.sql (+5; ar veco kodu krīt), run.js „21.12 audits Nr. 11”.

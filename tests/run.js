@@ -2527,6 +2527,19 @@ test('21.12 audits Nr. 23: b1-read — izmēra robeža arī bez content-length (
   ok(ts.includes('raw = await readLimited(req, B1_MAX_BYTES * 1.4 + 1000)') && !ts.includes('await req.json()'), 'b1-read lieto readLimited, ne req.json()');
 });
 
+test('21.12 audits Nr. 11 (lēmums A): B1 — jauniem anonīmiem kontiem kopīgs apakšlimits (trešdaļa no kopējā)', () => {
+  const root = path.join(__dirname, '..'), rd = f => fs.readFileSync(path.join(root, f), 'utf8');
+  const q = rd('b1-pilot/sql/b1-read-quota.sql');
+  ok(q.includes("v_new_max int := greatest(1, p_total_max / 3)") && q.includes("coalesce(u.is_anonymous, false) and u.created_at > now() - interval '7 days'") && q.includes("return 'new_limit';"), 'b1_take: anonīms un < 7 d. → kopīgā rinda „new”, trešdaļa no kopējā');
+  ok(q.indexOf("return 'daily_limit'") < q.indexOf("return 'new_limit'") && q.indexOf("return 'new_limit'") < q.indexOf("insert into b1_read_quota (day, key, n) values (v_day, p_key, 1)"), 'secība: konta/kopējais limits, tad apakšlimits, tikai tad skaita');
+  const f = rd('supabase/functions/b1-read/index.ts');
+  ok(f.includes("if (t === 'new_limit') return json(o, { error: 'new_limit' }, 429);"), 'b1-read: 429 new_limit');
+  ok(rd('supabase/functions/b1-read/deploy.ts').includes("error: 'new_limit'"), 'deploy.ts pārģenerēts');
+  const sr = rd('sign-read.js');
+  ok(sr.includes("new_limit: 'Jauniem kontiem šodienas foto nolasīšanas limits ir sasniegts — mēģini rīt vai saglabā kontu ar e-pastu vai Google.'"), 'lietotne: skaidrs teksts (saglabāt kontu — apakšlimitā neskaitās)');
+  for (const l of ['en', 'ru']) ok(rd('i18n-' + l + '.js').includes('"Jauniem kontiem šodienas foto nolasīšanas limits ir sasniegts'), l.toUpperCase() + ' tulkojums');
+});
+
 test('V. Sastrēgumi: anonīmi mērījumi, privātuma zonas, līmeņi, maršruta kavējums', () => {
   const T = require('../traffic.js');
   const lat0 = 56.95, lng0 = 24.10, cos = Math.cos(lat0 * Math.PI / 180);
