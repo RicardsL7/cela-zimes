@@ -31,13 +31,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 22
       # Rezervei: iepriekšējais izraksts un Latvijas robeža (tikai šī darba kešatmiņa, ne repozitorijā)
       - name: Iepriekšējais izraksts (rezervei)
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: osm-cache
           key: lv-osm-${{ github.run_id }}
@@ -65,7 +65,7 @@ jobs:
           osmium tags-filter lv.osm.pbf $(node -e "import('./tools/build-osm-places.mjs').then(m => console.log(m.czPlaceFilters().join(' ')))") -o places.osm --overwrite
           node tools/build-osm-places.mjs places.osm LV
       - name: Saglabā izrakstu rezervei
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: osm-cache
           key: lv-osm-${{ github.run_id }}

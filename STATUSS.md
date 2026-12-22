@@ -1768,3 +1768,13 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
 
 - Apvienots ar main pa vienam pēc zaļa CI: #60 (serveris), #61 (lietotne), #62 (teksti). Nr. 58 produkcijā 19:02 UTC
   (rezerves kopija #51; `status.sql` pirms un pēc — VISS KĀRTĪBĀ). Īpašnieks growlab.cc pārbaudīja — strādā.
+
+## Audits 21.12 Nr. 25 — CI infrastruktūra (zars `ci-infra`, bāze `main`, 22.12.2026)
+
+- Pamatcēlonis: `playwright install --with-deps` palaida `apt-get update` visiem runner avotiem; 16.12 trešās puses avota
+  (packages.microsoft.com) paraksts bija nederīgs → krita viss darbs. `tools/ci-browser.sh`: pārlūks no Playwright CDN, trešo pušu apt
+  avoti šim darbam nolikti malā, tikai Chromium atkarības no Ubuntu krātuvēm, 3 mēģinājumi.
+- Node 20 darbības → pirmās Node 24 versijas (checkout/setup-node/setup-java v5, upload-artifact v6, download-artifact v7, cache v5,
+  configure-pages v6, upload-pages-artifact v5 ar `include-hidden-files: true` — `.well-known/assetlinks.json`, deploy-pages v5);
+  osm-data `node-version` 20 → 22. Trešo pušu (android-emulator-runner, action-gh-release) — nemainītas.
+- Tests: run.js „21.12 audits Nr. 25” (darbplūsmas + skripts ar CZ_DRY; ar veco kodu krīt).

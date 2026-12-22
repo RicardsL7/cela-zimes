@@ -37,8 +37,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - run: node tests/run.js
@@ -68,7 +68,7 @@ jobs:
       PGUSER: postgres
       PGPASSWORD: postgres
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: psql --version
       - run: bash tests/run-sql.sh
 
@@ -77,7 +77,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 100
       - name: Jaunajos commit tikai GitHub noreply adreses
@@ -99,8 +99,8 @@ jobs:
     # sargs ar tīkla žurnālu). Testu gaidīšanas laiki nav mainīti.
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - name: MapLibre vendor/ sakrīt ar vendor/vendor.lock (A10)
@@ -108,7 +108,7 @@ jobs:
       - name: Playwright + Chromium
         run: |
           npm install --no-save --no-package-lock playwright@1.56.0 esbuild@0.25.5
-          npx playwright install --with-deps chromium
+          bash tools/ci-browser.sh          # 21.12 Nr. 25: tikai Chromium atkarības no Ubuntu krātuvēm
       - run: node tests/map-smoke.js . "$RUNNER_TEMP/smoke"
       - name: Bezsaistes režīms (B14)
         run: node tests/offline-smoke.js . "$RUNNER_TEMP/offline"
@@ -142,14 +142,14 @@ jobs:
         run: |
           node tests/map-smoke.js "$RUNNER_TEMP/site" "$RUNNER_TEMP/smoke-site"
           node tests/offline-smoke.js "$RUNNER_TEMP/site" "$RUNNER_TEMP/offline-site"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: vietne
           path: ${{ runner.temp }}/site
           include-hidden-files: true
           retention-days: 3
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: kartes-tests
@@ -185,8 +185,8 @@ jobs:
       PGUSER: postgres
       PGPASSWORD: postgres
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - name: Supabase Auth un PostgREST (fiksētas versijas, pārbaudīts SHA-256)
@@ -203,7 +203,7 @@ jobs:
       - name: Playwright + Chromium
         run: |
           npm install --no-save --no-package-lock playwright@1.56.0
-          npx playwright install --with-deps chromium
+          bash tools/ci-browser.sh          # 21.12 Nr. 25: tikai Chromium atkarības no Ubuntu krātuvēm
       - run: node tests/e2e/rides-flow.js
 
   deploy:
@@ -224,16 +224,19 @@ jobs:
       cancel-in-progress: false
     steps:
       # B15: tieši tā vietne, kuru darbs „Kartes dūmu tests” uzbūvēja un pārbaudīja (tools/build.mjs)
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: vietne
           path: ./site
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
       # Tas pats Jekyll, ko izmantoja „Deploy from a branch” (_config.yml: include .well-known)
       - uses: actions/jekyll-build-pages@v1
         with:
           source: ./site
           destination: ./_site
-      - uses: actions/upload-pages-artifact@v3
+      # v5: punktfailus (.well-known/assetlinks.json — Android App Links, A14) jāiekļauj tieši; v3 tos iekļāva pēc noklusējuma
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          include-hidden-files: true
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

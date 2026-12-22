@@ -1987,6 +1987,33 @@ test('14.12 V10: veikala josla no vietas — lietotne sūta aptuvenu GPS vietu (
   ok(sql.includes('z := cz_tz_at(p_lat, p_lng);') && sql.includes("tz := coalesce(z, 'UTC');") && sql.includes('drop function if exists public.shop_tz_init(uuid, text);'), 'serveris: josla no vietas, ierīces joslai netic');
 });
 
+test('21.12 audits Nr. 25: CI — Chromium bez trešo pušu apt avotiem; darbības uz Node 24', () => {
+  const root = path.join(__dirname, '..'), wfDir = path.join(root, '.github', 'workflows');
+  const wfs = fs.readdirSync(wfDir).filter(f => f.endsWith('.yml')).map(f => [f, fs.readFileSync(path.join(wfDir, f), 'utf8')]);
+  for (const [f, w] of wfs) ok(!/--with-deps/.test(w), f + ': nav `playwright install --with-deps` (apt update visiem avotiem)');
+  const t = wfs.find(([f]) => f === 'tests.yml')[1];
+  eq((t.match(/bash tools\/ci-browser\.sh/g) || []).length, 2, 'tests.yml: map un e2e — tools/ci-browser.sh');
+  // Pirmās major versijas ar runs.using: node24 (Node 20 darbības GitHub atzīmē kā novecojušas)
+  const MIN = { 'actions/checkout': 5, 'actions/setup-node': 5, 'actions/setup-java': 5, 'actions/upload-artifact': 6, 'actions/download-artifact': 7,
+    'actions/cache/restore': 5, 'actions/cache/save': 5, 'actions/configure-pages': 6, 'actions/deploy-pages': 5, 'actions/upload-pages-artifact': 5 };
+  let n = 0;
+  for (const [f, w] of wfs) for (const m of w.matchAll(/uses: ([\w./-]+)@v(\d+)/g)) {
+    if (m[1] in MIN) { n++; ok(Number(m[2]) >= MIN[m[1]], f + ': ' + m[1] + '@v' + m[2] + ' — Node 20'); }
+  }
+  ok(n >= 25, 'pārbaudītas darbības: ' + n);
+  for (const [f, w] of wfs) for (const m of w.matchAll(/node-version: (\d+)/g)) ok(Number(m[1]) >= 22, f + ': node-version ' + m[1] + ' (Node 20 — EOL)');
+  // Skripts: trešo pušu avoti malā, Ubuntu paliek; tikai Chromium atkarības (bez sudo / apt — CZ_DRY)
+  const os = require('os'), cp = require('child_process');
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'apt-')), off = path.join(d, 'off'), src = path.join(d, 'src'); fs.mkdirSync(src);
+  for (const x of ['ubuntu.sources', 'microsoft-prod.list', 'azure-cli.sources']) fs.writeFileSync(path.join(src, x), '');
+  const out = cp.execFileSync('bash', [path.join(root, 'tools', 'ci-browser.sh')], { env: { ...process.env, CZ_APT_DIR: src, CZ_APT_OFF: off, CZ_DRY: '1' }, encoding: 'utf8' });
+  eq(fs.readdirSync(src).join(), 'ubuntu.sources', 'Ubuntu avots paliek');
+  eq(fs.readdirSync(off).sort().join(), 'azure-cli.sources,microsoft-prod.list', 'trešo pušu avoti nolikti malā');
+  ok(out.includes('DRY: retry npx playwright install chromium') && out.includes('DRY: retry npx playwright install-deps chromium'), 'pārlūks un tikai Chromium atkarības, ar atkārtojumiem');
+  ok(out.indexOf('microsoft-prod.list') < out.indexOf('install-deps'), 'avoti malā pirms apt');
+  fs.rmSync(d, { recursive: true, force: true });
+});
+
 test('V. Sastrēgumi: anonīmi mērījumi, privātuma zonas, līmeņi, maršruta kavējums', () => {
   const T = require('../traffic.js');
   const lat0 = 56.95, lng0 = 24.10, cos = Math.cos(lat0 * Math.PI / 180);
@@ -5268,7 +5295,7 @@ test('A08: datubāzes testos ir VISI supabase/*.sql faili un visi SQL scenāriji
     eq(needs.slice().sort().join(','), jobs.slice().sort().join(','), 'gaida visus testus (arī jaunus darbus, piem. e2e — B17)');
     ok(/if: github\.ref == 'refs\/heads\/main' && github\.event_name != 'pull_request'/.test(d), 'tikai main');
     ok(/permissions:\n      contents: read\n      pages: write\n      id-token: write/.test(d) && /^permissions:\n  contents: read\n/m.test(y), 'atļaujas tikai deploy darbam');
-    ok(/actions\/jekyll-build-pages@v1/.test(d) && /actions\/upload-pages-artifact@v3/.test(d) && /uses: actions\/deploy-pages@v4/.test(d), 'Jekyll + Pages');
+    ok(/actions\/jekyll-build-pages@v1/.test(d) && /actions\/upload-pages-artifact@v5\n\s+with:\n\s+include-hidden-files: true/.test(d) && /uses: actions\/deploy-pages@v5/.test(d), 'Jekyll + Pages (v5: ar .well-known — include-hidden-files)');
     ok(/name: github-pages/.test(d) && /group: pages\n      cancel-in-progress: false/.test(d), 'vide un secība');
     ok(/workflow_dispatch:/.test(y.slice(0, y.indexOf('jobs:'))), 'var palaist ar roku / no robotiem');
     ok(/include:\n  - \.well-known/.test(rd('_config.yml')), '_config.yml (Jekyll) — .well-known paliek');
@@ -5686,7 +5713,7 @@ test('A08: datubāzes testos ir VISI supabase/*.sql faili un visi SQL scenāriji
     ok(/esbuild@\d+\.\d+\.\d+/.test(y) && /git archive HEAD \| tar -x -C "\$RUNNER_TEMP\/site"/.test(y) && /node tools\/build\.mjs "\$RUNNER_TEMP\/site" --minify/.test(y), 'CI: būvē');
     ok(/node tests\/map-smoke\.js "\$RUNNER_TEMP\/site"/.test(y) && /node tests\/offline-smoke\.js "\$RUNNER_TEMP\/site"/.test(y), 'CI: testē būvēto');
     const d = y.slice(y.indexOf('\n  deploy:\n'));
-    ok(/actions\/download-artifact@v4/.test(d) && /source: \.\/site/.test(d) && !/actions\/checkout/.test(d), 'deploy — tieši pārbaudītā būvētā vietne');
+    ok(/actions\/download-artifact@v7/.test(d) && /source: \.\/site/.test(d) && !/actions\/checkout/.test(d), 'deploy — tieši pārbaudītā būvētā vietne');
     ok(/include-hidden-files: true/.test(y), '.well-known nonāk vietnē');
   });
   test('B15: sw.js — uzstādot neielādē vēlreiz to, kas jau ir (nemainīgs pēc adreses)', async () => {
@@ -6984,7 +7011,7 @@ test('09.12: vietas — lietotne: vispirms nakts dati, tad kešatmiņa / karte /
 test('09.12: nakts OSM dati — rezerve bez Geofabrik (iepriekšējais + OSM ikdienas izmaiņas) un brīdinājums pēc 2 naktīm (tests/osm-fetch-test.sh)', () => {
   const wf = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'osm-data.yml'), 'utf8');
   ok(!wf.includes('openstreetmap.fr') && wf.includes('bash tools/osm-fetch.sh "${{ inputs.source || \'auto\' }}"'), 'avoti — tools/osm-fetch.sh (openstreetmap.fr Latvijas izraksta vairs nav)');
-  ok(wf.includes('uses: actions/cache/restore@v4') && wf.includes('uses: actions/cache/save@v4') && wf.includes('restore-keys: lv-osm-'), 'iepriekšējais izraksts — Actions kešatmiņā');
+  ok(wf.includes('uses: actions/cache/restore@v5') && wf.includes('uses: actions/cache/save@v5') && wf.includes('restore-keys: lv-osm-'), 'iepriekšējais izraksts — Actions kešatmiņā');
   ok(/- name: Vai dati nav novecojuši\n\s+if: always\(\)/.test(wf) && wf.includes('run: bash tools/osm-stale.sh') && wf.includes('issues: write'), 'brīdinājums pēc katras palaišanas (arī neizdevušās)');
   if (process.platform === 'win32') return;
   const r = require('child_process').spawnSync('bash', [path.join(__dirname, 'osm-fetch-test.sh')], { encoding: 'utf8', timeout: 120000 });
