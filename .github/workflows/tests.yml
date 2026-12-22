@@ -237,7 +237,7 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment2.outputs.page_url }}
     concurrency:
       group: pages
       cancel-in-progress: false
@@ -257,5 +257,15 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           include-hidden-files: true
+      # Audits 21.12 Nr. 12: deploy-pages uzreiz pēc augšupielādes vaicā artefaktu sarakstu; GitHub API to dažreiz vēl nerāda
+      # („Found 2 artifact(s)” → „No artifacts named "github-pages"”, 16.–18.12 trīs reizes) un vietne netika atjaunināta.
+      # Tāpēc: ja pirmais mēģinājums neizdodas — pēc 30 s vēlreiz ar to pašu artefaktu (otrs neizdodas → darbs sarkans).
       - id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+      - name: Pages artefakts vēl nav redzams — gaida 30 s
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+      - id: deployment2
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v5

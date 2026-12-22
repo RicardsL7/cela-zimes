@@ -1785,3 +1785,11 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
   ~6 min) un `ui` (navigācijas aizkave, serveru kļūmes, Mapillary, braucot slēgts, ainava, teksti/piekrišana mazos ekrānos,
   jautājums pēc brauciena, ~8 min). Testi un gaidīšanas laiki nemainīti; `deploy` gaida arī `ui`.
 - Tests: run.js „21.12 audits Nr. 28” (katrs pārlūka tests ir CI, sadalījums, deploy gaida visus darbus).
+## Audits 21.12 Nr. 12 — GitHub Pages izvietošana ar atkārtotu mēģinājumu (zars `ci-pages`, 22.12.2026)
+
+- Atradums (1. kārta): `deploy-pages` 16., 17., 18.12 krita „No artifacts named "github-pages"” — vietne netika atjaunināta.
+- Pamatcēlonis (žurnāls 18.12): artefakts augšupielādēts veiksmīgi, bet `deploy-pages` uzreiz pēc tam vaicā artefaktu sarakstu, un
+  GitHub API vēl rāda tikai 2 (vecos) — saraksts atjaunojas ar nokavēšanos. Labojums tikai `.github/workflows/tests.yml`: pirmais
+  mēģinājums `continue-on-error`, ja neizdodas — 30 s gaidīšana un otrs mēģinājums ar to pašu artefaktu (otrs neizdodas →
+  darbs sarkans); vides URL no tā, kurš izdevās. GitHub iestatījumi nav mainīti.
+- Tests: run.js B11 (ar veco darbplūsmu krīt).

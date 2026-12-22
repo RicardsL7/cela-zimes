@@ -5321,6 +5321,11 @@ test('A08: datubāzes testos ir VISI supabase/*.sql faili un visi SQL scenāriji
     ok(/permissions:\n      contents: read\n      pages: write\n      id-token: write/.test(d) && /^permissions:\n  contents: read\n/m.test(y), 'atļaujas tikai deploy darbam');
     ok(/actions\/jekyll-build-pages@v1/.test(d) && /actions\/upload-pages-artifact@v5\n\s+with:\n\s+include-hidden-files: true/.test(d) && /uses: actions\/deploy-pages@v5/.test(d), 'Jekyll + Pages (v5: ar .well-known — include-hidden-files)');
     ok(/name: github-pages/.test(d) && /group: pages\n      cancel-in-progress: false/.test(d), 'vide un secība');
+    // Audits 21.12 Nr. 12: artefaktu saraksts API dažreiz vēl neredz „github-pages” → otrs mēģinājums pēc 30 s
+    const d2 = d.slice(d.indexOf('- id: deployment2'));
+    ok(d.includes("- id: deployment\n        continue-on-error: true\n        uses: actions/deploy-pages@v5") && d.includes("if: steps.deployment.outcome == 'failure'\n        run: sleep 30")
+      && d.includes("- id: deployment2\n        if: steps.deployment.outcome == 'failure'\n        uses: actions/deploy-pages@v5") && !d2.includes('continue-on-error')
+      && d.includes('url: ${{ steps.deployment.outputs.page_url || steps.deployment2.outputs.page_url }}'), 'izvietošana: atkārtots mēģinājums, ja artefakts vēl nav redzams (otrs neizdodas → sarkans)');
     ok(/workflow_dispatch:/.test(y.slice(0, y.indexOf('jobs:'))), 'var palaist ar roku / no robotiem');
     ok(/include:\n  - \.well-known/.test(rd('_config.yml')), '_config.yml (Jekyll) — .well-known paliek');
   });
