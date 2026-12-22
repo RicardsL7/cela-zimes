@@ -168,12 +168,14 @@ function scApply() {
 async function scLoadList() {
   if (scState.off || !map || map.getZoom() < 14 || !reportsApi || !reportsApi.signCheckList) return;
   const b = map.getBounds(), r3 = v => Math.round(v * 200) / 200;
-  const box = { min_lat: r3(b.getSouth()), min_lng: r3(b.getWest()), max_lat: r3(b.getNorth()), max_lng: r3(b.getEast()) };
-  const key = JSON.stringify(box);
+  // Audits 21.12 Nr. 16: pāri antimeridiānam (MapLibre getWest/getEast var būt ārpus ±180 vai w > e) — divi apgabali
+  const parts = typeof czBboxSplit === 'function' ? czBboxSplit([b.getSouth(), b.getWest(), b.getNorth(), b.getEast()]) : [[b.getSouth(), b.getWest(), b.getNorth(), b.getEast()]];
+  const boxes = parts.map(([s, w, n, e]) => ({ min_lat: r3(s), min_lng: r3(w), max_lat: r3(n), max_lng: r3(e) }));
+  const key = JSON.stringify(boxes);
   if (key === scState.listKey) return;
   scState.listKey = key;
   try {
-    const rows = await reportsApi.signCheckList(box);
+    const rows = (await Promise.all(boxes.map(box => reportsApi.signCheckList(box)))).flat();
     for (const r of rows || []) scState.status.set(r.sign_key, r.status);
     scApply();
   } catch (e) { if (e && e.status === 404 && !(typeof czIsPreview === 'function' && czIsPreview())) scState.off = true; }   // preview: kartīti rāda (atbildes nesūta)

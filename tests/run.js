@@ -1987,6 +1987,35 @@ test('14.12 V10: veikala josla no vietas — lietotne sūta aptuvenu GPS vietu (
   ok(sql.includes('z := cz_tz_at(p_lat, p_lng);') && sql.includes("tz := coalesce(z, 'UTC');") && sql.includes('drop function if exists public.shop_tz_init(uuid, text);'), 'serveris: josla no vietas, ierīces joslai netic');
 });
 
+test('21.12 audits Nr. 16: antimeridiāns — Braucieni (ride_requests_open) un B3 (sign_check_list) divos apgabalos', async () => {
+  const L = G('czLngBounds');
+  const lb = L([179.9, -179.95, 179.95]);
+  ok(Math.abs(lb[0] - 179.9) < 1e-9 && Math.abs(lb[1] - 180.05) < 1e-9, 'maršruts pāri 180° — īsais loks (ne visa pasaule): ' + lb.join(','));
+  eq(JSON.stringify(L([24.1, 24.5, 23.9])), JSON.stringify([23.9, 24.5]), 'parasts — min / max');
+  ok(Math.abs(L([-179.9, 179.9])[1] - L([-179.9, 179.9])[0] - 0.2) < 1e-9, 'otrā virzienā arī 0,2°');
+  // Braucieni: SupabaseRideStore.openRequests sadala apgabalu un apvieno (bez dublikātiem)
+  const calls = [], fake = { _openRequests: async (box) => { calls.push(box); return box.w < 0 ? [{ id: 'b' }, { id: 'a' }] : [{ id: 'a' }]; } };
+  const open = G('SupabaseRideStore').prototype.openRequests;
+  const rows = await open.call(fake, { s: -18.1, n: -17.9, w: 179.9, e: 180.07 }, 'share');
+  eq(calls.length, 2, 'Fidži — divi pieprasījumi');
+  ok(calls.every(b => b.w <= b.e && b.w >= -180 && b.e <= 180), 'katrs w ≤ e, ±180: ' + JSON.stringify(calls));
+  eq(rows.map(r => r.id).sort().join(), 'a,b', 'rezultāti kopā bez dublikātiem');
+  calls.length = 0; await open.call(fake, { s: 56.9, n: 57, w: 24, e: 24.2 }, 'share');
+  eq(JSON.stringify(calls), JSON.stringify([{ s: 56.9, w: 24, n: 57, e: 24.2 }]), 'Rīga — viens pieprasījums kā agrāk');
+  // B3: scLoadList — kartes apgabals 179,9…180,1 (MapLibre) → divi sign_check_list pieprasījumi
+  const sc = fs.readFileSync(path.join(__dirname, '..', 'sign-check.js'), 'utf8');
+  const fn = sc.match(/async function scLoadList\(\) \{[\s\S]*?\n\}\n/)[0];
+  const got = [];
+  const c = vm.createContext({ Math, JSON, Promise, czBboxSplit: G('czBboxSplit'), scState: { off: false, status: new Map(), listKey: '' }, scApply() {},
+    map: { getZoom: () => 15, getBounds: () => ({ getSouth: () => -18.05, getNorth: () => -17.95, getWest: () => 179.95, getEast: () => 180.05 }) },
+    reportsApi: { signCheckList: async b => { got.push(b); return [{ sign_key: 'k' + got.length, status: 'hidden' }]; } }, czIsPreview: () => false });
+  vm.runInContext(fn, c);
+  await vm.runInContext('scLoadList', c)();
+  eq(got.length, 2, 'B3: divi apgabali');
+  ok(got.every(b => b.min_lng <= b.max_lng && b.max_lng - b.min_lng <= 2 && b.max_lng <= 180 && b.min_lng >= -180), 'B3: katrs derīgs servera robežām: ' + JSON.stringify(got));
+  eq(c.scState.status.size, 2, 'B3: abu apgabalu statusi kopā');
+});
+
 test('V. Sastrēgumi: anonīmi mērījumi, privātuma zonas, līmeņi, maršruta kavējums', () => {
   const T = require('../traffic.js');
   const lat0 = 56.95, lng0 = 24.10, cos = Math.cos(lat0 * Math.PI / 180);

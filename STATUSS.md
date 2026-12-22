@@ -1768,3 +1768,12 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
 
 - Apvienots ar main pa vienam pēc zaļa CI: #60 (serveris), #61 (lietotne), #62 (teksti). Nr. 58 produkcijā 19:02 UTC
   (rezerves kopija #51; `status.sql` pirms un pēc — VISS KĀRTĪBĀ). Īpašnieks growlab.cc pārbaudīja — strādā.
+
+## Audits 21.12 Nr. 16 — antimeridiāns: Braucieni un B3 (zars `antimeridian`, 22.12.2026)
+
+- Atradums (abas kārtas, R2-14): `ride_requests_open` (Braucieni) un `sign_check_list` (B3) saņēma apgabalu ar w > e vai ārpus ±180
+  → Fidži / Čukotkā pieprasījumi un zīmju statusi otrpus 180° pazuda; maršruta apgabals pāri 180° bija „visa pasaule”.
+- `rides.js` `SupabaseRideStore.openRequests` — sadala ar `czBboxSplit`, apvieno bez dublikātiem; `rides-ui.js` `ridesBox` —
+  maršrutam `czLngBounds` (īsākais loks, `geo.js`); `sign-check.js` `scLoadList` — divi `sign_check_list` (katrs ≤ servera robežām).
+  Serveris nav mainīts.
+- Tests: run.js „21.12 audits Nr. 16” (ar veco kodu krīt).

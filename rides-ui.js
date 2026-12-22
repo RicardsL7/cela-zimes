@@ -265,7 +265,9 @@ function ridesBox() {
   const c = state.me || { lat: map.getCenter().lat, lng: map.getCenter().lng };
   if (state.nav.route) {
     const xs = state.nav.route.coords.map(p => p[0]), ys = state.nav.route.coords.map(p => p[1]);
-    return { s: Math.min(...ys) - 0.01, n: Math.max(...ys) + 0.01, w: Math.min(...xs) - 0.015, e: Math.max(...xs) + 0.015 };
+    // Audits 21.12 Nr. 16: pāri antimeridiānam — īsākais loks (e var būt > 180; rides.js openRequests sadala divos)
+    const [w, e] = typeof czLngBounds === 'function' ? czLngBounds(xs) : [Math.min(...xs), Math.max(...xs)];
+    return { s: Math.min(...ys) - 0.01, n: Math.max(...ys) + 0.01, w: w - 0.015, e: e + 0.015 };
   }
   return { s: c.lat - 0.05, n: c.lat + 0.05, w: c.lng - 0.085, e: c.lng + 0.085 };
 }

@@ -13,6 +13,21 @@ function czBboxSplit(b) {
   if (E <= 180) return [[s, W, n, E]];
   return [[s, W, n, 180], [s, -180, n, E - 360]];
 }
+// Audits 21.12 Nr. 16: garumu kopas robežas pa īsāko loku (maršruts pāri antimeridiānam: 179,9 → -179,9 nav „visa pasaule”).
+// → [w, e]; e var būt > 180 (tad czBboxSplit sadala divos)
+function czLngBounds(lngs) {
+  if (!lngs || !lngs.length) return null;
+  let prev = lngs[0], w = prev, e = prev;
+  for (let i = 1; i < lngs.length; i++) {
+    let x = lngs[i];
+    while (x - prev > 180) x -= 360;
+    while (x - prev < -180) x += 360;
+    if (x < w) w = x; if (x > e) e = x; prev = x;
+  }
+  if (w >= -180 && w < 180) return [w, e];            // jau robežās — bez czNormLng peldošā punkta trokšņa
+  const W = czNormLng(w);
+  return [W, W + (e - w)];
+}
 function czHaversine(lat1, lng1, lat2, lng2) {
   const R = 6371008.8, r = Math.PI / 180, dLat = (lat2 - lat1) * r, dLng = czNormLng(lng2 - lng1) * r;
   const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(dLng / 2) ** 2;
@@ -38,4 +53,4 @@ function czGuessHome(tz, offsetMin, lookup) {
   if (offsetMin === undefined) offsetMin = new Date().getTimezoneOffset();
   return { lat: CZ_SOUTH_TZ.exec(tz) ? -30 : 40, lng: czNormLng(-offsetMin / 4), zoom: 3, guess: true };
 }
-if (typeof module !== 'undefined') module.exports = { czNormLng, czBboxSplit, czHaversine, czGuessHome };
+if (typeof module !== 'undefined') module.exports = { czNormLng, czBboxSplit, czLngBounds, czHaversine, czGuessHome };
