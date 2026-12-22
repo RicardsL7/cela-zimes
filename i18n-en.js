@@ -1770,5 +1770,6 @@
   "Tava atļauja sakrīt ar zīmi: {*}": "Your permit matches the sign: {*}",
   "Tavs foto ar nolasītajām zīmēm": "Your photo with the read signs",
   "Veids": "Type",
-  "Vēl nav saglabātu atļauju.": "No saved permits yet."
+  "Vēl nav saglabātu atļauju.": "No saved permits yet.",
+  "Braucot fotografēt nevar.": "You can't take photos while driving."
 };

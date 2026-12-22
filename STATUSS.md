@@ -2205,3 +2205,10 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
 - Pamatcēlonis: robeža balstījās uz `content-length` galveni; bez tās (chunked) `req.json()` nolasīja visu ķermeni atmiņā, garums
   pārbaudīts tikai pēc tam. Tagad `readLimited` (`_shared/b1-gemini.ts`) lasa straumi un pārtrauc pie robežas → 413 `too_large`.
 - Tests: run.js „21.12 audits Nr. 23” (6,5 MB straume bez content-length → null, pārtrauc < 20 gabalos; ar veco kodu krīt).
+
+## Audits 21.12 Nr. 26 (ieteikums) — B1 kamera braucot slēgta (zars `b1-drive-lock`, bāze `b1-body-limit`, 22.12.2026)
+
+- `sign-read.js` b1Shoot: pirms katras kameras atvēršanas (arī „Nofotografē vēlreiz” un pēc piekrišanas) `czDriveLockBlock('camera')` —
+  braucot ≥ 10 km/h kartīte „Braucot fotografēt nevar.” ar „Esmu pasažieris” (drive-lock.js — virsraksts pēc darbības). EN/RU.
+- „Ziņot” braucot — nemainīts, kā V5 lēmumā (pieskārieni strādā).
+- Tests: b1-smoke h) drivingNoCamera (kamera neatveras, nekas netiek sūtīts; pasažieris — atveras). Ar veco kodu krīt.

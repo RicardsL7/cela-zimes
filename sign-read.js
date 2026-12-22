@@ -241,6 +241,8 @@ function b1Review(src) {
 async function b1Shoot(p) {
   let file = null, src = null, pick = null;
   for (;;) {
+    // Audits 21.12 Nr. 26 (V5): braucot (≥ 10 km/h) fotografēt nevar — tā pati kartīte ar „Esmu pasažieris” (drive-lock.js)
+    if (typeof czDriveLockBlock === 'function' && czDriveLockBlock('camera')) return;
     file = await b1Pick();
     if (!file || parkCur !== p) return;                            // pa to laiku pārbaudīta cita vieta
     try { src = await b1Open(file); } catch { parkToast(B1_ERR.bad_image, true); return; }

@@ -302,6 +302,25 @@ function jpegInfo(b) {
     await page.waitForTimeout(3500);
     res.steps.closedInFlight = await page.evaluate(m => window.__mk === m && !parkCur, mk0) && calls === callsBefore + 1;
   }
+  // h) Audits 21.12 Nr. 26 (V5): braucot (≥ 10 km/h) kamera neatveras — kartīte „Braucot fotografēt nevar.”; „Esmu pasažieris” — atveras
+  {
+    await page.evaluate(() => parkCheck(56.95, 24.11, { own: false }));
+    await page.waitForFunction(() => parkCur && document.querySelector('#parkBody .pk-photo'), null, { timeout: 30000 });
+    await page.evaluate(() => { driveLock.moving = true; driveLock.passenger = false; });
+    const callsBefore = calls;
+    const fc = page.waitForEvent('filechooser', { timeout: 2000 }).then(() => true, () => false);
+    await page.click('#parkBody .pk-photo');
+    const opened = await fc;
+    const card = await page.evaluate(() => { const c = document.getElementById('driveLockCard'); return c && !c.hidden ? document.getElementById('driveLockTitle').textContent : null; });
+    const fc2 = page.waitForEvent('filechooser', { timeout: 5000 }).catch(() => null);
+    await page.click('#driveLockPassenger');
+    await page.click('#parkBody .pk-photo');
+    const ch2 = await fc2;
+    if (ch2) await ch2.setFiles([]);
+    await page.waitForTimeout(300);
+    res.steps.drivingNoCamera = { opened, card, passenger: !!ch2, calls: calls - callsBefore };
+    await page.evaluate(() => { driveLock.moving = false; driveLock.passenger = false; });
+  }
   reply = { body: { ok: true, prompt: 'p2', read: { unreadable: false, signs: [] } } };
   // 21.12: aizverot kartīti — foto atmiņā izdzēsts
   await page.evaluate(() => closeParkSheet());
@@ -320,6 +339,7 @@ function jpegInfo(b) {
     && s.twoReminders === 'Atgādināt 07:15 un 23:45' && s.calTwo === 'Kalendārā (2)' && JSON.stringify(s.why) === '[2,1,true]' && JSON.stringify(s.carRems) === '["07:15","23:45"]' && s.noPhotoInCar
     && s.noConsentBeforeAccept && s.settingsToggleOn && s.revokeSent && s.revokedLocal && s.revokedAsks && s.revokedNoSend && s.cancelNoConsent && s.authNeedsConsent && s.otherAccount && s.revokeReconciled && s.shopForm && s.shopForm.label === 'Veikals kā uz zīmes' && /veikala nosaukumu/.test(s.shopForm.err) && s.shopForm.saved === 0 && s.shopForm.saved2 === 1 && s.shopForm.stored && s.permitPrefill === 'DzĪB "Anniņmuižas nami"' && s.permitYes && /Anniņmuižas nami/.test(s.permitStored || '') && s.permitNotSent && s.permitsRow && s.photoForgotten && s.otherPlaceForgets === true && s.closedInFlight
     && s.sentJwt && s.consentSaved && s.noConsentAsks
+    && JSON.stringify(s.drivingNoCamera) === JSON.stringify({ opened: false, card: 'Braucot fotografēt nevar.', passenger: true, calls: 0 })
     && !s.previewCsp.length && !res.errors.length;
   console.log(ok ? 'B1 tests: viss kārtībā' : 'B1 tests: KĻŪDA ' + JSON.stringify(res));
   process.exit(ok ? 0 : 1);
