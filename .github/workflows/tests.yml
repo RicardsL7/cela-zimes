@@ -9,6 +9,8 @@
 #          ārējie serveri nestrādā / „karājas” (tests/outage-smoke.js)
 #          Mapillary neatbild (tests/mly-smoke.js)
 #          teksti mazos ekrānos (tests/ui-fit.js, Z2)
+#   ui   — 21.12 Nr. 28: atdalīts no map — navigācijas aizkave, serveru kļūmes, Mapillary, braucot slēgts, ainava, teksti/piekrišana
+#          mazos ekrānos, jautājums pēc brauciena (paralēli map; katrs ≤ ~8 min no 20)
 #   e2e  — B17: kopbrauciens caur lietotni (2 cilvēki) pret lokālu Supabase Auth + PostgREST + visām migrācijām
 # Neizmanto nekādas slepenās atslēgas un nesaskaras ar Supabase / Stripe produkciju.
 # Linux — fiksēts ubuntu-24.04 (27.11.2026 GitHub noklusētais Linux kļuva 26.04: Playwright 1.56 to neatbalsta, datubāzes kopijas rīks 18 ≠ PostgreSQL 16).
@@ -97,6 +99,8 @@ jobs:
     runs-on: ubuntu-24.04
     # 17.12.2026: darba kopējais budžets 15 → 20 min (13 pārlūka testi pēc kārtas jau ilga 11,5–14 min; + produkcijas
     # sargs ar tīkla žurnālu). Testu gaidīšanas laiki nav mainīti.
+    # Audits 21.12 Nr. 28: darbs sadalīts divos (paralēli) — šeit karte, bezsaiste, meklēšana un būvētā vietne (~6 min);
+    # navigācija un saskarne — darbā „ui” (~8 min). Agrāk viss kopā ~16 no 20 min.
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
@@ -112,27 +116,10 @@ jobs:
       - run: node tests/map-smoke.js . "$RUNNER_TEMP/smoke"
       - name: Bezsaistes režīms (B14)
         run: node tests/offline-smoke.js . "$RUNNER_TEMP/offline"
-      - name: Navigācijas aizkave (02.12.2026) — bulta pret patieso vietu 50 / 90 km/h
-        run: node tests/nav-lag.js . "$RUNNER_TEMP/nav-lag" --max-mean-m=15
       - name: Galamērķa meklēšana (08.12.2026) — ieteikumi rakstot, viens „Meklēt” (arī kompozīcija), pieskāriens → maršruts
         run: node tests/search-smoke.js . "$RUNNER_TEMP/search"
       - name: „Atrast tuvumā” (09.12.2026) — Latvijā nakts dati uzreiz; ārzemēs Photon → 2 s Overpass; neviens neatbild → paziņojums ≤ 6 s
         run: node tests/places-smoke.js . "$RUNNER_TEMP/places"
-      - name: Serveri nestrādā / „karājas” (Z11, 10.12.2026) — karte, izvēlne un GPS strādā katrā scenārijā (zināmās kļūmes — KNOWN)
-        run: node tests/outage-smoke.js . "$RUNNER_TEMP/outage"
-      - name: Mapillary neatbild (A3, 10.12.2026) — zīmju ielāde un stāvēšanas pārbaude neiestrēgst (≤ 8 s)
-        run: node tests/mly-smoke.js . "$RUNNER_TEMP/mly"
-      - name: Braucot slēgts (V5, 10.12.2026) — meklēšana, iestatījumi, „Braukt kopā”; „Esmu pasažieris” līdz apstājas
-        run: node tests/drive-lock-smoke.js . "$RUNNER_TEMP/drive-lock"
-      - name: Ainavas režīms (V4, 10.12.2026) — paneļi kreisajā kolonnā, bulta un karte redzama; portrets kā līdz šim
-        run: node tests/landscape-smoke.js . "$RUNNER_TEMP/landscape"
-      - name: Teksti mazos ekrānos (Z2) — LV / EN / RU, 360 / 375 / 390 px
-        run: node tests/ui-fit.js . "$RUNNER_TEMP/ui-fit"
-      - name: Jautājums pēc brauciena (A4, 10.12.2026) — braucot nekā, stāvot ≥ 2 min / pēc navigācijas — kartīte, atbilde stāvot
-        run: node tests/ask-smoke.js . "$RUNNER_TEMP/ask"
-      - name: Piekrišanas logs mazos ekrānos (Z4) — LV / EN / RU × 360 / 375 / 390, visas izvēles vai bultiņa „vēl izvēles”
-        run: node tests/gate-fit.js . "$RUNNER_TEMP/gate-fit"
-      # B15: vietne, kas tiks izvietota — tīra kopija, saspiesti faili, versijas pēc satura; tie paši testi būvētajai vietnei
       - name: Vietnes būvēšana (B15)
         run: |
           mkdir -p "$RUNNER_TEMP/site"
@@ -166,6 +153,38 @@ jobs:
 
   # B17 (audits 2): kopbrauciena plūsma caur īsto lietotni pret īstiem Supabase servisiem (Auth = GoTrue, PostgREST) un
   # visām migrācijām — bez Docker un bez īstām atslēgām (tests/e2e/stack.js). Programmas — fiksētas versijas ar SHA-256.
+
+  ui:
+    name: Pārlūka testi — navigācija un saskarne
+    runs-on: ubuntu-24.04
+    # Audits 21.12 Nr. 28: atdalīts no „map” (tie paši testi, tie paši gaidīšanas laiki; paralēli)
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Playwright + Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.0 esbuild@0.25.5
+          bash tools/ci-browser.sh          # 21.12 Nr. 25: tikai Chromium atkarības no Ubuntu krātuvēm
+      - name: Navigācijas aizkave (02.12.2026) — bulta pret patieso vietu 50 / 90 km/h
+        run: node tests/nav-lag.js . "$RUNNER_TEMP/nav-lag" --max-mean-m=15
+      - name: Serveri nestrādā / „karājas” (Z11, 10.12.2026) — karte, izvēlne un GPS strādā katrā scenārijā (zināmās kļūmes — KNOWN)
+        run: node tests/outage-smoke.js . "$RUNNER_TEMP/outage"
+      - name: Mapillary neatbild (A3, 10.12.2026) — zīmju ielāde un stāvēšanas pārbaude neiestrēgst (≤ 8 s)
+        run: node tests/mly-smoke.js . "$RUNNER_TEMP/mly"
+      - name: Braucot slēgts (V5, 10.12.2026) — meklēšana, iestatījumi, „Braukt kopā”; „Esmu pasažieris” līdz apstājas
+        run: node tests/drive-lock-smoke.js . "$RUNNER_TEMP/drive-lock"
+      - name: Ainavas režīms (V4, 10.12.2026) — paneļi kreisajā kolonnā, bulta un karte redzama; portrets kā līdz šim
+        run: node tests/landscape-smoke.js . "$RUNNER_TEMP/landscape"
+      - name: Teksti mazos ekrānos (Z2) — LV / EN / RU, 360 / 375 / 390 px
+        run: node tests/ui-fit.js . "$RUNNER_TEMP/ui-fit"
+      - name: Jautājums pēc brauciena (A4, 10.12.2026) — braucot nekā, stāvot ≥ 2 min / pēc navigācijas — kartīte, atbilde stāvot
+        run: node tests/ask-smoke.js . "$RUNNER_TEMP/ask"
+      - name: Piekrišanas logs mazos ekrānos (Z4) — LV / EN / RU × 360 / 375 / 390, visas izvēles vai bultiņa „vēl izvēles”
+        run: node tests/gate-fit.js . "$RUNNER_TEMP/gate-fit"
+      # B15: vietne, kas tiks izvietota — tīra kopija, saspiesti faili, versijas pēc satura; tie paši testi būvētajai vietnei
   e2e:
     name: E2E — kopbrauciens caur lietotni (Auth + PostgREST + PostgreSQL 16)
     runs-on: ubuntu-24.04
@@ -208,7 +227,7 @@ jobs:
 
   deploy:
     name: Vietne (GitHub Pages) — tikai pēc zaļiem testiem (B11)
-    needs: [js, sql, authors, map, e2e]
+    needs: [js, sql, authors, map, ui, e2e]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 15

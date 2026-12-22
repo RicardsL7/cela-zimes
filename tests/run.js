@@ -1992,7 +1992,8 @@ test('21.12 audits Nr. 25: CI — Chromium bez trešo pušu apt avotiem; darbīb
   const wfs = fs.readdirSync(wfDir).filter(f => f.endsWith('.yml')).map(f => [f, fs.readFileSync(path.join(wfDir, f), 'utf8')]);
   for (const [f, w] of wfs) ok(!w.includes('--with-deps'), f + ': nav `playwright install --with-deps` (apt update visiem avotiem)');
   const t = wfs.find(([f]) => f === 'tests.yml')[1];
-  eq((t.match(/bash tools\/ci-browser\.sh/g) || []).length, 2, 'tests.yml: map un e2e — tools/ci-browser.sh');
+  eq(t.split('bash tools/ci-browser.sh').length - 1, t.split('npm install --no-save --no-package-lock playwright@').length - 1, 'tests.yml: katrs pārlūka darbs — tools/ci-browser.sh');
+  ok(t.split('bash tools/ci-browser.sh').length - 1 >= 2, 'vismaz map un e2e');
   // Pirmās major versijas ar runs.using: node24 (Node 20 darbības GitHub atzīmē kā novecojušas)
   const MIN = { 'actions/checkout': 5, 'actions/setup-node': 5, 'actions/setup-java': 5, 'actions/upload-artifact': 6, 'actions/download-artifact': 7,
     'actions/cache/restore': 5, 'actions/cache/save': 5, 'actions/configure-pages': 6, 'actions/deploy-pages': 5, 'actions/upload-pages-artifact': 5 };
@@ -2012,6 +2013,29 @@ test('21.12 audits Nr. 25: CI — Chromium bez trešo pušu apt avotiem; darbīb
   ok(out.includes('DRY: retry npx playwright install chromium') && out.includes('DRY: retry npx playwright install-deps chromium'), 'pārlūks un tikai Chromium atkarības, ar atkārtojumiem');
   ok(out.indexOf('microsoft-prod.list') < out.indexOf('install-deps'), 'avoti malā pirms apt');
   fs.rmSync(d, { recursive: true, force: true });
+});
+
+test('21.12 audits Nr. 28: CI — pārlūka testi divos paralēlos darbos; neviens tests nepazūd; deploy gaida visus', () => {
+  const root = path.join(__dirname, '..'), t = fs.readFileSync(path.join(root, '.github', 'workflows', 'tests.yml'), 'utf8');
+  // Darbi: teksts starp „\n  <id>:\n” virsrakstiem
+  const jt = t.slice(t.indexOf('\njobs:\n')), jobs = {}, re = /\n  ([a-z0-9_-]+):\n/g; let m;
+  const idx = []; while ((m = re.exec(jt))) idx.push([m[1], m.index]);
+  idx.forEach(([id, i], k) => { jobs[id] = jt.slice(i, k + 1 < idx.length ? idx[k + 1][1] : jt.length); });
+  ok(jobs.map && jobs.ui, 'darbi map un ui');
+  // Katrs pārlūka tests (guardedLaunch) tiek palaists kādā darbā — sadalot neviens nepazūd
+  const browserTests = fs.readdirSync(__dirname).filter(f => f.endsWith('.js') && f !== 'prod-guard.js' && f !== 'run.js' && fs.readFileSync(path.join(__dirname, f), 'utf8').includes('guardedLaunch(chromium, '));
+  for (const f of browserTests) {
+    if (['first-open.js', 'prod-guard.js'].includes(f)) continue;
+    ok(t.includes('node tests/' + f + ' '), f + ': palaists CI');
+  }
+  // Smagākie testi sadalīti: map — karte/bezsaiste/būvētā vietne; ui — navigācija un saskarne
+  for (const f of ['map-smoke.js', 'offline-smoke.js']) ok(jobs.map.includes('node tests/' + f), 'map: ' + f);
+  for (const f of ['nav-lag.js', 'landscape-smoke.js', 'outage-smoke.js', 'ui-fit.js', 'gate-fit.js', 'drive-lock-smoke.js', 'ask-smoke.js', 'mly-smoke.js']) {
+    ok(jobs.ui.includes('node tests/' + f) && !jobs.map.includes('node tests/' + f), 'ui (ne map): ' + f);
+  }
+  ok(/timeout-minutes: 20/.test(jobs.ui) && jobs.ui.includes('bash tools/ci-browser.sh'), 'ui: tas pats budžets un pārlūka uzstādīšana');
+  const needs = (jobs.deploy.match(/needs: \[([^\]]+)\]/) || [])[1].split(',').map(x => x.trim());
+  for (const id of Object.keys(jobs).filter(j => j !== 'deploy')) ok(needs.includes(id), 'deploy gaida ' + id);
 });
 
 test('V. Sastrēgumi: anonīmi mērījumi, privātuma zonas, līmeņi, maršruta kavējums', () => {

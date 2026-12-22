@@ -1778,3 +1778,10 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
   configure-pages v6, upload-pages-artifact v5 ar `include-hidden-files: true` — `.well-known/assetlinks.json`, deploy-pages v5);
   osm-data `node-version` 20 → 22. Trešo pušu (android-emulator-runner, action-gh-release) — nemainītas.
 - Tests: run.js „21.12 audits Nr. 25” (darbplūsmas + skripts ar CZ_DRY; ar veco kodu krīt).
+
+## Audits 21.12 Nr. 28 (ieteikums) — CI kartes darbs sadalīts divos (zars `ci-split`, bāze `ci-infra`, 22.12.2026)
+
+- „Kartes dūmu tests” aizņēma ~16 no 20 min. Tagad paralēli: `map` (karte, bezsaiste, meklēšana, „Atrast tuvumā”, būvētā vietne,
+  ~6 min) un `ui` (navigācijas aizkave, serveru kļūmes, Mapillary, braucot slēgts, ainava, teksti/piekrišana mazos ekrānos,
+  jautājums pēc brauciena, ~8 min). Testi un gaidīšanas laiki nemainīti; `deploy` gaida arī `ui`.
+- Tests: run.js „21.12 audits Nr. 28” (katrs pārlūka tests ir CI, sadalījums, deploy gaida visus darbus).
