@@ -4677,6 +4677,10 @@ test('A08: datubāzes testos ir VISI supabase/*.sql faili un visi SQL scenāriji
   test('A09: dokumentācija — MIGRATIONS.md un jauns README', () => {
     const md = fs.readFileSync(path.join(SUP, 'MIGRATIONS.md'), 'utf8');
     for (const { n, f } of order) ok(new RegExp('\\| ' + n + ' \\| ' + f.replace(/[.-]/g, '\\$&') + ' \\|').test(md), 'MIGRATIONS.md tabulā: ' + f);
+    // Audits 21.12 Nr. 21: katrai rindai visas 4 kolonnas (Nr. | Fails | Ko dara | Atkārtot) — 57 un 58 trūka „Atkārtot”
+    const head = md.indexOf('| Nr. | Fails | Ko dara | Atkārtot |'), tbl = md.slice(head, md.indexOf('\n\n', head)).split('\n').slice(2);
+    for (const row of tbl) { const cells = row.replace(/`[^`]*`/g, 'x').split('|').length - 2; ok(cells === 4, 'MIGRATIONS.md rindai 4 kolonnas: ' + row.slice(0, 40)); }
+    ok(tbl.length === order.length, 'MIGRATIONS.md tabulā tik rindu, cik ORDER.txt: ' + tbl.length + ' / ' + order.length);
     for (const h of ['## Kā palaist migrāciju produkcijā', '## Kā uzrakstīt jaunu migrāciju', '## Jauns Supabase projekts', '## Datu rezerves kopija'])
       ok(md.includes(h), 'MIGRATIONS.md: ' + h);
     ok(/Neizmanto `--data-only`/.test(md), 'brīdinājums par trigeriem atjaunošanā');

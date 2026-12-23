@@ -1986,3 +1986,9 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
 - Testi: `tests/refund-review-test.sql` (30), run.js. Neatkarīgā pārbaude („var apvienot”): iemesli tulkoti katrs atsevišķi; nebloķē, ja pasažieris bija iekāpis vai dzēsis kontu; RU „tu” forma. Testa projektā palaists (status.sql pirms un pēc).
 - Noteikumu 4. punkts un politikas 11. punkts — īpašnieks apstiprināja 23.12; ievietots LV, EN/RU tulkojumi; versijas 2026-12-23 (abi),
   „Izmaiņas” ieraksti un josla bez jaunas piekrišanas (CZ_POLICY_CHANGES consent: false, material: true).
+- **Noteikumu 4. punkta un politikas 11. punkta teksts — gaida īpašnieka apstiprinājumu** (nav ievietots); PR neapvienot pirms tam.
+## Audits 21.12 Nr. 21 — MIGRATIONS.md Nr. 57 un 58 kolonna „Atkārtot” (zars `migrations-doc-2`, 22.12.2026)
+
+- Atradums (2. kārta, R2-11): tabulas rindām 57 un 58 bija 3 šūnas, nevis 4 (trūka „Atkārtot”). Tagad „jā” (abi faili palaižami
+  atkārtoti). Tests run.js A09: katrai rindai 4 kolonnas un tik rindu, cik ORDER.txt (ar veco tabulu krīt). Tā pati kļūda bija arī
+  jaunajās rindās 59–61 (PR #66, #76, #79) — izlabota tajos zaros.
