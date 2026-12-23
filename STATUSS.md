@@ -1907,3 +1907,11 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
   vārdu pa vārdam kā Nr. 29; palaižot uzreiz notīra vecās. Atcelšana — `rollback/reports-6-passes-cleanup-rollback.sql`.
 - Testi: `tests/passes-cleanup-test.sql` (4), `status.sql` pārģenerēts, atcelšanas ķēde. Lietotne nav mainīta.
 - Testa projektā — palaists (sk. PR); produkcijā — tikai pēc īpašnieka testa.
+
+## Audits 21.12 Nr. 15 — presence_viewers ≤ 10 min (SQL Nr. 60, zars `viewers-cleanup`, bāze `passes-cleanup`, 22.12.2026)
+
+- Atradums (1. kārta, Zems): slieksnis 10 min + plānotājs ik 5 min → rinda līdz ~15 min; politika (10. punkts) — „Līdz apstājies vai
+  10 minūtes”.
+- `supabase/presence-3-viewers.sql` (Nr. 60, pēc Nr. 59, jo abi maina `cz_cleanup`): slieksnis 5 min `cz_cleanup` un
+  `presence_nearby` → ≤ 10 min; funkcija nemainās (rinda > 2 min tāpat sāk no jauna). Atcelšana — rollback fails.
+- Testi: `tests/presence-viewers-test.sql` (2), status.sql pārģenerēts, atcelšanas ķēde 18 faili. Testa projektā — sk. PR.

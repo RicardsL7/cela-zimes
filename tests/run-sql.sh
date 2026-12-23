@@ -137,6 +137,9 @@ STEPS=(
   # Nr. 59 (audits 21.12 Nr. 8): garāmbraukšanas atzīmes ≤ 2 h (cz_cleanup); palaižama atkārtoti
   s:reports-6-passes-cleanup.sql s:reports-6-passes-cleanup.sql
   t:passes-cleanup-test.sql t:grants-test.sql
+  # Nr. 60 (audits 21.12 Nr. 15): presence_viewers ≤ 10 min; palaižama atkārtoti
+  s:presence-3-viewers.sql s:presence-3-viewers.sql
+  t:presence-viewers-test.sql t:passes-cleanup-test.sql t:grants-test.sql
 )
 
 fail=0; pass=0

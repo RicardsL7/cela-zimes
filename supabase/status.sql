@@ -70,7 +70,8 @@ exp_mig(seq, name) as (values
   (56, 'traffic-3-min-samples.sql'),
   (57, 'user-reports-2-retention.sql'),
   (58, 'rides-22-kind.sql'),
-  (59, 'reports-6-passes-cleanup.sql')
+  (59, 'reports-6-passes-cleanup.sql'),
+  (60, 'presence-3-viewers.sql')
 ),
 exp_fn(sig, h, secdef) as (values
   ('account_alias_ok(old_id uuid, new_id uuid)', '5d3cd15fa3ad944c76d4cb86de68bbfc', true),
@@ -95,7 +96,7 @@ exp_fn(sig, h, secdef) as (values
   ('coin_today()', 'a7471e876725d3e2621b674248d98b5f', false),
   ('coin_trust_factor(t real)', 'fda97ae01d1e2fc13d48f0abb47b7fa3', false),
   ('cz_anon_cleanup(p_days integer, p_limit integer)', 'b7643f8e0050b8e8c270e638753cdb96', true),
-  ('cz_cleanup()', 'f38f2753fa343d838b6ca3bdec953baa', true),
+  ('cz_cleanup()', 'ea1f8c950af93d6b4e26e9a63d095bec', true),
   ('cz_cleanup_status()', '4d5d8495c62557c37cfb93b5fbec24e7', true),
   ('cz_client_errors_cleanup()', '6053beaa05fdd75da5a3b9e5301ff79e', true),
   ('cz_health()', '262c67a2d88644c3f110b8876bc56f79', true),
@@ -134,7 +135,7 @@ exp_fn(sig, h, secdef) as (values
   ('my_stats()', '3a6444a1ad369c1a439a8294579916f4', true),
   ('presence_allowed(u uuid)', 'b361970d2fca6cafbfbdcb74072dd1fc', true),
   ('presence_clear()', '0ee75e6f41c3cd89f32eea2d737cd8bd', true),
-  ('presence_nearby(p_lat double precision, p_lng double precision, p_speed_kmh double precision)', '83a6de6dbdeb384cd3c21bcf853f0102', true),
+  ('presence_nearby(p_lat double precision, p_lng double precision, p_speed_kmh double precision)', '92428ce02411964e913dd5282bfca1d6', true),
   ('presence_update(p_lat double precision, p_lng double precision, p_heading integer, p_speed_kmh double precision)', '99cdea91f093909bac58d7a2ecd9e1dd', true),
   ('profile_visible(other uuid)', '8e59b77ae0a522fa99bc3968733e1513', true),
   ('radar_bad(ids text[])', '59e6237831d25dbfbaa285d5086b001f', true),
