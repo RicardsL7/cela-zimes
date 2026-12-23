@@ -724,10 +724,19 @@ async function ridesRespond(btn, offerId, status) {
     ridesRefresh(true);
   }
 }
+// Audits 21.12 Nr. 7 (noteikumu 6. punkts): pasažierim, kas atceļ ar karti samaksātu braucienu pēc norunātā izbraukšanas laika,
+// automātiskas atmaksas nav — to pasaka pirms atcelšanas (šofera atcelšana vienmēr atmaksā automātiski).
+function ridesLateCancelNoRefund(r, acc, now = Date.now()) {
+  const p = acc && rides.pay[acc.id];
+  return !!(acc && acc.price_cents && p && p.paid && !p.refunded && r && r.depart_at && now >= new Date(r.depart_at).getTime());
+}
+const RIDES_NO_AUTO_REFUND = 'Brauciens atcelts pēc norunātā izbraukšanas laika — automātiskas atmaksas nav. Atmaksāt var šoferis vai lietotnes sniedzējs (support.travel24@gmail.com).';
 function ridesConfirmCancel(r) {
   const card = document.activeElement && document.activeElement.closest('.r-card');
+  const acc0 = (rides.offers[r.id] || []).find(o => o.status === 'accepted');
   const box = rEl('div', { class: 'r-confirm' },
-    rEl('span', { text: 'Tiešām atcelt?' }),
+    rEl('span', { text: ridesLateCancelNoRefund(r, acc0)
+      ? 'Tiešām atcelt? Izbraukšanas laiks jau pagājis — automātiskas atmaksas nebūs.' : 'Tiešām atcelt?' }),
     rEl('button', { class: 'link-btn', type: 'button', text: 'Nē', onclick: () => box.remove() }),
     rEl('button', { class: 'btn danger small', type: 'button', text: 'Jā, atcelt', onclick: async e => {
       e.currentTarget.disabled = true;
@@ -1069,6 +1078,7 @@ async function ridesRefundAfterCancel(o) {
     }
   } catch (e) {
     if (e.status === 409) return;                        // nebija samaksāts ar karti — nav ko atmaksāt
+    if (e.status === 403) return ridesToast(String(e.message || '').includes('izbraukšanas laika') ? RIDES_NO_AUTO_REFUND : 'Šim braucienam automātiskas atmaksas nav.', true);   // Nr. 7: nepienākas — nemēģina vēlreiz
     ridesToast('Atmaksa vēl nav izdevusies — lietotne mēģinās vēlreiz automātiski.', true);   // refund_sync to pabeigs
   }
 }
@@ -1640,6 +1650,12 @@ function ridesSummaryCard(h, inHistory = false) {
     card.append(rEl('div', { class: 'r-pay-line' + (pay === 'Samaksāts ar karti' ? ' r-paid' : '') },
       rEl('span', { text: 'Cena ' + rideMoney(h.price_cents) }),
       rEl(pay.startsWith('↩') || pay.startsWith('Samaksāts') ? 'b' : 'small', { class: pay.startsWith('↩') ? 'r-refunded' : null, text: pay })));
+    // Audits 21.12 Nr. 7: atcelts, samaksāts, nav atmaksāts automātiski (termiņš / vēla pasažiera atcelšana) — šoferim „Atmaksāt”
+    // šeit („Mani braucieni”), jo aktīvo braucienu sarakstā atcelta brauciena vairs nav (noteikumu 6. punkts)
+    if (inHistory && ridesPayOn() && rideCanDriverRefund(h, live)) {
+      card.append(rEl('p', { class: 'fine', text: 'Brauciens samaksāts ar karti un nav atmaksāts — vari atmaksāt pasažierim pats.' }),
+        ridesRefundBtn({ id, price_cents: h.price_cents }, live || { paid: true, amount: h.price_cents, refund_cents: h.refund_cents || 0 }));
+    }
   }
   if (!h.offer_id) return card;
   // Vērtējums

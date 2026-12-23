@@ -347,6 +347,15 @@ async function driverAcctFor(uid: string, oid: string, userDb: (path: string, in
   }
   return (await userDb('rpc/ride_driver_acct', { method: 'POST', body: JSON.stringify({ oid }) })) ?? null;
 }
+// Audits 21.12 Nr. 7 (lēmums A; noteikumu 6. punkts): automātiski atmaksā tikai, ja brauciens atcelts pirms norunātā
+// izbraukšanas laika vai to atcēla šoferis (rpc/ride_auto_refund_ok — tikai service_role; supabase/rides-24-refund-rule.sql, Nr. 65).
+// Termiņš (ride_expire) un vēlāka pasažiera atcelšana — nē: atmaksā šoferis („Atmaksāt”) vai lietotnes sniedzējs.
+// Ja nevar pārbaudīt (Nr. 65 nav palaists, nav servisa atslēgas, DB kļūda) — automātiski NEATMAKSĀ: null → 502, lietotne un
+// refund_sync mēģinās vēlreiz (droši: nauda nepazūd, šoferis var atmaksāt).
+async function autoRefundOk(oid: string): Promise<boolean | null> {
+  try { return (await sdb('rpc/ride_auto_refund_ok', { method: 'POST', body: JSON.stringify({ p_offer: oid }) })) === true; }
+  catch (e) { console.error('autoRefundOk', String((e as Error)?.message ?? e).slice(0, 200)); return null; }
+}
 // Statusa pieraksts (rpc/ride_payment_mark — tikai service_role, tikai uz priekšu). userId — pārbaudīts brauciena dalībnieks.
 async function markPay(userId: string, oid: string, status: 'paid' | 'refunded', refundId: string | null = null, reason: string | null = null, cents: number | null = null) {
   if (!SRK) { console.error('mark: nav SUPABASE_SERVICE_ROLE_KEY'); return false; }
@@ -426,7 +435,8 @@ async function handle(req: Request): Promise<Response> {
     // ---------- Atmaksa (F14) ----------
     // mode 'driver' — šoferis nospieda „Atmaksāt” (tikai šī brauciena šoferis);
     // mode 'auto'   — brauciens atcelts PIRMS iekāpšanas: atmaksu izraisa atcelšana (jebkurš brauciena dalībnieks),
-    //                 bet serveris pats pārbauda, ka brauciens tiešām atcelts un pasažieris nebija iekāpis.
+    //                 bet serveris pats pārbauda, ka brauciens tiešām atcelts un pasažieris nebija iekāpis,
+    //                 un (Nr. 7) — atcelts pirms izbraukšanas laika vai to atcēla šoferis (autoRefundOk).
     const refund = async (oid: string, mode: 'driver' | 'auto') => {
       const [o] = await db(`ride_offers?id=eq.${oid}&select=id,status,trip,price_cents,driver_id,request:ride_requests(user_id,status)`);
       if (!o || !o.request) throw new Fail('Brauciens nav atrasts', 404);
@@ -439,6 +449,9 @@ async function handle(req: Request): Promise<Response> {
       } else {
         if (!isDriver && !isPassenger) throw new Fail('Brauciens nav atrasts', 404);
         if (!cancelledBefore) throw new Fail('Automātiski atmaksā tikai braucienu, kas atcelts pirms iekāpšanas.', 403);
+        const okAuto = await autoRefundOk(oid);
+        if (okAuto === null) throw new Fail('Neizdevās pārbaudīt atmaksu — mēģini vēlreiz.', 502);
+        if (!okAuto) throw new Fail('Brauciens atcelts pēc norunātā izbraukšanas laika — automātiskas atmaksas nav. Atmaksāt var šoferis vai lietotnes sniedzējs (support.travel24@gmail.com).', 403);
         reason = 'cancelled_before_pickup';
       }
       const [p] = await db(`ride_payments?offer_id=eq.${oid}&select=session_id,status`);

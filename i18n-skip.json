@@ -195,6 +195,7 @@
 "ielikta publiskā (pk_) atslēga — vajag slepeno sk_test_",
 "ielikta īstā (live) atslēga — testam vajag sk_test_",
 "ieraksts nav objekts",
+"izbraukšanas laika",
 "lazy {*}",
 "mark: nav SUPABASE_SERVICE_ROLE_KEY",
 "max {*}",

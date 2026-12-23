@@ -9,6 +9,17 @@
 --   4. Brauciens "Ceļā", par kuru šoferis 4 h nav devis ziņu (nav atjaunojis atrašanās vietu) → pabeigts.
 -- Lietotne šo funkciju izsauc ik pa laikam; tā ir ātra un droša atkārtotai izsaukšanai.
 
+-- 22.12.2026 (audits 21.12 Nr. 7, SQL Nr. 65): šī faila funkcijas (ride_refund_candidates / ride_expire) pārraksta
+-- rides-24-refund-rule.sql. Atkārtoti palaižot pēc Nr. 65, atceltu automātiskās atmaksas noteikumu — tāpēc tad atsakās.
+do $$ begin
+  if to_regclass('public.cz_migrations') is not null then   -- (atsevišķs if: tabulas var vēl nebūt)
+    if exists (select 1 from public.cz_migrations where seq > 64)
+       and coalesce(current_setting('cz.allow_rerun', true), '') <> 'on' then
+      raise exception 'rides-4-expire.sql (Nr. 4) ir vecs migrācijas fails, un pēc tā jau palaisti jaunāki (Nr. 65 pārraksta tā funkcijas) — atkārtoti to palaist nedrīkst. Sk. supabase/MIGRATIONS.md.';
+    end if;
+  end if;
+end $$;
+
 create or replace function public.ride_expire() returns int
   language plpgsql security definer set search_path = public as
 $$

@@ -143,8 +143,16 @@ select pg_temp.ok('A15: R1 stays for driver B, passenger anonymous',
        from ride_offers where id = '22222222-0a15-0000-0000-000000000001'));
 select pg_temp.ok('A15: payment record of R1 kept (Stripe session link)',
   (select status = 'paid' and session_id like 'cs_test_%' from ride_payments where offer_id = '22222222-0a15-0000-0000-000000000001'));
+create or replace function pg_temp.exp_lng(lat float8, lng float8) returns float8 language plpgsql as $$
+declare r float8;
+begin
+  if to_regprocedure('public.cz_coarse_lng(float8, float8)') is null then return round(lng::numeric, 2)::float8; end if;
+  execute 'select public.cz_coarse_lng($1, $2)' into r using lat, lng; return r;
+end $$;
 select pg_temp.ok('A15: address, note and exact coordinates removed (~1 km)',
-  (select from_name = '' and to_name = '' and note = '' and from_lat = 56.95 and from_lng = 24.11 and to_lat = 56.97 and to_lng = 24.16
+  (select from_name = '' and to_name = '' and note = '' and from_lat = 56.95 and to_lat = 56.97
+     -- garums: 1/100° (account-1-delete) vai metros pie noapaļotā platuma (Nr. 64 rides-23-coarse-metres, cz_coarse_lng) — tests der abos
+     and from_lng = pg_temp.exp_lng(56.951234, 24.105678) and to_lng = pg_temp.exp_lng(56.971234, 24.155678)
    from ride_requests where id = '11111111-0a15-0000-0000-000000000001'));
 select pg_temp.ok('A15: last positions removed, driver''s own note kept',
   (select drv_lat is null and pas_lat is null and drv_at is null and pas_at is null and note = 'balta Škoda'

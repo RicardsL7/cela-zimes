@@ -152,6 +152,9 @@ STEPS=(
   # Nr. 64 (audits 21.12 ieteikums Nr. 30): braucienu aptuvenā vieta metros; palaižama atkārtoti
   s:rides-23-coarse-metres.sql s:rides-23-coarse-metres.sql
   t:coarse-metres-test.sql t:grants-test.sql
+  # Nr. 65 (audits 21.12 Nr. 7, lēmums A): automātiskā atmaksa — tikai pirms izbraukšanas laika vai šoferis; palaižama atkārtoti
+  s:rides-24-refund-rule.sql s:rides-24-refund-rule.sql
+  t:refund-rule-test.sql t:account-delete-test.sql t:anon-exec-test.sql t:grants-test.sql
 )
 
 fail=0; pass=0
@@ -230,6 +233,13 @@ for f in "${ORDER[@]:21}"; do   # 22–…: drošības labojumi, uzskaite, tīr�
     out=$(psql -X -q -v ON_ERROR_STOP=1 -f "supabase/$f" 2>&1)
     if [ $? -ne 0 ] && grep -q "atkārtoti to palaist nedrīkst" <<<"$out"; then ok_ "atkārtoti: $f atsakās (ir jaunāks)"
     else bad_ "atkārtoti: $f NEatteicās, lai gan ir jaunāks fails" "$out"; fi
+    continue
+  fi
+  # 22.12 (Nr. 65): vecs fails ar aizsardzību (cz_migrations where seq > N) — atsakās, ja jaunāks to pārraksta
+  if grep -qE "cz_migrations where seq > [0-9]+\)" "supabase/$f"; then
+    out=$(psql -X -q -v ON_ERROR_STOP=1 -f "supabase/$f" 2>&1)
+    if [ $? -eq 0 ] || grep -q "atkārtoti to palaist nedrīkst" <<<"$out"; then ok_ "atkārtoti: $f (vai atsakās — ir jaunāks)"
+    else bad_ "atkārtoti: $f" "$out"; fi
     continue
   fi
   out=$(psql -X -q -v ON_ERROR_STOP=1 -f "supabase/$f" 2>&1) && ok_ "atkārtoti: $f" || bad_ "atkārtoti: $f" "$out"

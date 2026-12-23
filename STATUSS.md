@@ -1950,3 +1950,19 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
   (Tromsē ≈ 0,4 km). `cz_coarse_lng`: solis = 0,01° platuma (~1,1 km) metros pie noapaļotā platuma → visur ~1,1 × 1,1 km.
   `ride_requests_open/coarse`, `ride_profile_erase`. Jau saglabātie ieraksti nemainās. Politikas teksts (~1 km) der bez izmaiņām.
 - Tests: `tests/coarse-metres-test.sql` (8; ar Nr. 63 krīt).
+
+## Audits 21.12 Nr. 7 — automātiskā atmaksa (lēmums A, 22.12.2026; SQL Nr. 65, zars `refund-rule`, bāze `rides-round`)
+
+- Agrāk: ride_expire pēc 2 h atcēla braucienu, kurā šoferis nenospieda „Pasažieris iekāpa” → pilna automātiska atmaksa; pasažieris
+  pēc brauciena varēja pats atcelt → atmaksa.
+- `supabase/rides-24-refund-rule.sql` (Nr. 65): `cancelled_at` / `cancelled_by` (tikai trigeris `ride_cancel_stamp`), ride_expire —
+  „system”, `ride_auto_refund_ok` (šoferis jebkurā laikā pirms iekāpšanas vai pasažieris pirms izbraukšanas laika); kandidāti un
+  konta dzēšanas `refund_due` pēc tā. ride-pay `autoRefundOk` (service_role; nav funkcijas → neatmaksā automātiski). Secība: SQL, tad ride-pay.
+- Lietotne: pasažierim atceļot pēc izbraukšanas laika — brīdinājums; 403 → „automātiskas atmaksas nav” (EN/RU).
+- Noteikumu 6. punkts — īpašnieka apstiprinātais teksts (LV), EN/RU tulkojumi; versija 2026-12-22, „Izmaiņas”; paziņojums joslā bez
+  jaunas piekrišanas (maksājumi testa režīmā).
+- Testi: `tests/refund-rule-test.sql` (20), run.js „21.12 audits Nr. 7”; account-delete-test der arī pēc Nr. 64 (garums metros).
+- Neatkarīgā pārbaude (22.12) — izlabots: šoferim „Atmaksāt” arī „Mani braucieni” atceltam, samaksātam braucienam (agrāk poga bija
+  tikai aktīvajā sarakstā, kur atcelta brauciena vairs nav); noteikums — pirmā atcelšana pirms izbraukšanas laika (jebkurš, arī konta
+  dzēšana panelī) vai šoferis; atceltie pirms Nr. 65 — pēc agrākajiem noteikumiem; laiks clock_timestamp (secība); rides-4-expire /
+  rides-15-trip pēc Nr. 65 atkārtoti atsakās (citādi atceltu noteikumu); ride-pay — nevar pārbaudīt → 502 (mēģinās vēlreiz).

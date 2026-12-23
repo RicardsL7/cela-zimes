@@ -304,6 +304,15 @@ function ridePayText(h, live) {
   if ((live && live.paid) || h.pay_status === 'paid') return 'Samaksāts ar karti';
   return 'Skaidrā naudā vai nav samaksāts';
 }
+// Audits 21.12 Nr. 7: vai šoferim „Mani braucieni” rādīt „Atmaksāt” — atcelts pirms iekāpšanas, samaksāts ar karti, nav (pilnībā)
+// atmaksāts, ne vecāks par 60 dienām (tas pats logs kā ride_refund_candidates)
+function rideCanDriverRefund(h, live, now = Date.now()) {
+  if (!h || h.role !== 'driver' || h.status !== 'cancelled' || !h.offer_id || !h.price_cents) return false;
+  if (h.trip === 'onboard' || h.trip === 'done' || !(Date.parse(h.depart_at) > now - 60 * 86400000)) return false;
+  const ri = rideRefundInfo(live, h.price_cents);
+  if (ri.state === 'full' || ri.state === 'pending' || h.pay_status === 'refunded') return false;
+  return !!((live && live.paid) || h.pay_status === 'paid');
+}
 // Kuriem braucieniem rādīt kopsavilkumu: pabeigts, vēl nav novērtēts un nav aizvērts, ne vecāks par 3 dienām.
 function rideSummaryPending(history, seen = [], role = null, now = Date.now()) {
   return (history || []).filter(h => h.status === 'done' && h.offer_id && !h.my_stars && !seen.includes(h.offer_id)
@@ -817,6 +826,6 @@ function createRideStore(cfg) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { rideKindMatches, rideRequestErrorText, ridePaymentsAt, ridePayCountries, rideFreeOnlyText, RIDE_TARIFF_DEFAULT, rideTripEstimate, rideTariffQuote, rideFareText, RIDE_CENTS_PER_KM, rideCoarseToReq, rideOtherDeleted, rideRefundInfo, rideTripCheck, RIDE_TRIP_ORDER, rideFareCapCents, rideParsePrice, rideMoney, rideSplit, RIDE_FEE_PCT, rideDist, rideProject, rideMatchRoute, rideIsLive, rideListForDriver, rideValidate, rideProfileValid,
+  module.exports = { rideCanDriverRefund, rideKindMatches, rideRequestErrorText, ridePaymentsAt, ridePayCountries, rideFreeOnlyText, RIDE_TARIFF_DEFAULT, rideTripEstimate, rideTariffQuote, rideFareText, RIDE_CENTS_PER_KM, rideCoarseToReq, rideOtherDeleted, rideRefundInfo, rideTripCheck, RIDE_TRIP_ORDER, rideFareCapCents, rideParsePrice, rideMoney, rideSplit, RIDE_FEE_PCT, rideDist, rideProject, rideMatchRoute, rideIsLive, rideListForDriver, rideValidate, rideProfileValid,
     rideTimeText, rideDistText, rideStage, rideFresh, rideEtaMinutes, ridePassengerStatus, rideDriverStatus, rideUnread, rideMsgTime, rideStatsEmpty, rideHistWithdrawn, RIDE_DECLINED_SHOW_MS, rideDeclinedAt, rideDeclinedRecent, rideDeclinedText, RIDE_REPORT_REASONS, rideCountText, rideRatingText, rideStarsText, rideAvg, rideDateText, ridePayText, rideSummaryPending, rideHistoryFromOffer, rideRateErr, rideRpcMissing, rideErrorText, LocalRideStore, SupabaseRideStore, createRideStore, RIDE_OFFER_STATUS };
 }
