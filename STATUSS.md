@@ -2002,3 +2002,16 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
   client_errors pārpildes marķieri) — lietotāju dati tur nav.
 - Tests: `tests/rollback-keep-data-test.sql` (3: dati paliek, atvērtais „Taksis” atcelts, atkārtoti palaižot dati nemainās) —
   ar vecajiem skriptiem krīt.
+
+## Audits 21.12 produkcijā (23.12.2026)
+
+- Apvienots ar main pa vienam pēc zaļa CI (plāns „Apvienošanas plāns — audits 21.12 (bez B1)”, īpašnieka atļauja 23.12):
+  A — #86, #89, #74; B — #92, #70, #69, #68, #67, #98 (aizstāj #77, kas kļūdaini aizvērts bez izmaiņām), #78, #75, #87, #65,
+  #85, #93, #80; C — #66, #76, #79, #83, #90, #91, #94, #95, #97; D — #82, #81.
+- SQL 59–67 produkcijā 23.12.2026 (14:43–16:58 UTC), katrs pēc savas rezerves kopijas (#57–#65); `status.sql` pirms un pēc —
+  VISS KĀRTĪBĀ; max seq 67; `cz_cleanup` bez kļūdām (report_passes, account_closures). ride-pay izvietots pirms Nr. 61 un pēc Nr. 65
+  (kods = main, „Verify JWT” ieslēgts). Īpašnieks growlab.cc pārbaudīja — strādā.
+- B1 ķēde (#24 … #96) nav apvienota — gaida īpašnieka B1 testu.
+- Zināms: kopš #87 bezsaistes tests (offline-smoke, „page.reload” 30 s) CI reizēm krīt un atkārtoti iziet — jāizpēta.
+- Zināms: Android ierīces testā growlab.cc saite novirzās uz Cloudflare Access pieteikšanos — tests krīt, kamēr vietne aiz Access.
+
