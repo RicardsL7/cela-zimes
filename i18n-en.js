@@ -1495,6 +1495,7 @@
   "Turies pa kreisi{*}": "Keep left{*}",
   "Turies pa labi{*}": "Keep right{*}",
   "Turies taisni{*}": "Keep straight{*}",
+  "Turpināt": "Continue",
   "Turpināt ar Google": "Continue with Google",
   "Turpināt bez konta saglabāšanas": "Continue without saving the account",
   "Turpināt pieslēgšanu": "Continue setup",

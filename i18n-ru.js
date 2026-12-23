@@ -1495,6 +1495,7 @@
   "Turies pa kreisi{*}": "Держитесь левой стороны{*}",
   "Turies pa labi{*}": "Держитесь правой стороны{*}",
   "Turies taisni{*}": "Держитесь прямо{*}",
+  "Turpināt": "Продолжить",
   "Turpināt ar Google": "Продолжить с Google",
   "Turpināt bez konta saglabāšanas": "Продолжить без сохранения аккаунта",
   "Turpināt pieslēgšanu": "Продолжить подключение",
