@@ -42,6 +42,9 @@ function returnUrlOk(ret: string): boolean {
   return APP_URLS.some((a) => { if (!a.startsWith('https://')) return false; const b = new URL(a); return u.origin === b.origin && u.pathname.startsWith(b.pathname); });
 }
 // </return-url>
+// Audits 21.12 Nr. 18 (pārskats): Stripe kļūdu teksts (piem. par transfer_data.destination) var saturēt šofera acct_… — klientam
+// to neatdod (žurnālā — pilnā ziņa, ko izdrukā stripe() izsaucēji)
+const noAcct = (m: unknown) => String(m).replace(/\bacct_[A-Za-z0-9]+/g, 'acct_…');
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // <cors> B22: pieprasījumus no pārlūka pieņem tikai no lietotnes adresēm (agrāk — no jebkuras vietnes, „*”). Android
@@ -127,7 +130,7 @@ async function stripe(path: string, body?: Record<string, unknown>, idem?: strin
   const j = await r.json().catch(() => ({}));
   if (!r.ok) {
     console.error('Stripe', path, r.status, j?.error?.message);
-    const f = new Fail('Stripe: ' + (j?.error?.message || r.status), 502);
+    const f = new Fail('Stripe: ' + noAcct(j?.error?.message || r.status), 502);
     f.stripeStatus = r.status; f.stripeType = j?.error?.type;     // A04: idempotences kļūdu atpazīšanai
     throw f;
   }
@@ -231,7 +234,7 @@ async function stripeV2(path: string, body?: Record<string, unknown>): Promise<a
   const j = await r.json().catch(() => ({}));
   if (!r.ok) {
     console.error('Stripe v2', path, r.status, j?.error?.message);
-    throw new Fail('Stripe: ' + (j?.error?.message || r.status), 502);
+    throw new Fail('Stripe: ' + noAcct(j?.error?.message || r.status), 502);
   }
   return j;
 }
@@ -332,6 +335,17 @@ async function linkDriverAccount(uid: string, acct: string, userDb: (path: strin
     }
   }
   await userDb('driver_accounts', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ user_id: uid, acct }) });
+}
+// Audits 21.12 Nr. 18: šofera Stripe konta ID — tikai serverim (rpc/ride_driver_acct_srv, izpildīt var tikai service_role;
+// supabase/grants-2-anon-exec.sql, Nr. 61), lietotājs — pārbaudītais uid no pieteikšanās. Agrāk ride_driver_acct ar pasažiera
+// pieteikšanos — to pasažieris varēja izsaukt arī pats un uzzināt acct_…. Kamēr Nr. 61 nav (404 / PGRST202) — vecajā veidā.
+// deno-lint-ignore no-explicit-any
+async function driverAcctFor(uid: string, oid: string, userDb: (path: string, init?: RequestInit) => Promise<any>): Promise<string | null> {
+  if (SRK) {
+    try { return (await sdb('rpc/ride_driver_acct_srv', { method: 'POST', body: JSON.stringify({ oid, p_user_id: uid }) })) ?? null; }
+    catch (e) { if (!/ 404 |PGRST202|ride_driver_acct_srv\(/.test(String((e as Error)?.message ?? e))) throw e; }
+  }
+  return (await userDb('rpc/ride_driver_acct', { method: 'POST', body: JSON.stringify({ oid }) })) ?? null;
 }
 // Statusa pieraksts (rpc/ride_payment_mark — tikai service_role, tikai uz priekšu). userId — pārbaudīts brauciena dalībnieks.
 async function markPay(userId: string, oid: string, status: 'paid' | 'refunded', refundId: string | null = null, reason: string | null = null, cents: number | null = null) {
@@ -564,7 +578,7 @@ async function handle(req: Request): Promise<Response> {
         let acct: string | null = null;
         const needAcct = async () => {
           if (acct) return acct;
-          const id = await db('rpc/ride_driver_acct', { method: 'POST', body: JSON.stringify({ oid }) });
+          const id = await driverAcctFor(uid, oid, db);
           if (!id) throw new Fail('Šoferis vēl nav pieslēdzis kartes maksājumus — vari samaksāt skaidrā naudā.', 409);
           const a = await driverAccount(id);
           if (!a || !a.ready || !(await ownerOk(id, a.owner, o.driver_id))) {
@@ -625,7 +639,7 @@ async function handle(req: Request): Promise<Response> {
           const offers = await db(`ride_offers?id=in.(${todo.join(',')})&select=id,driver_id,status,request:ride_requests(user_id)`).catch(() => []);
           for (const o of offers ?? []) {
             if (!o.request || o.request.user_id !== uid || o.status !== 'accepted') continue;   // šoferim / svešam — nerēķina
-            const acct = await db('rpc/ride_driver_acct', { method: 'POST', body: JSON.stringify({ oid: o.id }) }).catch(() => undefined);
+            const acct = await driverAcctFor(uid, o.id, db).catch(() => undefined);
             if (acct === undefined) continue;
             if (!acct) { drv[o.id] = false; continue; }                                         // nav pieslēdzis
             const a = await driverAccount(acct);

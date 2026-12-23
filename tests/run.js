@@ -3069,7 +3069,13 @@ test('W. Kopbraucienu cena: griesti — ceļa izdevumu daļa (B03), ievade, komi
     ok(/rides\.payDrvOk = Object\.assign\(\{\}, rides\.payDrvOk, j\.drv \|\| \{\}\)/.test(fnOf(ui, 'ridesPayRefresh')), 'klients saglabā drv');
     ok(/rides\.payDrvOk = \{\}; rides\.payDrvTries = \{\}/.test(ui), 'iziešanā no konta notīra');
     const st = fn.slice(fn.indexOf("case 'status'"), fn.indexOf("case 'refund'"));
-    ok(/rpc\/ride_driver_acct/.test(st) && /driverAccount\(acct\)/.test(st) && /ownerOk\(acct, a\.owner, o\.driver_id\)/.test(st), 'serveris: ride_driver_acct + Stripe gatavība + īpašnieks');
+    ok(st.includes('await driverAcctFor(uid, o.id, db).catch(() => undefined)') && /driverAccount\(acct\)/.test(st) && /ownerOk\(acct, a\.owner, o\.driver_id\)/.test(st), 'serveris: šofera konts (driverAcctFor) + Stripe gatavība + īpašnieks');
+    // Audits 21.12 Nr. 18: šofera konta ID — tikai ar servisa atslēgu (ride_driver_acct_srv), ar pasažiera pieteikšanos — tikai, ja Nr. 61 vēl nav
+    const da = fn.slice(fn.indexOf('async function driverAcctFor'), fn.indexOf('// Statusa pieraksts (rpc/ride_payment_mark'));
+    ok(da.includes("sdb('rpc/ride_driver_acct_srv', { method: 'POST', body: JSON.stringify({ oid, p_user_id: uid }) })") && da.includes('ride_driver_acct_srv\\(/.test(')
+      && (fn.match(/rpc\/ride_driver_acct'/g) || []).length === 1 && fn.includes('const id = await driverAcctFor(uid, oid, db);'), 'serveris: šofera konts caur ride_driver_acct_srv (servisa atslēga), vecais — tikai rezerve');
+    const na = new Function(require('module').stripTypeScriptTypes(fn.match(/const noAcct = [^\n]*/)[0]) + '\nreturn noAcct;')();
+    ok(na('No such destination: acct_1AbC23dEfG') === 'No such destination: acct_…' && (fn.match(/'Stripe: ' \+ noAcct\(/g) || []).length === 2, 'Stripe kļūdā klientam nav šofera acct_… (pārskats)');
     ok(/o\.request\.user_id !== uid/.test(st) && /json\(\{ pay: out, drv,/.test(st) && !/drv\[o\.id\] = acct/.test(st), 'tikai pasažierim, tikai true/false');
   });
 }
@@ -3353,7 +3359,7 @@ test('F17: ride_payment_mark — tikai service_role, lietotājs no JWT, pārlūk
   ok(/markPay\(uid, oid,/.test(m) && /sdb\('rpc\/ride_payment_mark'/.test(mp) && /p_user_id: userId/.test(mp) && /apikey: SRK/.test(fn.slice(fn.indexOf('async function sdb'))), 'mark — servisa atslēga + uid no JWT');
   ok(/const uid: string = \(await ur\.json\(\)\)\.id;/.test(fn) && /'\/auth\/v1\/user'/.test(fn), 'uid no /auth/v1/user');
   ok(!/[^s]db\('rpc\/ride_payment_mark'/.test(fn), 'ar lietotāja JWT nesauc');
-  ok(!/json\([^)]*SRK/.test(fn) && (fn.match(/SRK/g) || []).length <= 7, 'atslēga atbildē nenonāk');   // +1 B10 (linkDriverAccount)
+  ok(!/json\([^)]*SRK/.test(fn) && (fn.match(/SRK/g) || []).length <= 8, 'atslēga atbildē nenonāk');   // +1 B10 (linkDriverAccount), +1 audits 21.12 Nr. 18 (driverAcctFor)
   ok(/if \(i\.paid && r\.status === 'created'\) await mark\(r\.offer_id, 'paid'\)/.test(fn), 'paid tikai pēc Stripe');
   ok(/if \(r\.status === 'failed' \|\| r\.status === 'canceled'\)[\s\S]{0,700}if \(st2\.full\) await mark\(oid, 'refunded', r\.id/.test(fn), 'refunded tikai pēc veiksmīgas un pilnas atmaksas (A05)');
   for (const f of fs.readdirSync(path.join(__dirname, '..')).filter(f => /\.(js|html)$/.test(f))) {

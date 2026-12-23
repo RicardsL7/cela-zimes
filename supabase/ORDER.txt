@@ -61,3 +61,4 @@
 58 rides-22-kind.sql
 59 reports-6-passes-cleanup.sql
 60 presence-3-viewers.sql
+61 grants-2-anon-exec.sql

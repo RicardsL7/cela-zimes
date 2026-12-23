@@ -1915,3 +1915,17 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
 - `supabase/presence-3-viewers.sql` (Nr. 60, pēc Nr. 59, jo abi maina `cz_cleanup`): slieksnis 5 min `cz_cleanup` un
   `presence_nearby` → ≤ 10 min; funkcija nemainās (rinda > 2 min tāpat sāk no jauna). Atcelšana — rollback fails.
 - Testi: `tests/presence-viewers-test.sql` (2), status.sql pārģenerēts, atcelšanas ķēde 18 faili. Testa projektā — sk. PR.
+
+## Audits 21.12 Nr. 18 — anon izpilde un šofera Stripe konts (SQL Nr. 61, zars `anon-exec`, bāze `viewers-cleanup`, 22.12.2026)
+
+- Atradums (1. un 2. kārta, R2-12): 10 kontiem paredzētām `security definer` funkcijām (RLS palīgi, trigeru funkcijas) bija anon
+  izpilde (Supabase noklusējums, drošas, bet pretēji iecerei); `ride_driver_acct` pasažierim tieši caur REST atdeva šofera
+  `acct_…`, lai gan ride-pay sola, ka konta ID netiek atdots.
+- `supabase/grants-2-anon-exec.sql` (Nr. 61): RLS palīgi — tikai authenticated; trigeru funkcijas — neviens; `ride_driver_acct_srv
+  (oid, p_user_id)` — tikai service_role; `ride_driver_acct` — vairs ne anon, ne authenticated. Publiskās funkcijas — kā līdz šim.
+- `ride-pay` `driverAcctFor`: šofera konts ar servisa atslēgu caur `ride_driver_acct_srv` (lietotājs — pārbaudītais uid); kamēr
+  Nr. 61 nav (404 / PGRST202) — vecajā veidā. Izvietošana: VISPIRMS ride-pay, TAD Nr. 61.
+- Testi: `tests/anon-exec-test.sql` (6), run.js F11 / F17 (SRK skaits ≤ 8: +1 šim), status.sql, atcelšanas ķēde 19 faili.
+- Neatkarīgs pārskats (aģents): „var apvienot pēc 1. punkta” — izlaboti visi: atcelšana atjauno arī anon izpildi `ride_driver_acct`
+  (pārbaudīts: pēc atcelšanas Nr. 60 `status.sql` — VISS KĀRTĪBĀ); aizvērtas VISAS 17 trigeru funkcijas (atcelšana atjauno tieši
+  iepriekšējās 17); Stripe kļūdas tekstā klientam `acct_…` aizstāts (`noAcct`). Tests +1 (trigeru funkcijas), run.js (noAcct).

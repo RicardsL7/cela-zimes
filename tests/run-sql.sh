@@ -140,6 +140,9 @@ STEPS=(
   # Nr. 60 (audits 21.12 Nr. 15): presence_viewers ≤ 10 min; palaižama atkārtoti
   s:presence-3-viewers.sql s:presence-3-viewers.sql
   t:presence-viewers-test.sql t:passes-cleanup-test.sql t:grants-test.sql
+  # Nr. 61 (audits 21.12 Nr. 18): anon izpilde tikai publiskajām funkcijām; šofera Stripe konts tikai serverim; palaižama atkārtoti
+  s:grants-2-anon-exec.sql s:grants-2-anon-exec.sql
+  t:anon-exec-test.sql t:rides-checkout-test.sql t:grants-test.sql
 )
 
 fail=0; pass=0
