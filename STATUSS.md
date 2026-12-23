@@ -2105,3 +2105,14 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
   Kods `supabase/functions/b1-pilot` paliek repozitorijā (vajadzības gadījumā izvieto no jauna).
 - Ieraksts pārnests no PR #47 (tikai dokumenti) uz B1 zaru (#24) 23.12.2026; #47 aizvērts.
 
+## Z6 (2. daļa) — B1 un piekrišanas kartītes teksti EN / RU (15.12.2026)
+
+- Jauns tests tests/b1-i18n.js (CI): B1 „Nofotografē zīmi” angliski un krieviski — poga, piekrišanas kartīte (b1-notice),
+  12 kartītes (JĀ / NĒ / NEVAR DROŠI NOTEIKT, „tikai …”, „izņemot …”, maks. laiks, maksa, evakuācija, nepāra datumi) un 11 kļūdas;
+  pārbauda, ka ekrānā nav latviešu teksta (zīmju uzraksti no foto pēdiņās — drīkst).
+- Pirms labojuma tests atrada 16 vietas, piem. „Pārliecība: zema — mašīnas virziens nav zināms, …”, „except invalīdiem, iedzīvotājiem”,
+  „zīme 5 m aiz tevis”, „Apstāties aizliegts visu diennakti”, „nepāra datumos — tagad ir spēkā”, „· your photo · AI nolasīja”.
+  Parastās stāvēšanas kartītes daļa (i18n.js tulkotājs, parking.js) — atsevišķi no main: PR #42 (Z6 1. daļa); šis zars uz tā.
+- b1-core.js: JĀ / NĒ virsraksts pēc `v.stop` / `v.paid`, nevis pēc latviešu virsraksta teksta (`/apstāties/`, `/maks/`).
+- sign-read.js: servera kļūdām `unavailable`, `ai_failed`, `ai_bad` savs teksts (agrāk „pārbaudi internetu”).
+- Latviešu teksti ekrānā nav mainīti (izņemot 2 jaunos kļūdu tekstus). Piekrišanas kartītes (b1-notice) teksts nav mainīts.

@@ -17,6 +17,10 @@ const B1_ERR = {
   too_large: 'Foto ir par lielu — nofotografē vēlreiz.',
   origin: 'Foto nolasīšana šajā versijā nav pieejama.',
   need_account: 'Foto nolasīšanai vajag kontu — mēģini vēlreiz pēc brīža.',
+  // Z6: servera / AI kļūmes — nevis „pārbaudi internetu”
+  unavailable: 'Foto nolasīšana šobrīd nav pieejama — mēģini vēlreiz vēlāk.',
+  ai_failed: 'Zīmes šobrīd neizdevās nolasīt — mēģini vēlreiz pēc brīža.',
+  ai_bad: 'Zīmes šobrīd neizdevās nolasīt — mēģini vēlreiz pēc brīža.',
 };
 
 function b1Enabled() {

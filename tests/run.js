@@ -6702,6 +6702,14 @@ exit 0
       });
     }
   });
+  test('Z6: B1 — JĀ / NĒ pēc lēmuma laukiem (ne pēc teksta), visām servera kļūdām savs teksts, tests EN / RU CI', () => {
+    const core = fs.readFileSync(path.join(__dirname, '..', 'b1-core.js'), 'utf8');
+    ok(core.includes('v.stop ?') && core.includes('!!v.paid') && !core.includes('/apstāties/i' + '.test') && !core.includes('/maks/' + '.test'), 'b1-core.js bez virsraksta teksta salīdzināšanas');
+    const sr = fs.readFileSync(path.join(__dirname, '..', 'sign-read.js'), 'utf8'), fn = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'functions', 'b1-read', 'index.ts'), 'utf8');
+    const codes = [...new Set(fn.split("error: '").slice(1).map(x => x.slice(0, x.indexOf("'"))))].filter(c => !['method', 'bad_input', 'no_consent'].includes(c));
+    for (const c of codes) ok(sr.includes('  ' + c + ': \''), 'sign-read.js B1_ERR: ' + c);
+    ok(fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'tests.yml'), 'utf8').includes('node tests/b1-i18n.js'), 'CI: B1 angliski un krieviski');
+  });
   test('B20: vārdnīcas pilnas — katram lietotnes tekstam angļu un krievu tulkojums (vai i18n-skip.json)', async () => {
     const ex = await import(require('url').pathToFileURL(path20.join(ROOT20, 'tools', 'i18n-extract.mjs')).href);
     const all = ex.czI18nExtract(ROOT20);
