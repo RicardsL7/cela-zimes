@@ -112,6 +112,8 @@ serveris pēc aptuvenās vietas (~1 km), lai lietotājs nevarētu izvēlēties c
 - Ziņojumi par policiju — tikai LV, LT, SE, NL, LU, CZ, ES (+ Kanāriju salas), GB, US, CA (likums pārbaudīts, aizlieguma nav).
   Visur citur (aizliegts, neskaidrs, nav pārbaudīts, nezināma valsts) — nerāda, nevar ziņot; serveris noraida (`police_not_allowed`).
 - Radaru brīdinājumi — nerāda DE, FR, CH, LI (aizliegts) un NO, BE, IE, PL, PT, CY (neskaidrs); citur — kā līdz šim.
+- Igaunija (22.12.2026, audits 21.12 Nr. 6): radari — „atļauts” (LS § 73 lg 8 aizliedz tikai detektorus; no 01.08.2026 policijai
+  pirms mobilajām kamerām jāliek brīdinājuma zīmes); policija — nepārbaudīta, nerāda. Turcija, Krievija, Baltkrievija — nav datos.
 - Noteicošā ir valsts, kurā braucējs atrodas (GPS). ES statusu pārbauda ik pusgadu (DGT gatavo aizliegumu; nākamā — 06.2027).
 - ES tiesas spriedums C-190/24 (16.06.2026) ļauj valstīm aizliegt noteiktu kontroļu pārraidīšanu — saraksts jāpārskata ik pusgadu.
 

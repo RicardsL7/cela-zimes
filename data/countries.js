@@ -168,6 +168,16 @@ const CZ_COUNTRY_DATA = {
     ],
     legal: { speedCameraAlerts: 'allowed', policeAlerts: 'unknown' },
   },
+  // Audits 21.12 Nr. 6 (īpašnieka lēmums 22.12.2026): EE — radari 'allowed' (likums aizliedz tikai detektorus; policijai pirms
+  // mobilajām kamerām jāliek brīdinājuma zīmes); policija — nepārbaudīta (V3 saraksts nemainās), TR / RU / BY — nav datos.
+  EE: {
+    status: 'partial', name: 'Eesti', checked: '2026-12-22',
+    sources: [
+      { title: 'Harju Maakohus 4-25 (riigiteataja.ee) — LS § 73 lg 8: sõidukis ei tohi olla kiirusmõõteseadet avastavat või häirivat seadet (aizliegti tikai detektori)', url: 'https://www.riigiteataja.ee/public-api/api/v1/kohtuteave/kohtulahendid/415727018/file' },
+      { title: 'ERR 02.08.2026 — no 01.08.2026 policijai pirms mobilajām ātruma kamerām jāliek brīdinājuma zīmes', url: 'https://news.err.ee/1610100766/warning-signs-now-required-before-mobile-speed-cameras-in-estonia', quality: 'secondary' },
+    ],
+    legal: { speedCameraAlerts: 'allowed', policeAlerts: 'unknown' },
+  },
   FI: {
     status: 'partial', name: 'Suomi', checked: '2026-12-11',
     sources: [

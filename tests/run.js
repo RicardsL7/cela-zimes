@@ -849,7 +849,7 @@ test('K5: radaru un policijas brīdinājumi pēc valsts likuma — DE, FR, CH iz
   global.CZ_COUNTRY_DATA = D;
   C.czCountryIndex(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'borders.json'), 'utf8')));
   C.czCountryState.cur = null;
-  const OFFICIAL = /^https:\/\/(www\.)?(likumi\.lv|gesetze-im-internet\.de|legifrance\.gouv\.fr|fedlex\.admin\.ch|astra\.admin\.ch|gesetze\.li|regjeringen\.no|irishstatutebook\.ie|bmi\.gv\.at|eduskunta\.fi|poliziamoderna\.poliziadistato\.it|wdocs-pub\.chd\.lu|ontario\.ca)\//;
+  const OFFICIAL = /^https:\/\/(www\.)?(likumi\.lv|riigiteataja\.ee|gesetze-im-internet\.de|legifrance\.gouv\.fr|fedlex\.admin\.ch|astra\.admin\.ch|gesetze\.li|regjeringen\.no|irishstatutebook\.ie|bmi\.gv\.at|eduskunta\.fi|poliziamoderna\.poliziadistato\.it|wdocs-pub\.chd\.lu|ontario\.ca)\//;
   for (const [code, c] of Object.entries(D)) {
     if (code === '_default') continue;
     ok(c.checked && c.sources && c.sources.length, code + ': pārbaudes datums un avots');
@@ -904,7 +904,11 @@ test('V3: radaru un policijas statuss pa valstīm — īpašnieka lēmumi 11.12.
   for (const c of ['NO', 'BE', 'IE', 'PL', 'PT', 'CY']) ok(L(c).speedCameraAlerts === 'restricted' && L(c).policeAlerts === 'restricted', c + ' — neskaidrs');
   ok(L('LI').speedCameraAlerts === 'forbidden' && L('LI').policeAlerts === 'forbidden', 'LI — aizliegts (Šveices SVG)');
   // 2) Nepārbaudītās — nav datos (radari kā līdz šim, policija nē)
-  for (const c of ['DK', 'IS', 'HU', 'SI', 'HR', 'BG', 'RO', 'GR', 'MT', 'EE']) ok(!D[c], c + ' — nav datos (_default)');
+  for (const c of ['DK', 'IS', 'HU', 'SI', 'HR', 'BG', 'RO', 'GR', 'MT']) ok(!D[c], c + ' — nav datos (_default)');
+  // Audits 21.12 Nr. 6 (22.12.2026): EE — radari 'allowed' ar avotiem, policija nepārbaudīta; TR, RU, BY — nav datos
+  ok(L('EE').speedCameraAlerts === 'allowed' && L('EE').policeAlerts === 'unknown' && D.EE.sources.length >= 2, 'EE — radari atļauti (LS § 73 lg 8 — tikai detektori), policija nē');
+  ok(C.czEnforcementAllowed('camera', 59.437, 24.754) && !C.czEnforcementAllowed('police', 59.437, 24.754), 'Tallina — radari jā, policija nē');
+  for (const c of ['TR', 'RU', 'BY']) ok(!D[c], c + ' — nav datos (radari kā līdz šim, policija nē)');
   ok(D._default.legal.speedCameraAlerts === 'unknown' && D._default.legal.policeAlerts === 'unknown', '_default — unknown');
   const A = C.czEnforcementAllowed;
   const P = [   // vieta, lat, lng, radari, policija

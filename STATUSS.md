@@ -1800,3 +1800,10 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
 - Tests run.js „21.12 audits Nr. 31”: katra vietnes HTML lapa ir A10 CSP pārbaudē; script-src katrā lapā tikai 'self' (+ Turnstile),
   bez unsafe-*/strict-dynamic/*/https:/data:/blob:, bez script-src-elem/attr; Android bezsaistes lapa bez skriptiem; Capacitor —
   https, bez cleartext, allowNavigation tikai Cloudflare Access; patch-android.js bez cleartext/jaukta satura/atkļūdošanas.
+## Audits 21.12 Nr. 6 — Igaunija valstu datos (zars `countries-legal`, 22.12.2026)
+
+- Īpašnieka lēmums (22.12.2026): EE radari „allowed”, pārējās nemainīt. `data/countries.js` EE — `speedCameraAlerts: 'allowed'`
+  (LS § 73 lg 8 aizliedz tikai detektorus — riigiteataja.ee tiesas nolēmums; ERR 02.08.2026 — brīdinājuma zīmes pirms mobilajām
+  kamerām), `policeAlerts: 'unknown'` (V3 policijas saraksts nemainās; serveris un Nr. 54 dati nav jāmaina). TR, RU, BY — nav datos.
+- Uzvedība nemainās (EE radari jau rādījās kā nepārbaudītā valstī); tagad ar avotiem. `docs/JURISTAM.md` V3 — rinda par EE.
+- Tests: run.js V3 — EE ar avotiem, Tallina radari jā / policija nē; TR, RU, BY nav datos.
