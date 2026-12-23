@@ -1771,5 +1771,6 @@
   "Tavs foto ar nolasītajām zīmēm": "Your photo with the read signs",
   "Veids": "Type",
   "Vēl nav saglabātu atļauju.": "No saved permits yet.",
-  "Braucot fotografēt nevar.": "You can't take photos while driving."
+  "Braucot fotografēt nevar.": "You can't take photos while driving.",
+  "Jauniem kontiem šodienas foto nolasīšanas limits ir sasniegts — mēģini rīt vai saglabā kontu ar e-pastu vai Google.": "Today's photo reading limit for new accounts has been reached — try tomorrow or save your account with an email or Google."
 };

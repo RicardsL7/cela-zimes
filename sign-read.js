@@ -14,6 +14,8 @@ const B1_MAX_PX = 1280, B1_MAX_BYTES = 1100000;
 const B1_CAM_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8.5 5.5 9.8 4h4.4l1.3 1.5H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7.5a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><circle cx="12" cy="12.6" r="3.6" fill="none" stroke="currentColor" stroke-width="1.9"/></svg>';
 const B1_ERR = {
   daily_limit: 'Šodienas foto nolasīšanas limits ir sasniegts — mēģini rīt.',
+  // Audits 21.12 Nr. 11: jauno anonīmo kontu kopīgais limits — konts ar e-pastu vai Google tajā neskaitās
+  new_limit: 'Jauniem kontiem šodienas foto nolasīšanas limits ir sasniegts — mēģini rīt vai saglabā kontu ar e-pastu vai Google.',
   bad_image: 'Foto neizdevās sagatavot — nofotografē vēlreiz.',
   too_large: 'Foto ir par lielu — nofotografē vēlreiz.',
   origin: 'Foto nolasīšana šajā versijā nav pieejama.',

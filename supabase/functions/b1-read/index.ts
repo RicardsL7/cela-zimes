@@ -10,7 +10,8 @@
 // AIZSARDZĪBA (A7, audits 09.12 — Origin viens pats nav aizsardzība, to var viltot):
 //   1) pieteicies konts — lietotāja JWT (Authorization: Bearer …) pārbauda Supabase Auth (/auth/v1/user); bez tā — 401;
 //   2) piekrišana SERVERĪ — pēdējais user_consents 'parking_photo' ar accepted = true (b1_take); bez tās — 403 'no_consent';
-//   3) kvota pie KONTA: ≤ B1_USER_DAY dienā kontam un ≤ B1_TOTAL_DAY kopā (b1-pilot/sql/b1-read-quota.sql). Glabā tikai
+//   3) kvota pie KONTA: ≤ B1_USER_DAY dienā kontam un ≤ B1_TOTAL_DAY kopā; jauniem anonīmiem kontiem (< 7 d.) kopā ≤ trešdaļa
+//      no B1_TOTAL_DAY — 429 'new_limit' (audits 21.12 Nr. 11) (b1-pilot/sql/b1-read-quota.sql). Glabā tikai
 //      HMAC-SHA256(slepena sāls, Rīgas datums + konta id) — bez sāls nevar uzzināt kontu; tikai šodiena (privātuma politika: 1 diena).
 //      IP netiek lietota un netiek glabāta;
 //   4) tikai atļautās lapas (Origin) — papildus; foto ≤ 1,2 MB, tikai JPEG bez EXIF. Atslēgas — tikai Secrets.
@@ -112,6 +113,7 @@ Deno.serve(async req => {
   try {
     const t = await takeQuota(userId, await quotaKey(await quotaSalt(), userId, rigaDay(new Date())));
     if (t === 'no_consent') return json(o, { error: 'no_consent' }, 403);
+    if (t === 'new_limit') return json(o, { error: 'new_limit' }, 429);   // Nr. 11: jauno anonīmo kontu apakšlimits
     if (t !== 'ok') return json(o, { error: 'daily_limit' }, 429);
   } catch { return json(o, { error: 'unavailable' }, 503); }
   // deno-lint-ignore no-explicit-any
