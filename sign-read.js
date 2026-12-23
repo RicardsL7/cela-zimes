@@ -252,17 +252,18 @@ async function b1Shoot(p) {
 
 // ---------- 21.12: atļaujas (TIKAI šajā ierīcē; uz serveri netiek sūtītas) ----------
 const B1_PERMITS_KEY = 'cz.b1.permits';
+// Audits 21.12 Nr. 3: klienta atļaujas bez veikala (agrākās versijas) nekad nesakrīt — izmet
 function b1PermitsLoad() {
   try {
     const a = JSON.parse(localStorage.getItem(B1_PERMITS_KEY) || '[]');
-    return Array.isArray(a) ? a.filter(x => x && typeof x.kind === 'string' && B1_PERMIT_KINDS.includes(x.kind)).map(x => ({ kind: x.kind, name: String(x.name || '').slice(0, 120) })) : [];
+    return Array.isArray(a) ? a.filter(x => x && typeof x.kind === 'string' && B1_PERMIT_KINDS.includes(x.kind)).map(x => ({ kind: x.kind, name: String(x.name || '').slice(0, 120) })).filter(x => x.kind !== 'customers' || x.name.trim()) : [];
   } catch { return []; }
 }
 function b1PermitsSave(list) { try { localStorage.setItem(B1_PERMITS_KEY, JSON.stringify(list.slice(0, 30))); } catch { /* */ } }
 function b1PermitAdd(kind, name) {
   const list = b1PermitsLoad(), n = String(name || '').trim().slice(0, 120);
   if (!B1_PERMIT_KINDS.includes(kind)) return false;
-  if ((kind === 'permit' || kind === 'residents') && !n) return false;
+  if ((kind === 'permit' || kind === 'residents' || kind === 'customers') && !n) return false;   // audits 21.12 Nr. 3: klientam — veikals
   if (!list.some(x => x.kind === kind && x.name.toLowerCase() === n.toLowerCase())) list.push({ kind, name: n });
   b1PermitsSave(list);
   return true;
@@ -297,12 +298,18 @@ function b1PermitForm(pre, onSave, onCancel) {
   const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'pk-btn b1-pf-save'; ok.textContent = 'Saglabāt atļauju';
   row.appendChild(ok);
   if (onCancel) { const no = document.createElement('button'); no.type = 'button'; no.className = 'link-btn'; no.textContent = 'Atcelt'; no.addEventListener('click', onCancel); row.appendChild(no); }
-  const named = () => sel.value === 'permit' || sel.value === 'residents';
-  const sync = () => { nl.hidden = !named(); err.hidden = true; };
+  // Audits 21.12 Nr. 3: klienta atļaujai vajag veikala nosaukumu (bez tā der jebkuram „tikai klientiem” — nepareizs „JĀ”)
+  const named = () => sel.value === 'permit' || sel.value === 'residents' || sel.value === 'customers';
+  const shop = () => sel.value === 'customers';
+  const sync = () => {
+    nl.hidden = !named(); err.hidden = true;
+    nt.textContent = shop() ? 'Veikals kā uz zīmes' : 'Nosaukums kā uz zīmes';
+    inp.placeholder = shop() ? 'piem. LIDL' : 'piem. DzĪB "Anniņmuižas nami"';
+  };
   sel.addEventListener('change', sync); inp.addEventListener('input', () => { err.hidden = true; });
   sync();
   ok.addEventListener('click', () => {
-    if (named() && !inp.value.trim()) { err.textContent = 'Ieraksti atļaujas nosaukumu, kā tas rakstīts uz zīmes.'; err.hidden = false; inp.focus(); return; }
+    if (named() && !inp.value.trim()) { err.textContent = shop() ? 'Ieraksti veikala nosaukumu, kā tas rakstīts uz zīmes.' : 'Ieraksti atļaujas nosaukumu, kā tas rakstīts uz zīmes.'; err.hidden = false; inp.focus(); return; }
     if (b1PermitAdd(sel.value, named() ? inp.value : '')) onSave();
   });
   f.append(kl, nl, err, note, row);

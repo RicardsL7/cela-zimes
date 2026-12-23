@@ -8307,8 +8307,52 @@ test('15.12 Z4: piekrišanas logs mazā ekrānā — kompaktāk zemos ekrānos, 
     eq(m(S({ kind: 'parking', only_for: ['permit'], plate_texts: ['Tikai ar atļaujām'] }), [{ kind: 'permit', name: 'DzĪB "Anniņmuižas nami"' }]), 'maybe', 'zīmē nav nosaukuma — nedroši');
     eq(m(S({ kind: 'parking', only_for: ['disabled'] }), [{ kind: 'disabled', name: '' }]), 'sure', 'invalīda karte — pēc veida');
     eq(m(S({ kind: 'parking', only_for: ['disabled'] }), [{ kind: 'ev', name: '' }]), 'null', 'elektroauto ≠ invalīdiem');
-    eq(m(S({ kind: 'parking', only_for: ['residents'], plate_texts: ['Tikai Rīgas iedzīvotājiem'] }), [{ kind: 'residents', name: 'Rīgas iedzīvotāja atļauja' }]), 'sure', 'locījumi: iedzīvotāja ~ iedzīvotājiem');
-    eq(m(S({ kind: 'no_parking', except_for: ['permit'], plate_texts: ['Izņemot ar Rīgas bērnu un jaunatnes sporta skolas „Rīdzene” atļaujām'] }), [{ kind: 'permit', name: 'Rīdzene' }]), 'sure', '„izņemot ar …”');
+    eq(m(S({ kind: 'parking', only_for: ['residents'], plate_texts: ['Tikai Purvciema iedzīvotājiem'] }), [{ kind: 'residents', name: 'Purvciema iedzīvotāja atļauja' }]), 'sure', 'locījumi: iedzīvotāja ~ iedzīvotājiem');
+    // Audits 21.12 Nr. 3: nepareizs drošs „JĀ” — vispārīgi vārdi, vienvirziena sakritība, „other”, klients bez nosaukuma
+    eq(m(S({ kind: 'parking', only_for: ['residents'], plate_texts: ['Tikai Rīgas iedzīvotājiem'] }), [{ kind: 'residents', name: 'Rīgas iedzīvotāja atļauja' }]), 'maybe', 'tikai „Rīga” — nav identificējoša vārda → nedroši');
+    eq(m(S({ kind: 'parking', only_for: ['residents'], plate_texts: ['Tikai Rīgas centra iedzīvotājiem'] }), [{ kind: 'residents', name: 'Rīga' }]), 'maybe', '„Rīga” ≠ „Rīgas centra iedzīvotājiem”');
+    eq(m(S({ kind: 'parking', only_for: ['residents'], plate_texts: ['Tikai Purvciema iedzīvotājiem'] }), [{ kind: 'residents', name: 'Rīgas iedzīvotāja atļauja' }]), 'maybe', 'cita zona');
+    eq(m(S({ kind: 'parking', only_for: ['other'], plate_texts: ['Tikai Rīgas domes transportam'] }), [{ kind: 'permit', name: 'Rīga' }, { kind: 'residents', name: 'Rīgas domes' }]), 'null', '„other” (domes transports) — nekad droši');
+    eq(m(anninmuiza, [{ kind: 'permit', name: 'nami' }]), 'maybe', '„nami” vien — nedroši');
+    eq(m(anninmuiza, [{ kind: 'permit', name: 'Anniņmuižas nami Purvciems' }]), 'maybe', 'atļaujā vārds, kura zīmē nav — nedroši');
+    eq(m(S({ kind: 'no_parking', except_for: ['permit'], plate_texts: ['Izņemot ar Rīgas bērnu un jaunatnes sporta skolas „Rīdzene” atļaujām'] }), [{ kind: 'permit', name: 'Rīgas sporta skola' }]), 'maybe', 'nosaukums pēdiņās („Rīdzene”) atļaujā nav');
+    const shop = S({ kind: 'parking', only_for: ['customers'], plate_texts: ['Veikala LIDL apmeklētājiem 1,5 h bez maksas'] });
+    eq(m(shop, [{ kind: 'customers', name: '' }]), 'null', 'klients bez veikala — nekad droši (agrāk — jebkurš „tikai klientiem”)');
+    eq(m(shop, [{ kind: 'customers', name: 'Rimi' }]), 'null', 'cita veikala klients');
+    eq(m(shop, [{ kind: 'customers', name: 'LIDL' }]), 'sure', 'tā paša veikala klients');
+    eq(m(S({ kind: 'parking', only_for: ['customers'], plate_texts: ['Tikai klientiem'] }), [{ kind: 'customers', name: 'LIDL' }]), 'null', 'zīmē nav veikala');
+    eq(m(S({ kind: 'parking', only_for: ['residents'], plate_texts: ['Только для жителей'] }), [{ kind: 'residents', name: 'Rīgas iedzīvotāja atļauja' }]), 'maybe', 'teksts kirilicā — nedroši');
+    // Neatkarīgā pārskata gadījumi (PR #71): skaitļi, viena burta zonas, vispārīgi klienta vārdi, īsi nosaukumi, pēdiņas
+    const R = (pl, k, n, kind = 'residents', ex) => m(S(ex ? { kind: 'no_parking', except_for: [kind === 'customers' ? 'customers' : 'permit'], plate_texts: pl } : { kind: 'parking', only_for: [kind === 'permit' ? 'permit' : kind], plate_texts: pl }), [{ kind: k, name: n }]);
+    eq(R(['Tikai DzĪB „Dzirciems 2” iedzīvotājiem'], 'residents', 'DzĪB "Dzirciems 1"'), 'maybe', 'māja 2 ≠ māja 1');
+    eq(R(['Tikai DzĪB „Dzirciems 2” iedzīvotājiem'], 'residents', 'Dzirciems 2'), 'sure', 'māja 2 = māja 2 (DzĪB nav obligāts)');
+    eq(R(['Tikai Brīvības ielas 100 iedzīvotājiem'], 'residents', 'Brīvības ielas 102 iedzīvotāja atļauja'), 'maybe', 'nams 100 ≠ 102');
+    eq(R(['Tikai „Anniņmuižas nami” 5. korpusa iedzīvotājiem'], 'residents', 'Anniņmuižas nami 3. korpuss'), 'maybe', 'korpuss 5 ≠ 3');
+    eq(R(['Tikai ar Purvciema A atļaujām'], 'permit', 'Purvciema B atļauja', 'permit'), 'maybe', 'zona A ≠ B');
+    eq(R(['Tikai Jūrmalas iedzīvotājiem', 'Zona B'], 'residents', 'Jūrmalas iedzīvotāja atļauja, zona A'), 'maybe', 'zona B citā plāksnē ≠ A');
+    eq(R(['7.00-18.00', 'Tikai ar Imantas R1 zonas atļaujām'], 'permit', 'Imantas R1 zonas atļauja', 'permit'), 'sure', 'nosaukums + kods R1 (laiks citā plāksnē netraucē)');
+    eq(R(['Tikai ar R1 zonas atļaujām'], 'permit', 'R1 zonas atļauja', 'permit'), 'maybe', 'tikai kods R1 — var būt citas pilsētas R1 (2. pārskats)');
+    // 2. pārskats: divu burtu kodi, zona / māja citā plāksnē, laiks izņēmuma plāksnē, īsi locījumi
+    eq(R(['Tikai ar Imantas RA atļaujām'], 'permit', 'Imantas RB', 'permit'), 'maybe', 'RA ≠ RB');
+    eq(R(['Tikai ar Imantas RA atļaujām'], 'permit', 'Imantas', 'permit'), 'maybe', 'atļaujā nav RA');
+    eq(R(['Tikai ar Imantas RA atļaujām'], 'permit', 'Imantas RA', 'permit'), 'sure', 'Imantas RA = Imantas RA');
+    eq(R(['Tikai DzĪB „Ozols II” iedzīvotājiem'], 'residents', 'DzĪB "Ozols"'), 'maybe', 'Ozols II ≠ Ozols');
+    eq(R(['Tikai Jūrmalas iedzīvotājiem', 'Zona B'], 'residents', 'Jūrmalas iedzīvotāja atļauja'), 'maybe', 'zona B citā plāksnē, atļaujā nav');
+    eq(R(['Tikai Jūrmalas iedzīvotājiem', 'Zona B'], 'residents', 'Jūrmalas iedzīvotāja atļauja zona B'), 'sure', 'zona B abās');
+    eq(R(['Tikai Dzirciema iedzīvotājiem', 'Mājai Nr. 2'], 'residents', 'Dzirciema iedzīvotājs'), 'maybe', 'māja Nr. 2 citā plāksnē');
+    eq(R(['Tikai DzĪB „Anniņmuižas nami” iedzīvotājiem 19-8'], 'residents', 'DzĪB „Anniņmuižas nami”'), 'sure', 'laiks 19-8 netraucē');
+    eq(R(['Tikai Teikas iedzīvotājiem'], 'residents', 'Teika'), 'sure', 'Teika ~ Teikas (īss vārds, ±2 burti)');
+    eq(JSON.stringify(B.b1PermitSuggest(S({ kind: 'parking', only_for: ['permit'], plate_texts: ['DzĪB „Anniņmuižas nami”', 'Tikai ar atļaujām'] }))), JSON.stringify({ kind: 'permit', name: 'DzĪB „Anniņmuižas nami”' }), 'poga: nosaukums no katras plāksnes atsevišķi');
+    eq(R(['Tikai ar R1 zonas atļaujām'], 'permit', 'R12 zona', 'permit'), 'maybe', 'R1 ≠ R12');
+    eq(R(['Tikai klientiem'], 'customers', 'Klienta', 'customers'), 'null', 'klients „Klienta” — vispārīgs vārds');
+    eq(R(['Tikai veikala pircējiem'], 'customers', 'pircējs', 'customers'), 'null', '„pircējs” — vispārīgs vārds');
+    eq(R(['Tikai klientiem. Taras depozīta punkts'], 'customers', 'Depo', 'customers'), 'null', 'īss nosaukums — tikai tieši (Depo ≠ depozīta)');
+    eq(R(['Izņemot viesnīcas „Rīdzenes” viesiem'], 'permit', 'Rīdzene', 'permit', true), 'maybe', 'pēdiņu nosaukums nav vienīgā atslēga');
+    eq(R(['DzĪB „Anniņmuižas nami”', 'Stāvvieta iedzīvotājiem'], 'permit', 'DzĪB „Anniņmuižas nami”', 'permit'), 'sure', 'nosaukums pēdiņās citā plāksnē — sakrīt');
+    eq(B.b1PermitSuggest(S({ kind: 'parking', only_for: ['other'], plate_texts: ['Tikai Rīgas domes transportam'] })), null, 'poga: „other” — nepiedāvā');
+    eq(B.b1PermitSuggest(S({ kind: 'parking', only_for: ['residents'], plate_texts: ['Tikai Rīgas centra iedzīvotājiem'] })), null, 'poga: bez identificējoša vārda — nepiedāvā');
+    eq(m(S({ kind: 'no_parking', except_for: ['permit'], plate_texts: ['Izņemot ar Rīgas bērnu un jaunatnes sporta skolas „Rīdzene” atļaujām'] }), [{ kind: 'permit', name: 'Rīgas bērnu un jaunatnes sporta skolas „Rīdzene”' }]), 'sure', '„izņemot ar …” — pilns nosaukums (kā poga to ieliek)');
+    eq(m(S({ kind: 'no_parking', except_for: ['permit'], plate_texts: ['Izņemot ar Rīgas bērnu un jaunatnes sporta skolas „Rīdzene” atļaujām'] }), [{ kind: 'permit', name: 'Rīdzene' }]), 'maybe', 'tikai „Rīdzene” — zīmē vēl „sporta skolas” (audits 21.12 Nr. 3, pārskats: „viesnīcas „Rīdzenes” viesiem”)');
     eq(JSON.stringify(B.b1PermitSuggest(anninmuiza)), JSON.stringify({ kind: 'permit', name: 'DzĪB "Anniņmuižas nami"' }), 'poga: nosaukums no zīmes');
     const lidl = { unreadable: false, signs: [Object.assign({}, D, { kind: 'parking', paid: true, when: '06:00-24:00', only_for: ['customers'], max_stay_min: 90, plate_texts: ['Veikala LIDL apmeklētājiem 1,5 h bez maksas'], box: [100, 50, 600, 450] }),
       Object.assign({}, D, { kind: 'no_parking', when: '00:00-06:00', plate_texts: ['ZONA'], box: [100, 550, 600, 950] })] };

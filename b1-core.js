@@ -39,38 +39,91 @@ const B1_PERMIT_NAME = { permit: 'Atļauja', residents: 'Iedzīvotāja atļauja'
 const B1_PERMIT_STOP = new Set(['tikai', 'iznemot', 'atlauju', 'atlaujam', 'atlaujas', 'atlauja', 'transportam', 'transportlidzekliem',
   'auto', 'automasinam', 'stavvieta', 'stavvietas', 'karte', 'kartem', 'kartes', 'iedzivotajiem', 'iedzivotaju', 'iedzivotaja', 'iedzivotajs', 'klientiem', 'klients', 'the', 'and']);
 const b1Fold = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-// Nozīmīgie vārdi no atļaujas nosaukuma (≥ 3 burti, bez „tikai”, „atļauja” u. tml.)
-const b1PermitWords = name => b1Fold(name).split(' ').filter(w => w.length >= 3 && !B1_PERMIT_STOP.has(w));
-// Vārds tekstā ar locījumu: kopīgs sākums ≥ max(4, garums − 2) („iedzīvotāja” ~ „iedzīvotājiem”)
+// Audits 21.12 Nr. 3 — vārdu grupas atļaujas sakritībai:
+//   juridiskā forma (DzĪB, SIA …) — nav obligāta nevienā pusē;
+//   vispārīgi vārdi (Rīga, centrs, nami, iela, klienti, viesi …) — jāsakrīt, bet paši neidentificē (vajag vēl kādu vārdu);
+//   precīzie (skaitļi, viena burta zonas, „R1”) — jāsakrīt tieši abos virzienos (māja 2 ≠ māja 1, zona A ≠ zona B).
+const B1_PERMIT_LEGAL = new Set(['dzib', 'dzik', 'sia', 'as', 'biedriba', 'biedribas', 'biedribai', 'pkb', 'mtb', 'nbs']);
+const B1_PERMIT_GENERIC = new Set(['riga', 'rigas', 'centrs', 'centra', 'centru', 'nami', 'nams', 'namu', 'maja', 'majas', 'maju', 'iela', 'ielas',
+  'zona', 'zonas', 'zonai', 'zone', 'pasvaldiba', 'pasvaldibas', 'dome', 'domes', 'parks', 'parka', 'bez', 'maksas', 'laika', 'darba',
+  'city', 'only', 'except', 'korpuss', 'korpusa', 'kvartals', 'kvartala', 'maja', 'nr']);
+const B1_PERMIT_GENERIC_ROOT = /^(klient|pircej|apmeklet|viesi|viesn|veikal|customer|client|guest|shop|store|visitor|resident|iedzivot|darbinie|staff|employ)/;
+const b1Generic = w => B1_PERMIT_GENERIC.has(w) || B1_PERMIT_GENERIC_ROOT.test(w);
+// Divu burtu vārdi, kas nav kodi (saikļi, prievārdi, „Nr.”) — citi divu burtu vārdi („RA”, „II”) ir precīzi
+const B1_SHORT_WORDS = new Set(['ar', 'un', 'no', 'uz', 'pa', 'ir', 'nr', 'as', 'to', 'of', 'in', 'on', 'at', 'by', 'or', 'an', 'if', 'ja', 'ka', 'ne', 'pr', 'st', 'iz']);
+const b1Exact = w => /^\d+$/.test(w) || w.length === 1 || (w.length === 2 && !B1_SHORT_WORDS.has(w)) || (/\d/.test(w) && /[a-z]/.test(w));
+// Laiks un ilgums („19-8”, „7.00-18.00”, „1,5 h”, „90 min”) neidentificē atļauju — pirms salīdzināšanas izmet
+const b1NoTimes = t => String(t || '').replace(/\d{1,2}[:.]\d{2}\s*[-–—]\s*\d{1,2}[:.]\d{2}/g, ' ').replace(/(^|\s)\d{1,2}\s*[-–—]\s*\d{1,2}(?=[\s.,;!]|$)/g, ' ')
+  .replace(/\d+(?:[.,]\d+)?\s*(?:h|min|st|stundas?|minūtes?|minutes?)(?=[\s.,;!]|$)/gi, ' ');
+// Zonas / mājas / korpusa apzīmējums jebkurā plāksnē („Zona B”, „Mājai Nr. 2”) — jāsakrīt arī tad, ja tas nav izņēmuma plāksnē
+const B1_MARK_RE = /^(zona|zonas|zonai|zone|maja|majai|majas|nr|korpuss|korpusa|korpusam|kvartals|kvartala|sekcija|sekcijas|maju)$/;
+// Vārdi no teksta → { words: nozīmīgie (≥ 3 burti, bez „tikai”, „atļauja”, juridiskās formas), exact: precīzie }
+function b1PermitTokens(text) {
+  const t = b1Fold(b1NoTimes(text)).split(' ').filter(Boolean);
+  return { words: t.filter(w => !b1Exact(w) && w.length >= 3 && !B1_PERMIT_STOP.has(w) && !B1_PERMIT_LEGAL.has(w)), exact: t.filter(b1Exact) };
+}
+const b1PermitWords = name => b1PermitTokens(name).words;
+const b1Distinct = words => words.filter(w => !b1Generic(w));
+// Identificējošs: ne vispārīgs vārds vai kods ar burtiem un cipariem („R1”, „A12”) — tīrs skaitlis vai viens burts vien nepietiek
+const b1HasId = T => b1Distinct(T.words).length > 0;   // kods vien („R1”) neidentificē — tāds var būt vairākās pilsētās
+function b1Marks(text) {
+  const t = b1Fold(b1NoTimes(text)).split(' ').filter(Boolean), out = [];
+  for (let i = 0; i < t.length - 1; i++) if (B1_MARK_RE.test(t[i])) { let j = i + 1; if (t[j] === 'nr' && j + 1 < t.length) j++; if (b1Exact(t[j])) out.push(t[j]); }
+  return out;
+}
+// Vārds tekstā ar locījumu: ≤ 5 burti — tieši; garākiem kopīgs sākums ≥ garums − 2 („iedzīvotāja” ~ „iedzīvotājiem”)
 function b1WordIn(w, words) {
-  const k = Math.max(Math.min(4, w.length), w.length - 2);
-  return words.some(x => x === w || (x.length >= k && w.length >= k && x.slice(0, k) === w.slice(0, k)));
+  if (w.length <= 5) return words.some(x => x === w || (w.length >= 4 && x.length - w.length <= 2 && x.length - w.length >= -2 && (x.startsWith(w) || w.startsWith(x))));
+  const k = w.length - 2;
+  return words.some(x => x === w || (x.length >= k && x.slice(0, k) === w.slice(0, k)));
+}
+const B1_EXEMPT_RE = /tikai|izņemot|iznemot|atļauj|atlauj|iedzīvotāj|iedzivotaj|klient|apmeklētāj|apmekletaj|pircēj|viesi|only|except|permit|resident/i;
+const B1_QUOTE_RE = /[„"“”«»]/;
+// Zīmes plāksnes, kas attiecas uz izņēmumu: ar izņēmuma vārdu vai nosaukumu pēdiņās (citādi — visas)
+function b1PermitPlates(s) {
+  const pl = s.plate_texts.filter(t => B1_EXEMPT_RE.test(t) || B1_QUOTE_RE.test(t));
+  return pl.length ? pl : s.plate_texts;
 }
 // Zīmes „tikai …” / „izņemot …” un mūsu atļaujas → { sure, permit } | { maybe } | null
-//   sure: veids sakrīt (invalīdi, elektroauto, klienti) VAI nosaukta atļauja, kuras VISI nozīmīgie vārdi ir zīmes tekstā;
-//   maybe: zīme prasa atļauju / iedzīvotāja atļauju, bet nosaukums nesakrīt vai uz zīmes nav nosaukuma.
+//   sure (audits 21.12 Nr. 3 — nepareizs „JĀ” ir dārgākā kļūda, tāpēc stingri):
+//     • invalīda karte / elektroauto — pēc veida (tie der jebkur);
+//     • nosaukta atļauja / iedzīvotāja atļauja — zīme prasa atļauju vai iedzīvotāja atļauju (NE „other”, piem. „domes transportam”);
+//       VISI izņēmuma plāksnes nozīmīgie vārdi ir atļaujas nosaukumā UN visi atļaujas vārdi ir zīmē; precīzie (skaitļi,
+//       burti) sakrīt tieši abos virzienos; abās pusēs ir identificējošs (ne vispārīgs) vārds;
+//     • klienta atļauja — tikai ar veikala nosaukumu: tā identificējošie vārdi tieši (bez locījuma) ir plāksnē par klientiem;
+//   maybe: zīme prasa atļauju / iedzīvotāja atļauju, bet droši nesakrīt (vai uz zīmes nav nosaukuma).
 function b1PermitMatch(s, permits) {
   const cats = s.kind === 'parking' || s.kind === 'paid_zone' ? s.only_for : s.except_for;
   if (!cats || !cats.length || !Array.isArray(permits) || !permits.length) return null;
-  const words = b1Fold(s.plate_texts.join(' ')).split(' ').filter(Boolean);
+  const A = b1PermitTokens(s.plate_texts.join(' ')), K = b1PermitTokens(b1PermitPlates(s).join(' '));
+  for (const x of b1Marks(s.plate_texts.join(' '))) if (!K.exact.includes(x)) K.exact.push(x);
   for (const p of permits) {
     if (!p || !B1_PERMIT_KINDS.includes(p.kind)) continue;
-    if ((p.kind === 'disabled' || p.kind === 'ev' || p.kind === 'customers') && cats.includes(p.kind)) return { sure: true, permit: p };
-    if ((p.kind === 'permit' || p.kind === 'residents') && (cats.includes('permit') || cats.includes('residents') || cats.includes('other'))) {
-      const w = b1PermitWords(p.name);
-      if (w.length && w.every(x => b1WordIn(x, words))) return { sure: true, permit: p };
+    if ((p.kind === 'disabled' || p.kind === 'ev') && cats.includes(p.kind)) return { sure: true, permit: p };
+    const P = b1PermitTokens(p.name), DP = b1Distinct(P.words);   // DP — klientam (veikala nosaukums)
+    if (p.kind === 'customers') {
+      const plate = b1Fold(s.plate_texts.filter(t => B1_EXEMPT_RE.test(t)).join(' ')).split(' ');
+      if (cats.includes('customers') && DP.length && DP.every(x => plate.includes(x)) && P.exact.every(x => plate.includes(x))) return { sure: true, permit: p };
+      continue;
+    }
+    if ((p.kind === 'permit' || p.kind === 'residents') && (cats.includes('permit') || cats.includes('residents'))) {
+      if (b1HasId(P) && b1HasId(K)
+        && K.words.every(x => b1WordIn(x, P.words)) && P.words.every(x => b1WordIn(x, A.words))
+        && K.exact.every(x => P.exact.includes(x)) && P.exact.every(x => A.exact.includes(x))) return { sure: true, permit: p };
     }
   }
   return cats.some(c => c === 'permit' || c === 'residents') ? { maybe: true } : null;
 }
-// Ieteikums pogai „Man ir šī atļauja”: veids un nosaukums no zīmes teksta
+// Ieteikums pogai „Man ir šī atļauja”: veids un nosaukums no zīmes teksta. Audits 21.12 Nr. 3: tikai, ja tādu atļauju var
+// droši salīdzināt (ne „other”; nosaukumā ir identificējošs vārds) — citādi poga tikai radītu atļauju, kas nekad nesakrīt.
 function b1PermitSuggest(s) {
   const cats = s.kind === 'parking' || s.kind === 'paid_zone' ? s.only_for : s.except_for;
-  const kind = ['disabled', 'ev', 'residents', 'permit'].find(k => cats.includes(k)) || (cats.includes('other') ? 'permit' : null);
+  const kind = ['disabled', 'ev', 'residents', 'permit'].find(k => cats.includes(k)) || null;
   if (!kind) return null;
-  const t = s.plate_texts.find(x => /atļauj|iedzīvotāj|invalīd|kart/i.test(x)) || '';
-  const name = t.replace(/^\s*(tikai|izņemot)\s+(ar\s+)?/i, '').replace(/\s+(atļaujām|atļaujas|atļauju|transportam)\.?\s*$/i, '').trim();
-  return { kind, name: kind === 'disabled' || kind === 'ev' ? '' : name };
+  if (kind === 'disabled' || kind === 'ev') return { kind, name: '' };
+  const name = b1PermitPlates(s).map(t => t.replace(/^\s*(tikai|izņemot)\s+(ar\s+)?/i, '').replace(/(^|\s+)(ar\s+)?(atļaujām|atļaujas|atļauju|transportam)\.?\s*$/i, '').trim())
+    .filter(Boolean).join(' ');
+  return b1Distinct(b1PermitWords(name)).length ? { kind, name } : null;
 }
 
 // Laika aizliegums plāksnes TEKSTĀ („Periodā 00:00 - 6:00 autostāvvietu izmantot aizliegts!”) → opening_hours vai null
