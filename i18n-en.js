@@ -1670,5 +1670,10 @@
   "Atvērts līdz piektdien {*}": "Open until Friday {*}",
   "Slēgts · atver piektdien {*}": "Closed · opens Friday {*}",
   "Atvērts līdz sestdien {*}": "Open until Saturday {*}",
-  "Slēgts · atver sestdien {*}": "Closed · opens Saturday {*}"
+  "Slēgts · atver sestdien {*}": "Closed · opens Saturday {*}",
+  "· pārbaudīts {*}": "· checked {*}",
+  ". Darba laiki:": ". Opening hours:",
+  "(LGPL-3.0, nemainīta).": "(LGPL-3.0, unmodified).",
+  "Atvērts līdz {*} {*}": "Open until {*} {*}",
+  "Slēgts · atver {*} {*}": "Closed · opens {*} {*}"
 };

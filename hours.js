@@ -83,25 +83,38 @@ function hoursParse(oh, cc, state, lat, lng) {
   if (hoursCache.size > HOURS_MAX) hoursCache.delete(hoursCache.keys().next().value);
   return v;
 }
-// Pēc specifikācijas „Mo-Th 10:00-02:00; Fr 10:00-06:00” piektdienas noteikums nodzēš ceturtdienas nakti pēc 00:00 — kartētājs
-// gandrīz noteikti domāja citādi. Ja bibliotēka par to brīdina: nakts daļā (00:00 … vēlākās nakts beigas) un tad, ja tā saka
-// „slēdzas 24:00” (nogrieztā nakts), statusu nerādām.
-function hoursNightEnd(oh, obj) {
-  if (obj.__czNight !== undefined) return obj.__czNight;
-  let end = 0;
-  if (oh.includes(';')) {
-    for (const m of oh.matchAll(/(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/g)) {
+// Pēc specifikācijas vēlāks „;” noteikums pārraksta VISU savu dienu, arī iepriekšējās dienas nakts daļu pēc 00:00:
+// „Mo-Su 11:00-02:00; Su 12:00-22:00” — svētdien 01:00 būtu „slēgts”, lai gan kartētājs gandrīz noteikti domāja „atvērts”.
+// Bibliotēka par to brīdina ne vienmēr, tāpēc pēc paša pieraksta: ja intervāls iet pāri pusnaktij un aiz tā noteikuma ir vēl
+// kāds „;” noteikums — nakts logā (00:00 … vēlākās nakts beigas) un tad, ja maiņa ir tieši 00:00, statusu nerādām.
+// Ja vēlākie noteikumi ir tikai svētkiem („PH off”) — tikai svētku dienās (citādi neko nepārraksta).
+const hoursNightCache = new Map();
+function hoursNight(oh) {
+  if (hoursNightCache.has(oh)) return hoursNightCache.get(oh);
+  const rules = oh.split(';').map(x => x.trim()).filter(Boolean);
+  let end = 0, phOnly = true;
+  rules.forEach((r, i) => {
+    if (i === rules.length - 1) return;
+    let e = 0;
+    for (const m of r.matchAll(/(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})/g)) {
       const a = +m[1] * 60 + +m[2], b = +m[3] * 60 + +m[4];
-      if (b <= a || b > 1440) end = Math.max(end, b % 1440);
+      if ((b <= a && b > 0) || b > 1440) e = Math.max(e, b % 1440);     // „17:00-00:00” — līdz pusnaktij, nav nakts
     }
-  }
-  let warn = false;
-  if (end) {
-    const err = console.error; console.error = () => {};
-    try { warn = (obj.getWarnings() || []).some(x => /overwrites parts of the previous rule/.test(x)); } catch { warn = true; } finally { console.error = err; }
-  }
-  obj.__czNight = warn ? end : 0;
-  return obj.__czNight;
+    if (!e) return;
+    end = Math.max(end, e);
+    if (!rules.slice(i + 1).every(x => /^PH\b/.test(x))) phOnly = false;
+  });
+  const v = end ? { end, phOnly } : null;
+  hoursNightCache.set(oh, v);
+  if (hoursNightCache.size > HOURS_MAX) hoursNightCache.delete(hoursNightCache.keys().next().value);
+  return v;
+}
+// Vai šī diena (vietas sienas pulksteņa datums) vietas valstī ir svētku diena (bibliotēkas dati); back — arī iepriekšējā diena
+function hoursIsPH(cc, state, lat, lng, w, back) {
+  const probe = hoursParse('PH', cc, state, lat, lng);
+  if (!probe) return false;
+  for (let i = 0; i <= (back ? 1 : 0); i++) if (probe.getState(new Date(w.y, w.mo - 1, w.d - i, 12, 0, 0, 0))) return true;
+  return false;
 }
 function hoursCheckStale(checkDate, atMs) {
   const m = /^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?$/.exec(String(checkDate || '').trim());
@@ -117,8 +130,8 @@ function hoursAt(oh, opt = {}) {
   const v = oh.trim();
   const atMs = opt.at == null ? Date.now() : +opt.at;
   if (!v || !Number.isFinite(atMs)) return null;
-  const stale = hoursCheckStale(opt.checkDate, atMs);
-  if (/^24\/7$/.test(v)) return { state: 'open', until: null, next: null, allDay: true, stale, zone: null };
+  const stale = hoursCheckStale(opt.checkDate, atMs), checked = stale ? String(opt.checkDate).slice(0, 4) : '';
+  if (/^24\/7$/.test(v)) return { state: 'open', until: null, next: null, allDay: true, stale, checked, zone: null };
   if (/"/.test(v) || /\bSH\b/.test(v) || /\bunknown\b/i.test(v)) return null;
   const cc = String(opt.cc || '').toLowerCase(), lat = +opt.lat, lng = +opt.lng;
   if (!cc || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
@@ -134,27 +147,39 @@ function hoursAt(oh, opt = {}) {
     const wAt = hoursWall(atMs, zone), L = hoursToDevice(wAt);
     if (!L) return null;
     if (obj.getUnknown(L)) return null;
-    const open = !!obj.getState(L);
-    const nightEnd = hoursNightEnd(v, obj), mins = w => w.h * 60 + w.mi;
-    if (nightEnd && mins(wAt) < nightEnd) return null;
-    const nd = obj.getNextChange(L, new Date(L.getTime() + HOURS_HORIZON_MS));
+    const open = !!obj.getState(L), mins = w => w.h * 60 + w.mi;
+    // Svētki: pieraksts bez PH svētku dienā — nav zināms, vai strādā (specifikācija saka „kā parasti”, bet bieži slēgts)
+    const phRule = /\bPH\b/.test(v), phKnown = HOURS_PH_CC.has(cc);
+    if (!phRule && phKnown && hoursIsPH(cc, opt.state, lat, lng, wAt)) return null;
+    const night = hoursNight(v);
+    const nightApplies = night && (!night.phOnly || (phKnown && hoursIsPH(cc, opt.state, lat, lng, wAt, true)));
+    if (nightApplies && mins(wAt) < night.end) return null;
+    const limit = new Date(L.getTime() + HOURS_HORIZON_MS), nd = obj.getNextChange(L, limit);
+    // Cita josla nekā ierīcei un ierīces vasaras laika maiņa līdz nākamajai maiņai: bibliotēka var izlaist stundu → nerādām
+    if (zone !== hoursDeviceZone() && L.getTimezoneOffset() !== (nd || limit).getTimezoneOffset()) return null;
     let next = null;
     if (nd) {
       const nw = hoursFromDevice(nd);
       next = hoursFromWall(nw, zone);
       if (next == null || next <= atMs || obj.getUnknown(nd)) return null;
-      if (nightEnd && mins(nw) === 0) return null;
-      // Pārbaude abos virzienos (ierīces vasaras laika maiņa starp „tagad” un maiņu): minūti pirms — vecais, maiņā — jaunais
+      if (night && mins(nw) === 0 && (!night.phOnly || (phKnown && hoursIsPH(cc, opt.state, lat, lng, nw, true)))) return null;
+      if (!phRule && phKnown && hoursIsPH(cc, opt.state, lat, lng, nw)) return null;
+      // Pārbaude abos virzienos: minūti pirms maiņas — vecais stāvoklis, maiņā — jaunais
       const before = hoursToDevice(hoursWall(next - 60000, zone)), at = hoursToDevice(hoursWall(next, zone));
       if (!before || !at || !!obj.getState(before) !== open || !!obj.getState(at) === open) return null;
     }
+    const base = { stale, checked, zone };
     if (open) {
-      if (next == null) return { state: 'open', until: null, next: null, allDay: true, stale, zone };
-      return { state: next - atMs <= HOURS_CLOSING_MIN * 60000 ? 'closing' : 'open', until: next, next, allDay: false, stale, zone };
+      if (next == null) return Object.assign({ state: 'open', until: null, next: null, allDay: true }, base);
+      return Object.assign({ state: next - atMs <= HOURS_CLOSING_MIN * 60000 ? 'closing' : 'open', until: next, next, allDay: false }, base);
     }
-    if (next == null) return { state: 'closed', until: null, next: null, allDay: false, stale, zone };
-    return { state: next - atMs <= HOURS_OPENING_MIN * 60000 ? 'opening' : 'closed', until: null, next, allDay: false, stale, zone };
-  } catch { return null; } finally { console.error = err; }
+    if (next == null) return Object.assign({ state: 'closed', until: null, next: null, allDay: false }, base);
+    return Object.assign({ state: next - atMs <= HOURS_OPENING_MIN * 60000 ? 'opening' : 'closed', until: null, next, allDay: false }, base);
+  } catch (e) {
+    // Bibliotēkas kļūdas ir virknes („nedrošs”); mūsu pašu koda kļūdas — kļūdu žurnālā (errlog.js), lai nepaliek nepamanītas
+    if ((e instanceof TypeError || e instanceof ReferenceError) && typeof czReportError === 'function') czReportError(e, 'hoursAt');
+    return null;
+  } finally { console.error = err; }
 }
 
 // ---------- Teksts (latviski; i18n.js tulko pēc vārdnīcas — katrai dienai savs teksts, lai tulkojumā pareizs locījums) ----------
@@ -164,12 +189,18 @@ const HOURS_OPENS_DAY = [hm => `Slēgts · atver svētdien ${hm}`, hm => `Slēgt
   hm => `Slēgts · atver trešdien ${hm}`, hm => `Slēgts · atver ceturtdien ${hm}`, hm => `Slēgts · atver piektdien ${hm}`, hm => `Slēgts · atver sestdien ${hm}`];
 const hoursHm = w => String(w.h).padStart(2, '0') + ':' + String(w.mi).padStart(2, '0');
 const hoursDayNo = w => Math.round(Date.UTC(w.y, w.mo - 1, w.d) / 864e5);
-// Kad (vietas laikā): { k: 'today' | 'tomorrow' | 'day', hm, dow } — šodien "22:00", rīt "02:00" (pusnakts — šodien "24:00"), citādi diena
-function hoursWhen(t, atMs, zone) {
-  const a = hoursWall(atMs, zone), b = hoursWall(t, zone), dd = hoursDayNo(b) - hoursDayNo(a);
-  if (dd === 0) return { k: 'today', hm: hoursHm(b) };
-  if (dd === 1) return b.h === 0 && b.mi === 0 ? { k: 'today', hm: '24:00' } : { k: 'tomorrow', hm: hoursHm(b) };
-  return { k: 'day', hm: hoursHm(b), dow: new Date(Date.UTC(b.y, b.mo - 1, b.d)).getUTCDay() };
+const hoursDm = w => String(w.d).padStart(2, '0') + '.' + String(w.mo).padStart(2, '0') + '.';
+// Kad (vietas laikā): { k: 'today' | 'tomorrow' | 'day' | 'date', hm, dow, dm }. „Līdz” pusnaktij — iepriekšējās dienas 24:00
+// („līdz 24:00”, „līdz piektdien 24:00”); atver pusnaktī — „rīt 00:00”. Nedēļas diena tikai 2–6 dienu attālumā, tālāk — datums.
+function hoursWhen(t, atMs, zone, until) {
+  const a = hoursWall(atMs, zone);
+  let b = hoursWall(t, zone), hm = hoursHm(b);
+  if (until && b.h === 0 && b.mi === 0) { b = hoursWall(t - 36e5, zone); hm = '24:00'; }
+  const dd = hoursDayNo(b) - hoursDayNo(a);
+  if (dd <= 0) return { k: 'today', hm };
+  if (dd === 1) return { k: 'tomorrow', hm };
+  if (dd <= 6) return { k: 'day', hm, dow: new Date(Date.UTC(b.y, b.mo - 1, b.d)).getUTCDay() };
+  return { k: 'date', hm, dm: hoursDm(b) };
 }
 function hoursLabel(r, at) {
   if (!r) return null;
@@ -177,14 +208,16 @@ function hoursLabel(r, at) {
   const min = t => Math.max(1, Math.ceil((t - atMs) / 60000));
   if (r.state === 'open') {
     if (r.allDay) return { state: 'open', text: 'Atvērts visu diennakti' };
-    const w = hoursWhen(r.until, atMs, zone);
-    return { state: 'open', text: w.k === 'today' ? `Atvērts līdz ${w.hm}` : w.k === 'tomorrow' ? `Atvērts līdz rīt ${w.hm}` : HOURS_UNTIL_DAY[w.dow](w.hm) };
+    const w = hoursWhen(r.until, atMs, zone, true);
+    return { state: 'open', text: w.k === 'today' ? `Atvērts līdz ${w.hm}` : w.k === 'tomorrow' ? `Atvērts līdz rīt ${w.hm}`
+      : w.k === 'day' ? HOURS_UNTIL_DAY[w.dow](w.hm) : `Atvērts līdz ${w.dm} ${w.hm}` };
   }
   if (r.state === 'closing') return { state: 'closing', text: `Slēdzas pēc ${min(r.until)} min` };
   if (r.state === 'opening') return { state: 'opening', text: `Atver pēc ${min(r.next)} min` };
   if (!r.next) return { state: 'closed', text: 'Slēgts' };
-  const w = hoursWhen(r.next, atMs, zone);
-  return { state: 'closed', text: w.k === 'today' ? `Slēgts · atver ${w.hm}` : w.k === 'tomorrow' ? `Slēgts · atver rīt ${w.hm}` : HOURS_OPENS_DAY[w.dow](w.hm) };
+  const w = hoursWhen(r.next, atMs, zone, false);
+  return { state: 'closed', text: w.k === 'today' ? `Slēgts · atver ${w.hm}` : w.k === 'tomorrow' ? `Slēgts · atver rīt ${w.hm}`
+    : w.k === 'day' ? HOURS_OPENS_DAY[w.dow](w.hm) : `Slēgts · atver ${w.dm} ${w.hm}` };
 }
 // Vietai (p.oh, p.lat, p.lng, p.chk) — statuss un teksts vai null (nerādīt neko)
 function hoursStatus(oh, p, at) {
@@ -192,10 +225,10 @@ function hoursStatus(oh, p, at) {
   const c = typeof czCountryAt === 'function' ? czCountryAt(p.lat, p.lng) : null;
   const r = hoursAt(oh, { lat: p.lat, lng: p.lng, cc: c && c.code, state: p.region, at, checkDate: p.chk });
   const l = hoursLabel(r, at);
-  return l ? Object.assign(l, { stale: !!r.stale }) : null;
+  return l ? Object.assign(l, { stale: !!r.stale, checked: r.checked || '' }) : null;
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { hoursAt, hoursLabel, hoursStatus, hoursNow, hoursWall, hoursFromWall, hoursToDevice, hoursZone, hoursCheckStale, czHoursLibReady, hoursOnReady,
+  module.exports = { hoursAt, hoursLabel, hoursStatus, hoursNow, hoursNight, hoursIsPH, hoursWall, hoursFromWall, hoursToDevice, hoursZone, hoursCheckStale, czHoursLibReady, hoursOnReady,
     HOURS_PH_CC, HOURS_PH_REGIONAL, HOURS_CLOSING_MIN, HOURS_OPENING_MIN };
 }

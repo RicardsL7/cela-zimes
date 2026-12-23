@@ -169,6 +169,8 @@ function placeStatusEl(st) {
     em.appendChild(svg);
   }
   em.append(st.text);
+  // Veci dati (check_date > 24 mēn.): bez krāsas un formas, bet ar skaidru norādi — arī ekrāna lasītājam
+  if (st.stale && st.checked) { const chk = document.createElement('span'); chk.className = 'pl-chk'; chk.textContent = ` · pārbaudīts ${st.checked}`; em.appendChild(chk); }
   return em;
 }
 let lastPlacesRender = null, placesHoursWait = false;

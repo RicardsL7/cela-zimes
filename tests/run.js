@@ -760,6 +760,10 @@ test('R. Darba laika statuss (hours.js): zaļš ● / oranžs ◐ / dzeltens ◔
     const { execFileSync } = require('child_process');
     const lon = JSON.parse(execFileSync(process.execPath, ['-e', `const H=require(${JSON.stringify(path.join(__dirname, 'hours-eval.js'))});const c=H.hoursEvalContext();process.stdout.write(JSON.stringify(H.hoursEvalCase(c,{oh:'Mo-Su 02:00-05:00',at:'2026-03-29T01:30:00+02:00'})))`], { env: Object.assign({}, process.env, { TZ: 'Europe/London' }), encoding: 'utf8' }));
     eq(lon, null, 'ierīce Londonā: Rīgas 01:30 tajā naktī Londonā neeksistē → nerāda (nevis kļūdains laiks)');
+    // Recenzents: ierīces vasaras laika maiņa līdz nākamajai maiņai (cita josla) — bibliotēka var izlaist stundu → ierīcē Rīgā nerāda
+    const devCase = tz => JSON.parse(execFileSync(process.execPath, ['-e', `const H=require(${JSON.stringify(path.join(__dirname, 'hours-eval.js'))});const c=H.hoursEvalContext();process.stdout.write(JSON.stringify(H.hoursEvalCase(c,{oh:'Su 03:00-04:00',at:'2026-03-28T16:30:00-04:00',cc:'us',lat:40.71,lng:-74})))`], { env: Object.assign({}, process.env, { TZ: tz }), encoding: 'utf8' }));
+    eq(devCase('Europe/Riga'), null, 'Ņujorka, ierīce Rīgā, Rīgas pavasara pāreja pirms svētdienas 03:00');
+    eq(devCase('UTC'), 'closed | Slēgts · atver rīt 03:00', 'tā pati vieta, ierīce bez vasaras laika — pareizi „rīt”');
   });
   test('Darba laiki: nedrošs → null (komentārs, unknown, 18:00+, SH, PH bez datiem / bez reģiona, nav valsts / laika joslas)', () => {
     const at = '2026-12-16T12:00:00+02:00';
@@ -803,7 +807,8 @@ test('R. Darba laika statuss (hours.js): zaļš ● / oranžs ◐ / dzeltens ◔
     try {
       const st = G('placeStatus');
       const p = { oh: 'Mo-Fr 08:00-18:00', lat: 56.95, lng: 24.1, chk: '2023-05-01' };
-      eq(JSON.stringify(st(p, new Date(at))), JSON.stringify({ state: 'open', text: 'Atvērts līdz 18:00', stale: true }));
+      eq(JSON.stringify(st(p, new Date(at))), JSON.stringify({ state: 'open', text: 'Atvērts līdz 18:00', stale: true, checked: '2023' }));
+      ok(czAppSrc().includes("chk.textContent = ` · pārbaudīts ${st.checked}`"), 'veci dati — teksts „· pārbaudīts 2023” (ne tikai bez krāsas)');
       eq(st(Object.assign({}, p, { chk: '2026-01-01' }), new Date(at)).stale, false);
       eq(st({ oh: 'Mo-Su 09:00-21:00', lat: 53.9, lng: 27.56 }, new Date('2026-12-16T16:00:00Z')).text, 'Atvērts līdz 21:00', 'Minskā (UTC+3) — vietas laikā, ne telefona');
     } finally { if (had) ctx.tzlookup = had; else delete ctx.tzlookup; }
@@ -815,7 +820,9 @@ test('R. Darba laika statuss (hours.js): zaļš ● / oranžs ◐ / dzeltens ◔
       ['Atver pēc 45 min', 'Opens in 45 min', 'Откроется через 45 мин'], ['Slēgts · atver 10:00', 'Closed · opens 10:00', 'Закрыто · откроется в 10:00'],
       ['Slēgts · atver rīt 08:00', 'Closed · opens tomorrow 08:00', 'Закрыто · откроется завтра в 08:00'],
       ['Slēgts · atver otrdien 08:00', 'Closed · opens Tuesday 08:00', 'Закрыто · откроется во вторник в 08:00'],
-      ['Atvērts visu diennakti', 'Open 24 hours', 'Открыто круглосуточно'], ['Slēgts', 'Closed', 'Закрыто']];
+      ['Atvērts visu diennakti', 'Open 24 hours', 'Открыто круглосуточно'], ['Slēgts', 'Closed', 'Закрыто'],
+      ['Slēgts · atver 08.01. 10:00', 'Closed · opens 08.01. 10:00', 'Закрыто · откроется 08.01. в 10:00'], ['Atvērts līdz piektdien 24:00', 'Open until Friday 24:00', 'Открыто до пятницы 24:00'],
+      ['· pārbaudīts 2023', '· checked 2023', '· проверено 2023']];
     for (const [lv, e, r] of T) { eq(en(lv), e, 'EN ' + lv); eq(ru(lv), r, 'RU ' + lv); }
     for (const d of ['svētdien', 'pirmdien', 'otrdien', 'trešdien', 'ceturtdien', 'piektdien', 'sestdien'])
       for (const lv of ['Atvērts līdz ' + d + ' 10:00', 'Slēgts · atver ' + d + ' 10:00']) { ok(!en(lv).includes(d), 'EN bez latviešu dienas: ' + en(lv)); ok(!ru(lv).includes(d), 'RU: ' + ru(lv)); }
@@ -826,7 +833,7 @@ test('R. Darba laika statuss (hours.js): zaļš ● / oranžs ◐ / dzeltens ◔
     const first = run(Date.parse('2026-12-16T21:45:00+02:00')), again = run(Date.parse('2026-12-16T21:46:00+02:00'));
     ok(first < 1500, 'pirmā reize (ar parsēšanu) ' + first.toFixed(1) + ' ms');
     ok(again < 50, '25 vietas kešā ' + again.toFixed(1) + ' ms');
-    ok(fs.readFileSync(path.join(__dirname, '..', 'hours.js'), 'utf8').includes('getNextChange(L, new Date(L.getTime() + HOURS_HORIZON_MS))'), 'nākamā maiņa ar bibliotēkas getNextChange (8 dienas), nevis 5 min cikls');
+    ok(fs.readFileSync(path.join(__dirname, '..', 'hours.js'), 'utf8').includes('limit = new Date(L.getTime() + HOURS_HORIZON_MS), nd = obj.getNextChange(L, limit)'), 'nākamā maiņa ar bibliotēkas getNextChange (8 dienas), nevis 5 min cikls');
   });
   test('Darba laiki: bibliotēka — atkārtojama būvēšana (SHA), licences, vēlā ielāde (lazy.js), bezsaiste (sw.js), līdz ielādei tikai 24/7', async () => {
     const R = f => fs.readFileSync(path.join(__dirname, '..', f));
@@ -844,6 +851,9 @@ test('R. Darba laika statuss (hours.js): zaļš ● / oranžs ◐ / dzeltens ◔
     ok(wf.includes('node tools/build-opening-hours.mjs --check'), 'CI pārbūvē bibliotēku un salīdzina (atkārtojama būvēšana)');
     const html = R('index.html').toString('utf8');
     ok(html.includes('<script type="text/x-cz-lazy" src="vendor/opening_hours-3.16.0.js" data-init="czHoursLibReady"></script>'), 'vēlā ielāde ar czHoursLibReady');
+    const lazyAll = [...html.matchAll(new RegExp('type="text/x-cz-lazy" src="([^"]+)"', 'g'))].map(m => m[1]);
+    eq(lazyAll[lazyAll.length - 1], 'vendor/opening_hours-3.16.0.js', 'bibliotēka (690 KB) — vēlās ielādes beigās, neaizkavē pārējo');
+    ok(html.includes('<a href="vendor/opening_hours-3.16.0.LICENSES.txt" target="_blank" rel="noopener">opening_hours.js</a> (LGPL-3.0, nemainīta)'), 'licences saite lietotnē (Par lietotni → Datu avoti)');
     ok(html.indexOf('src="hours.js?v=') > 0 && html.indexOf('src="hours.js?v=') < html.indexOf('src="places.js?v='), 'hours.js pirms places.js');
     const sw = R('sw.js').toString('utf8'), swCtx = vm.createContext({ self: { addEventListener() {} }, URL, caches: {}, fetch() {} });
     vm.runInContext(sw, swCtx);

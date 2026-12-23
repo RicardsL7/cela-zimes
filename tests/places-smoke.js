@@ -97,9 +97,9 @@ const hang = route => new Promise(r => setTimeout(r, 20000)).then(() => route.ab
   await page.close();
 
   // 5) Darba laiki — fiksēts laiks (tikai Date; taimeri īsti), tikai Latvijas nakts dati
-  const HOURS = [['24/7', 'open', 'Atvērts visu diennakti'], ['Mo-Su 06:00-22:00', 'closing', 'Slēdzas pēc 15 min'], ['Mo-Fr 08:00-17:00', 'closed', 'Slēgts · atver rīt 08:00'],
+  const HOURS = [['24/7', 'open', 'Atvērts visu diennakti'], ['Mo-Su 06:00-22:00', 'closing', 'Slēdzas pēc 15 min'], ['Mo-Fr 08:00-17:00', 'closed stale', 'Slēgts · atver rīt 08:00 · pārbaudīts 2022', '2022-03-01'],
     ['unknown', null, null], ['Mo-Fr 10:00-18:00 "pēc pieraksta"', null, null], ['', null, null], ['Mo-Su 22:00-23:00', 'opening', 'Atver pēc 15 min']];
-  LOCAL_FUEL.elements.forEach((e, i) => { if (HOURS[i][0]) e.tags.opening_hours = HOURS[i][0]; else delete e.tags.opening_hours; });
+  LOCAL_FUEL.elements.forEach((e, i) => { if (HOURS[i][0]) e.tags.opening_hours = HOURS[i][0]; else delete e.tags.opening_hours; if (HOURS[i][3]) e.tags.check_date = HOURS[i][3]; });
   const hp = await ctx.newPage();
   await hp.clock.setFixedTime(new Date('2026-12-16T21:45:00+02:00'));
   hp.on('pageerror', e => errs.push('hours: ' + String(e && e.message || e).slice(0, 300)));
@@ -120,8 +120,8 @@ const hang = route => new Promise(r => setTimeout(r, 20000)).then(() => route.ab
     return { rows, light: +light.toFixed(2), dark: +dark.toFixed(2), grey: document.querySelectorAll('.pl-dot, .st-unknown').length, dots: document.querySelectorAll('.pm-dot').length };
   }, RIGA);
   const byName = Object.fromEntries(S.hours.rows.map(r => [r.name, r]));
-  S.hoursOk = S.hours.rows.length === 7 && HOURS.every((h, i) => { const r = byName[LOCAL_FUEL.elements[i].tags.name]; return r && r.st === (h[1] ? 'st-' + h[1] : null) && r.text === h[2] && (h[1] ? r.shape : true); })
-    && S.hours.grey === 0 && S.hours.dots === 4 && S.hours.light >= 4.5 && S.hours.dark >= 4.5;
+  S.hoursOk = S.hours.rows.length === 7 && HOURS.every((h, i) => { const r = byName[LOCAL_FUEL.elements[i].tags.name]; return r && r.st === (h[1] ? h[1].split(' ').map(x => 'st-' + x).join(' ') : null) && r.text === h[2] && (h[1] ? r.shape === !h[1].includes('stale') : true); })
+    && S.hours.grey === 0 && S.hours.dots === 3 && S.hours.light >= 4.5 && S.hours.dark >= 4.5;
   await hp.screenshot({ path: OUT + '-hours.png' });
   await browser.close();
   fs.writeFileSync(OUT + '.json', JSON.stringify(res, null, 1));
