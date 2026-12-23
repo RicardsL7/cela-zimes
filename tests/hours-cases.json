@@ -1942,7 +1942,7 @@
    "g": "hand",
    "oh": "Mo-Fr 09:00-18:00",
    "at": "2026-12-23T19:00:00+02:00",
-   "want": null
+   "want": "closed | Slēgts"
   },
   {
    "g": "hand",
@@ -1967,6 +1967,42 @@
    "oh": "Mo-Fr 00:00-24:00",
    "at": "2026-12-17T12:00:00+02:00",
    "want": "open | Atvērts līdz rīt 24:00"
+  },
+  {
+   "g": "hand",
+   "oh": "Mo-Sa 18:00-02:00; PH,Su off",
+   "at": "2026-12-20T01:00:00+02:00",
+   "want": null
+  },
+  {
+   "g": "hand",
+   "oh": "Mo-Sa 18:00-02:00; PH,Su off",
+   "at": "2026-12-19T23:00:00+02:00",
+   "want": null
+  },
+  {
+   "g": "hand",
+   "oh": "Mo-Sa 18:00-02:00; PH,Su off",
+   "at": "2026-12-16T23:00:00+02:00",
+   "want": "open | Atvērts līdz rīt 02:00"
+  },
+  {
+   "g": "hand",
+   "oh": "Mo-Fr 08:00-17:00",
+   "at": "2026-03-28T12:00:00+02:00",
+   "want": "closed | Slēgts · atver pirmdien 08:00",
+   "cc": "lt",
+   "lat": 54.69,
+   "lng": 25.28
+  },
+  {
+   "g": "hand",
+   "oh": "Mo-Su 00:00-24:00",
+   "at": "2026-03-25T12:00:00+02:00",
+   "want": "open | Atvērts visu diennakti",
+   "cc": "ee",
+   "lat": 59.44,
+   "lng": 24.75
   }
  ]
 }

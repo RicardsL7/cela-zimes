@@ -102,7 +102,7 @@ function hoursNight(oh) {
     }
     if (!e) return;
     end = Math.max(end, e);
-    if (!rules.slice(i + 1).every(x => /^PH\b/.test(x))) phOnly = false;
+    if (!rules.slice(i + 1).every(x => /^PH(\s|$)/.test(x))) phOnly = false;      // „PH off” — jā; „PH,Su off” — nē
   });
   const v = end ? { end, phOnly } : null;
   hoursNightCache.set(oh, v);
@@ -155,15 +155,21 @@ function hoursAt(oh, opt = {}) {
     const nightApplies = night && (!night.phOnly || (phKnown && hoursIsPH(cc, opt.state, lat, lng, wAt, true)));
     if (nightApplies && mins(wAt) < night.end) return null;
     const limit = new Date(L.getTime() + HOURS_HORIZON_MS), nd = obj.getNextChange(L, limit);
-    // Cita josla nekā ierīcei un ierīces vasaras laika maiņa līdz nākamajai maiņai: bibliotēka var izlaist stundu → nerādām
-    if (zone !== hoursDeviceZone() && L.getTimezoneOffset() !== (nd || limit).getTimezoneOffset()) return null;
+    // Ierīces vasaras laika maiņa līdz nākamajai maiņai, un vietas nobīde ≠ ierīces nobīdei: bibliotēka var izlaist stundu → nerādām
+    // (salīdzina nobīdes, ne nosaukumus: Viļņa / Tallina ar ierīci Rīgā — tās pašas maiņas, nekas nav jāslēpj)
+    const endD = nd || limit, zOff = t => { const w = hoursWall(t, zone); return Math.round((Date.UTC(w.y, w.mo - 1, w.d, w.h, w.mi) - Math.floor(t / 60000) * 60000) / 60000); };
+    if (L.getTimezoneOffset() !== endD.getTimezoneOffset() && (zOff(atMs) !== -L.getTimezoneOffset() || zOff(endD.getTime()) !== -endD.getTimezoneOffset())) return null;
     let next = null;
     if (nd) {
       const nw = hoursFromDevice(nd);
       next = hoursFromWall(nw, zone);
       if (next == null || next <= atMs || obj.getUnknown(nd)) return null;
       if (night && mins(nw) === 0 && (!night.phOnly || (phKnown && hoursIsPH(cc, opt.state, lat, lng, nw, true)))) return null;
-      if (!phRule && phKnown && hoursIsPH(cc, opt.state, lat, lng, nw)) return null;
+      // Maiņa svētku dienā, pierakstā PH nav: atvērts — nav zināms, līdz kuram laikam → nerādām; slēgts — „Slēgts” bez atvēršanas laika
+      if (!phRule && phKnown && hoursIsPH(cc, opt.state, lat, lng, nw)) {
+        if (open) return null;
+        return Object.assign({ state: 'closed', until: null, next: null, allDay: false }, { stale, checked, zone });
+      }
       // Pārbaude abos virzienos: minūti pirms maiņas — vecais stāvoklis, maiņā — jaunais
       const before = hoursToDevice(hoursWall(next - 60000, zone)), at = hoursToDevice(hoursWall(next, zone));
       if (!before || !at || !!obj.getState(before) !== open || !!obj.getState(at) === open) return null;

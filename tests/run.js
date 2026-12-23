@@ -743,8 +743,8 @@ test('R. Darba laika statuss (hours.js): zaļš ● / oranžs ◐ / dzeltens ◔
       const diff = [], nulls = [];
       out.got.forEach((g, i) => { if (g === mine[i]) return; if (g === null) nulls.push(CASES[i].oh + ' @ ' + CASES[i].at); else diff.push(CASES[i].oh + ' @ ' + CASES[i].at + ': ' + g + ' ≠ ' + mine[i]); });
       ok(!diff.length, tz + ': cits rezultāts — ' + diff.slice(0, 3).join(' || '));
-      // Ierīcē neeksistējošs sienas pulkstenis (vasaras laika lēciens ierīces joslā) → null, nekad cits teksts
-      ok(nulls.length <= 2, tz + ': par daudz „nerādīt” — ' + nulls.join(' || '));
+      // Ierīces vasaras laika maiņas tuvumā (neeksistējošs sienas pulkstenis / maiņa pirms nākamās) → null, nekad cits teksts
+      ok(nulls.length <= 4, tz + ': par daudz „nerādīt” — ' + nulls.join(' || '));
     }
   });
   test('Darba laiki: vasaras laika maiņa — vietā (Rīga, Ņujorka) un ierīcē; divdomīgs laiks → null', () => {
