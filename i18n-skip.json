@@ -1,5 +1,4 @@
 [
-"<span class=\"pm-dot st-",
 "ACTION:DISPLAY",
 "AbortError",
 "Aborted",
@@ -239,6 +238,5 @@
 "viewBox=\"0 0 256 256\" width=\"256\" height=\"256\"",
 "wire {*}",
 "{*} mph",
-"{*}<span class=\"pm-dot st-{*}",
 "{*}Ceļa Zīmes"
 ]

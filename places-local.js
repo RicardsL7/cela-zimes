@@ -32,7 +32,7 @@ async function placesLocal(catId, c) {
     const keys = placeFileKeys(c.lat, c.lng, r, idx.cell).filter(k => set.has(k));
     const files = await Promise.all(keys.map(k => placesLocalFile(catId, k)));
     if (files.some(f => !f)) return null;            // fails neielādējās (bez tīkla un nav saglabāts) — tīkls
-    places = placesFromLocal(files.flatMap(f => f.elements || []), catId, c.lat, c.lng, r, new Date(), parseCondition);
+    places = placesFromLocal(files.flatMap(f => f.elements || []), catId, c.lat, c.lng, r);
     radius = r;
     if (places.length >= 5) break;
   }

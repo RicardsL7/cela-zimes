@@ -3,6 +3,9 @@
 //   2) Ārzemēs: Photon atbild — rezultāti uzreiz.
 //   3) Ārzemēs: Photon neatbild — pēc ~2 s Overpass; pirmais Overpass serveris neatbild — rezerves serveris pēc 1,5 s.
 //   4) Ārzemēs: neviens neatbild — skaidrs paziņojums + „Mēģināt vēlreiz” ≤ ~6 s.
+//   5) Darba laiki (23.12.2026, hours.js): atsevišķā kontekstā ar fiksētu pulksteni (trešdiena 21:45 Rīgā) — bibliotēka ielādējas vēlāk
+//      (lazy.js), statusa rinda ar formu + tekstu, nezināms / komentārs / bez datiem — nekā, nav pelēkā punkta; kontrasts ≥ 4,5:1 gaišajā
+//      un tumšajā režīmā; ekrāna lasītājam teksts (forma aria-hidden).
 // Nakts dati, Photon un Overpass atbildes — testa (tīkls bloķēts). Lietošana: node tests/places-smoke.js <repo mape> <izvades prefikss>
 const { chromium } = require('playwright');
 const { guardedLaunch } = require('./prod-guard.js');   // 17.12: produkcijas datubāze bloķēta
@@ -91,9 +94,38 @@ const hang = route => new Promise(r => setTimeout(r, 20000)).then(() => route.ab
   S.allDownOk = /Vietu meklēšanas serveri šobrīd neatbild/.test(S.allDown.st) && S.allDown.retry && S.allDown.ms < 6800 && S.allDown.n === 0;
   res.net = net; res.errors = errs;
   await page.screenshot({ path: OUT + '.png' });
+  await page.close();
+
+  // 5) Darba laiki — fiksēts laiks (tikai Date; taimeri īsti), tikai Latvijas nakts dati
+  const HOURS = [['24/7', 'open', 'Atvērts visu diennakti'], ['Mo-Su 06:00-22:00', 'closing', 'Slēdzas pēc 15 min'], ['Mo-Fr 08:00-17:00', 'closed', 'Slēgts · atver rīt 08:00'],
+    ['unknown', null, null], ['Mo-Fr 10:00-18:00 "pēc pieraksta"', null, null], ['', null, null], ['Mo-Su 22:00-23:00', 'opening', 'Atver pēc 15 min']];
+  LOCAL_FUEL.elements.forEach((e, i) => { if (HOURS[i][0]) e.tags.opening_hours = HOURS[i][0]; else delete e.tags.opening_hours; });
+  const hp = await ctx.newPage();
+  await hp.clock.setFixedTime(new Date('2026-12-16T21:45:00+02:00'));
+  hp.on('pageerror', e => errs.push('hours: ' + String(e && e.message || e).slice(0, 300)));
+  await hp.goto('https://app.test/index.html');
+  await hp.waitForFunction(() => typeof map !== 'undefined' && map && map.isStyleLoaded && map.isStyleLoaded() && typeof showPlaces === 'function' && typeof opening_hours === 'function', null, { timeout: 30000 })
+    .catch(async () => { throw new Error('darba laiki: lapa / bibliotēka negatavojas: ' + await hp.evaluate(() => [typeof map, typeof showPlaces, typeof opening_hours].join('/')).catch(x => x.message)); });
+  S.hours = await hp.evaluate(async ([lat, lng]) => {
+    closePlaces(); map.jumpTo({ center: [lng, lat], zoom: 13 }); openPlaces(); tilePoiSnapshot = []; showPlaces('fuel');
+    for (let i = 0; i < 100 && document.querySelectorAll('#placeList li').length < 7; i++) await new Promise(r => setTimeout(r, 50));
+    const rows = [...document.querySelectorAll('#placeList .place-item')].map(b => { const st = b.querySelector('.pl-st'); return {
+      name: b.querySelector('strong').textContent, st: st ? st.className.replace('pl-st ', '') : null, text: st ? st.textContent : null,
+      shape: st ? !!st.querySelector('svg[aria-hidden="true"] circle') : null, label: b.textContent }; });
+    const lum = c => { const v = c.match(/\d+(\.\d+)?/g).slice(0, 3).map(x => +x / 255).map(x => x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+    const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+    const contrast = theme => { document.documentElement.dataset.theme = theme; const bg = getComputedStyle(document.getElementById('placesSheet')).backgroundColor;
+      return Math.min(...[...document.querySelectorAll('#placeList .pl-st')].map(e => ratio(getComputedStyle(e).color, bg))); };
+    const light = contrast('light'), dark = contrast('dark');
+    return { rows, light: +light.toFixed(2), dark: +dark.toFixed(2), grey: document.querySelectorAll('.pl-dot, .st-unknown').length, dots: document.querySelectorAll('.pm-dot').length };
+  }, RIGA);
+  const byName = Object.fromEntries(S.hours.rows.map(r => [r.name, r]));
+  S.hoursOk = S.hours.rows.length === 7 && HOURS.every((h, i) => { const r = byName[LOCAL_FUEL.elements[i].tags.name]; return r && r.st === (h[1] ? 'st-' + h[1] : null) && r.text === h[2] && (h[1] ? r.shape : true); })
+    && S.hours.grey === 0 && S.hours.dots === 4 && S.hours.light >= 4.5 && S.hours.dark >= 4.5;
+  await hp.screenshot({ path: OUT + '-hours.png' });
   await browser.close();
   fs.writeFileSync(OUT + '.json', JSON.stringify(res, null, 1));
-  const ok = S.lvOk && S.abroadPhotonOk && S.abroadOverpassOk && S.allDownOk && !errs.length;
-  console.log('„Atrast tuvumā” tests: ' + (ok ? 'viss kārtībā ' + JSON.stringify({ lv: S.lv.ms, photon: S.abroadPhoton.ms, overpass: S.abroadOverpass.ms, down: S.allDown.ms }) : 'KĻŪDA ' + JSON.stringify(res)));
+  const ok = S.lvOk && S.abroadPhotonOk && S.abroadOverpassOk && S.allDownOk && S.hoursOk && !errs.length;
+  console.log('„Atrast tuvumā” tests: ' + (ok ? 'viss kārtībā ' + JSON.stringify({ lv: S.lv.ms, photon: S.abroadPhoton.ms, overpass: S.abroadOverpass.ms, down: S.allDown.ms, hours: { light: S.hours.light, dark: S.hours.dark } }) : 'KĻŪDA ' + JSON.stringify(res)));
   process.exit(ok ? 0 : 1);
 })().catch(e => { console.error(e); process.exit(1); });

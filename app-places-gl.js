@@ -47,9 +47,8 @@ function placeSub(p, st) {
 //     kopā ne ilgāk par 6 s, tad skaidrs paziņojums; 5) fonā darba laiki pēc OSM id (tikai Photon rezultātiem).
 const PLACES_MAX_AGE = 24 * 3600 * 1000;
 function placesKey(catId, c) { return 'c2:' + catId + ':' + Math.round(c.lat / 0.01) + ':' + Math.round(c.lng / 0.01); }
-function freshPlaces(list, c) {        // attālumi no tagadējās vietas, "atvērts" pēc tagadējā laika
-  const now = new Date();
-  return resortPlaces(list, c.lat, c.lng).map(p => Object.assign(p, { open: placeOpenNow(p.oh, now, parseCondition) },
+function freshPlaces(list, c) {        // attālumi no tagadējās vietas (darba laika statusu renderPlaces rēķina pēc tagadējā laika)
+  return resortPlaces(list, c.lat, c.lng).map(p => Object.assign(p,
     // F24: kešatmiņā (≤ 24 h) var būt saraksts no vecākas versijas — apraksta nosaukumu („EV charging type 2”) rāda kā kategoriju
     isGenericName(p.name, p.cat) ? { name: placeLabelOne(p.cat) } : {}));
 }
@@ -74,7 +73,7 @@ async function fetchOverpassPlaces(catId, c, deadlineAt) {
     let data;
     try { data = await fetchOverpass(buildPlacesQuery(catId, c.lat, c.lng, r), Math.max(300, Math.min(PLACES_OVERPASS_MS, placesLeft(deadlineAt))), PLACES_OVERPASS_HEDGE_MS); }
     catch (e) { if (places) break; throw e; }
-    places = parsePlaces(data.elements, catId, c.lat, c.lng, new Date(), parseCondition);
+    places = parsePlaces(data.elements, catId, c.lat, c.lng);
     if (places.length >= 5) break;
   }
   return places;
@@ -113,7 +112,7 @@ async function enrichPlaces(places, key, catId, c, seq) {
   if (!places.some(p => p.osmType && !p.det)) return;
   try {
     const els = await fetchPlaceDetails(places);
-    const merged = mergePlaceDetails(places, els, new Date(), parseCondition).map(p => Object.assign(p, { det: true }));
+    const merged = mergePlaceDetails(places, els).map(p => Object.assign(p, { det: true }));
     cachePut('places', key, merged);
     if (seq !== placeSeq) return;
     $('placeStatus').textContent = placesStatusText(merged, c);
@@ -157,36 +156,52 @@ function placeActionsEl(ct) {
   if (store && /^https:\/\/(play\.google\.com|apps\.apple\.com)\//.test(store)) row.append(paLink('app', store, ct.app.name + ' lietotne', (PLATFORM === 'ios' ? 'App Store' : 'Google Play') + ': oficiālā ' + ct.app.name + ' lietotne', true));
   return row.childNodes.length ? row : null;
 }
-const PLACE_DOT_TITLE = { open: 'Atvērts', closing: 'Drīz aizvērsies', opening: 'Drīz atvērsies', closed: 'Slēgts', unknown: 'Darba laiks nav zināms' };
-let lastPlacesRender = null;
+// Darba laika statuss (hours.js): krāsa + forma + teksts — ● atvērts, ◐ slēdzas drīz, ◔ drīz atvērs, ○ slēgts. Nezināms → nekā.
+const PLACE_ST_SHAPE = { open: 'M6 1a5 5 0 1 1 0 10A5 5 0 1 1 6 1Z', closing: 'M6 1a5 5 0 0 1 0 10Z', opening: 'M6 6V1a5 5 0 0 1 5 5Z', closed: '' };
+function placeStatusEl(st) {
+  const em = document.createElement('span');
+  em.className = 'pl-st st-' + st.state + (st.stale ? ' st-stale' : '');
+  if (!st.stale) {
+    const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), ring = document.createElementNS(NS, 'circle');
+    svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('width', '12'); svg.setAttribute('height', '12'); svg.setAttribute('viewBox', '0 0 12 12');
+    ring.setAttribute('cx', '6'); ring.setAttribute('cy', '6'); ring.setAttribute('r', '5'); svg.appendChild(ring);
+    if (PLACE_ST_SHAPE[st.state]) { const fill = document.createElementNS(NS, 'path'); fill.setAttribute('d', PLACE_ST_SHAPE[st.state]); svg.appendChild(fill); }
+    em.appendChild(svg);
+  }
+  em.append(st.text);
+  return em;
+}
+let lastPlacesRender = null, placesHoursWait = false;
 function renderPlaces(places, catId, c, fit) {
   lastPlacesRender = { places, catId, c };
+  // Bibliotēka vēl ielādējas (lazy.js) — kad gatava, saraksts tiek pārzīmēts ar statusiem (bez kartes pārvietošanas)
+  if (!placesHoursWait && typeof hoursOnReady === 'function') placesHoursWait = hoursOnReady(() => {
+    placesHoursWait = false;
+    const r = lastPlacesRender;
+    if (r && !$('placeResults').hidden) renderPlaces(r.places, r.catId, r.c, false);
+  });
   const ul = $('placeList');
   ul.textContent = '';
   clearPlaceMarkers();
-  const now = new Date();
+  const now = new Date(typeof hoursNow === 'function' ? hoursNow() : Date.now());    // preview: ?cz_now= (tools/build-preview.mjs)
   for (const p of places) {
-    const st = placeStatus(p.oh, now, parseCondition);
+    const st = placeStatus(p, now);
     const li = document.createElement('li');
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'place-item';
-    b.innerHTML = placeIconSvg(catId, 34) + '<span class="pl-text"><span class="pl-name"><span class="pl-dot"></span><strong></strong></span><span class="pl-sub"></span></span><span class="pl-go">Braukt</span>';
-    const dot = b.querySelector('.pl-dot');
-    dot.classList.add('st-' + st.state); dot.title = PLACE_DOT_TITLE[st.state];
+    b.innerHTML = placeIconSvg(catId, 34) + '<span class="pl-text"><strong></strong><span class="pl-sub"></span></span><span class="pl-go">Braukt</span>';
     b.querySelector('strong').textContent = p.name;
-    b.querySelector('.pl-sub').innerHTML = '';
-    const sub = b.querySelector('.pl-sub');
-    const bits = placeSub(p, null);
-    if (st.text) { const em = document.createElement('span'); em.className = 'pl-st st-' + st.state; em.textContent = st.text; sub.append(navDist(p.d) + ' · ', em); const rest = bits.slice(navDist(p.d).length); if (rest) sub.append(rest); }
-    else sub.textContent = bits;
+    b.querySelector('.pl-sub').textContent = placeSub(p, null);
+    if (st) b.querySelector('.pl-text').appendChild(placeStatusEl(st));
     b.addEventListener('click', () => goToPlace(p));
     li.appendChild(b);
     const acts = placeActionsEl(p.ct);
     if (acts) { li.classList.add('has-acts'); li.appendChild(acts); }
     ul.appendChild(li);
     const el = document.createElement('button');
-    el.type = 'button'; el.className = 'place-marker'; el.title = p.name + (st.text ? ' — ' + st.text : '');
-    el.innerHTML = placeIconSvg(catId, 30) + '<span class="pm-dot st-' + st.state + '"></span>';
+    el.type = 'button'; el.className = 'place-marker'; el.title = p.name + (st ? ' — ' + st.text : '');
+    el.innerHTML = placeIconSvg(catId, 30);
+    if (st && !st.stale) { const dot = document.createElement('span'); dot.classList.add('pm-dot', 'st-' + st.state); el.appendChild(dot); }
     el.addEventListener('click', ev => { ev.stopPropagation(); goToPlace(p); });
     placeMarkers.push(new maplibregl.Marker({ element: el }).setLngLat([p.lng, p.lat]).addTo(map));
   }

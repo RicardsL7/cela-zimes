@@ -28,8 +28,10 @@ export function czPlaceFilters() {
   }
   return [...byKey].map(([k, vs]) => 'nwr/' + k + '=' + [...vs].sort().join(','));
 }
-// Birkas, ko lietotne izmanto (places.js: nosaukums, adrese, darba laiks, kontakti, maksa, uzlāde, mazgātava, kategorija)
-const KEEP_TAG = /^(name|name:(lv|en|ru)|brand|operator|network|opening_hours|addr:street|addr:housenumber|access|fee|capacity|phone|mobile|contact:(phone|mobile|website)|website|url|self_service|automated|hand_wash|car_wash:hand|charging_station:output|socket:[a-z0-9_]+(:output)?|amenity|shop|tourism|leisure|emergency|social_facility)$/;
+// Birkas, ko lietotne izmanto (places.js: nosaukums, adrese, darba laiks un tā pārbaudes datums, kontakti, maksa, uzlāde, mazgātava, kategorija)
+const KEEP_TAG = /^(name|name:(lv|en|ru)|brand|operator|network|opening_hours|check_date|check_date:opening_hours|addr:street|addr:housenumber|access|fee|capacity|phone|mobile|contact:(phone|mobile|website)|website|url|self_service|automated|hand_wash|car_wash:hand|charging_station:output|socket:[a-z0-9_]+(:output)?|amenity|shop|tourism|leisure|emergency|social_facility)$/;
+// Lasot OSM XML, izmet to pašu, ko zīmēm (tools/build-osm-signs.mjs DROP_TAG), izņemot darba laika pārbaudes datumu (23.12.2026)
+export const PLACE_DROP_TAG = /^(name:|old_name|alt_name|official_name|int_name|loc_name|note|fixme|FIXME|description|wikidata|wikipedia|created_by|check_date:(?!opening_hours$)|survey|mapillary|image)/;
 const r5 = v => Math.round(v * 1e5) / 1e5;
 
 // OSM elementi (czReadOsmXml forma) → { kategorija → { fails → [Overpass „out center tags” elementi] } }
@@ -61,7 +63,7 @@ export const MIN_PLACES = { all: 5000, fuel: 200, food: 500, parking: 1000 };
 async function main(file, country, osmTs) {
   if (!/^[A-Z]{2}$/.test(country || '')) throw new Error('Norādi valsti (ISO 3166-1, piem. LV)');
   const lines = createInterface({ input: createReadStream(file), crlfDelay: Infinity });
-  const els = await czReadOsmXml(lines, (type, t) => P.placeCatsOf(t).length > 0);
+  const els = await czReadOsmXml(lines, (type, t) => P.placeCatsOf(t).length > 0, PLACE_DROP_TAG);
   const { files, count } = czPlaceFiles(els);
   const all = Object.values(count).reduce((a, b) => a + b, 0);
   console.log('Vietas:', all, JSON.stringify(count));

@@ -81,81 +81,15 @@ function placeDistM(lat1, lng1, lat2, lng2) {
   return 2 * R * Math.asin(Math.sqrt(a));
 }
 
-// Darba laiks tagad: true atvērts / false slēgts / null nav zināms.
-function placeOpenNow(oh, now, parse) {
-  if (!oh) return null;
-  if (/^\s*24\/7\s*$/.test(oh)) return true;
-  if (typeof parse !== 'function') return null;
-  try { const c = parse(oh); return c.known ? !!c.test(now) : null; } catch { return null; }
+// ---------- Darba laika statuss (23.12.2026: hours.js — bibliotēka opening_hours.js, vietas laika josla) ----------
+// open (zaļš ●) · closing (oranžs ◐, slēdzas ≤ 30 min) · opening (dzeltens ◔, atver ≤ 60 min) · closed (sarkans ○).
+// Nezināms vai nedrošs → null: neko nerāda (agrāk — pelēks punkts „Darba laiks nav zināms”).
+// stale: darba laiks pārbaudīts (check_date) pirms > 24 mēnešiem → teksts bez krāsas un punkta.
+function placeStatus(p, now = new Date()) {
+  return p && p.oh && typeof hoursStatus === 'function' ? hoursStatus(p.oh, p, now.getTime()) : null;
 }
-
-// ---------- Darba laika statuss ar krāsainu punktu ----------
-// open (zaļš) · closing (oranžs, aizveras ≤ 30 min) · opening (dzeltens, atveras ≤ 60 min)
-// closed (sarkans) · unknown (pelēks — darba laiks nav zināms). Laiki pēc Rīgas laika.
-const PLACE_CLOSING_MIN = 30, PLACE_OPENING_MIN = 60;
-const LV_DAYS_ON = ['svētdien', 'pirmdien', 'otrdien', 'trešdien', 'ceturtdien', 'piektdien', 'sestdien'];
-let placeHmFmt = null, placeDayFmt = null, placeFmtZone = '';
-// Vietas laika josla (times.js timesZone — kur lietotājs atrodas / brauc), nevis vienmēr Latvija
-function placeZoneCheck() {
-  const z = typeof timesZone === 'function' ? timesZone() : 'Europe/Riga';
-  if (z !== placeFmtZone) { placeHmFmt = placeDayFmt = null; placeFmtZone = z; }
-  return z;
-}
-function placeRigaHm(d) {
-  const zone = placeZoneCheck();
-  // Z1: iekšējais HH:MM (24 h) formāts salīdzināšanai — apzināti 'lv-LV', netiek rādīts kā lokāle
-  if (!placeHmFmt) placeHmFmt = new Intl.DateTimeFormat('lv-LV', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-  return placeHmFmt.format(d);
-}
-function placeRigaDay(d) {       // [gads-mēnesis-diena, nedēļas diena 0..6]
-  const zone = placeZoneCheck();
-  if (!placeDayFmt) placeDayFmt = new Intl.DateTimeFormat('en-US', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' });
-  const p = {}; for (const x of placeDayFmt.formatToParts(d)) p[x.type] = x.value;
-  return [p.year + p.month + p.day, ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday)];
-}
-// "08:00" šodien · "rīt 08:00" · "pirmdien 08:00"
-function placeWhen(t, now) {
-  const [d0] = placeRigaDay(now), [d1, dow] = placeRigaDay(t), [dTom] = placeRigaDay(new Date(now.getTime() + 864e5));
-  const hm = placeRigaHm(t);
-  if (d1 === d0) return hm;
-  if (d1 === dTom) return hm === '00:00' ? '24:00' : 'rīt ' + hm;   // "līdz 24:00", nevis "līdz rīt 00:00"
-  return LV_DAYS_ON[dow] + ' ' + hm;
-}
-function placeMinutes(ms) {
-  const m = Math.max(1, Math.round(ms / 60000));
-  return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '');
-}
-// Nākamā statusa maiņa (līdz 8 dienām uz priekšu): ar 5 min soli, tad precīzi līdz minūtei.
-function placeNextChange(test, now, isOpen) {
-  const t0 = Math.floor(now.getTime() / 60000) * 60000, STEP = 5 * 60000, END = t0 + 8 * 864e5;
-  for (let t = t0 + STEP; t <= END; t += STEP) {
-    if (!!test(new Date(t)) !== isOpen) {
-      let a = t - STEP;                                   // a — vēl vecais statuss, t — jau jaunais
-      while (t - a > 60000) { const m = a + 60000; if (!!test(new Date(m)) !== isOpen) { t = m; break; } a = m; }
-      return new Date(t);
-    }
-  }
-  return null;
-}
-function placeStatus(oh, now, parse) {
-  if (!oh) return { state: 'unknown', text: '' };
-  if (/^\s*24\/7\s*$/.test(oh)) return { state: 'open', text: 'atvērts visu diennakti' };
-  let c = null;
-  try { c = typeof parse === 'function' ? parse(oh) : null; } catch { c = null; }
-  if (!c || !c.known) return { state: 'unknown', text: '' };
-  const isOpen = !!c.test(now);
-  const next = placeNextChange(c.test, now, isOpen);
-  if (isOpen) {
-    if (!next) return { state: 'open', text: 'atvērts visu diennakti' };
-    const left = next - now;
-    if (left <= PLACE_CLOSING_MIN * 60000) return { state: 'closing', text: 'aizveras pēc ' + placeMinutes(left) };
-    return { state: 'open', text: 'atvērts līdz ' + placeWhen(next, now) };
-  }
-  if (!next) return { state: 'closed', text: 'slēgts' };
-  const wait = next - now;
-  if (wait <= PLACE_OPENING_MIN * 60000) return { state: 'opening', text: 'atveras pēc ' + placeMinutes(wait) };
-  return { state: 'closed', text: 'slēgts · atveras ' + placeWhen(next, now) };
-}
+// OSM check_date:opening_hours (precīzākais) vai check_date
+const placeCheckDate = t => t['check_date:opening_hours'] || t.check_date || '';
 
 // ---------- F24: rādāmais nosaukums (OSM `name` bieži ir apraksts, piem. „EV charging type 2”) ----------
 // Vārdi, no kuriem sastāv TIKAI apraksts (ne īsts nosaukums). Papildināt šeit. Kategorijas nosaukuma vārdi — automātiski.
@@ -241,7 +175,7 @@ function placeDedupe(out) {
 }
 
 // Overpass elementi → vietu saraksts (pēc attāluma, bez dublikātiem).
-function parsePlaces(elements, catId, lat, lng, now = new Date(), parse = null) {
+function parsePlaces(elements, catId, lat, lng) {
   const out = [];
   for (const el of elements || []) {
     const t = el.tags || {};
@@ -261,7 +195,7 @@ function parsePlaces(elements, catId, lat, lng, now = new Date(), parse = null) 
     out.push({
       id: el.type + el.id, cat: catId, name, osmName: t.name || '', lat: plat, lng: plng,
       d: placeDistM(lat, lng, plat, plng),
-      addr, extra, oh: t.opening_hours || '', open: placeOpenNow(t.opening_hours, now, parse),
+      addr, extra, oh: t.opening_hours || '', chk: placeCheckDate(t),
       ct: placeContacts(t, name, catId),
     });
   }
@@ -366,7 +300,7 @@ function parseTilePlaces(features, catId, lat, lng) {
     const g = f.geometry && f.geometry.type === 'Point' && f.geometry.coordinates;
     if (!g) continue;
     out.push({ id: 'tile' + out.length, osmType: null, osmId: null, cat: catId, name: placeDisplayName({ name: p.name, 'name:lv': p['name:lv'], [typeof czNameKey === 'function' ? czNameKey() : 'name:lv']: p[typeof czNameKey === 'function' ? czNameKey() : 'name:lv'] }, catId),
-      osmName: p.name || '', lat: g[1], lng: g[0], d: placeDistM(lat, lng, g[1], g[0]), addr: '', extra: [], oh: '', open: null,
+      osmName: p.name || '', lat: g[1], lng: g[0], d: placeDistM(lat, lng, g[1], g[0]), addr: '', extra: [], oh: '',
       ct: placeContacts({}, p.name, catId) });
   }
   return placeDedupe(out);
@@ -426,7 +360,7 @@ function parsePhotonPlaces(features, catId, lat, lng) {
     out.push({
       id: type ? type + p.osm_id : 'ph' + out.length, osmType: type || null, osmId: p.osm_id || null,
       cat: catId, name: placeDisplayName({ name: p.name }, catId), osmName: p.name || '', lat: g[1], lng: g[0], d: placeDistM(lat, lng, g[1], g[0]),
-      addr: [p.street, p.housenumber].filter(Boolean).join(' '), extra: [], oh: '', open: null,
+      addr: [p.street, p.housenumber].filter(Boolean).join(' '), extra: [], oh: '',
       ct: placeContacts({}, p.name, catId),
     });
   }
@@ -441,7 +375,7 @@ function buildPlaceDetailsQuery(places) {
   return parts.length ? `[out:json][timeout:15];\n(\n${parts.join('\n')}\n);\nout tags;` : null;
 }
 // Pievieno darba laiku, maksu u.c.; privātās stāvvietas izmet. Atgriež jaunu sarakstu.
-function mergePlaceDetails(places, elements, now = new Date(), parse = null) {
+function mergePlaceDetails(places, elements) {
   const byId = new Map((elements || []).map(el => [el.type + el.id, el.tags || {}]));
   const out = [];
   for (const p of places) {
@@ -458,8 +392,7 @@ function mergePlaceDetails(places, elements, now = new Date(), parse = null) {
     if (p.cat === 'ev') q.extra.push(...evInfo(t));
     if (p.cat === 'carwash') q.extra.push(...carWashInfo(t));
     if (p.cat === 'fuel' && t.brand && !q.name.toLowerCase().includes(t.brand.toLowerCase())) q.extra.push(t.brand);
-    q.oh = t.opening_hours || '';
-    q.open = placeOpenNow(q.oh, now, parse);
+    q.oh = t.opening_hours || ''; q.chk = placeCheckDate(t);
     q.ct = placeContacts(t, q.name, p.cat);
     out.push(q);
   }
@@ -511,8 +444,8 @@ function placeCircleIn(lat, lng, radiusM, code, countryAt) {
   return pts.every(([la, lo]) => { const k = countryAt(la, lo); return !!k && k.code === code; });
 }
 // Nakts datu elementi → vietas aplī (tuvākās pirmās, bez dublikātiem)
-function placesFromLocal(elements, catId, lat, lng, radiusM, now = new Date(), parse = null) {
-  return parsePlaces(elements, catId, lat, lng, now, parse).filter(p => p.d <= radiusM).map(p => Object.assign(p, { det: true }));
+function placesFromLocal(elements, catId, lat, lng, radiusM) {
+  return parsePlaces(elements, catId, lat, lng).filter(p => p.d <= radiusM).map(p => Object.assign(p, { det: true }));
 }
 // Divi saraksti kopā (nakts dati + tīkls pie robežas): pēc OSM id bez atkārtojumiem, tuvākās pirmās
 function placesMerge(a, b) {
@@ -546,7 +479,7 @@ function placesRace(photonFn, overpassFn, opt = {}) {
 }
 
 if (typeof module !== 'undefined') {
-  module.exports = { PLACE_CATEGORIES, PLACE_PHOTON_TAGS, buildPlacesQuery, parsePlaces, placeOpenNow, placeIconSvg,
+  module.exports = { PLACE_CATEGORIES, PLACE_PHOTON_TAGS, buildPlacesQuery, parsePlaces, placeCheckDate, placeIconSvg,
     buildPhotonPlacesUrl, parsePhotonPlaces, buildPlaceDetailsQuery, mergePlaceDetails, parseTilePlaces, resortPlaces, PLACE_TILE_SUBCLASS, placeStatus,
     placeContacts, PLACE_CONTACT_RULES, placePhone, placeWebsite, placeBrand, PLACE_BRANDS, PHOTON_LANG, photonLang, photonLv, photonSearchItem,
     PLACE_GENERIC_WORDS, isGenericName, placeDisplayName, placeLabelOne, evInfo, placeDedupe,

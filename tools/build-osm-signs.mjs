@@ -39,7 +39,7 @@ const attrs = s => { const o = {}; for (const m of s.matchAll(/(\w+)="([^"]*)"/g
 
 // OSM XML (osmium) → Overpass elementi. Lasa pa rindām (osmium raksta katru elementu / tagu savā rindā).
 // match — kuri elementi vajadzīgi (noklusēti zīmes; „Atrast tuvumā” nakts dati — tools/build-osm-places.mjs)
-export async function czReadOsmXml(lines, match = czSignMatch) {
+export async function czReadOsmXml(lines, match = czSignMatch, drop = DROP_TAG) {
   const nodes = new Map(), ways = [], rels = [], tagged = [];
   let cur = null;
   const end = () => {
@@ -62,7 +62,7 @@ export async function czReadOsmXml(lines, match = czSignMatch) {
       if (m[3]) end();
     } else if (cur && (m = /^<tag\b([^>]*)\/>$/.exec(l))) {
       const a = attrs(m[1]);
-      if (!DROP_TAG.test(a.k)) (cur.tags = cur.tags || {})[a.k] = a.v;
+      if (!drop.test(a.k)) (cur.tags = cur.tags || {})[a.k] = a.v;
     } else if (cur && (m = /^<nd\b([^>]*)\/>$/.exec(l))) cur.nd.push(+attrs(m[1]).ref);
     else if (cur && (m = /^<member\b([^>]*)\/>$/.exec(l))) { const a = attrs(m[1]); cur.members.push({ type: a.type, ref: +a.ref, role: a.role || '' }); }
     else if (/^<\/(node|way|relation)>$/.test(l)) end();
