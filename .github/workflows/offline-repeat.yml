@@ -23,17 +23,26 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.56.0 esbuild@0.25.5
           bash tools/ci-browser.sh
-      - name: Kartes tests (kā CI — pirms bezsaistes)
-        run: node tests/map-smoke.js . "$RUNNER_TEMP/smoke"
-      - name: Bezsaistes tests (avots)
-        run: node tests/offline-smoke.js . "$RUNNER_TEMP/offline"
       - name: Vietnes būvēšana
-        if: always()
         run: |
           mkdir -p "$RUNNER_TEMP/site"
           git archive HEAD | tar -x -C "$RUNNER_TEMP/site"
           node tools/build.mjs "$RUNNER_TEMP/site" --minify
-      - name: Bezsaistes tests (būvētā vietne)
+      - name: Izslēgšana atsevišķi — BEZ eksperimentālās pārtveršanas (2×)
+        if: always()
+        run: |
+          r=0
+          for k in 1 2; do node tests/sw-kill-smoke.js "$RUNNER_TEMP/site" "$RUNNER_TEMP/offline-swk-$k" || r=1; done
+          exit $r
+      - name: Izslēgšana atsevišķi — AR eksperimentālo pārtveršanu (2×, salīdzinājumam)
+        if: always()
+        env:
+          SWKILL_WITH_PW_SW: '1'
+        run: |
+          r=0
+          for k in 1 2; do node tests/sw-kill-smoke.js "$RUNNER_TEMP/site" "$RUNNER_TEMP/offline-swkpw-$k" || r=1; done
+          exit $r
+      - name: Bezsaistes tests (būvētā vietne, kā līdz šim)
         if: always()
         run: node tests/offline-smoke.js "$RUNNER_TEMP/site" "$RUNNER_TEMP/offline-site"
       - uses: actions/upload-artifact@v6
