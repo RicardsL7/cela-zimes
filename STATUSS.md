@@ -1886,3 +1886,9 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
   pirms tam `ridesOpen` neveido kontu un neielādē datus, `ridesEnsureAccount` atsakās, `ridesRender` rāda tikai rūtiņu. Atceras ierīcē
   (`cz.rides.adult`); privātajā režīmā — šai sesijai. EN/RU tulkojumi; 320 px pārbaudīts. Noteikumu teksts nav mainīts.
 - Testi: run.js „21.12 audits Nr. 24” (ar veco kodu krīt); e2e `rides-flow.js` — abi cilvēki iziet 18+ soli, konts netiek izveidots pirms tā.
+## 22.12.2026 — licences forma zaudēja ierakstīto (zars `rides-lic-draft`, bāze `main`)
+
+- Atrasts, kad CI e2e #86 divreiz krita: „Pievieno licenci” formas lauki tika inicializēti no servera vērtības; fona atjaunošana
+  (ridesRender) formu pārzīmēja → ierakstītais pazuda, „Iesniegt” sūtīja tukšu pārvadātāju („Ieraksti pārvadātāja nosaukumu”).
+- `rides-ui.js`: melnraksts `rides.licDraft` (kā profila `rides.draft`), notīrīts pēc iesniegšanas un „Atcelt”.
+- Testi: e2e — pārzīmē formu starp laukiem un pārbauda vērtības; run.js „22.12: licences forma”.

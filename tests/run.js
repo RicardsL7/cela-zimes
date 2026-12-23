@@ -2362,6 +2362,15 @@ test('21.12 audits Nr. 24: Braucieni — 18+ apstiprinājums pirms konta un dati
   ok(e2e.includes("'#rAdult'") && e2e.includes('konts izveidots pirms 18+ apstiprinājuma'), 'e2e: 18+ solis abiem cilvēkiem');
 });
 
+test('22.12: licences forma — ierakstītais saglabājas, kad saraksts pārzīmējas (fona atjaunošana)', () => {
+  const ui = fs.readFileSync(path.join(__dirname, '..', 'rides-ui.js'), 'utf8');
+  const i = ui.indexOf('function ridesLicenceCard('), fn = ui.slice(i, ui.indexOf('\n}\n', i));
+  ok(fn.includes('rides.licDraft || (rides.licDraft = {') && fn.includes("i.addEventListener('input', () => { d[key] = i.value; })") && fn.includes("i.value = d[key] || ''"), 'lauki no rides.licDraft, ievade to atjauno');
+  eq(fn.split('rides.licDraft = null').length - 1, 2, 'melnraksts notīrīts pēc iesniegšanas un „Atcelt”');
+  const e2e = fs.readFileSync(path.join(__dirname, 'e2e', 'rides-flow.js'), 'utf8');
+  ok(e2e.includes('pārzīmējot licences forma zaudēja ierakstīto'), 'e2e: pārzīmē formu starp laukiem');
+});
+
 test('V. Sastrēgumi: anonīmi mērījumi, privātuma zonas, līmeņi, maršruta kavējums', () => {
   const T = require('../traffic.js');
   const lat0 = 56.95, lng0 = 24.10, cos = Math.cos(lat0 * Math.PI / 180);

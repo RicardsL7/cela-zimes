@@ -500,20 +500,24 @@ function ridesLicenceCard() {
     rEl('div', { class: 'r-pay-head' }, rEl('b', { text: '🪪 Licencēts pārvadātājs' })));
   if (form) {
     const v = l || {};
-    const inp = (id, label, val, attrs = {}) => {
+    // 22.12.2026: ierakstītais glabājas rides.licDraft — fona atjaunošana (ridesRender) formu pārzīmē, un agrāk lauki atgriezās
+    // pie servera vērtības (tukši): „Iesniegt” sūtīja tukšu pārvadātāju (e2e CI: „Ieraksti pārvadātāja nosaukumu”)
+    const d = rides.licDraft || (rides.licDraft = { carrier: v.carrier || '', permit_no: v.permit_no || '', plate: v.plate || '' });
+    const inp = (id, label, key, attrs = {}) => {
       const i = rEl('input', { class: 'r-input', id, maxlength: attrs.maxlength || 120, ...attrs });
-      i.value = val || '';
+      i.value = d[key] || '';
+      i.addEventListener('input', () => { d[key] = i.value; });
       return [rEl('label', { class: 'r-label', for: id, text: label }), i];
     };
-    const [lc, c] = inp('rlCarrier', 'Pārvadātājs (uzņēmums vai IK, kam ir ATD speciālā atļauja)', v.carrier, { autocomplete: 'organization' });
-    const [lp, pn] = inp('rlPermit', 'Speciālās atļaujas (licences) numurs', v.permit_no, { maxlength: 40 });
-    const [lpl, pl] = inp('rlPlate', 'Auto valsts numurs (ar licences kartīti)', v.plate, { maxlength: 12, autocapitalize: 'characters' });
+    const [lc, c] = inp('rlCarrier', 'Pārvadātājs (uzņēmums vai IK, kam ir ATD speciālā atļauja)', 'carrier', { autocomplete: 'organization' });
+    const [lp, pn] = inp('rlPermit', 'Speciālās atļaujas (licences) numurs', 'permit_no', { maxlength: 40 });
+    const [lpl, pl] = inp('rlPlate', 'Auto valsts numurs (ar licences kartīti)', 'plate', { maxlength: 12, autocapitalize: 'characters' });
     const msg = rEl('p', { class: 'r-err', hidden: true });
     const send = async e => {
       const btn = e.currentTarget; btn.disabled = true; msg.hidden = true;
       try {
         rides.licence = await rides.store.licenceSubmit(c.value, pn.value, pl.value);
-        rides.licForm = false; ridesRender(true); ridesToast('Licence iesniegta — pēc pārbaudes cena tiks rēķināta pēc tarifa.');
+        rides.licForm = false; rides.licDraft = null; ridesRender(true); ridesToast('Licence iesniegta — pēc pārbaudes cena tiks rēķināta pēc tarifa.');
       } catch (err) { msg.textContent = ridesDbMsg(err, 'Neizdevās iesniegt. Pārbaudi internetu un mēģini vēlreiz.'); msg.hidden = false; btn.disabled = false; }
     };
     box.append(rEl('p', { class: 'r-pay-txt', text: 'Ja tev ir Autotransporta direkcijas speciālā atļauja (licence) pasažieru pārvadājumiem ar vieglo auto un auto licences kartīte, brauciena cenu aprēķina pēc tarifa:' }),
@@ -521,7 +525,7 @@ function ridesLicenceCard() {
       rEl('p', { class: 'fine', text: 'Datus pārbauda lietotnes uzturētājs; līdz tam vari prasīt tikai ceļa izdevumu daļu.' }),
       lc, c, lp, pn, lpl, pl, msg,
       rEl('div', { class: 'r-actions' },
-        rEl('button', { class: 'btn ghost', type: 'button', text: 'Atcelt', onclick: () => { rides.licForm = false; ridesRender(true); } }),
+        rEl('button', { class: 'btn ghost', type: 'button', text: 'Atcelt', onclick: () => { rides.licForm = false; rides.licDraft = null; ridesRender(true); } }),
         rEl('button', { class: 'btn primary', type: 'button', text: 'Iesniegt pārbaudei', onclick: send })));
     return box;
   }

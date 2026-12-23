@@ -181,7 +181,11 @@ function step(name, ok, detail = '') {
     await ok('šoferis: „Pievieno licenci” → forma → „Iesniegt pārbaudei” → gaida pārbaudi', async () => {
       try { await body(D).locator('.r-lic-link').click({ timeout: T }); }
       catch (e) { throw new Error(e.message.split('\n')[0] + ' | ' + JSON.stringify(await D.evaluate(() => ({ lic: rides.licence === undefined ? 'undef' : rides.licence, tab: rides.tab, demo: !!rides.store.demo, fn: typeof rides.store.licence, text: document.getElementById('ridesBody').innerText.slice(0, 500) })))); }
-      await D.fill('#rlCarrier', 'SIA Testa Pārvadājumi'); await D.fill('#rlPermit', 'L-0001'); await D.fill('#rlPlate', 'ab-1234');
+      await D.fill('#rlCarrier', 'SIA Testa Pārvadājumi'); await D.fill('#rlPermit', 'L-0001');
+      // 22.12: fona atjaunošana pārzīmē formu — ierakstītais nepazūd (agrāk „Iesniegt” reizēm sūtīja tukšu pārvadātāju)
+      await D.evaluate(() => { document.activeElement && document.activeElement.blur(); ridesRender(true); });
+      if ((await D.inputValue('#rlCarrier')) !== 'SIA Testa Pārvadājumi' || (await D.inputValue('#rlPermit')) !== 'L-0001') throw new Error('pārzīmējot licences forma zaudēja ierakstīto');
+      await D.fill('#rlPlate', 'ab-1234');
       await click(D, 'Iesniegt pārbaudei');
       await body(D).getByText('Iesniegts — gaida pārbaudi', { exact: false }).waitFor({ timeout: T });
     });
