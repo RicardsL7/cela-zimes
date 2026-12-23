@@ -1892,3 +1892,10 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
   (ridesRender) formu pārzīmēja → ierakstītais pazuda, „Iesniegt” sūtīja tukšu pārvadātāju („Ieraksti pārvadātāja nosaukumu”).
 - `rides-ui.js`: melnraksts `rides.licDraft` (kā profila `rides.draft`), notīrīts pēc iesniegšanas un „Atcelt”.
 - Testi: e2e — pārzīmē formu starp laukiem un pārbauda vērtības; run.js „22.12: licences forma”.
+## Audits 21.12 Nr. 19 — ride-pay atgriešanās adreses pārbaude (zars `pay-return`, 22.12.2026)
+
+- Atradums (2. kārta, R2-13): `APP_URLS.some(a => ret.startsWith(a))` atļāva `http://localhost:@svešs.lv/` (URL host = svešs.lv) —
+  Stripe pēc maksājuma / konta pieslēgšanas aizvestu uz svešu lapu.
+- `supabase/functions/ride-pay/index.ts` `returnUrlOk`: URL parsēšana; bez lietotājvārda / paroles; https — tieši tā izcelsme un ceļa
+  sākums; http — tikai localhost / 127.0.0.1 (izstrāde). Izvietošana — jāizvieto ride-pay (īpašnieks).
+- Tests: run.js „21.12 audits Nr. 19” (5 atļautas, 10 aizliegtas adreses).

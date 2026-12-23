@@ -2371,6 +2371,22 @@ test('22.12: licences forma — ierakstītais saglabājas, kad saraksts pārzīm
   ok(e2e.includes('pārzīmējot licences forma zaudēja ierakstīto'), 'e2e: pārzīmē formu starp laukiem');
 });
 
+test('21.12 audits Nr. 19: ride-pay atgriešanās adrese — pēc URL daļām (nevis startsWith)', () => {
+  const ts = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'functions', 'ride-pay', 'index.ts'), 'utf8');
+  const apps = ts.match(/const APP_URLS = [^\n]*/)[0].replace(/;\s*\/\/.*$/, ';');
+  const m = ts.match(/\/\/ <return-url>[^\n]*\n([\s\S]*?)\/\/ <\/return-url>/);
+  const strip = require('module').stripTypeScriptTypes;
+  const warn = process.emitWarning; process.emitWarning = () => {};
+  let js; try { js = strip(apps + '\n' + m[1].replace(/^\/\/[^\n]*\n/gm, '')); } finally { process.emitWarning = warn; }
+  const ok2 = new Function(js + '\nreturn returnUrlOk;')();
+  for (const u of ['https://growlab.cc/?ride=1', 'https://www.growlab.cc/', 'https://ricardsl7.github.io/cela-zimes-preview/index.html#x', 'http://localhost:8080/', 'http://127.0.0.1:5500/a'])
+    ok(ok2(u), 'atļauts: ' + u);
+  for (const u of ['http://localhost:@evil.example/x', 'https://growlab.cc@evil.example/', 'https://growlab.cc.evil.example/', 'https://evil.example/https://growlab.cc/',
+    'https://ricardsl7.github.io/other/', 'http://growlab.cc/', 'javascript:alert(1)', 'https://user:pw@growlab.cc/', '//growlab.cc/', ''])
+    ok(!ok2(u), 'aizliegts: ' + u);
+  ok(ts.includes('const retOk = returnUrlOk(ret);') && !ts.includes('ret.startsWith('), 'ride-pay lieto returnUrlOk');
+});
+
 test('V. Sastrēgumi: anonīmi mērījumi, privātuma zonas, līmeņi, maršruta kavējums', () => {
   const T = require('../traffic.js');
   const lat0 = 56.95, lng0 = 24.10, cos = Math.cos(lat0 * Math.PI / 180);

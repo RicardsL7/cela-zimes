@@ -31,6 +31,17 @@ const SB = (Deno.env.get('SUPABASE_URL') ?? '').replace(/\/$/, '');
 const SRK = (Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '').trim();
 const FEE_PCT = Math.min(30, Math.max(0, Number(Deno.env.get('PAY_FEE_PERCENT') ?? '10') || 0));
 const APP_URLS = ['https://growlab.cc/', 'https://www.growlab.cc/', 'https://ricardsl7.github.io/cela-zimes/', 'https://ricardsl7.github.io/cela-zimes-preview/', 'http://localhost:', 'http://127.0.0.1:'];   // growlab.cc — galvenā adrese (29.10.); cela-zimes-preview — testa versija (30.11.)
+// <return-url> Audits 21.12 Nr. 19: atgriešanās adresi salīdzina pēc URL daļām, nevis teksta sākuma — agrāk
+// startsWith('http://localhost:') atļāva 'http://localhost:@svešs.lv/' (host = svešs.lv) — Stripe pēc maksājuma aizvestu uz svešu lapu.
+function returnUrlOk(ret: string): boolean {
+  let u: URL;
+  try { u = new URL(ret); } catch { return false; }
+  if (u.username || u.password) return false;
+  if (u.protocol === 'http:') return u.hostname === 'localhost' || u.hostname === '127.0.0.1';   // tikai izstrādei (testa režīms)
+  if (u.protocol !== 'https:') return false;
+  return APP_URLS.some((a) => { if (!a.startsWith('https://')) return false; const b = new URL(a); return u.origin === b.origin && u.pathname.startsWith(b.pathname); });
+}
+// </return-url>
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // <cors> B22: pieprasījumus no pārlūka pieņem tikai no lietotnes adresēm (agrāk — no jebkuras vietnes, „*”). Android
@@ -462,7 +473,7 @@ async function handle(req: Request): Promise<Response> {
 
     const body = await req.json().catch(() => ({}));
     const ret = String(body.return_url ?? '');
-    const retOk = APP_URLS.some((a) => ret.startsWith(a));
+    const retOk = returnUrlOk(ret);
 
     switch (body.action) {
       case 'config':
