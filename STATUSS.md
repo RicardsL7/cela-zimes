@@ -1929,3 +1929,11 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
 - Neatkarīgs pārskats (aģents): „var apvienot pēc 1. punkta” — izlaboti visi: atcelšana atjauno arī anon izpildi `ride_driver_acct`
   (pārbaudīts: pēc atcelšanas Nr. 60 `status.sql` — VISS KĀRTĪBĀ); aizvērtas VISAS 17 trigeru funkcijas (atcelšana atjauno tieši
   iepriekšējās 17); Stripe kļūdas tekstā klientam `acct_…` aizstāts (`noAcct`). Tests +1 (trigeru funkcijas), run.js (noAcct).
+
+## Audits 21.12 Nr. 22 — veikals bez konta: UTC, koordinātām netic (SQL Nr. 62, zars `shop-anon-utc`, bāze `anon-exec`, 22.12.2026)
+
+- Atradums (2. kārta, R2-15): `shop_get` bez konta noteica joslu pēc atsūtītām koordinātām — ar Kiribati (+14 h) koordinātām bija
+  redzams rītdienas piedāvājums (pirkt bez konta nevar).
+- `supabase/shop-3-anon-utc.sql` (Nr. 62): koordinātas tikai kontam; bez konta — UTC diena. Saskan ar #65 (bez konta vietu nesūta,
+  īpašnieka lēmums A — maiņas laiks telefona laikā). Kontam — kā Nr. 55.
+- Tests: `tests/shop-anon-utc-test.sql` (2; ar Nr. 55 krīt). `shop-tz-test.sql` (Nr. 55 uzvedība) — tā vietā, pirms Nr. 62.

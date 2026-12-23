@@ -143,6 +143,9 @@ STEPS=(
   # Nr. 61 (audits 21.12 Nr. 18): anon izpilde tikai publiskajām funkcijām; šofera Stripe konts tikai serverim; palaižama atkārtoti
   s:grants-2-anon-exec.sql s:grants-2-anon-exec.sql
   t:anon-exec-test.sql t:rides-checkout-test.sql t:grants-test.sql
+  # Nr. 62 (audits 21.12 Nr. 22): veikals bez konta — UTC, koordinātām netic; palaižama atkārtoti
+  s:shop-3-anon-utc.sql s:shop-3-anon-utc.sql
+  t:shop-anon-utc-test.sql t:grants-test.sql
 )
 
 fail=0; pass=0

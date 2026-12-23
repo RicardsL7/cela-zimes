@@ -72,7 +72,8 @@ exp_mig(seq, name) as (values
   (58, 'rides-22-kind.sql'),
   (59, 'reports-6-passes-cleanup.sql'),
   (60, 'presence-3-viewers.sql'),
-  (61, 'grants-2-anon-exec.sql')
+  (61, 'grants-2-anon-exec.sql'),
+  (62, 'shop-3-anon-utc.sql')
 ),
 exp_fn(sig, h, secdef) as (values
   ('account_alias_ok(old_id uuid, new_id uuid)', '5d3cd15fa3ad944c76d4cb86de68bbfc', true),
@@ -203,7 +204,7 @@ exp_fn(sig, h, secdef) as (values
   ('ride_trip_rank(t text)', 'd46184965b02f718ee95d19574265115', false),
   ('shop_buy(p_skin text, p_request uuid)', '44deb52f5bf6b7a9ab201450b458e009', true),
   ('shop_featured_raw(d date, not_id text)', 'cfc2efaf877672612a54acdfc71f2945', false),
-  ('shop_get(p_tz text, p_lat double precision, p_lng double precision)', '99150cda364d09fe7680e5364295ab9f', true),
+  ('shop_get(p_tz text, p_lat double precision, p_lng double precision)', 'e7b29e8cb68d1c9b5c7f3ec12156e353', true),
   ('shop_offer(d date)', '4b12c5c2f4681f96311e8a4246526132', true),
   ('shop_rand(d date, k text)', 'c07d5103888cb65281c92b365415f214', false),
   ('shop_skin_json(p_id text)', 'fd005e759beb82271e1e69eff39a1fc5', true),
