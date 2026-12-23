@@ -372,17 +372,19 @@ function pkFold(line) {
   out.push(cur);
   return out.join('\r\n ');
 }
-function parkIcs({ start, end, title, text, lat, lng, alarmMin = 0, uid }) {
+// Kalendāra fails; events — vairāki notikumi (21.12: bezmaksas laika beigas un aizlieguma sākums)
+function parkIcs({ start, end, title, text, lat, lng, alarmMin = 0, uid, events }) {
   const f = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const esc = s => String(s || '').replace(/\\/g, '\\\\').replace(/[,;]/g, m => '\\' + m).replace(/\r?\n/g, '\\n');
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Cela Zimes//Stavvieta//LV', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
-    'BEGIN:VEVENT', 'UID:' + (uid || f(start) + '@cela-zimes'), 'DTSTAMP:' + f(new Date()),
-    'DTSTART:' + f(start), 'DTEND:' + f(end || new Date(start.getTime() + 15 * 60000)),
-    'SUMMARY:' + esc(title), 'DESCRIPTION:' + esc(text),
+  const ev = e => ['BEGIN:VEVENT', 'UID:' + (e.uid || f(e.start) + '@cela-zimes'), 'DTSTAMP:' + f(new Date()),
+    'DTSTART:' + f(e.start), 'DTEND:' + f(e.end || new Date(e.start.getTime() + 15 * 60000)),
+    'SUMMARY:' + esc(e.title), 'DESCRIPTION:' + esc(e.text),
     lat != null ? 'GEO:' + lat.toFixed(6) + ';' + lng.toFixed(6) : null,
     lat != null ? 'LOCATION:' + esc(`https://www.openstreetmap.org/?mlat=${lat.toFixed(6)}&mlon=${lng.toFixed(6)}#map=18/${lat.toFixed(6)}/${lng.toFixed(6)}`) : null,
-    'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + esc(title), 'TRIGGER:-PT' + alarmMin + 'M', 'END:VALARM',
-    'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).map(pkFold).join('\r\n') + '\r\n';
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + esc(e.title), 'TRIGGER:-PT' + alarmMin + 'M', 'END:VALARM', 'END:VEVENT'];
+  const list = Array.isArray(events) && events.length ? events : [{ start, end, title, text, uid }];
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Cela Zimes//Stavvieta//LV', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    ...list.flatMap(ev), 'END:VCALENDAR'].filter(Boolean).map(pkFold).join('\r\n') + '\r\n';
 }
 
 if (typeof module !== 'undefined') {

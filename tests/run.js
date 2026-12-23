@@ -2196,22 +2196,25 @@ test('21.12 audits Nr. 16: antimeridiāns — Braucieni (ride_requests_open) un 
 test('21.12 audits Nr. 17: atgādinājuma paziņojums un kalendārs lietotāja valodā (ārpus lapas — czT)', () => {
   const pg = fs.readFileSync(path.join(__dirname, '..', 'park-gl.js'), 'utf8');
   const pick = re => pg.match(re)[0];
-  const src = [pick(/const parkTr = [^\n]*\n/), pick(/function parkReminderText\(car\) \{[\s\S]*?\n\}\n/), pick(/function parkFire\(car\) \{[\s\S]*?\n\}\n/), pick(/function parkCalendar\(p\) \{[\s\S]*?\n\}\n/)].join('');
+  // B1 (21.12): vairāki atgādinājumi — parkReminders / parkCarRems (ja ir), parkIcs ar events
+  const b1 = pg.includes('function parkCarRems(');
+  const src = [pick(/const parkTr = [^\n]*\n/), pick(/function parkReminderText\(car\) \{[\s\S]*?\n\}\n/), pick(/function parkFire\(car\) \{[\s\S]*?\n\}\n/), pick(/function parkCalendar\(p\) \{[\s\S]*?\n\}\n/)]
+    .concat(b1 ? [pick(/function parkReminders\(v\) \{[\s\S]*?\n\}\n/), pick(/function parkCarRems\(car\) \{[\s\S]*?\n\}\n/)] : []).join('');
   const notes = [], ics = [];
   const c = vm.createContext({ Date, Math, setTimeout() {}, URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} }, Blob: function () {},
     document: { createElement: () => ({ click() {}, remove() {} }), body: { appendChild() {} } }, navigator: {},
     window: { Notification: true }, Notification: Object.assign(function (t, o) { notes.push([t, o.body]); }, { permission: 'granted' }),
-    parkStore() {}, parkToast() {}, parkUpdateCarChip() {}, parkShowCar() {}, parkRender() {}, pkWhen: () => '07:15', parkIcs: o => { ics.push([o.title, o.text]); return ''; },
+    parkStore() {}, parkToast() {}, parkUpdateCarChip() {}, parkShowCar() {}, parkRender() {}, parkArmReminder() {}, pkWhen: () => '07:15', parkIcs: o => { for (const e of o.events || [o]) ics.push([e.title, e.text]); return ''; },
     czT: s => ({ 'Ceļa Zīmes — mašīna': 'Ceļa Zīmes — car', 'No 07:15 mašīnu te atstāt nedrīkst. Pārliec to!': "From 07:15 the car can't be left here. Move it!",
       'Pārliec mašīnu': 'Move the car', 'No 07:15 te stāvēt aizliegts.': 'Parking here is prohibited from 07:15.' })[s] || s });
   vm.runInContext(src, c);
-  vm.runInContext('parkFire', c)({ until: Date.now() + 3600e3 });
+  vm.runInContext('parkFire', c)(b1 ? { until: Date.now() + 3600e3, remindAt: Date.now() - 1000 } : { until: Date.now() + 3600e3 });
   eq(JSON.stringify(notes), JSON.stringify([['Ceļa Zīmes — car', "From 07:15 the car can't be left here. Move it!"]]), 'paziņojums angliski');
   vm.runInContext('parkCalendar', c)({ lat: 56.95, lng: 24.1, verdict: { remindAt: new Date(Date.now() + 3600e3), until: new Date(Date.now() + 7200e3) } });
-  eq(JSON.stringify(ics), JSON.stringify([['Move the car', 'Parking here is prohibited from 07:15. Ceļa Zīmes']]), 'kalendārs angliski');
+  eq(JSON.stringify(ics), JSON.stringify(b1 ? [['Move the car', "From 07:15 the car can't be left here. Move it! · Ceļa Zīmes"]] : [['Move the car', 'Parking here is prohibited from 07:15. Ceļa Zīmes']]), 'kalendārs angliski');
   // Vārdnīcās ir šie teksti (EN / RU)
   for (const f of ['i18n-en.js', 'i18n-ru.js']) { const d = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-    for (const k of ['"Ceļa Zīmes — mašīna"', '"No {*} mašīnu te atstāt nedrīkst. Pārliec to!"', '"Laiks pārlikt mašīnu."', '"Pārliec mašīnu"', '"No {*} te stāvēt aizliegts."']) ok(d.includes(k + ':'), f + ': ' + k); }
+    for (const k of ['"Ceļa Zīmes — mašīna"', '"No {*} mašīnu te atstāt nedrīkst. Pārliec to!"', '"Laiks pārlikt mašīnu."', '"Pārliec mašīnu"'].concat(b1 ? [] : ['"No {*} te stāvēt aizliegts."'])) ok(d.includes(k + ':'), f + ': ' + k); }
 });
 
 testLate('21.12 audits Nr. 32: bezsaistē — otras tēmas stils no ierīces, fona saglabāšana, godīgs paziņojums', async () => {
@@ -6994,7 +6997,7 @@ exit 0
       && (P.lv.match(/vēl nedarbojas — tiks aktivizēta vēlāk/g) || []).length === 1, 'B3 — ar savu piekrišanu; B1 — nepārprotami „vēl nedarbojas”');
     ok(P.en.includes('the app asks for your consent with the button “Agree and send”') && P.ru.includes('приложение просит согласие кнопкой «Согласен и отправить»')
       && (P.en.match(/not yet active — it will be activated later/g) || []).length === 1 && (P.ru.match(/пока не работает — будет включен[ао] позже/g) || []).length === 1, 'tas pats EN / RU');
-    ok(P.lv.includes('šādi dati tiek apstrādāti tikai nolasīšanas brīdī') && P.lv.includes('Pēc nolasīšanas foto netiek glabāts ne serverī, ne lietotnē.'), 'B1: citas personas / numurzīmes — tikai fotografēšanas un nolasīšanas brīdī; foto netiek glabāts');
+    ok(P.lv.includes('šādi dati tiek apstrādāti tikai nolasīšanas brīdī') && P.lv.includes('Pēc nolasīšanas foto netiek glabāts serverī; lietotnē tas paliek tikai ierīces atmiņā, lai rezultātā parādītu, no kuras zīmes nāk lēmums, un tiek izdzēsts, aizverot rezultātu.'), 'B1: citas personas / numurzīmes — tikai fotografēšanas un nolasīšanas brīdī; foto netiek glabāts (21.12: tikai ierīces atmiņā līdz rezultāta aizvēršanai)');
     ok(T.lv.includes('lūdz tai skaidri piekrist; ja nepiekrīti, vari pārtraukt lietošanu') && P.lv.includes('tas ir redzams, līdz to aizver („Sapratu” vai ×)'), 'noteikumi: skaidra piekrišana vai pārtraukt; politika: paziņojums līdz aizvēršanai');
     const h = rd23('index.html'), au = rd23('auth.js');
     ok(h.includes('<p class="declined-again" hidden>') && au.includes('const again = czConsentPrevValid(prev);'), '„Nepiekrītu” pēc izmaiņām — konts paliek, kā dzēst');
@@ -8220,14 +8223,15 @@ test('15.12 Z4: piekrišanas logs mazā ekrānā — kompaktāk zemos ekrānos, 
     ok(pg.includes("body.textContent = '';\n  // B1 (PREVIEW): „Nofotografē zīmi” — pirmais un lielākais elements (sign-read.js)\n  if (typeof b1Enabled === 'function' && b1Enabled()) body.appendChild(b1Button(p));"), 'poga tikai, ja b1Enabled — pirmā stāvēšanas logā');
     ok(pg.includes("const v = parkCur.b1 && typeof b1Decide === 'function' ? b1Decide(parkCur.ctx, parkCur.b1, new Date()) : parkVerdict(parkCur.ctx, new Date());"), 'laika gaitā atbilde paliek no foto');
     ok(src.includes("cv.toBlob(res, 'image/jpeg', q)") && src.includes("imageOrientation: 'from-image'") && src.includes('JSON.stringify({ image: await b1Base64(blob) })'), 'pārkodēts JPEG (bez EXIF), sūta tikai attēlu');
-    ok((src.match(/localStorage\.setItem\(/g) || []).length === 2 && src.includes("localStorage.setItem(B1_NOTICE_KEY, '1')") && src.includes("localStorage.setItem(B1_NEW_KEY, '1')") && !src.includes('indexedDB') && !src.includes('caches.open'), 'foto netiek saglabāts telefonā');
+    ok((src.match(/localStorage\.setItem\(/g) || []).length === 3 && src.includes("localStorage.setItem(B1_NOTICE_KEY, '1')") && src.includes("localStorage.setItem(B1_NEW_KEY, '1')")
+      && src.includes('localStorage.setItem(B1_PERMITS_KEY, JSON.stringify(list.slice(0, 30)))') && !src.includes('indexedDB') && !src.includes('caches.open'), 'foto netiek saglabāts telefonā (localStorage — tikai paziņojums, „Jauns”, atļaujas)');
   });
   test('B1 serveris: b1-read — p2 + Gemini eu; A7: konts (JWT), piekrišana serverī, kvota pie konta (HMAC, 1 diena); nekas netiek saglabāts', async () => {
     const F = path.join(__dirname, '..', 'supabase', 'functions');
     const ts = fs.readFileSync(path.join(F, 'b1-read', 'index.ts'), 'utf8'), sh = fs.readFileSync(path.join(F, '_shared', 'b1-gemini.ts'), 'utf8');
     const { b1Bundle } = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'tools', 'b1-bundle.mjs')).href);
     eq(fs.readFileSync(path.join(F, 'b1-read', 'deploy.ts'), 'utf8'), b1Bundle(), 'deploy.ts aktuāls (node tools/b1-bundle.mjs)');
-    ok(ts.includes("import PROMPT from '../b1-pilot/prompt.json'") && b1json(path.join(F, 'b1-pilot', 'prompt.json')).version === 'p2', 'tā pati instrukcija p2 kā pilottestā');
+    ok(ts.includes("import PROMPT from '../b1-pilot/prompt.json'") && b1json(path.join(F, 'b1-pilot', 'prompt.json')).version === 'p4', 'tā pati instrukcija p2 kā pilottestā');
     ok(ts.includes("(Deno.env.get('B1_LOCATION') || 'eu')") && ts.includes("'gemini-3.1-flash-lite'"), 'Gemini Flash-Lite, ES galapunkts');
     const warn = process.emitWarning; process.emitWarning = () => {};
     let core, shared;
@@ -8267,6 +8271,85 @@ test('15.12 Z4: piekrišanas logs mazā ekrānā — kompaktāk zemos ekrānos, 
     ok(ts.includes('if (!originOk(o)) return json(o, { error: \'origin\' }, 403);') && ts.includes("{ error: 'daily_limit' }, 429") && ts.includes('if (mimeOf(img) !== \'image/jpeg\' || hasExif(img)'), 'Origin, kvota, tikai JPEG bez EXIF');
     ok(!(ts + sh).includes('console.') && !ts.includes('/storage/v1/object') && !ts.toLowerCase().includes('insert'), 'foto netiek saglabāts, nekas žurnālā');
     ok(ts.includes('PAGAIDĀM TIKAI TESTA PROJEKTĀ'), 'brīdinājums failā');
+  });
+  test('B1 regresija (21.12 nakts foto, 7 zīmes): lēmums, virsraksts un teksti kā īpašnieka pareizās atbildes — arī citā laika joslā', () => {
+    const B = require('../b1-core.js');
+    const F = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'b1-regression.json'), 'utf8')).cases;
+    const D = { kind: 'other', name: '', when: null, only_for: [], except_for: [], max_stay_min: null, paid: false, tow: false, distance_m: null, plate_texts: [], plates_unreadable: false, confidence: 0.95 };
+    const byId = Object.fromEntries(F.map(c => [c.id, c]));
+    for (const c of F) {
+      const signs = (c.signs || byId[c.same].signs).map(s => Object.assign({}, D, s));
+      const v = B.b1Decide(null, { unreadable: false, signs }, new Date(c.now), { permits: c.permits || [] }), E = c.expect, all = v.reasons.map(r => r.text + ' ' + (r.detail || '')).join(' | ');
+      ok(v.state === E.state, c.id + ': ' + v.state + ' ≠ ' + E.state + ' (' + v.headline + ' · ' + v.sub + ')');
+      if (E.headline) ok(new RegExp(E.headline).test(v.headline), c.id + ': virsraksts „' + v.headline + '”');
+      if (E.sub) ok(new RegExp(E.sub).test(v.sub), c.id + ': „' + v.sub + '”');
+      if (E.reason) ok(v.reasons.some(r => new RegExp(E.reason).test(r.text)), c.id + ': nav „' + E.reason + '” — ' + all);
+      if (E.noReason) ok(!v.reasons.some(r => new RegExp(E.noReason).test(r.text)), c.id + ': lieks „' + E.noReason + '”');
+      if (E.noText) ok(!new RegExp(E.noText).test(all), c.id + ': ne-ceļa plāksne parādīta — ' + all);
+      ok(!v.reasons.some(r => /m aiz tevis/.test(r.src || '') || /m aiz tevis/.test(v.sub || '')), c.id + ': foto zīmei nav attāluma („5 m aiz tevis”)');
+    }
+    // Laika logi — vietējā (Rīgas) laikā neatkarīgi no ierīces laika joslas
+    const r = require('child_process').spawnSync(process.execPath, ['-e', `const B=require(${JSON.stringify(path.join(__dirname, '..', 'b1-core.js'))});
+      const D=${JSON.stringify(D)}; const s=${JSON.stringify(byId['5a-lidl-17-36'].signs)}.map(x=>Object.assign({},D,x));
+      console.log(['15:36','22:30','03:59','04:01'].map(t=>B.b1Decide(null,{unreadable:false,signs:s},new Date('2026-12-21T'+t+':00Z')).state).join())`],
+      { env: Object.assign({}, process.env, { TZ: 'America/New_York' }), encoding: 'utf8' });
+    eq(r.stdout.trim(), 'warn,no,no,warn', 'Ņujorkas laika joslā — tie paši Rīgas laika logi (17:36 JĀ, 00:30 NĒ, 05:59 NĒ, 06:01 JĀ)');
+  });
+  test('B1 21.12: atļaujas (tikai ierīcē), divi atgādinājumi, „Kāpēc tā?” rāmji, kalendārs, politika', () => {
+    const B = require('../b1-core.js');
+    const D = { kind: 'other', name: '', when: null, only_for: [], except_for: [], max_stay_min: null, paid: false, tow: false, distance_m: null, plate_texts: [], plates_unreadable: false, confidence: 0.95 };
+    const S = x => B.b1Norm(Object.assign({}, D, x));
+    const anninmuiza = S({ kind: 'parking', only_for: ['permit'], plate_texts: ['Tikai ar DzĪB "Anniņmuižas nami" atļaujām'] });
+    const m = (s, P) => { const r = B.b1PermitMatch(s, P); return r ? (r.sure ? 'sure' : 'maybe') : 'null'; };
+    eq(m(anninmuiza, [{ kind: 'permit', name: 'DzĪB "Anniņmuižas nami"' }]), 'sure', 'pilns nosaukums');
+    eq(m(anninmuiza, [{ kind: 'permit', name: 'anninmuizas nami' }]), 'sure', 'bez garumzīmēm un pēdiņām');
+    eq(m(anninmuiza, [{ kind: 'permit', name: 'Purvciema nami' }]), 'maybe', 'cits nosaukums — nedroši');
+    eq(m(S({ kind: 'parking', only_for: ['permit'], plate_texts: ['Tikai ar atļaujām'] }), [{ kind: 'permit', name: 'DzĪB "Anniņmuižas nami"' }]), 'maybe', 'zīmē nav nosaukuma — nedroši');
+    eq(m(S({ kind: 'parking', only_for: ['disabled'] }), [{ kind: 'disabled', name: '' }]), 'sure', 'invalīda karte — pēc veida');
+    eq(m(S({ kind: 'parking', only_for: ['disabled'] }), [{ kind: 'ev', name: '' }]), 'null', 'elektroauto ≠ invalīdiem');
+    eq(m(S({ kind: 'parking', only_for: ['residents'], plate_texts: ['Tikai Rīgas iedzīvotājiem'] }), [{ kind: 'residents', name: 'Rīgas iedzīvotāja atļauja' }]), 'sure', 'locījumi: iedzīvotāja ~ iedzīvotājiem');
+    eq(m(S({ kind: 'no_parking', except_for: ['permit'], plate_texts: ['Izņemot ar Rīgas bērnu un jaunatnes sporta skolas „Rīdzene” atļaujām'] }), [{ kind: 'permit', name: 'Rīdzene' }]), 'sure', '„izņemot ar …”');
+    eq(JSON.stringify(B.b1PermitSuggest(anninmuiza)), JSON.stringify({ kind: 'permit', name: 'DzĪB "Anniņmuižas nami"' }), 'poga: nosaukums no zīmes');
+    const lidl = { unreadable: false, signs: [Object.assign({}, D, { kind: 'parking', paid: true, when: '06:00-24:00', only_for: ['customers'], max_stay_min: 90, plate_texts: ['Veikala LIDL apmeklētājiem 1,5 h bez maksas'], box: [100, 50, 600, 450] }),
+      Object.assign({}, D, { kind: 'no_parking', when: '00:00-06:00', plate_texts: ['ZONA'], box: [100, 550, 600, 950] })] };
+    const v = B.b1Decide(null, lidl, new Date('2026-12-21T15:36:00Z'), { permits: [] });
+    eq(v.reminders.map(r => r.kind + ' ' + r.at.toISOString().slice(11, 16) + ' ' + r.text).join(' | '),
+      'free 16:51 Beidzas bezmaksas laiks (19:06) — samaksā vai pārliec mašīnu | ban 21:45 No 24:00 stāvēt aizliegts — pārliec mašīnu', 'divi atgādinājumi 15 min pirms');
+    eq(+v.remindAt, +v.reminders[0].at, 'remindAt = pirmais');
+    eq(JSON.stringify(v.b1Boxes.map(b => b.main)), '[true,false]', 'JĀ: noteicošā — stāvvietas zīme (00–06 tagad nav spēkā)');
+    const v2 = B.b1Decide(null, lidl, new Date('2026-12-21T22:30:00Z'), { permits: [] });
+    eq(JSON.stringify(v2.b1Boxes.map(b => b.main)), '[false,true]', 'NĒ naktī: noteicošā — aizlieguma zīme');
+    ok(!v2.reminders.length, 'NĒ — atgādinājumu nav');
+    const { parkIcs } = require('../parking.js');
+    const ics = parkIcs({ events: v.reminders.map(r => ({ start: r.at, end: r.end, title: 'x', text: r.text, uid: 'u' + (+r.at) })), lat: 56.95, lng: 24.1 });
+    eq((ics.match(/BEGIN:VEVENT/g) || []).length, 2, 'kalendārā — abi'); ok(ics.startsWith('BEGIN:VCALENDAR') && ics.endsWith('END:VCALENDAR\r\n'), 'derīgs ICS');
+    eq((parkIcs({ start: new Date(0), title: 't', text: 'x' }).match(/BEGIN:VEVENT/g) || []).length, 1, 'vecais izsaukums — viens notikums');
+    const sr = fs.readFileSync(path.join(__dirname, '..', 'sign-read.js'), 'utf8'), pg = fs.readFileSync(path.join(__dirname, '..', 'park-gl.js'), 'utf8');
+    const send = sr.slice(sr.indexOf('async function b1Send'), sr.indexOf('async function b1Send') + 500);
+    ok(sr.includes("const B1_PERMITS_KEY = 'cz.b1.permits';") && !send.includes('ermit') && send.includes('JSON.stringify({ image: await b1Base64(blob) })'), 'atļaujas — tikai localStorage, netiek sūtītas');
+    ok(sr.includes('p.b1Img = URL.createObjectURL(blob);') && sr.includes('URL.revokeObjectURL(p.b1Img)') && pg.includes("if (typeof b1Forget === 'function') b1Forget(parkCur);"), 'foto tikai atmiņā līdz aizvēršanai');
+    const sc = pg.slice(pg.indexOf('function parkSaveCar'), pg.indexOf('function parkSaveCar') + 600);
+    ok(!sc.includes('b1Img'), 'mašīnas ierakstā foto nav');
+    const P = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+    ok(P('privacy.html').includes('<tr><td>Tavas saglabātās atļaujas (piemēram, iedzīvotāja vai uzņēmuma atļauja, invalīda karte)</td><td>Lai stāvēšanas lēmumā ņemtu vērā zīmes „tikai ar atļauju”; uz serveri netiek sūtītas</td></tr>'), 'politika (a)');
+    ok(P('privacy-en.html').includes('Your saved permits') && P('privacy-ru.html').includes('Ваши сохранённые разрешения'), 'politika EN / RU');
+  });
+  test('B1: foto kvalitāte pirms sūtīšanas — tumšs / izplūdis / labs (b1Quality)', () => {
+    const { b1Quality } = require('../b1-core.js');
+    const img = (w, h, f) => { const a = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = f(x, y), i = (y * w + x) * 4; a[i] = a[i + 1] = a[i + 2] = v; a[i + 3] = 255; } return a; };
+    const sign = (x, y) => (x > 20 && x < 80 && y > 20 && y < 80) ? ((x >> 3) % 2 ? 220 : 40) : 30;      // gaiša zīme ar burtiem tumšā naktī
+    const q1 = b1Quality(img(100, 100, sign), 100, 100);
+    ok(!q1.dark && !q1.blurry, 'labs nakts foto der: ' + JSON.stringify(q1));
+    const q2 = b1Quality(img(100, 100, (x, y) => Math.round(sign(x, y) * 0.15)), 100, 100);
+    ok(q2.dark, 'gandrīz melns → par tumšu: ' + JSON.stringify(q2));
+    const q3 = b1Quality(img(100, 100, (x, y) => 60 + Math.round(40 * Math.sin(x / 30) + 40 * Math.cos(y / 30))), 100, 100);
+    ok(q3.blurry && !q3.dark, 'bez asām malām → izplūdis: ' + JSON.stringify(q3));
+    const ui = fs.readFileSync(path.join(__dirname, '..', 'sign-read.js'), 'utf8');
+    ok(ui.includes("'Par tumšu — ieslēdz zibspuldzi vai pieej tuvāk.'") && ui.includes("'Nofotografē vēlreiz'") && ui.includes("'Sūtīt tik un tā'"), 'brīdinājums un pārfotografēšana');
+    ok(ui.includes("'Iezīmē zīmi'") && ui.includes('pick = await b1Review(src);') && ui.includes('b1Encode(src, pick.crop)'), '„Iezīmē zīmi” — sūta iezīmēto apgabalu');
+    const { b1Rect } = require('../sign-read.js');
+    eq(JSON.stringify(b1Rect(1000, 2000, [0.8, 0.5, 0.2, 0.1])), JSON.stringify({ x: 200, y: 200, w: 600, h: 800 }), 'apgabals — arī vilkts no apakšas uz augšu');
+    eq(JSON.stringify(b1Rect(1000, 2000, null)), JSON.stringify({ x: 0, y: 0, w: 1000, h: 2000 }), 'bez iezīmes — viss foto');
   });
   test('B1: foto sagatavošana pārlūkā — izgriezums un ≤ 1280 px', () => {
     const { b1CropRect } = require('../tools/b1-prepare.js');
