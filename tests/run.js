@@ -2288,6 +2288,47 @@ testLate('21.12 audits Nr. 32: bezsaistē — otras tēmas stils no ierīces, fo
   ok(en.includes('"Nav interneta — karte šai vietai nav saglabāta. Redzama tikai tava atrašanās vieta."') && ru.includes('"Nav interneta — karte šai vietai nav saglabāta. Redzama tikai tava atrašanās vieta."'), 'EN/RU');
 });
 
+test('21.12 audits Nr. 2: veikals sūta vietu tikai ar kontu un tikai atverot veikalu (politika — „Bez konta šī vieta netiek sūtīta”)', async () => {
+  const vm = require('vm');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'shop.js'), 'utf8').replace(/if \(typeof module[\s\S]*$/m, '');
+  const run = async (session, fn) => {
+    const calls = [], store = {};
+    const ctx = {
+      calls, console: { warn() {} }, Date, Math, JSON, Promise, isFinite, Intl, setTimeout() { return 0; }, clearTimeout() {}, setInterval() { return 0; }, clearInterval() {},
+      localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } },
+      state: { me: { lat: 56.95123, lng: 24.11456 } },
+      czAuthGet: () => ({ hasSession: () => session, userId: session ? 'u1' : null }),
+      reportsApi: { shopGet: async (tz, loc) => { calls.push(loc || null); return { day: '2026-12-21', now: new Date().toISOString(), next_at: new Date(Date.now() + 3600e3).toISOString(), items: [] }; } },
+      document: { getElementById: () => null, addEventListener() {} }, $: () => null,
+    };
+    vm.createContext(ctx);
+    vm.runInContext(src, ctx);
+    await vm.runInContext('(' + fn + ')()', ctx);
+    return calls;
+  };
+  // Bez konta — nekad vietas (arī atverot veikalu)
+  eq(JSON.stringify(await run(false, 'async () => { await shopLoad(); await shopLoad({ open: true }); }')), '[null,null]', 'bez konta: shop_get bez vietas');
+  // Ar kontu: startā / pusnaktī / atgriežoties — bez vietas; atverot veikalu — aptuvena vieta (~1 km)
+  eq(JSON.stringify(await run(true, 'async () => { await shopLoad(); await shopLoad({ open: true }); }')), '[null,{"lat":56.95,"lng":24.11}]', 'ar kontu: vieta tikai atverot veikalu');
+  // Ar kontu: fonā ielāde bez vietas vēl notiek, lietotājs atver veikalu — pēc tam vēlreiz ar vietu
+  eq(JSON.stringify(await run(true, 'async () => { const a = shopLoad(); const b = shopLoad({ open: true }); await a; await b; }')), '[null,{"lat":56.95,"lng":24.11}]', 'ar kontu: atvēršana fona ielādes laikā — vēlreiz ar vietu');
+  // Bez konta tas pats gadījums — otrs pieprasījums netiek sūtīts
+  eq(JSON.stringify(await run(false, 'async () => { const a = shopLoad(); const b = shopLoad({ open: true }); await a; await b; }')), '[null]', 'bez konta: atvēršana fona ielādes laikā — bez otra pieprasījuma');
+  // Automātiskās ielādes (starts, pusnakts, visibilitychange, konta maiņa) — bez { open }
+  const sh = fs.readFileSync(path.join(__dirname, '..', 'shop.js'), 'utf8');
+  ok(sh.includes('const start = () => { shopLoad().then(() => shopStreak()); };') && sh.includes("shop.dayTimer = setTimeout(() => { shopLoad().then(") && sh.includes("if (Date.parse(shop.data.next_at) <= shopNow()) shopLoad().then("), 'starts, pusnakts, atgriešanās — bez vietas');
+  ok(sh.includes("shopLoad({ open: true }).then(() => { if (!$('garageSheet').hidden) shopApplyView(); });"), 'Garāžas atvēršana — ar vietu (ja ir konts)');
+  // Īpašnieka lēmums A (22.12): bez konta maiņa pēc UTC — taimeris rāda maiņas brīdi telefona laikā
+  const tz0 = process.env.TZ; process.env.TZ = 'Europe/Riga';
+  try {
+    const L = vm.runInNewContext(sh.replace(/if \(typeof module[\s\S]*$/m, '') + ';shopLocalTime', { Intl, Date, Number, localStorage: { getItem: () => null } });
+    eq(L(Date.parse('2026-12-22T00:00:00Z')), '02:00', 'UTC pusnakts Rīgā ziemā — 02:00');
+    eq(L(Date.parse('2026-12-21T22:00:00Z')), '00:00', 'Rīgas pusnakts — 00:00 (tad teksts kā agrāk)');
+  } finally { if (tz0 === undefined) delete process.env.TZ; else process.env.TZ = tz0; }
+  ok(sh.includes("at && at !== '00:00' ? `Jauns piedāvājums ${at} (pēc ${shopClock(ms)})` : `Jauns piedāvājums pēc ${shopClock(ms)}`"), 'taimeris: „Jauns piedāvājums 02:00 (pēc …)”, telefona pusnaktī — kā agrāk');
+  ok(fs.readFileSync(path.join(__dirname, '..', 'i18n-en.js'), 'utf8').includes('"Jauns piedāvājums {*} (pēc {*})": "New offer at {*} (in {*})"'), 'EN tulkojums');
+});
+
 test('V. Sastrēgumi: anonīmi mērījumi, privātuma zonas, līmeņi, maršruta kavējums', () => {
   const T = require('../traffic.js');
   const lat0 = 56.95, lng0 = 24.10, cos = Math.cos(lat0 * Math.PI / 180);

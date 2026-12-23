@@ -625,6 +625,7 @@
   "Jauni konti": "New accounts",
   "Jauni radari": "New radars",
   "Jauns": "New",
+  "Jauns piedāvājums {*} (pēc {*})": "New offer at {*} (in {*})",
   "Jauns piedāvājums pēc {*}": "New offer in {*}",
   "JĀ": "YES",
   "Jā, atcelt": "Yes, cancel",

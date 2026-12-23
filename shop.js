@@ -19,6 +19,7 @@ const shop = {
   offset: 0,           // servera laiks − ierīces laiks (ms)
   busy: false,
   loading: null,
+  loadingOpen: false,  // pašreizējā ielāde — no atvērta veikala (ar vietu, ja ir konts)
   tab: (() => { try { return localStorage.getItem(SHOP_TAB_KEY) || 'shop'; } catch { return 'shop'; } })(),
   moving: false, slowSince: 0, tick: null, dayTimer: null,
 };
@@ -29,7 +30,13 @@ function shopApi() { return typeof reportsApi !== 'undefined' && reportsApi ? re
 function shopTz() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch { return null; } }
 // V10: serveris joslu nosaka pats pēc aptuvenas vietas (~1 km — joslai pietiek); tikai GPS (state.me), ne kartes centrs.
 // Bez GPS: konts — saglabātā josla, bez konta — UTC diena.
-function shopLoc() {
+// Audits 21.12 (Nr. 2): vietu sūta TIKAI, ja ir konts UN lietotājs pats atvēris veikalu (politika: „Veikala laika josla (ja ir
+// konts). Atverot veikalu … Bez konta šī vieta netiek sūtīta”). Startā, pusnaktī, atgriežoties lietotnē — bez vietas
+// (serveris lieto kontam saglabāto joslu, bez konta — UTC).
+function shopLoc(open) {
+  if (!open) return null;
+  const a = typeof czAuthGet === 'function' ? czAuthGet() : null;
+  if (!a || !a.hasSession || !a.hasSession()) return null;
   const me = typeof state !== 'undefined' && state && state.me;
   if (!me || !isFinite(me.lat) || !isFinite(me.lng)) return null;
   return { lat: Math.round(me.lat * 100) / 100, lng: Math.round(me.lng * 100) / 100 };
@@ -82,14 +89,20 @@ function shopBadge() {
 function shopMarkSeen() { if (shopActive() && !shop.offline) { shopStore(SHOP_SEEN_KEY, shop.data.day); shopBadge(); } }
 
 // ---------- Ielāde ----------
-async function shopLoad() {
+// open — lietotājs pats atvēris veikalu (Garāža atvērta): tikai tad drīkst sūtīt vietu (shopLoc)
+async function shopLoad({ open = false } = {}) {
   const api = shopApi();
   if (!api || !api.shopGet) return null;
-  if (shop.loading) return shop.loading;
+  if (shop.loading) {
+    // Fonā jau ielādē bez vietas, bet lietotājs atvēra veikalu — pēc tam vēlreiz ar vietu (ja to drīkst sūtīt)
+    if (open && !shop.loadingOpen && shopLoc(true)) return shop.loading.then(() => shopLoad({ open }));
+    return shop.loading;
+  }
+  shop.loadingOpen = open;
   shop.loading = (async () => {
     try {
       const t0 = Date.now();
-      const loc = shopLoc();
+      const loc = shopLoc(open);
       // Serverī vēl nav Nr. 55 (shop_get ar vietu nav) → 404; tad vēlreiz bez vietas (Nr. 49 — kā agrāk)
       const d = await api.shopGet(shopTz(), loc).catch(e => { if (loc && e && e.status === 404) return api.shopGet(shopTz()); throw e; });
       if (d && d.now) shop.offset = Date.parse(d.now) - Math.round((t0 + Date.now()) / 2);
@@ -102,7 +115,7 @@ async function shopLoad() {
         const c = shopRead(SHOP_CACHE_KEY);
         if (c) { try { shop.data = JSON.parse(c); shop.ok = true; shop.offline = true; } catch { /* */ } }
       } else console.warn('Veikals nav ielādēts', e);
-    } finally { shop.loading = null; }
+    } finally { shop.loading = null; shop.loadingOpen = false; }
     shopBadge();
     shopScheduleDay();
     return shop.data;
@@ -173,13 +186,21 @@ function shopCard(s, d, featured) {
   return card;
 }
 
+// Maiņas brīdis telefona laika joslā „HH:MM” (bez joslas nosaukuma sūtīšanas serverim)
+function shopLocalTime(ms) {
+  if (!Number.isFinite(ms)) return null;
+  try { return new Intl.DateTimeFormat('lv-LV', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(ms)); } catch { return null; }
+}
 function shopRenderTimer() {
   const t = $('shopTimer');
   if (!t || !shopActive()) return;
   if (shop.offline) { t.textContent = 'Bez savienojuma — pirkt nevar.'; return; }
   const ms = Date.parse(shop.data.next_at) - shopNow();
-  t.textContent = `Jauns piedāvājums pēc ${shopClock(ms)}`;
-  if (ms <= 0 && !shop.loading) shopLoad().then(() => { shopRender(); shopStreak(); });
+  // Audits 21.12 Nr. 2 (īpašnieka lēmums A, 22.12): bez konta piedāvājums mainās servera dienā (UTC) — ja tā nav telefona pusnakts,
+  // maiņas brīdi rāda telefona laikā (piem. „Jauns piedāvājums 02:00 (pēc 1:23:45)”); vietu tam nesūta
+  const at = shopLocalTime(Date.parse(shop.data.next_at));
+  t.textContent = at && at !== '00:00' ? `Jauns piedāvājums ${at} (pēc ${shopClock(ms)})` : `Jauns piedāvājums pēc ${shopClock(ms)}`;
+  if (ms <= 0 && !shop.loading) shopLoad({ open: !$('garageSheet').hidden }).then(() => { shopRender(); shopStreak(); });
 }
 
 function shopRenderStreak(box, d) {
@@ -211,7 +232,7 @@ function shopRender() {
   if (!shopActive()) {
     const p = document.createElement('p'); p.className = 'gr-empty'; p.textContent = shop.loading ? 'Ielādē veikalu…' : 'Veikalu neizdevās ielādēt. Mēģini vēlreiz.';
     pane.appendChild(p);
-    if (!shop.loading) shopLoad().then(d => { if (d) shopRender(); });
+    if (!shop.loading) shopLoad({ open: true }).then(d => { if (d) shopRender(); });
     return;
   }
   const d = shop.data;
@@ -284,7 +305,7 @@ async function shopBuy(s) {
   } else {
     shopRender();
     shopMsg(typeof reportErrorText === 'function' ? reportErrorText(err && err.code) : 'Neizdevās — mēģini vēlreiz.');
-    if (err && ['not_enough', 'already_owned', 'not_in_shop', 'need_account'].includes(err.code)) shopLoad().then(() => shopRender());
+    if (err && ['not_enough', 'already_owned', 'not_in_shop', 'need_account'].includes(err.code)) shopLoad({ open: true }).then(() => shopRender());
   }
 }
 
@@ -314,7 +335,7 @@ function shopOnOpen() {
   shopMovingUpdate(); shopMovingUpdate();
   if (shopActive() && !shop.offline && shopRead(SHOP_SEEN_KEY) !== shop.data.day) shop.tab = 'shop';
   shopApplyView();
-  shopLoad().then(() => { if (!$('garageSheet').hidden) shopApplyView(); });
+  shopLoad({ open: true }).then(() => { if (!$('garageSheet').hidden) shopApplyView(); });
   clearInterval(shop.tick);
   shop.tick = setInterval(() => {
     if ($('garageSheet').hidden) { clearInterval(shop.tick); shop.tick = null; return; }
@@ -342,4 +363,4 @@ function shopInit() {
   });
 }
 
-if (typeof module !== 'undefined') module.exports = { shop, shopClock, shopCardState, shopInOffer, shopOwns, shopMovingUpdate, shopUuid };
+if (typeof module !== 'undefined') module.exports = { shop, shopLocalTime, shopClock, shopCardState, shopInOffer, shopOwns, shopMovingUpdate, shopUuid };

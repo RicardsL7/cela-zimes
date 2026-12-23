@@ -1868,3 +1868,13 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
 - Testi: offline-smoke 6) — īsta MVT flīze; bez tīkla flīzes tikai no sw.js keša (HTTP kešs izslēgts) un karte uzzīmēta; abi stili
   saglabāti; izvēlētā stila nav → otrs vektoru stils; flīžu nav → godīgs paziņojums (ar veco kodu 3 krīt). run.js „21.12 audits Nr. 32”.
 - iPhone: pārbaudīt preview — dienā (gaišā) atvērt ar internetu, pagaidīt ~20 s, tad lidmašīnas režīmā vakarā / iestatījumos tumšā.
+## Audits 21.12 Nr. 2 — veikals vietu sūta tikai ar kontu un atverot veikalu (zars `shop-loc-account`, 21.12.2026)
+
+- Atradums (2. kārta, R2-01): `shop_get` sūtīja aptuveno vietu (~1 km) arī bez konta un katrā startā, lai gan politikā rakstīts
+  „Veikala laika josla (ja ir konts). Atverot veikalu … Bez konta šī vieta netiek sūtīta”. Labots kodā, politika nav mainīta.
+- `shop.js`: `shopLoc(open)` — vieta tikai, ja ir konts (`hasSession`) UN `shopLoad({ open: true })` (Garāžas atvēršana, veikala
+  taimeris / atkārtojums, kamēr Garāža atvērta). Starts, pusnakts, `visibilitychange`, konta maiņa — bez vietas (serveris: konta
+  saglabātā josla, bez konta — UTC). Ja fonā ielāde bez vietas vēl notiek un lietotājs atver veikalu — pēc tam vēlreiz ar vietu.
+- Serveris un SQL nav mainīti. Tests: run.js „21.12 audits Nr. 2” (4 gadījumi; ar veco kodu krīt).
+- Īpašnieka lēmums A (22.12.2026): bez konta piedāvājums mainās servera dienā (UTC) — taimeris rāda maiņas brīdi telefona laikā,
+  „Jauns piedāvājums 02:00 (pēc 1:23:45)” (`shopLocalTime`); telefona pusnaktī — kā agrāk. Serverim netiek sūtīta ne vieta, ne josla.
