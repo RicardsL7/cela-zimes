@@ -76,7 +76,8 @@ exp_mig(seq, name) as (values
   (62, 'shop-3-anon-utc.sql'),
   (63, 'client-errors-3-uuid.sql'),
   (64, 'rides-23-coarse-metres.sql'),
-  (65, 'rides-24-refund-rule.sql')
+  (65, 'rides-24-refund-rule.sql'),
+  (66, 'account-3-closures-retention.sql')
 ),
 exp_fn(sig, h, secdef) as (values
   ('account_alias_ok(old_id uuid, new_id uuid)', '5d3cd15fa3ad944c76d4cb86de68bbfc', true),
@@ -101,7 +102,7 @@ exp_fn(sig, h, secdef) as (values
   ('coin_today()', 'a7471e876725d3e2621b674248d98b5f', false),
   ('coin_trust_factor(t real)', 'fda97ae01d1e2fc13d48f0abb47b7fa3', false),
   ('cz_anon_cleanup(p_days integer, p_limit integer)', 'b7643f8e0050b8e8c270e638753cdb96', true),
-  ('cz_cleanup()', 'ea1f8c950af93d6b4e26e9a63d095bec', true),
+  ('cz_cleanup()', 'f598aeb935b664aeaf206ff367b2175c', true),
   ('cz_cleanup_status()', '4d5d8495c62557c37cfb93b5fbec24e7', true),
   ('cz_client_errors_cleanup()', '6053beaa05fdd75da5a3b9e5301ff79e', true),
   ('cz_coarse_lng(p_lat double precision, p_lng double precision)', 'ffdc3a7dfaacbb5ce5da53d03b61df11', false),

@@ -1966,3 +1966,11 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
   tikai aktīvajā sarakstā, kur atcelta brauciena vairs nav); noteikums — pirmā atcelšana pirms izbraukšanas laika (jebkurš, arī konta
   dzēšana panelī) vai šoferis; atceltie pirms Nr. 65 — pēc agrākajiem noteikumiem; laiks clock_timestamp (secība); rides-4-expire /
   rides-15-trip pēc Nr. 65 atkārtoti atsakās (citādi atceltu noteikumu); ride-pay — nevar pārbaudīt → 502 (mēģinās vēlreiz).
+
+## Audits 21.12 Nr. 27 — account_closures ne ilgāk par 90 dienām (lēmums A, 22.12.2026; SQL Nr. 66, zars `closures-retention`, bāze `refund-rule`)
+
+- `account_closures` (šofera Stripe konta ID, ja dzēšot kontu to neizdevās aizvērt) glabājās bez termiņa. `supabase/account-3-closures-retention.sql`
+  (Nr. 66): `cz_cleanup` (no presence-3-viewers.sql) dzēš ierakstus, kas vecāki par 90 dienām.
+- Privātuma politikas 10. punkts — apstiprinātā rinda (LV), EN/RU; „Izmaiņas” 2026-12-22 (precizējums, bez jaunas piekrišanas; versija
+  nemainās); docs/PRIVATUMS.md, AUTH-IESTATIJUMI.md.
+- Testi: `tests/closures-retention-test.sql` (5; ar Nr. 65 krīt), run.js „21.12 audits Nr. 27”.

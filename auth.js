@@ -12,7 +12,7 @@
 // cz.traffic.session tiek pārņemtas, nevis izmestas).
 
 const CZ_TERMS_VERSION = '2026-12-22';        // automātiskā atmaksa (6. p., audits 21.12 Nr. 7) — paziņojums bez jaunas piekrišanas (iepr. 2026-12-18)
-const CZ_PRIVACY_VERSION = '2026-12-17';      // pārrakstīta (docs/PRIVATUMS.md); paziņojums bez jaunas piekrišanas (iepr. 2026-11-29); 2026-12-18 — precizējums („Braucieni”)
+const CZ_PRIVACY_VERSION = '2026-12-17';      // pārrakstīta (docs/PRIVATUMS.md); paziņojums bez jaunas piekrišanas (iepr. 2026-11-29); 2026-12-18 — precizējums („Braucieni”); 2026-12-22 — precizējums (account_closures 90 d., 10. p.)
 // Piekrišanas modelis (05.12.2026; jurists apstiprināja 09.12.2026 ar labojumiem):
 //   • Pirmajā atvēršanā — viens ekrāns: īss teksts, valoda, „Pēc izvēles” slēdži (noklusēti izslēgti) un „Piekrītu un turpināt”.
 //   • Ikdienā — nekādu logu un joslu.

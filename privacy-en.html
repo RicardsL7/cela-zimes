@@ -170,6 +170,7 @@
       <tr><td>Location with which you see others while driving (~50 m)</td><td>Until you stop, or 10 minutes</td></tr>
       <tr><td>Carrier licence data</td><td>Until the driver removes it or deletes the account</td></tr>
       <tr><td>Log of Stripe notifications</td><td>90 days</td></tr>
+      <tr><td>Driver’s card payments (Stripe) account ID, if it could not be closed automatically when the account was deleted</td><td>Until the app provider closes the account in Stripe, no longer than 90 days</td></tr>
       <tr><td>Stripe payment records</td><td>According to Stripe and accounting requirements (they remain with Stripe after the account is deleted)</td></tr>
       <tr><td>Error reports</td><td>30 days</td></tr>
       <tr><td>Supabase technical logs (also IP address)</td><td>1 day; sign-in log — for a short time, under Supabase’s terms; sign-in session — until you sign out or it expires</td></tr>
@@ -203,6 +204,7 @@
   <p>2026-11-30 (clarification, no new consent — same purpose, only a backup server in the EU): if the main Overpass server does not respond, street data is requested from Private.coffee (Austria, servers in Germany) (sections 2 and 7).</p>
   <p>2026-12-17 (notice, no new consent): the policy has been rewritten to be simpler and more complete — a summary at the start; retention periods in a table (section 10); legal bases next to each processing, whether data must be provided, automated decisions and age (section 1); only an approximate location for search, “Find nearby” and “Can I park here?”, the route start and destination — exact, OpenStreetMap map images, list of device storage, shop time zone (only the time zone is stored), Google Fonts no longer used (section 2); the Android app (section 3); Google sign-in data, account merging, sign-in security (section 4); ratings and reports about another participant (section 5); what Stripe receives (section 6); passing mark and coin fraud prevention (section 7); optional features, community sign check — with its own consent; reading photos — not active yet (section 8); Supabase contracting party, Cloudflare network and tester access, what the owner sees (section 9); deleting the account also without the app (section 11).</p>
   <p>2026-12-18 (clarification, no new consent): the “Together” section of the app is now called “Rides” (sections 4, 5 and 11); the processing does not change.</p>
+  <p>2026-12-22 (clarification, no new consent): retention period for the driver’s Stripe account ID, if it could not be closed automatically when the account was deleted — until the app provider closes it, no longer than 90 days (section 10).</p>
 </main>
 </body>
 </html>

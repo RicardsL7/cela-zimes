@@ -2439,6 +2439,18 @@ test('21.12 audits Nr. 7 (lēmums A): automātiskā atmaksa — tikai pirms izbr
   ok(!t6(rd('terms-ru.html')).includes('вернуть деньги и сам') && (t6(rd('terms-ru.html')).match(/кнопка «Вернуть деньги»/g) || []).length === 1, 'terms-ru.html 6. punkts: кнопка vienreiz');
 });
 
+test('21.12 audits Nr. 27 (lēmums A): account_closures — ne ilgāk par 90 dienām; politikas 10. punkts LV/EN/RU', () => {
+  const root = path.join(__dirname, '..'), rd = f => fs.readFileSync(path.join(root, f), 'utf8');
+  const sql = rd('supabase/account-3-closures-retention.sql');
+  ok(sql.includes("delete from account_closures where requested_at < now() - interval '90 days'") && rd('supabase/ORDER.txt').includes('66 account-3-closures-retention.sql'), 'cz_cleanup (Nr. 66) dzēš vecākus par 90 dienām');
+  const t10 = h => h.slice(h.indexOf('<h2>10.'), h.indexOf('<h2>11.'));
+  ok(t10(rd('privacy.html')).includes('<tr><td>Šofera kartes maksājumu (Stripe) konta ID, ja dzēšot kontu to neizdevās aizvērt automātiski</td><td>Līdz lietotnes sniedzējs kontu aizver Stripe sistēmā, ne ilgāk kā 90 dienas</td></tr>'), 'privacy.html — apstiprinātā rinda vārdu pa vārdam');
+  ok(t10(rd('privacy-en.html')).includes('if it could not be closed automatically when the account was deleted</td><td>Until the app provider closes the account in Stripe, no longer than 90 days'), 'privacy-en.html');
+  ok(t10(rd('privacy-ru.html')).includes('если при удалении аккаунта его не удалось закрыть автоматически</td><td>Пока поставщик приложения не закроет аккаунт в Stripe, но не дольше 90 дней'), 'privacy-ru.html');
+  for (const f of ['privacy.html', 'privacy-en.html', 'privacy-ru.html']) ok(rd(f).includes('<p>2026-12-22 ('), f + ': „Izmaiņas” — precizējums');
+  ok(rd('docs/PRIVATUMS.md').includes('`account_closures` | Konta aizvēršana Stripe | Līdz aizvēršanai, ne ilgāk kā 90 dienas'), 'docs/PRIVATUMS.md');
+});
+
 test('V. Sastrēgumi: anonīmi mērījumi, privātuma zonas, līmeņi, maršruta kavējums', () => {
   const T = require('../traffic.js');
   const lat0 = 56.95, lng0 = 24.10, cos = Math.cos(lat0 * Math.PI / 180);

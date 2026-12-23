@@ -40,7 +40,7 @@ Vajag Apple Developer kontu (~99 $ gadā). Kods to atbalsta tāpat kā Google (p
 - Konts (anonīms) tiek izveidots tikai, atverot „Kopā” vai ieslēdzot ātruma dalīšanu. Esoša sesija tikai tiek atjaunota.
 - „Kopā” → „Saglabāt kontu” → e-pasts → saite. Lietotāja ID nemainās, dati paliek.
 - Ja e-pasts jau pieder citam kontam → „Pieslēgties un pārcelt”: anonīmais konts saņem vienreizēju kodu (2 h), pēc pieslēgšanās dati tiek pārcelti, anonīmais konts dzēsts. Ja neizdodas — „Atgriezties pie iepriekšējā konta”.
-- „Dzēst kontu”: Stripe šofera konts tiek slēgts (`ride-pay close`), tad `delete_my_account()` dzēš lietotāju un kaskādē visus viņa datus. Ja Stripe kontu neizdevās slēgt — tas tiek ierakstīts tabulā `account_closures` (Stripe panelī jāslēdz manuāli).
+- „Dzēst kontu”: Stripe šofera konts tiek slēgts (`ride-pay close`), tad `delete_my_account()` dzēš lietotāju un kaskādē visus viņa datus. Ja Stripe kontu neizdevās slēgt — tas tiek ierakstīts tabulā `account_closures` (Stripe panelī jāslēdz manuāli; ieraksts tiek dzēsts pēc 90 dienām — `cz_cleanup`, SQL Nr. 66, privātuma politikas 10. punkts).
 - Piekrišanas tiek glabātas `user_consents` (veids, versija, laiks); ātruma dalīšanai — atsevišķs ieraksts `speed_share`.
 
 ## Noderīgi SQL (Supabase → SQL Editor)

@@ -94,7 +94,8 @@ pienākums (6.1.c). Termiņi — kā kodā (migrācijas 1–49 produkcijā, 50�
 | Vērtējumi | `ride_ratings` | Uzticamība | Līdz dzēšanai (zvaigznes paliek bez identitātes) | Puses; vidējais — citi | L, LI |
 | Ziņojumi par citu dalībnieku (K5) | `user_reports` | Drošība | 1 gads pēc izskatīšanas (SQL Nr. 57); neizskatīti — līdz izskatīšanai | Ziņotājs, īpašnieks | LI |
 | Pārvadātāja licence | `driver_licences` | Licences pārbaude | Līdz noņemšanai / dzēšanai | Šoferis, īpašnieks | JP, L |
-| Stripe konta numurs; slēgšanas rinda | `driver_accounts`, `account_closures` | Izmaksas | Līdz dzēšanai | Īpašnieks | L |
+| Stripe konta numurs | `driver_accounts` | Izmaksas | Līdz dzēšanai | Īpašnieks | L |
+| Neaizvērta Stripe konta ID pēc konta dzēšanas (slēgšanas rinda) | `account_closures` | Konta aizvēršana Stripe | Līdz aizvēršanai, ne ilgāk kā 90 dienas (`cz_cleanup`, SQL Nr. 66) | Īpašnieks | L |
 | Maksājuma sesija, statuss, atmaksa | `ride_payments` | Maksājumi | Līdz dzēšanai; Stripe — pēc Stripe | Puses, īpašnieks | L, JP |
 | Stripe notikumi | `stripe_events` | Sinhronizācija | 90 dienas | Īpašnieks | L |
 | Ziņojums par notikumu uz ceļa (veids, vieta, virziens, laiks, konta ID) | `reports` | Brīdināt citus | Derīgums + 2 dienas | Citi — bez autora | LI |

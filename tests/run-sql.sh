@@ -155,6 +155,9 @@ STEPS=(
   # Nr. 65 (audits 21.12 Nr. 7, lēmums A): automātiskā atmaksa — tikai pirms izbraukšanas laika vai šoferis; palaižama atkārtoti
   s:rides-24-refund-rule.sql s:rides-24-refund-rule.sql
   t:refund-rule-test.sql t:account-delete-test.sql t:anon-exec-test.sql t:grants-test.sql
+  # Nr. 66 (audits 21.12 Nr. 27, lēmums A): account_closures — ne ilgāk par 90 dienām; palaižama atkārtoti
+  s:account-3-closures-retention.sql s:account-3-closures-retention.sql
+  t:closures-retention-test.sql t:presence-viewers-test.sql t:passes-cleanup-test.sql t:grants-test.sql
 )
 
 fail=0; pass=0
