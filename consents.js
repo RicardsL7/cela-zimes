@@ -43,7 +43,10 @@ function czFeatureNeedsConsent(id, version = '', storage = (typeof localStorage 
   let v = null;
   try { v = JSON.parse((storage && storage.getItem(CZ_FEATURE_PREFIX + id)) || 'null'); } catch { v = null; }
   if (!v || v.accepted !== true) return true;
-  return !!(version && String(v.version || '') < String(version));
+  if (!version) return false;
+  // Audits 21.12 Nr. 4 (pārskats): versijas salīdzina skaitliski („10” > „9”); citādi — kā tekstu
+  const a = Number(v.version || 0), b = Number(version);
+  return Number.isFinite(a) && Number.isFinite(b) ? a < b : String(v.version || '') < String(version);
 }
 
 // Piekrišana kopā ar darbību (05.12.2026): nav atsevišķa piekrišanas loga un atlikšanas („vēlāk”).

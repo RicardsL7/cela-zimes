@@ -23,6 +23,11 @@ select pg_temp.ok('B1 kvota: cits konts — drīkst; kopējais limits strādā',
   and b1_take('b1000000-0000-0000-0000-000000000002', repeat('b', 32), 3, 4) = 'daily_limit');
 insert into user_consents (user_id, kind, version, accepted) values ('b1000000-0000-0000-0000-000000000002', 'parking_photo', '1', false);
 select pg_temp.ok('A7: piekrišana atsaukta — no_consent', b1_take('b1000000-0000-0000-0000-000000000002', repeat('b', 32), 30, 100) = 'no_consent');
+-- Audits 21.12 Nr. 4: piekrišana vecākai teksta versijai (< b1_consent_min) neder
+insert into user_consents (user_id, kind, version, accepted, created_at) values ('b1000000-0000-0000-0000-000000000002', 'parking_photo', '0', true, now() + interval '1 second');
+select pg_temp.ok('Nr. 4: piekrišana versijai 0 (< b1_consent_min) — no_consent', b1_take('b1000000-0000-0000-0000-000000000002', repeat('b', 32), 30, 100) = 'no_consent');
+insert into user_consents (user_id, kind, version, accepted, created_at) values ('b1000000-0000-0000-0000-000000000002', 'parking_photo', '1', true, now() + interval '2 seconds');
+select pg_temp.ok('Nr. 4: piekrišana versijai 1 — der', b1_consent_ok('b1000000-0000-0000-0000-000000000002'));
 select pg_temp.ok('A7: tabulā nav konta id — tikai 32 heksadecimālas zīmes', (select count(*) from b1_read_quota where key !~ '^[0-9a-f]{32}$' and key <> '*') = 0
   and not exists (select 1 from b1_read_quota where key like '%b1000000%'));
 do $$ begin perform b1_take('b1000000-0000-0000-0000-000000000001', '1.2.3.4', 3, 5); raise notice 'FAIL: B1 kvota: nederīga atslēga'; exception when others then raise notice 'PASS: B1 kvota: nederīga atslēga (piem., IP) — kļūda'; end $$;

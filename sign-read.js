@@ -6,10 +6,11 @@
 //     ierīce, laiks) NEPALIEK; serveris to pārbauda vēlreiz. Foto netiek saglabāts ne telefonā, ne serverī.
 //   • Lēmums — b1-core.js (parking.js parkVerdict); kartīte, atgādinājums, kalendārs un „Te noliku mašīnu” — park-gl.js.
 //   • A7 (audits 09.12): sūta tikai ar kontu (lietotāja JWT) un pēc piekrišanas, kas ierakstīta serverī (user_consents
-//     'parking_photo'); serveris pārbauda abus un skaita kvotu pie konta.
+//     'parking_photo'); serveris pārbauda abus un skaita kvotu pie konta. Audits 21.12 Nr. 4: piekrišanu dod tikai lietotājs
+//     (czFeatureUse „Piekrītu un fotografēt” / „Privātums”), atsaukt — „Privātums” (serverī accepted=false).
 // Klasisks skripts (vēlā ielāde) pēc park-gl.js un b1-core.js.
 const B1_CONSENT_KIND = 'parking_photo', B1_CONSENT_VERSION = '1';
-const B1_MAX_PX = 1280, B1_MAX_BYTES = 1100000, B1_NOTICE_KEY = 'cz.b1.notice';
+const B1_MAX_PX = 1280, B1_MAX_BYTES = 1100000;
 const B1_CAM_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8.5 5.5 9.8 4h4.4l1.3 1.5H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7.5a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><circle cx="12" cy="12.6" r="3.6" fill="none" stroke="currentColor" stroke-width="1.9"/></svg>';
 const B1_ERR = {
   daily_limit: 'Šodienas foto nolasīšanas limits ir sasniegts — mēģini rīt.',
@@ -86,42 +87,71 @@ function b1Pick() {
     inp.click();
   });
 }
-// A7: konts (anonīms ir derīgs) un piekrišana serverī — pirms sūtīšanas
+// A7: konts (anonīms ir derīgs) un piekrišana serverī — pirms sūtīšanas.
+// Audits 21.12 Nr. 4: piekrišanu dod TIKAI lietotājs (kartīte „Piekrītu un fotografēt” vai iestatījumi „Privātums”) — ierīcē
+// czFeatureConsent; šeit to NEraksta, tikai pārbauda un, ja konts izveidots tikai tagad, nosūta serverim to pašu lietotāja izvēli
+// (czFeatureConsentSave serverim sūta tikai, ja konts jau ir). Nav piekrišanas → need_consent (nekas netiek sūtīts).
+// Piekrišana pieder tam kontam, ar kuru tā pirmoreiz nosūtīta (B1_OWNER_KEY): citam kontam (izrakstījās, ierakstījās cits,
+// jauns anonīms konts) tā nav derīga — jautā vēlreiz (nevis ieraksta citam kontam „true” bez tā darbības).
+const B1_OWNER_KEY = () => (typeof CZ_FEATURE_PREFIX === 'string' ? CZ_FEATURE_PREFIX : 'cz.feature.') + B1_CONSENT_KIND + '.user';
+function b1Consented() { return typeof czFeatureConsent === 'function' && czFeatureConsent(B1_CONSENT_KIND) === true && !czFeatureNeedsConsent(B1_CONSENT_KIND, B1_CONSENT_VERSION); }
+function b1ConsentForget() {
+  try { localStorage.removeItem(CZ_FEATURE_PREFIX + B1_CONSENT_KIND); localStorage.removeItem(B1_OWNER_KEY()); } catch { /* */ }
+  if (typeof czPrivacyRender === 'function') czPrivacyRender();
+}
+// Ierīces izvēle ↔ konts ↔ serveris: cits konts → piekrišana nav derīga; atsaukta (false) → serverim false (arī ja atsauca bez
+// tīkla / bez sesijas — nosūta, tiklīdz ir sesija; syncConsent kešs nesūta divreiz)
+function b1ConsentReconcile() {
+  const a = typeof czAuthGet === 'function' ? czAuthGet() : null;
+  if (!a || !a.hasSession || !a.hasSession()) return;
+  let owner = null; try { owner = localStorage.getItem(B1_OWNER_KEY()); } catch { /* */ }
+  if (owner && owner !== a.userId && czFeatureConsent(B1_CONSENT_KIND) === true) { b1ConsentForget(); return; }
+  if (czFeatureConsent(B1_CONSENT_KIND) === false && a.syncConsent) a.syncConsent(B1_CONSENT_KIND, B1_CONSENT_VERSION, false).catch(() => {});
+}
 async function b1Auth() {
+  if (!b1Consented()) throw Object.assign(new Error('need_consent'), { code: 'need_consent' });
   const a = typeof czAuthGet === 'function' ? czAuthGet() : null;
   let token = null;
   try { token = a && await a.token({ create: true }); } catch { token = null; }
   if (!a || !token) throw Object.assign(new Error('need_account'), { code: 'need_account' });
+  let owner = null; try { owner = localStorage.getItem(B1_OWNER_KEY()); } catch { /* */ }
+  if (owner && owner !== a.userId) { b1ConsentForget(); throw Object.assign(new Error('need_consent'), { code: 'need_consent' }); }
+  if (!b1Consented()) throw Object.assign(new Error('need_consent'), { code: 'need_consent' });   // atsauca, kamēr veidoja kontu
+  try { if (!owner) localStorage.setItem(B1_OWNER_KEY(), a.userId); } catch { /* */ }
   try { await a.syncConsent(B1_CONSENT_KIND, B1_CONSENT_VERSION, true); } catch { /* serveris pateiks no_consent */ }
   return { token, apikey: (typeof RIDES_CONFIG !== 'undefined' && RIDES_CONFIG && RIDES_CONFIG.anonKey) || '' };
 }
 async function b1Send(blob) {
   const au = await b1Auth();
+  const body = JSON.stringify({ image: await b1Base64(blob) });
+  if (!b1Consented()) throw Object.assign(new Error('need_consent'), { code: 'need_consent' });   // atsauca sūtīšanas brīdī
   const r = await fetch(window.CZ_B1_URL, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + au.token, apikey: au.apikey },
-    body: JSON.stringify({ image: await b1Base64(blob) }), signal: AbortSignal.timeout ? AbortSignal.timeout(35000) : undefined });
+    body, signal: AbortSignal.timeout ? AbortSignal.timeout(35000) : undefined });
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !j.ok) throw Object.assign(new Error(j.error || 'http_' + r.status), { code: j.error || '' });
   return j;
 }
 
-// Pirmajā reizē — īss paziņojums (PREVIEW; galīgo tekstu un piekrišanu apstiprinās jurists)
+// Audits 21.12 Nr. 4: pirmajā reizē — piekrišana kopā ar darbību (consents.js czFeatureUse): mērķis un viena poga
+// „Piekrītu un fotografēt”; „Atcelt” — nekas netiek saglabāts un sūtīts. Atsaukt — iestatījumos „Privātums” (b1ConsentInit).
+const B1_USE = {
+  title: 'Zīmju nolasīšana no foto',
+  text: 'Foto (bez atrašanās vietas un citiem EXIF datiem) tiks nosūtīts Google Gemini ES datu centrā, lai nolasītu zīmes. Pēc nolasīšanas foto netiek glabāts serverī; lietotnē tas paliek tikai ierīces atmiņā un tiek izdzēsts, aizverot rezultātu. Lēmumu pieņem lietotne pēc Ceļu satiksmes noteikumiem — noteicošās ir zīmes uz vietas.',
+  action: 'Piekrītu un fotografēt',
+};
 function b1Notice(p) {
-  const body = $('parkBody');
-  if (!body || body.querySelector('.b1-notice')) return;
-  const box = document.createElement('div');
-  box.className = 'b1-notice'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Zīmju nolasīšana no foto');
-  const h = document.createElement('b'); h.textContent = 'Zīmju nolasīšana no foto (PREVIEW)';
-  const t = document.createElement('p');
-  t.textContent = 'Foto (bez atrašanās vietas un citiem EXIF datiem) tiks nosūtīts Google Gemini ES datu centrā, lai nolasītu zīmes. Foto netiek saglabāts. Lēmumu pieņem lietotne pēc Ceļu satiksmes noteikumiem — noteicošās ir zīmes uz vietas.';
-  const s = document.createElement('p'); s.className = 'b1-draft'; s.textContent = 'Melnraksts — galīgo tekstu apstiprinās jurists.';
-  const row = document.createElement('div'); row.className = 'b1-row';
-  const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'pk-btn b1-go'; ok.textContent = 'Turpināt';
-  const no = document.createElement('button'); no.type = 'button'; no.className = 'link-btn'; no.textContent = 'Atcelt';
-  ok.addEventListener('click', () => { try { localStorage.setItem(B1_NOTICE_KEY, '1'); } catch { /* */ } box.remove(); b1Shoot(p); });
-  no.addEventListener('click', () => box.remove());
-  row.append(ok, no); box.append(h, t, s, row);
-  body.prepend(box);
-  ok.focus();
+  czFeatureUse({ id: B1_CONSENT_KIND, version: B1_CONSENT_VERSION, title: B1_USE.title, text: B1_USE.text, action: B1_USE.action, run: () => b1Shoot(p) });
+}
+// Iestatījumos „Privātums” (pirmajā ekrānā — nē): dot vai atsaukt tikpat viegli; atsaucot — serverī accepted=false
+function b1ConsentInit() {
+  if (!b1Enabled() || typeof czFeatureRegister !== 'function') return;
+  czFeatureRegister({ id: B1_CONSENT_KIND, gate: false, name: 'Zīmju nolasīšana no foto',
+    desc: 'Nofotografētās stāvēšanas zīmes nolasa Google Gemini (ES); foto netiek glabāts.',
+    get: () => b1Consented(),
+    set: on => czFeatureConsentSave(B1_CONSENT_KIND, !!on, { version: B1_CONSENT_VERSION, via: 'settings' }) });
+  b1ConsentReconcile();
+  const a = typeof czAuthGet === 'function' ? czAuthGet() : null;
+  if (a && a.onChange) a.onChange(() => b1ConsentReconcile());
 }
 // Liela dzeltena poga stāvēšanas loga augšā; „Jauns” — līdz pirmajai izmantošanai
 const B1_NEW_KEY = 'cz.b1.used';
@@ -143,9 +173,7 @@ function b1Button(p) {
 }
 function b1Start(p) {
   if (!b1Enabled() || !p) return;
-  let seen = false;
-  try { seen = localStorage.getItem(B1_NOTICE_KEY) === '1'; } catch { /* */ }
-  if (!seen) { b1Notice(p); return; }
+  if (!b1Consented()) { b1Notice(p); return; }
   b1Shoot(p);
 }
 // 21.12: pirms sūtīšanas — „Iezīmē zīmi” (velc pāri zīmēm; var sūtīt arī visu foto) un gaišuma / asuma pārbaude.
@@ -241,8 +269,10 @@ async function b1Shoot(p) {
     parkDrawZone();
   } catch (e) {
     wait.remove();
-    if (e && e.code === 'no_consent') {                             // A7: serverī piekrišanas nav — jautā vēlreiz
-      try { localStorage.removeItem(B1_NOTICE_KEY); localStorage.removeItem('cz.consent.sent.' + B1_CONSENT_KIND); } catch { /* */ }
+    if (e && (e.code === 'no_consent' || e.code === 'need_consent')) {   // A7: serverī / ierīcē piekrišanas nav — jautā lietotājam vēlreiz
+      // no_consent (serverī nav / atsaukts / vecāka versija): ierīces „true” vairs neder; need_consent: ierīces izvēli (arī
+      // atsaukumu „false”) nemaina — tikai parāda kartīti
+      if (e.code === 'no_consent') { try { localStorage.removeItem('cz.consent.sent.' + B1_CONSENT_KIND); } catch { /* */ } b1ConsentForget(); }
       if (parkCur === p) b1Notice(p);
       return;
     }
@@ -373,6 +403,7 @@ function b1PermitsPage() {
   if (add && !add.firstChild) add.appendChild(b1PermitForm(null, () => { add.textContent = ''; b1PermitsPage(); if (parkCur && parkCur.b1) b1Redecide(parkCur); }, null));
 }
 function b1PermitsInit() {
+  b1ConsentInit();
   const row = $('permitsRow');
   if (!row) return;
   row.hidden = !b1Enabled();

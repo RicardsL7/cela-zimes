@@ -88,7 +88,7 @@ function jpegInfo(b) {
     return /[āčēģīķļņšūžĀČĒĢĪĶĻŅŠŪŽ]/.test(t) || LV_WORDS.test(t) ? t.replace(/\s+/g, ' ').trim().slice(0, 200) : ''; };
   const grab = async () => page.evaluate(() => {
     const out = [];
-    for (const sel of ['#parkBody', '#parkToast', '.b1-notice', '.b1-crop']) for (const el of document.querySelectorAll(sel)) {
+    for (const sel of ['#parkBody', '#parkToast', '#fcUse', '.b1-crop']) for (const el of document.querySelectorAll(sel)) {
       if (el.offsetParent === null && getComputedStyle(el).position !== 'fixed') continue;
       for (const n of el.querySelectorAll('*')) if (!n.children.length && n.textContent.trim()) out.push(n.textContent.trim());
       for (const n of el.querySelectorAll('[title],[aria-label]')) out.push(n.getAttribute('title') || '', n.getAttribute('aria-label') || '');
@@ -102,10 +102,10 @@ function jpegInfo(b) {
     const fc = page.waitForEvent('filechooser', { timeout: 10000 }).catch(() => null);
     await page.click('#parkBody .pk-photo');
     let chooser;
-    if (await page.$('#parkBody .b1-notice')) {
+    if (await page.$('#fcUse [data-act="accept"]')) {                // audits 21.12 Nr. 4: czFeatureUse kartīte
       await check('piekrišanas kartīte');
       const fc2 = page.waitForEvent('filechooser', { timeout: 10000 });
-      await page.click('#parkBody .b1-go');
+      await page.click('#fcUse [data-act="accept"]');
       chooser = await fc2;
     } else chooser = await fc;
     await chooser.setFiles({ name: 'zime.jpg', mimeType: 'image/jpeg', buffer: photo });

@@ -6929,6 +6929,9 @@ exit 0
     C.czFeatureConsentSave('sign_check', true, { version: '2026-12-05', via: 'action' }, m);
     ok(C.czFeatureConsent('sign_check', m) === true && !C.czFeatureNeedsConsent('sign_check', '2026-12-05', m), 'piekrita — vairs neprasa');
     ok(C.czFeatureNeedsConsent('sign_check', '2027-01-01', m), 'jauns teksts (versija) — prasa no jauna, kad izmanto');
+    // Audits 21.12 Nr. 4 (pārskats): skaitliskas versijas salīdzina kā skaitļus („10” pēc „9”, nevis pirms)
+    C.czFeatureConsentSave('parking_photo', true, { version: '10', via: 'action' }, m);
+    ok(!C.czFeatureNeedsConsent('parking_photo', '9', m) && !C.czFeatureNeedsConsent('parking_photo', '10', m) && C.czFeatureNeedsConsent('parking_photo', '11', m), 'versijas 9 < 10 < 11 skaitliski');
     C.czFeatureConsentSave('sign_check', false, {}, m);
     ok(C.czFeatureConsent('sign_check', m) === false && C.czFeatureNeedsConsent('sign_check', '1', m), 'atsauca — funkcija apstājas; nākamreiz izmantojot atkal „Piekrītu un …”');
     const js = rd23('consents.js'), h = rd23('index.html');
@@ -8223,8 +8226,12 @@ test('15.12 Z4: piekrišanas logs mazā ekrānā — kompaktāk zemos ekrānos, 
     ok(pg.includes("body.textContent = '';\n  // B1 (PREVIEW): „Nofotografē zīmi” — pirmais un lielākais elements (sign-read.js)\n  if (typeof b1Enabled === 'function' && b1Enabled()) body.appendChild(b1Button(p));"), 'poga tikai, ja b1Enabled — pirmā stāvēšanas logā');
     ok(pg.includes("const v = parkCur.b1 && typeof b1Decide === 'function' ? b1Decide(parkCur.ctx, parkCur.b1, new Date()) : parkVerdict(parkCur.ctx, new Date());"), 'laika gaitā atbilde paliek no foto');
     ok(src.includes("cv.toBlob(res, 'image/jpeg', q)") && src.includes("imageOrientation: 'from-image'") && src.includes('JSON.stringify({ image: await b1Base64(blob) })'), 'pārkodēts JPEG (bez EXIF), sūta tikai attēlu');
-    ok((src.match(/localStorage\.setItem\(/g) || []).length === 3 && src.includes("localStorage.setItem(B1_NOTICE_KEY, '1')") && src.includes("localStorage.setItem(B1_NEW_KEY, '1')")
-      && src.includes('localStorage.setItem(B1_PERMITS_KEY, JSON.stringify(list.slice(0, 30)))') && !src.includes('indexedDB') && !src.includes('caches.open'), 'foto netiek saglabāts telefonā (localStorage — tikai paziņojums, „Jauns”, atļaujas)');
+    ok((src.match(/localStorage\.setItem\(/g) || []).length === 3 && src.includes("localStorage.setItem(B1_NEW_KEY, '1')") && src.includes('localStorage.setItem(B1_OWNER_KEY(), a.userId)')
+      && src.includes('localStorage.setItem(B1_PERMITS_KEY, JSON.stringify(list.slice(0, 30)))') && !src.includes('indexedDB') && !src.includes('caches.open'), 'foto netiek saglabāts telefonā (localStorage — tikai „Jauns”, atļaujas, piekrišanas konts; piekrišana — consents.js)');
+    // Audits 21.12 Nr. 4: piekrišanu dod tikai lietotājs (czFeatureUse / „Privātums”); b1Auth to neieraksta bez ierīces piekrišanas
+    const au = src.slice(src.indexOf('async function b1Auth()'), src.indexOf('async function b1Send('));
+    ok(au.indexOf("if (!b1Consented()) throw") > 0 && au.indexOf("if (!b1Consented()) throw") < au.indexOf('syncConsent(') && !src.includes('B1_NOTICE_KEY'), 'b1Auth: vispirms lietotāja piekrišana, tikai tad serverim');
+    ok(src.includes("czFeatureUse({ id: B1_CONSENT_KIND, version: B1_CONSENT_VERSION") && src.includes("action: 'Piekrītu un fotografēt'") && src.includes("czFeatureRegister({ id: B1_CONSENT_KIND, gate: false"), 'piekrišana kopā ar darbību + iestatījumos „Privātums” (atsaukt)');
   });
   test('B1 serveris: b1-read — p2 + Gemini eu; A7: konts (JWT), piekrišana serverī, kvota pie konta (HMAC, 1 diena); nekas netiek saglabāts', async () => {
     const F = path.join(__dirname, '..', 'supabase', 'functions');
