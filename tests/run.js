@@ -2038,6 +2038,38 @@ test('21.12 audits Nr. 28: CI — pārlūka testi divos paralēlos darbos; nevie
   for (const id of Object.keys(jobs).filter(j => j !== 'deploy')) ok(needs.includes(id), 'deploy gaida ' + id);
 });
 
+test('21.12 audits Nr. 31: Android (Capacitor tilts → fona GPS) — script-src nekad neatslābināt; katra lapa pārbaudīta', () => {
+  const root = path.join(__dirname, '..'), cp = require('child_process');
+  const html = cp.execFileSync('git', ['ls-files', '*.html'], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean);
+  // Katra vietnes HTML lapa ir A10 CSP pārbaudē (jauna lapa bez CSP nevar parādīties nepamanīti)
+  const a10 = fs.readFileSync(__filename, 'utf8'), list = (a10.match(/const HTML = \[([^\]]+)\]/) || [])[1] || '';
+  for (const f of html.filter(f => !f.startsWith('mobile/'))) ok(list.includes("'" + f + "'"), f + ': A10 CSP pārbaudē');
+  // Android bezsaistes lapa — bez skriptiem vispār
+  const off = fs.readFileSync(path.join(root, 'mobile', 'www', 'index.html'), 'utf8');
+  ok(!off.toLowerCase().includes('<script') && !off.toLowerCase().includes(' onload=') && !off.toLowerCase().includes(' onclick='), 'mobile/www/index.html: bez skriptiem');
+  // script-src katrā lapā: tikai 'self' un (pieteikšanās lapām) Turnstile — bez atslābinājumiem
+  const BAD = ["'unsafe-inline'", "'unsafe-eval'", "'unsafe-hashes'", "'wasm-unsafe-eval'", "'strict-dynamic'", '*', 'https:', 'http:', 'data:', 'blob:'];
+  for (const f of html.filter(f => !f.startsWith('mobile/'))) {
+    const h = fs.readFileSync(path.join(root, f), 'utf8');
+    const m = h.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/);
+    ok(m, f + ': CSP'); if (!m) continue;
+    const dir = Object.fromEntries(m[1].split(';').map(x => x.trim().split(/\s+/)).filter(x => x[0]).map(([k, ...v]) => [k, v]));
+    const ss = dir['script-src'] || dir['default-src'] || [];
+    for (const b of BAD) ok(!ss.includes(b), f + ': script-src bez ' + b);
+    ok(ss.every(x => x === "'self'" || x === 'https://challenges.cloudflare.com'), f + ': script-src tikai self (+ Turnstile): ' + ss.join(' '));
+    ok(!dir['script-src-elem'] && !dir['script-src-attr'], f + ': nav script-src-elem/attr apiešanas');
+  }
+  // Capacitor: dzīvā vietne caur https, navigācija — tikai pieteikšanās adrese, bez cleartext
+  const cap = JSON.parse(fs.readFileSync(path.join(root, 'mobile', 'capacitor.config.json'), 'utf8'));
+  eq(cap.server && cap.server.url, 'https://growlab.cc', 'server.url — https://growlab.cc');
+  ok(!cap.server.cleartext && cap.server.androidScheme === 'https', 'bez cleartext, https shēma');
+  eq((cap.server.allowNavigation || []).join(), 'celazimes.cloudflareaccess.com', 'allowNavigation — tikai Cloudflare Access');
+  const patch = fs.readFileSync(path.join(root, 'mobile', 'scripts', 'patch-android.js'), 'utf8');
+  ok(!['usesCleartextTraffic="true"', 'setWebContentsDebuggingEnabled(true)', 'MixedContentMode', 'MIXED_CONTENT_ALWAYS_ALLOW'].some(x => patch.includes(x)), 'patch-android.js: bez cleartext / jaukta satura / atkļūdošanas');
+  const rd = fs.readFileSync(path.join(root, 'mobile', 'README.md'), 'utf8');
+  ok(rd.includes('script-src` nekad neatslābināt') && rd.includes('fona atrašanās vietu'), 'mobile/README.md: kāpēc');
+});
+
 test('V. Sastrēgumi: anonīmi mērījumi, privātuma zonas, līmeņi, maršruta kavējums', () => {
   const T = require('../traffic.js');
   const lat0 = 56.95, lng0 = 24.10, cos = Math.cos(lat0 * Math.PI / 180);

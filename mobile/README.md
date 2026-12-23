@@ -15,6 +15,19 @@ Lietotne ielādē to pašu vietni — jauna vietnes versija lietotnē parādās 
 | `scripts/release-test.sh` | parakstītā laidiena ierīces tests: atjaunināšana virs iepriekšējās versijas, palaišana, App Links |
 | `www/index.html` | rāda tikai bez interneta |
 
+## Drošība: CSP `script-src` nekad neatslābināt (audits 21.12, ieteikums Nr. 31)
+
+Lietotne ielādē **dzīvo** growlab.cc ar Capacitor tiltu (`window.Capacitor.Plugins`): jebkurš skripts, kas izpildās lapā, var
+izsaukt spraudņus — arī **fona atrašanās vietu**. Tāpēc XSS vietnē Android lietotnē nozīmētu piekļuvi lietotāja GPS fonā.
+Aizsardzība — lapu drošības politika (CSP, `<meta http-equiv="Content-Security-Policy">` katrā lapā):
+
+- `script-src` — tikai `'self'` (+ Cloudflare Turnstile pieteikšanās lapām). **Nekad** `'unsafe-inline'`, `'unsafe-eval'`,
+  `*`, `https:`, `data:`, `blob:` vai CDN — arī ne „uz brīdi” vai „tikai testam”;
+- nav iekļautu (inline) skriptu un `on…=` atribūtu; jauna HTML lapa — ar to pašu CSP;
+- `capacitor.config.json`: `allowNavigation` — tikai pieteikšanās (Cloudflare Access) adrese; bez `cleartext`.
+
+To pārbauda `tests/run.js` („A10” un „21.12 audits Nr. 31”) — tests krīt, ja kāds no šiem nosacījumiem tiek pārkāpts.
+
 Būvē `.github/workflows/android.yml`: testa APK → **ierīces tests Android 14 emulatorā** → laidienu lapa
 https://github.com/RicardsL7/cela-zimes/releases/download/android-test/cela-zimes.apk (tikai, ja tests izdevās).
 
