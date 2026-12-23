@@ -2095,3 +2095,13 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
 - **Testi:** b1-quota-test.sql 8 (bez piekrišanas, atsaukta, kvota pie konta, nav konta id, tikai šodiena), run.js B1 serveris
   (JWT, Rīgas diena, HMAC ar sāli, nav IP, secība), b1-smoke (JWT + apikey, piekrišana `parking_photo`, `no_consent` → piekrišana).
   Zars pārbāzēts uz main; i18n lieki atslēgas un B17 skaits salaboti.
+
+## Z13 no audita 09.12 — b1-img (Wikimedia starpnieks) testa projektā (15.12.2026)
+
+- Pārbaudīts testa projektā (cela-zimes-test → Edge Functions, tikai skatīts): izvietotas 2 funkcijas — `b1-pilot` (pirms 14 d.)
+  un `b1-read` (pirms 5 d.). **`b1-img` nav** — nekas nav jādzēš. Produkcijā nekas nav skatīts / mainīts.
+- Kods `supabase/functions/b1-img` paliek (tikai pilottesta sagatavošanas atkārtošanai); b1-pilot/README.md — pārbaudes norāde.
+- `b1-pilot` (pilottesta funkcija) testa projektā **izdzēsta 16.12.2026 (īpašnieks)**. Testa projektā paliek tikai `b1-read`.
+  Kods `supabase/functions/b1-pilot` paliek repozitorijā (vajadzības gadījumā izvieto no jauna).
+- Ieraksts pārnests no PR #47 (tikai dokumenti) uz B1 zaru (#24) 23.12.2026; #47 aizvērts.
+
