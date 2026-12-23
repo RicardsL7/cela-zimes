@@ -75,7 +75,30 @@ function serve(port) {
   page.on('pageerror', e => logs.push('PAGEERROR: ' + String(e && e.stack || e).slice(0, 400)));
   page.on('console', m => { if (m.type() === 'error') logs.push('error: ' + m.text().slice(0, 200)); });
 
-  const step = m => process.stderr.write('[' + m + '] ');   // kur tests apstājās, ja apstājas
+  const T0 = Date.now();
+  const step = m => process.stderr.write('[' + m + ' ' + ((Date.now() - T0) / 1000).toFixed(1) + 's] ');   // kur tests apstājās, ja apstājas
+  // Diagnostika (nestabilitāte kopš 23.12): nepabeigtie pieprasījumi, lapas notikumi, service worker starti / beigas.
+  // Ja pārlāde iestrēgst — viss uz <OUT>-diag.json un stderr. Pārbaudes un gaidīšanas laiki nav mainīti.
+  const diag = { pending: new Map(), events: [], sw: [] };
+  const ev = (k, x) => { diag.events.push([((Date.now() - T0) / 1000).toFixed(2), k, x]); if (diag.events.length > 400) diag.events.shift(); };
+  ctx.on('request', r => diag.pending.set(r, { t: ((Date.now() - T0) / 1000).toFixed(2), m: r.method(), u: r.url().slice(0, 140), type: r.resourceType(), nav: r.isNavigationRequest() }));
+  ctx.on('requestfinished', r => diag.pending.delete(r));
+  ctx.on('requestfailed', r => { const f = r.failure(); if (r.isNavigationRequest() || /sw(-kill)?\.js/.test(r.url())) ev('requestfailed', r.url().slice(0, 100) + ' ' + (f && f.errorText)); diag.pending.delete(r); });
+  page.on('framenavigated', f => { if (f === page.mainFrame()) ev('navigated', f.url()); });
+  page.on('domcontentloaded', () => ev('domcontentloaded'));
+  page.on('load', () => ev('load'));
+  // Service worker starts / beidzas (Playwright notikumi; CDP sesija lapai traucē ctx.setOffline — paziņojums „Nav interneta” nerādās)
+  ctx.on('serviceworker', w => { const u = w.url().replace(base, '/'); diag.sw.push([((Date.now() - T0) / 1000).toFixed(2), 'start', u]); w.on('close', () => diag.sw.push([((Date.now() - T0) / 1000).toFixed(2), 'close', u])); });
+  const dumpDiag = async why => {
+    const pageState = await Promise.race([
+      page.evaluate(async () => ({ readyState: document.readyState, url: location.href, controller: !!navigator.serviceWorker.controller,
+        regs: (await navigator.serviceWorker.getRegistrations()).map(r => ({ a: r.active && r.active.state, w: r.waiting && r.waiting.state, i: r.installing && r.installing.state })),
+        caches: await caches.keys() })).catch(e => 'ERR ' + String(e).slice(0, 120)),
+      new Promise(r => setTimeout(() => r('lapa neatbild 5 s'), 5000))]);
+    const out = { why, at: ((Date.now() - T0) / 1000).toFixed(1), pageState, pending: [...diag.pending.values()], events: diag.events.slice(-80), sw: diag.sw.slice(-60) };
+    try { fs.writeFileSync(OUT + '-diag.json', JSON.stringify(out, null, 1)); } catch (e) { /* */ }
+    console.error('\nDIAGNOSTIKA (' + why + '):\n' + JSON.stringify(out, null, 1).slice(0, 12000));
+  };
   // 1) Ar tīklu
   await page.goto(base);
   step('goto');
@@ -164,7 +187,8 @@ function serve(port) {
   await page.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); if (r) await r.update(); }).catch(() => {});
   await page.waitForTimeout(4000);
   const navs = []; page.on('framenavigated', f => { if (f === page.mainFrame()) navs.push(f.url()); });
-  await page.reload();                                         // nākamā atvēršana — pwa.js reģistrē atkal; nedrīkst pārlādēt cilpā
+  step('kill-reload');
+  await page.reload().catch(async e => { await dumpDiag('avārijas izslēgšana — pārlāde: ' + String(e.message).split('\n')[0]); throw e; });   // nākamā atvēršana — pwa.js reģistrē atkal; nedrīkst pārlādēt cilpā
   await page.waitForTimeout(5000);
   res.killNavs = navs.length;
   res.kill = await page.evaluate(async () => ({ regs: (await navigator.serviceWorker.getRegistrations()).length, caches: await caches.keys() })).catch(e => 'ERR ' + e.message);

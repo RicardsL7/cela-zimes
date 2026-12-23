@@ -7594,6 +7594,10 @@ test('17.12: neviens tests nesasniedz produkcijas datubāzi — pārlūka testi 
   G.prodGuardState.escaped.length = before;   // paša pārbaudes mēģinājumi neskaitās
   const lg = fs.readFileSync(path.join(dir, 'prod-guard.js'), 'utf8');
   ok(lg.includes("'--host-resolver-rules=' + rule") && lg.includes('route.continue() / fallback()') && lg.includes('if (!code) process.exitCode = 1'), 'prod-guard: bloķē, aizstāj, krīt');
+  // 23.12 bezsaistes testa nestabilitāte — diagnostika: sargs pieraksta, kā „izbēgušais” pieprasījums beidzās
+  ok(lg.includes("f ? f.errorText : res ? 'atbilde ' + res.status() : 'bez atbildes'") && lg.includes('req.resourceType()'), 'prod-guard: izbēgušajam pieprasījumam — kā beidzās un veids');
+  const os_ = fs.readFileSync(path.join(dir, 'offline-smoke.js'), 'utf8');
+  ok(os_.includes("step('kill-reload')") && os_.includes("dumpDiag('avārijas izslēgšana — pārlāde: '") && os_.includes("OUT + '-diag.json'") && !os_.includes('newCDPSession'), 'offline-smoke: iestrēgusi avārijas izslēgšanas pārlāde → diagnostika (bez CDP sesijas lapai)');
 });
 
 testLate('10.12 A2: kartes stils neielādējas (OpenFreeMap kļūda / neatbild) → vienkāršā karte, GPS apstrāde nekrīt, ziņa lietotājam', async () => {

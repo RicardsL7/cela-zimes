@@ -42,7 +42,11 @@ async function guardContext(ctx, opt = {}) {
     if (!isProd(req.url()) || handled.has(req)) return;
     const res = await req.response().catch(() => null);
     if (res && res.headers()[MARK] === '1') return;                    // viltota atbilde caur CDP
-    state.escaped.push(req.method() + ' ' + req.url().split('?')[0]);
+    // Diagnostika (bezsaistes testa nestabilitāte, 23.12): kā pieprasījums beidzās — atbilde / kļūda (piem. net::ERR_ABORTED,
+    // ja to pārtrauca lapas pārlāde), resursa veids, vai no service worker. Pārbaudes iznākums nemainās.
+    const f = req.failure(), sw = (() => { try { return !!req.serviceWorker(); } catch (e) { return false; } })();
+    state.escaped.push(req.method() + ' ' + req.url().split('?')[0] + ' [' + (f ? f.errorText : res ? 'atbilde ' + res.status() : 'bez atbildes')
+      + ', ' + req.resourceType() + (sw ? ', service worker' : '') + ']');
   };
   ctx.on('requestfinished', check);
   ctx.on('requestfailed', check);

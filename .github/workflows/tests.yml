@@ -149,6 +149,8 @@ jobs:
             ${{ runner.temp }}/smoke-site.json
             ${{ runner.temp }}/offline-site.png
             ${{ runner.temp }}/offline-site.json
+            ${{ runner.temp }}/offline-diag.json
+            ${{ runner.temp }}/offline-site-diag.json
             ${{ runner.temp }}/gate-fit*
             ${{ runner.temp }}/ui-fit*
           if-no-files-found: ignore
