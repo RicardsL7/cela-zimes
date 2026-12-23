@@ -8378,7 +8378,8 @@ test('15.12 Z4: piekrišanas logs mazā ekrānā — kompaktāk zemos ekrānos, 
     const sr = fs.readFileSync(path.join(__dirname, '..', 'sign-read.js'), 'utf8'), pg = fs.readFileSync(path.join(__dirname, '..', 'park-gl.js'), 'utf8');
     const send = sr.slice(sr.indexOf('async function b1Send'), sr.indexOf('async function b1Send') + 500);
     ok(sr.includes("const B1_PERMITS_KEY = 'cz.b1.permits';") && !send.includes('ermit') && send.includes('JSON.stringify({ image: await b1Base64(blob) })'), 'atļaujas — tikai localStorage, netiek sūtītas');
-    ok(sr.includes('p.b1Img = URL.createObjectURL(blob);') && sr.includes('URL.revokeObjectURL(p.b1Img)') && pg.includes("if (typeof b1Forget === 'function') b1Forget(parkCur);"), 'foto tikai atmiņā līdz aizvēršanai');
+    ok(sr.includes('p.b1Img = URL.createObjectURL(blob);') && sr.includes('URL.revokeObjectURL(p.b1Img)') && pg.includes("if (parkCur && parkCur !== p && typeof b1Forget === 'function') b1Forget(parkCur);")
+      && (pg.match(/^\s+parkCur = /gm) || []).length === 1 && pg.includes('parkSetCur(null);                                   // B1: foto tikai atmiņā'), 'foto tikai atmiņā līdz aizvēršanai / citas vietas pārbaudei (audits 21.12 Nr. 10: parkCur maina tikai parkSetCur)');
     const sc = pg.slice(pg.indexOf('function parkSaveCar'), pg.indexOf('function parkSaveCar') + 600);
     ok(!sc.includes('b1Img'), 'mašīnas ierakstā foto nav');
     const P = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');

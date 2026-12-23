@@ -8,7 +8,13 @@
 const PARK_CAR_KEY = 'czCar';
 const PARK_LVL_COLOR = { ok: '#16a34a', warn: '#e8890c', no: '#e03131', unknown: '#7b8794' };
 let parkSeq = 0;
-let parkCur = null;          // { lat, lng, dir, own, ctx, verdict }
+let parkCur = null;          // { lat, lng, dir, own, ctx, verdict } — mainīt TIKAI ar parkSetCur
+// Audits 21.12 Nr. 10: B1 foto (p.b1Img, blob:) ir tikai atmiņā līdz rezultāta aizvēršanai — aizstājot vai aizverot kartīti,
+// iepriekšējā foto adrese tiek atsaukta (agrāk aizstājot palika līdz lapas aizvēršanai)
+function parkSetCur(p) {
+  if (parkCur && parkCur !== p && typeof b1Forget === 'function') b1Forget(parkCur);
+  parkCur = p;
+}
 let parkPin = null, carMarker = null, parkReminderTimer = null, parkTick = null;
 const parkOsmCache = new Map();
 
@@ -445,6 +451,7 @@ function parkStop(ctx, at) {
 // ---------- Pārbaude ----------
 async function parkCheck(lat, lng, opts = {}) {
   const seq = ++parkSeq;
+  parkSetCur(null);                                   // jauna pārbaude aizstāj iepriekšējo rezultātu (arī tā foto)
   const own = !!opts.own;
   const dirIn = opts.dir != null ? opts.dir : own ? state.heading : null;
   const acc = own && state.me && state.me.accuracy ? state.me.accuracy : (own ? 10 : 6);
@@ -469,7 +476,12 @@ async function parkCheck(lat, lng, opts = {}) {
     const ctx = parkContext(lat, lng, dirIn, osm, acc, mly);
     if (!osmDone) ctx.osmPending = true;
     const verdict = parkVerdict(ctx, new Date());
-    parkCur = { lat, lng, dir: ctx.dir, own, ctx, verdict, at: Date.now() };
+    // OSM ielādējās vēlāk (otrs finish): tā pati pārbaude — atjauno to pašu objektu, lai foto atbilde (b1) un tās nolasīšana,
+    // kas vēl notiek (sign-read.js salīdzina parkCur === p), nepazūd
+    if (parkCur && parkCur.seq === seq) {
+      parkCur.ctx = ctx; parkCur.dir = ctx.dir;
+      parkCur.verdict = parkCur.b1 && typeof b1Decide === 'function' ? b1Decide(ctx, parkCur.b1, new Date()) : verdict;
+    } else parkSetCur({ lat, lng, dir: ctx.dir, own, ctx, verdict, at: Date.now(), seq });
     parkRender();
     parkDrawZone();
     requestAnimationFrame(() => parkFrame(lat, lng));
@@ -558,7 +570,7 @@ function installParkGrip() {
 }
 function closeParkSheet() {
   parkSeq++;
-  if (typeof b1Forget === 'function') b1Forget(parkCur);              // B1: foto tikai atmiņā — līdz kartītes aizvēršanai
+  parkSetCur(null);                                   // B1: foto tikai atmiņā — līdz kartītes aizvēršanai; nolasīšana, kas vēl notiek, vairs neko nesaglabā
   $('parkSheet').hidden = true;
   document.documentElement.classList.remove('parking');
   clearInterval(parkTick);

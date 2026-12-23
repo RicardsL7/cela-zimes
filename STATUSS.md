@@ -2187,3 +2187,15 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
   versijas salīdzina skaitliski (`consents.js`) un serveris prasa versiju ≥ `b1_consent_min()` (b1-read-quota.sql, testa projektā
   palaists); kartīte mazos ekrānos ritinās; nelietotie `.b1-notice` stili izņemti. Testi: b1-smoke (cits konts, atsaukuma
   sinhronizācija), run.js (versijas 9 < 10), b1-quota-test.sql (+2).
+
+## Audits 21.12 Nr. 10 — B1 foto netiek atstāts atmiņā (zars `b1-forget`, bāze `b1-consent`, 22.12.2026)
+
+- Atradums (1. kārta, Vidējs): `parkCheck` aizstāja `parkCur` bez `b1Forget` — iepriekšējā foto `blob:` palika atmiņā līdz lapas
+  aizvēršanai; politika (apstiprinātais teksts (b)): „tiek izdzēsts, aizverot rezultātu”.
+- Pamatcēlonis: `parkCur` mainīja vairākās vietās bez kopīga noteikuma. Tagad (`park-gl.js`) to maina TIKAI `parkSetCur`, kas
+  atsauc iepriekšējā rezultāta foto: jauna pārbaude (citas vietas) un kartītes aizvēršana (`parkCur = null`). Atrasti un
+  izlaboti vēl divi tā paša cēloņa gadījumi: (1) kartīti aizver, kamēr foto vēl tiek nolasīts — agrāk atbilde pēc tam izveidoja
+  foto atmiņā slēgtai kartītei; (2) OSM ielādējas vēlāk (otrs `finish`) — agrāk jauns objekts pazaudēja foto atbildi un tās
+  nolasīšanu; tagad tā pati pārbaude atjauno to pašu objektu.
+- Testi: b1-smoke g) — citas vietas pārbaude atsauc iepriekšējo foto; aizverot nolasīšanas laikā foto netiek izveidots; run.js
+  (statiski: `parkCur =` tikai `parkSetCur`). Ar veco kodu krīt.

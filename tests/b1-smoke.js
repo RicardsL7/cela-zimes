@@ -67,6 +67,7 @@ function jpegInfo(b) {
         const h = sbh;
         if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: h });
         calls++; lastBody = JSON.parse(route.request().postData() || '{}'); lastHeaders = route.request().headers();
+        if (reply.delay) await new Promise(r => setTimeout(r, reply.delay));
         return route.fulfill({ status: reply.status || 200, body: JSON.stringify(reply.body), headers: h });
       }
       return route.fulfill({ status: 503, body: '', headers: { 'access-control-allow-origin': '*' } });
@@ -281,6 +282,27 @@ function jpegInfo(b) {
     res.steps.revokeReconciled = consents.slice(b3).some(c => c.kind === 'parking_photo' && c.accepted === false);
   }
   res.steps.calls = calls;
+  // g) Audits 21.12 Nr. 10: foto atmiņā izdzēsts arī, pārbaudot citu vietu (agrāk — tikai aizverot), un netiek izveidots, ja
+  //    kartīte aizvērta, kamēr foto vēl tiek nolasīts
+  await page.evaluate(() => { window.__rev = []; window.__mk = 0; const r = URL.revokeObjectURL.bind(URL), c = URL.createObjectURL.bind(URL);
+    URL.revokeObjectURL = u => { window.__rev.push(u); return r(u); }; URL.createObjectURL = b => { window.__mk++; return c(b); }; });
+  res.steps.otherPlaceForgets = await page.evaluate(() => {
+    const old = parkCur && parkCur.b1Img; if (!old) return 'nav foto';
+    parkCheck(parkCur.lat + 0.002, parkCur.lng + 0.002, { own: false });
+    return window.__rev.includes(old) && !(parkCur && parkCur.b1Img);
+  });
+  await page.waitForFunction(() => parkCur && !parkCur.b1 && document.querySelector('#parkBody .pk-photo'), null, { timeout: 30000 });
+  await page.evaluate(() => czFeatureConsentSave('parking_photo', true, { version: '1', via: 'test' }));
+  reply = { delay: 2500, body: { ok: true, prompt: 'p4', read: { unreadable: false, signs: [S({ kind: 'no_stopping' })] } } };
+  {
+    const callsBefore = calls;
+    await shoot();
+    await page.waitForFunction(() => document.querySelector('.b1-wait'), null, { timeout: 10000 });
+    const mk0 = await page.evaluate(() => { closeParkSheet(); return window.__mk; });
+    await page.waitForTimeout(3500);
+    res.steps.closedInFlight = await page.evaluate(m => window.__mk === m && !parkCur, mk0) && calls === callsBefore + 1;
+  }
+  reply = { body: { ok: true, prompt: 'p2', read: { unreadable: false, signs: [] } } };
   // 21.12: aizverot kartīti — foto atmiņā izdzēsts
   await page.evaluate(() => closeParkSheet());
   res.steps.photoForgotten = await page.evaluate(() => !parkCur || !parkCur.b1Img);
@@ -296,7 +318,7 @@ function jpegInfo(b) {
     && s.reasonFromPhoto && s.fineB1 && s.noticeOnce && s.yesUntil && s.reminder && s.carSaved && s.liveKeepsB1 && s.unsure && s.limitToast && s.calls === 8
     && s.cropShown && s.cropSent && s.cropLabel === 'Sūtīt iezīmēto' && /Par tumšu/.test(s.darkWarn || '') && s.darkNotSent && s.retakeSent
     && s.twoReminders === 'Atgādināt 07:15 un 23:45' && s.calTwo === 'Kalendārā (2)' && JSON.stringify(s.why) === '[2,1,true]' && JSON.stringify(s.carRems) === '["07:15","23:45"]' && s.noPhotoInCar
-    && s.noConsentBeforeAccept && s.settingsToggleOn && s.revokeSent && s.revokedLocal && s.revokedAsks && s.revokedNoSend && s.cancelNoConsent && s.authNeedsConsent && s.otherAccount && s.revokeReconciled && s.shopForm && s.shopForm.label === 'Veikals kā uz zīmes' && /veikala nosaukumu/.test(s.shopForm.err) && s.shopForm.saved === 0 && s.shopForm.saved2 === 1 && s.shopForm.stored && s.permitPrefill === 'DzĪB "Anniņmuižas nami"' && s.permitYes && /Anniņmuižas nami/.test(s.permitStored || '') && s.permitNotSent && s.permitsRow && s.photoForgotten
+    && s.noConsentBeforeAccept && s.settingsToggleOn && s.revokeSent && s.revokedLocal && s.revokedAsks && s.revokedNoSend && s.cancelNoConsent && s.authNeedsConsent && s.otherAccount && s.revokeReconciled && s.shopForm && s.shopForm.label === 'Veikals kā uz zīmes' && /veikala nosaukumu/.test(s.shopForm.err) && s.shopForm.saved === 0 && s.shopForm.saved2 === 1 && s.shopForm.stored && s.permitPrefill === 'DzĪB "Anniņmuižas nami"' && s.permitYes && /Anniņmuižas nami/.test(s.permitStored || '') && s.permitNotSent && s.permitsRow && s.photoForgotten && s.otherPlaceForgets === true && s.closedInFlight
     && s.sentJwt && s.consentSaved && s.noConsentAsks
     && !s.previewCsp.length && !res.errors.length;
   console.log(ok ? 'B1 tests: viss kārtībā' : 'B1 tests: KĻŪDA ' + JSON.stringify(res));
