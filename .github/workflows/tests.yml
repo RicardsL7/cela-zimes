@@ -116,6 +116,8 @@ jobs:
       - run: node tests/map-smoke.js . "$RUNNER_TEMP/smoke"
       - name: Bezsaistes režīms (B14)
         run: node tests/offline-smoke.js . "$RUNNER_TEMP/offline"
+      - name: Avārijas izslēgšana (tools/sw-kill.js) — atsevišķā procesā (23.12.2026)
+        run: node tests/sw-kill-smoke.js . "$RUNNER_TEMP/sw-kill"
       - name: Galamērķa meklēšana (08.12.2026) — ieteikumi rakstot, viens „Meklēt” (arī kompozīcija), pieskāriens → maršruts
         run: node tests/search-smoke.js . "$RUNNER_TEMP/search"
       - name: „Atrast tuvumā” (09.12.2026) — Latvijā nakts dati uzreiz; ārzemēs Photon → 2 s Overpass; neviens neatbild → paziņojums ≤ 6 s
@@ -129,6 +131,7 @@ jobs:
         run: |
           node tests/map-smoke.js "$RUNNER_TEMP/site" "$RUNNER_TEMP/smoke-site"
           node tests/offline-smoke.js "$RUNNER_TEMP/site" "$RUNNER_TEMP/offline-site"
+          node tests/sw-kill-smoke.js "$RUNNER_TEMP/site" "$RUNNER_TEMP/sw-kill-site"
       - uses: actions/upload-artifact@v6
         with:
           name: vietne
@@ -149,8 +152,8 @@ jobs:
             ${{ runner.temp }}/smoke-site.json
             ${{ runner.temp }}/offline-site.png
             ${{ runner.temp }}/offline-site.json
-            ${{ runner.temp }}/offline-diag.json
-            ${{ runner.temp }}/offline-site-diag.json
+            ${{ runner.temp }}/sw-kill.json
+            ${{ runner.temp }}/sw-kill-site.json
             ${{ runner.temp }}/gate-fit*
             ${{ runner.temp }}/ui-fit*
           if-no-files-found: ignore

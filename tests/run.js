@@ -7610,8 +7610,15 @@ test('17.12: neviens tests nesasniedz produkcijas datubāzi — pārlūka testi 
     eq(G.prodEscape(fr(null), fres(200, false)), 'POST https://' + PROD_HOST + '/rest/v1/rpc/traffic_now [atbilde 200, fetch]', 'īsta atbilde — mēģinājums');
   }
   ok(lg.includes("if (!res && f && f.errorText === 'net::ERR_ABORTED') return null;") && lg.includes('netlogEscapes(f)'), 'prod-guard: tīkla žurnāla pārbaude paliek (īsts savienojums tiktu noķerts)');
-  const os_ = fs.readFileSync(path.join(dir, 'offline-smoke.js'), 'utf8');
-  ok(os_.includes("step('kill-reload')") && os_.includes("dumpDiag('avārijas izslēgšana — pārlāde: '") && os_.includes("OUT + '-diag.json'") && !os_.includes('newCDPSession'), 'offline-smoke: iestrēgusi avārijas izslēgšanas pārlāde → diagnostika (bez CDP sesijas lapai)');
+  // 23.12 kritums B: avārijas izslēgšanas pārbaude — atsevišķā procesā (svaigs pārlūks, bez eksperimentālās service worker
+  // pārtveršanas un bez ctx.setOffline); pārbaudes tās pašas (0 reģistrāciju, cz-shell/data/tiles dzēsti, cz-api-v1 paliek,
+  // viena navigācija), abās CI vietās (avots un būvētā vietne)
+  const os_ = fs.readFileSync(path.join(dir, 'offline-smoke.js'), 'utf8'), sk = fs.readFileSync(path.join(dir, 'sw-kill-smoke.js'), 'utf8');
+  const wf = fs.readFileSync(path.join(dir, '..', '.github', 'workflows', 'tests.yml'), 'utf8');
+  ok(!os_.includes("tools', 'sw-kill.js'") && os_.includes('tests/sw-kill-smoke.js'), 'offline-smoke: izslēgšana pārcelta');
+  ok(sk.includes("delete process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS;") && !sk.includes('.setOffline(') && sk.includes("tools', 'sw-kill.js'"), 'sw-kill-smoke: bez pārtveršanas un tīkla emulācijas, īstais tools/sw-kill.js');
+  ok(sk.includes("res.kill.regs === 0 && !res.kill.caches.some(n => /^cz-(shell|data|tiles)-/.test(n)) && res.kill.caches.includes('cz-api-v1')") && sk.includes("res.killNavs === 1") && sk.includes("await page.waitForTimeout(4000)"), 'sw-kill-smoke: tās pašas pārbaudes un laiki');
+  ok(wf.includes('node tests/sw-kill-smoke.js . ') && wf.includes('node tests/sw-kill-smoke.js "$RUNNER_TEMP/site"'), 'CI: izslēgšana — avots un būvētā vietne');
 });
 
 testLate('10.12 A2: kartes stils neielādējas (OpenFreeMap kļūda / neatbild) → vienkāršā karte, GPS apstrāde nekrīt, ziņa lietotājam', async () => {
