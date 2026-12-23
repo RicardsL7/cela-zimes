@@ -63,3 +63,4 @@
 60 presence-3-viewers.sql
 61 grants-2-anon-exec.sql
 62 shop-3-anon-utc.sql
+63 client-errors-3-uuid.sql

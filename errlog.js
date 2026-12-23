@@ -1,7 +1,7 @@
 // Ceļa Zīmes — lietotnes kļūdu pieraksts (audits 2, B12).
 //
 // Kāpēc: par JavaScript kļūdām lietotāju pārlūkos īpašnieks citādi uzzina tikai, ja kāds pasaka.
-// Ko sūta (supabase/client-errors.sql → client_error): kļūdas veidu, attīrītu tekstu (bez e-pastiem, žetoniem, URL
+// Ko sūta (supabase/client-errors.sql → client_error): kļūdas veidu, attīrītu tekstu (bez UUID, e-pastiem, žetoniem, URL
 // parametriem, koordinātām un garām ciparu virknēm), faila nosaukumu (bez adreses parametriem), rindu, lietotnes versiju,
 // lapu (app/admin) un pārlūka nosaukumu ar galveno versiju. NESŪTA: lietotāja ID, atrašanās vietu, IP (serveris to
 // nesaglabā), lapas saturu. Lasāms tikai administrēšanas lapā (admin.html → Kļūdas), glabā 30 dienas.
@@ -14,6 +14,7 @@ const czErr = { sent: new Set(), count: 0 };
 
 function czErrScrub(t, max) {
   return String(t == null ? '' : t)
+    .replace(/[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}/g, '…')   // 21.12 Nr. 29: UUID (konta u. c. ID)
     .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '…')
     .replace(/eyJ[A-Za-z0-9_-]{8,}(\.[A-Za-z0-9_-]+)*/g, '…')
     .replace(/\b(sk|pk|rk|sb|whsec|acct|cus|pi|ch|re)_[A-Za-z0-9_]{6,}/g, '…')

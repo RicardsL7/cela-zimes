@@ -2387,6 +2387,15 @@ test('21.12 audits Nr. 19: ride-pay atgriešanās adrese — pēc URL daļām (n
   ok(ts.includes('const retOk = returnUrlOk(ret);') && !ts.includes('ret.startsWith('), 'ride-pay lieto returnUrlOk');
 });
 
+test('21.12 audits Nr. 29: kļūdu žurnāla tīrītājs aizvieto UUID (lietotnē un serverī — vienādi)', () => {
+  const E = require('../errlog.js');
+  eq(E.czErrScrub('ride 5b620000-0000-4000-8000-0000000000a1 nav; offer 5B62ABCD-1234-4ABC-9DEF-ABCDEF012345 atcelts', 300), 'ride … nav; offer … atcelts', 'UUID mazie/lielie burti');
+  eq(E.czErrScrub('id=x 12345678-1234-1234-1234-123456789012 beigas', 300), 'id=x … beigas', 'UUID ar cipariem — pilnībā, ne pa daļām');
+  eq(E.czErrScrub('a@b.lv 56.95123 rinda 42', 300), '… … rinda 42', 'pārējais kā līdz šim');
+  const sql = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'client-errors-3-uuid.sql'), 'utf8');
+  ok(sql.includes("'[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}', '…', 'g')") && fs.readFileSync(path.join(__dirname, '..', 'errlog.js'), 'utf8').includes('/[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}/g'), 'tā pati izteiksme serverī (Nr. 63) un lietotnē');
+});
+
 test('V. Sastrēgumi: anonīmi mērījumi, privātuma zonas, līmeņi, maršruta kavējums', () => {
   const T = require('../traffic.js');
   const lat0 = 56.95, lng0 = 24.10, cos = Math.cos(lat0 * Math.PI / 180);

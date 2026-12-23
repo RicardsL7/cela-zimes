@@ -146,6 +146,9 @@ STEPS=(
   # Nr. 62 (audits 21.12 Nr. 22): veikals bez konta — UTC, koordinātām netic; palaižama atkārtoti
   s:shop-3-anon-utc.sql s:shop-3-anon-utc.sql
   t:shop-anon-utc-test.sql t:grants-test.sql
+  # Nr. 63 (audits 21.12 ieteikums Nr. 29): kļūdu tīrītājs — UUID; palaižama atkārtoti
+  s:client-errors-3-uuid.sql s:client-errors-3-uuid.sql
+  t:client-errors-uuid-test.sql t:grants-test.sql
 )
 
 fail=0; pass=0

@@ -73,7 +73,8 @@ exp_mig(seq, name) as (values
   (59, 'reports-6-passes-cleanup.sql'),
   (60, 'presence-3-viewers.sql'),
   (61, 'grants-2-anon-exec.sql'),
-  (62, 'shop-3-anon-utc.sql')
+  (62, 'shop-3-anon-utc.sql'),
+  (63, 'client-errors-3-uuid.sql')
 ),
 exp_fn(sig, h, secdef) as (values
   ('account_alias_ok(old_id uuid, new_id uuid)', '5d3cd15fa3ad944c76d4cb86de68bbfc', true),
@@ -114,7 +115,7 @@ exp_fn(sig, h, secdef) as (values
   ('cz_radar_votes_cleanup()', '3a0746e282cd456da6655fb618d0bc2d', true),
   ('cz_report_pairs_cleanup()', 'a6933b690bfe33c957f305174b618dd9', true),
   ('cz_ring_dist_m(lat double precision, lng double precision, pts double precision[])', '1f1d5306acf0c11275ec36e076e1562c', false),
-  ('cz_scrub(t text, maxlen integer)', '82299f327d1c105e4506adc373aa0b9b', false),
+  ('cz_scrub(t text, maxlen integer)', 'fc42b086552029d2b0171b62c49a652f', false),
   ('cz_sign_checks_cleanup()', 'bf281ea974467cff3bf1484c81894924', true),
   ('cz_taxi_ok(lat double precision, lng double precision)', '813098276e910c20240d9f7b16f702a5', true),
   ('cz_tz_at(lat double precision, lng double precision)', '26575eca3e62cc605e09292bdc07eaa6', true),

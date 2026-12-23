@@ -1937,3 +1937,9 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
 - `supabase/shop-3-anon-utc.sql` (Nr. 62): koordinātas tikai kontam; bez konta — UTC diena. Saskan ar #65 (bez konta vietu nesūta,
   īpašnieka lēmums A — maiņas laiks telefona laikā). Kontam — kā Nr. 55.
 - Tests: `tests/shop-anon-utc-test.sql` (2; ar Nr. 55 krīt). `shop-tz-test.sql` (Nr. 55 uzvedība) — tā vietā, pirms Nr. 62.
+
+## Audits 21.12 Nr. 29 (ieteikums) — kļūdu tīrītājs aizvieto UUID (SQL Nr. 63, zars `errlog-uuid`, bāze `shop-anon-utc`, 22.12.2026)
+
+- `cz_scrub` (serverī, Nr. 63) un `errlog.js` (lietotnē): UUID → „…”, pirms pārējiem aizvietojumiem (citādi garā ciparu virkne
+  UUID iekšā tika aizvietota tikai daļēji). Jau saglabātās kļūdas netiek pārrakstītas (30 dienas).
+- Testi: `tests/client-errors-uuid-test.sql` (5), run.js „21.12 audits Nr. 29” (ar veco kodu krīt).
