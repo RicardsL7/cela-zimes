@@ -1650,5 +1650,9 @@
   "„Taksis” vēl nav pieejams — izvēlies „Pa ceļam”.": "“Taxi” is not available yet — choose “Along the way”.",
   "Taksometra pasūtījumiem vajag pārbaudītu pārvadātāja licenci.": "Taxi requests need a verified carrier licence.",
   "Divi braucienu veidi: „Pa ceļam” (kopbrauciens) un „Taksis” (tikai licencēti pārvadātāji, pašlaik Latvijā); „Kopā” tagad saucas „Braucieni”.": "Two kinds of rides: “Along the way” (shared ride) and “Taxi” (licensed carriers only, currently in Latvia); “Together” is now called “Rides”.",
-  "Nav interneta — karte šai vietai nav saglabāta. Redzama tikai tava atrašanās vieta.": "No internet — the map for this place isn't saved. Only your location is shown."
+  "Nav interneta — karte šai vietai nav saglabāta. Redzama tikai tava atrašanās vieta.": "No internet — the map for this place isn't saved. Only your location is shown.",
+  "Kopbraucieni un maksājumi — no 18 gadiem": "Shared rides and payments — 18+ only",
+  "Gan šoferim, gan pasažierim jābūt vismaz 18 gadus vecam.": "Both the driver and the passenger must be at least 18 years old.",
+  "Man ir vismaz 18 gadu": "I am at least 18 years old",
+  "Turpināt": "Continue"
 };

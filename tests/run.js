@@ -2329,6 +2329,39 @@ test('21.12 audits Nr. 2: veikals sūta vietu tikai ar kontu un tikai atverot ve
   ok(fs.readFileSync(path.join(__dirname, '..', 'i18n-en.js'), 'utf8').includes('"Jauns piedāvājums {*} (pēc {*})": "New offer at {*} (in {*})"'), 'EN tulkojums');
 });
 
+test('21.12 audits Nr. 24: Braucieni — 18+ apstiprinājums pirms konta un datiem', async () => {
+  const ui = fs.readFileSync(path.join(__dirname, '..', 'rides-ui.js'), 'utf8');
+  const fn = name => { const i = ui.indexOf((name.startsWith('async ') ? '' : 'function ') + name + '('); ok(i >= 0, name); return ui.slice(i, ui.indexOf('\n}\n', i) + 2); };
+  const mem = {}, ls = { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); } };
+  let made = 0;
+  const rides = { ready: true, store: { hasAccount: () => made > 0, ensureAccount: async () => { made++; } } };
+  const env = new Function('rides', 'localStorage', 'ridesRender', 'ridesRefresh', 'ridesSignedOut',
+    "const RIDES_ADULT_KEY = 'cz.rides.adult';\n" + fn('ridesAdultOk') + fn('ridesAdultSave') + fn('async function ridesEnsureAccount').replace(/^async function /, 'async function ')
+    + '\nreturn { ridesAdultOk, ridesAdultSave, ridesEnsureAccount };');
+  const E = env(rides, ls, () => {}, async () => {}, () => false);
+  eq(E.ridesAdultOk(), false, 'sākumā — nav apstiprināts');
+  await E.ridesEnsureAccount();
+  eq(made, 0, 'bez 18+ konts netiek veidots');
+  E.ridesAdultSave();
+  eq(mem['cz.rides.adult'], '1', 'apstiprinājums saglabāts ierīcē');
+  await E.ridesEnsureAccount();
+  eq(made, 1, 'pēc 18+ — konts kā parasti');
+  const E2 = env({ store: rides.store }, ls, () => {}, async () => {}, () => false);
+  eq(E2.ridesAdultOk(), true, 'nākamreiz (jauna sesija) vairs nejautā');
+  const broken = { getItem: () => { throw new Error('private'); }, setItem: () => { throw new Error('private'); } }, r3 = { store: rides.store };
+  const E3 = env(r3, broken, () => {}, async () => {}, () => false);
+  eq(E3.ridesAdultOk(), false, 'privātais režīms: nav apstiprināts'); E3.ridesAdultSave(); eq(E3.ridesAdultOk(), true, 'privātais režīms: šai sesijai derīgs');
+  const open = fn('ridesOpen'), render = fn('ridesRender');
+  ok(open.indexOf('if (!ridesAdultOk()) return;') > 0 && open.indexOf('if (!ridesAdultOk()) return;') < open.indexOf('ridesEnsureAccount()'), 'ridesOpen: pirms konta/datiem — 18+');
+  ok(render.indexOf('ridesAdultView()') > 0 && render.indexOf('ridesAdultView()') < render.indexOf('ridesAccountView()') && render.indexOf('ridesAdultView()') < render.indexOf('ridesProfileForm()'), 'ridesRender: rūtiņa pirms konta un profila');
+  const view = fn('ridesAdultView');
+  ok(view.includes("type: 'checkbox'") && view.includes('disabled: true') && view.includes('go.disabled = !box.checked') && view.includes("href: 'terms.html'"), 'rūtiņa; „Turpināt” tikai ar atzīmi; saite uz noteikumiem');
+  const en = fs.readFileSync(path.join(__dirname, '..', 'i18n-en.js'), 'utf8'), ru = fs.readFileSync(path.join(__dirname, '..', 'i18n-ru.js'), 'utf8');
+  for (const k of ['Kopbraucieni un maksājumi — no 18 gadiem', 'Man ir vismaz 18 gadu', 'Turpināt']) ok(en.includes('"' + k + '"') && ru.includes('"' + k + '"'), 'EN/RU: ' + k);
+  const e2e = fs.readFileSync(path.join(__dirname, 'e2e', 'rides-flow.js'), 'utf8');
+  ok(e2e.includes("'#rAdult'") && e2e.includes('konts izveidots pirms 18+ apstiprinājuma'), 'e2e: 18+ solis abiem cilvēkiem');
+});
+
 test('V. Sastrēgumi: anonīmi mērījumi, privātuma zonas, līmeņi, maršruta kavējums', () => {
   const T = require('../traffic.js');
   const lat0 = 56.95, lng0 = 24.10, cos = Math.cos(lat0 * Math.PI / 180);

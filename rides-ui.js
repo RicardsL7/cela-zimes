@@ -33,6 +33,34 @@ try { rides.summarySeen = JSON.parse(localStorage.getItem('cz.rides.summarySeen'
 // F12: noraidītie piedāvājumi — „Labi” nospiestie un brīdis, kad lietotne noraidījumu pamanīja (ja datubāzē nav responded_at)
 try { rides.declOk = JSON.parse(localStorage.getItem('cz.rides.declOk') || '[]'); } catch { rides.declOk = []; }
 try { rides.declSeen = JSON.parse(localStorage.getItem('cz.rides.declSeen') || '{}'); } catch { rides.declSeen = {}; }
+// Audits 21.12 Nr. 24: noteikumi (3. p.) — kopbraucieni un maksājumi tikai no 18 gadiem. Pirmo reizi atverot „Braucieni”,
+// pirms tiek izveidots konts vai ielādēti dati, — viena rūtiņa „Man ir vismaz 18 gadu”. Atceras šajā ierīcē.
+const RIDES_ADULT_KEY = 'cz.rides.adult';
+function ridesAdultOk() {
+  if (rides.adult) return true;
+  try { return localStorage.getItem(RIDES_ADULT_KEY) === '1'; } catch { return false; }
+}
+function ridesAdultSave() {
+  rides.adult = true;                                                        // arī privātajā režīmā (bez localStorage) — šai sesijai
+  try { localStorage.setItem(RIDES_ADULT_KEY, '1'); } catch { /* */ }
+}
+function ridesAdultView() {
+  const box = rEl('input', { type: 'checkbox', id: 'rAdult' });
+  const go = rEl('button', { class: 'btn primary', type: 'button', text: 'Turpināt', disabled: true, onclick: () => {
+    if (!box.checked) return;
+    ridesAdultSave();
+    ridesOpen(true);                                                         // tagad — konts un dati kā parasti
+    ridesRender(true);
+  } });
+  box.addEventListener('change', () => { go.disabled = !box.checked; });
+  return rEl('div', { class: 'r-form r-adult' },
+    rEl('b', { text: 'Kopbraucieni un maksājumi — no 18 gadiem' }),
+    rEl('p', { class: 'r-lead', text: 'Gan šoferim, gan pasažierim jābūt vismaz 18 gadus vecam.' }),
+    rEl('label', { class: 'r-check', for: 'rAdult' }, box, ' Man ir vismaz 18 gadu'),
+    rEl('div', { class: 'r-actions' },
+      rEl('button', { class: 'btn ghost', type: 'button', text: 'Atcelt', onclick: () => ridesOpen(false) }), go),
+    rEl('p', { class: 'fine' }, rEl('a', { href: 'terms.html', target: '_blank', rel: 'noopener', text: 'Lietošanas noteikumi' })));
+}
 
 function rEl(tag, attrs = {}, ...kids) {
   const el = document.createElement(tag);
@@ -77,6 +105,7 @@ async function ridesInit() {
 }
 // Pirmo reizi atverot „Kopā” — izveido (anonīmu) kontu; ja lietotājs bija izrakstījies — piedāvā pieslēgties.
 async function ridesEnsureAccount() {
+  if (!ridesAdultOk()) return;                                               // Nr. 24: konts tikai pēc 18+ apstiprinājuma
   if (!rides.ready || !rides.store || rides.store.hasAccount() || rides.accountBusy) return;
   if (ridesSignedOut()) { rides.accountView = true; ridesRender(true); return; }
   rides.accountBusy = true; ridesRender(true);
@@ -137,6 +166,7 @@ function ridesOpen(open) {
     $('ridesBtn').classList.remove('has-news');
     for (const id of ['settings', 'reportSheet', 'placesSheet']) { const el = $(id); if (el) el.hidden = true; }
     ridesTab(rides.tab);
+    if (!ridesAdultOk()) return;                                             // Nr. 24: vispirms 18+ (ridesRender rāda rūtiņu)
     if (rides.ready && rides.store.hasAccount && !rides.store.hasAccount() && !rides.accountView) ridesEnsureAccount(); else ridesRefresh(false);
   } else ridesMarkers([]);
 }
@@ -310,6 +340,7 @@ function ridesRender(force = false) {
     body.append(rEl('p', { class: 'fine', text: 'Kopbraucieni pašlaik nav pieejami (nav savienojuma ar serveri). Pamēģini vēlāk.' }));
     return;
   }
+  if (!ridesAdultOk()) return body.append(ridesAdultView());                 // Nr. 24: pirms konta un datiem
   if (rides.accountView) return body.append(ridesAccountView());
   if (!rides.store.hasAccount()) {
     if (rides.accountBusy) return body.append(rEl('p', { class: 'fine', text: 'Sagatavo kontu…' }));

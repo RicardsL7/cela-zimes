@@ -1878,3 +1878,11 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
 - Serveris un SQL nav mainīti. Tests: run.js „21.12 audits Nr. 2” (4 gadījumi; ar veco kodu krīt).
 - Īpašnieka lēmums A (22.12.2026): bez konta piedāvājums mainās servera dienā (UTC) — taimeris rāda maiņas brīdi telefona laikā,
   „Jauns piedāvājums 02:00 (pēc 1:23:45)” (`shopLocalTime`); telefona pusnaktī — kā agrāk. Serverim netiek sūtīta ne vieta, ne josla.
+## Audits 21.12 Nr. 24 — Braucieni: 18+ apstiprinājums (zars `rides-18`, bāze `main`, 22.12.2026)
+
+- Pamatcēlonis: noteikumi (3. p.) prasa 18+ kopbraucieniem un maksājumiem, bet lietotne, pirmo reizi atverot „Braucieni”, uzreiz
+  izveidoja (anonīmu) kontu un ielādēja datus — vecums netika apstiprināts nekur.
+- `rides-ui.js`: `ridesAdultOk/ridesAdultSave/ridesAdultView` — rūtiņa „Man ir vismaz 18 gadu”, „Turpināt” aktīvs tikai ar atzīmi;
+  pirms tam `ridesOpen` neveido kontu un neielādē datus, `ridesEnsureAccount` atsakās, `ridesRender` rāda tikai rūtiņu. Atceras ierīcē
+  (`cz.rides.adult`); privātajā režīmā — šai sesijai. EN/RU tulkojumi; 320 px pārbaudīts. Noteikumu teksts nav mainīts.
+- Testi: run.js „21.12 audits Nr. 24” (ar veco kodu krīt); e2e `rides-flow.js` — abi cilvēki iziet 18+ soli, konts netiek izveidots pirms tā.

@@ -116,6 +116,12 @@ function step(name, ok, detail = '') {
     await ok('pasažieris: „Braucieni” → anonīms konts (Auth) → profila forma', async () => {
       await ready(P);
       await P.locator('#ridesBtn').click();
+      // Audits 21.12 Nr. 24: vispirms 18+ rūtiņa; konts vēl nav izveidots, „Turpināt” bez atzīmes nestrādā
+      await P.locator('#rAdult').waitFor({ timeout: T });
+      if (await P.evaluate(() => rides.store.hasAccount())) throw new Error('konts izveidots pirms 18+ apstiprinājuma');
+      if (!(await body(P).getByRole('button', { name: 'Turpināt', exact: true }).isDisabled())) throw new Error('„Turpināt” aktīvs bez atzīmes');
+      await P.locator('#rAdult').check();
+      await click(P, 'Turpināt');
       await P.locator('#rpName').waitFor({ timeout: T });
     });
     const pid = await userId(P);
@@ -146,6 +152,8 @@ function step(name, ok, detail = '') {
       await D.locator('#consentGate button[data-act="accept"]').click({ timeout: T });
       await ready(D);
       await D.locator('#ridesBtn').click();
+      await D.locator('#rAdult').check({ timeout: T });                       // Nr. 24: 18+
+      await click(D, 'Turpināt');
       await D.locator('#tabDrive').click();
       await D.locator('#rpName').waitFor({ timeout: T });
       await D.fill('#rpName', 'Jānis'); await D.fill('#rpPhone', '+371 20000002'); await D.fill('#rpCar', 'pelēka Škoda');
