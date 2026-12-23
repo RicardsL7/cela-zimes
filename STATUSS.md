@@ -1943,3 +1943,10 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
 - `cz_scrub` (serverī, Nr. 63) un `errlog.js` (lietotnē): UUID → „…”, pirms pārējiem aizvietojumiem (citādi garā ciparu virkne
   UUID iekšā tika aizvietota tikai daļēji). Jau saglabātās kļūdas netiek pārrakstītas (30 dienas).
 - Testi: `tests/client-errors-uuid-test.sql` (5), run.js „21.12 audits Nr. 29” (ar veco kodu krīt).
+
+## Audits 21.12 Nr. 30 (ieteikums) — braucienu aptuvenā vieta metros (SQL Nr. 64, zars `rides-round`, bāze `errlog-uuid`, 22.12.2026)
+
+- Garums tika noapaļots grādos: šoferu sarakstā 1/60° (Rīgā ≈ 1,0 km, Tromsē ≈ 0,6 km), dzēsta konta brauciena ierakstā 1/100°
+  (Tromsē ≈ 0,4 km). `cz_coarse_lng`: solis = 0,01° platuma (~1,1 km) metros pie noapaļotā platuma → visur ~1,1 × 1,1 km.
+  `ride_requests_open/coarse`, `ride_profile_erase`. Jau saglabātie ieraksti nemainās. Politikas teksts (~1 km) der bez izmaiņām.
+- Tests: `tests/coarse-metres-test.sql` (8; ar Nr. 63 krīt).

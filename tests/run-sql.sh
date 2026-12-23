@@ -149,6 +149,9 @@ STEPS=(
   # Nr. 63 (audits 21.12 ieteikums Nr. 29): kļūdu tīrītājs — UUID; palaižama atkārtoti
   s:client-errors-3-uuid.sql s:client-errors-3-uuid.sql
   t:client-errors-uuid-test.sql t:grants-test.sql
+  # Nr. 64 (audits 21.12 ieteikums Nr. 30): braucienu aptuvenā vieta metros; palaižama atkārtoti
+  s:rides-23-coarse-metres.sql s:rides-23-coarse-metres.sql
+  t:coarse-metres-test.sql t:grants-test.sql
 )
 
 fail=0; pass=0
