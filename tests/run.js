@@ -7596,6 +7596,20 @@ test('17.12: neviens tests nesasniedz produkcijas datubāzi — pārlūka testi 
   ok(lg.includes("'--host-resolver-rules=' + rule") && lg.includes('route.continue() / fallback()') && lg.includes('if (!code) process.exitCode = 1'), 'prod-guard: bloķē, aizstāj, krīt');
   // 23.12 bezsaistes testa nestabilitāte — diagnostika: sargs pieraksta, kā „izbēgušais” pieprasījums beidzās
   ok(lg.includes("f ? f.errorText : res ? 'atbilde ' + res.status() : 'bez atbildes'") && lg.includes('req.resourceType()'), 'prod-guard: izbēgušajam pieprasījumam — kā beidzās un veids');
+  // 23.12 kritums A: pieprasījums, ko pārtrauca lapas pārlāde (net::ERR_ABORTED, bez atbildes), nav mēģinājums sasniegt
+  // produkciju (agrāk — kļūdaini „TESTS MĒĢINĀJA SASNIEGT…”); pārējais — joprojām mēģinājums
+  const fr = (failure, res, sw) => ({ url: () => 'https://' + PROD_HOST + '/rest/v1/rpc/traffic_now?x=1', method: () => 'POST', resourceType: () => 'fetch',
+    failure: () => failure ? { errorText: failure } : null, serviceWorker: () => sw ? {} : null, _res: res });
+  const fres = (status, fake) => ({ status: () => status, headers: () => fake ? { 'x-cz-test-fake': '1' } : {} });
+  ok(typeof G.prodEscape === 'function', 'prod-guard: prodEscape eksportēts');
+  if (typeof G.prodEscape === 'function') {
+    eq(G.prodEscape(fr('net::ERR_ABORTED'), null), null, 'pārlādes pārtraukts (net::ERR_ABORTED, bez atbildes) — nav mēģinājums');
+    eq(G.prodEscape(fr(null), fres(503, true)), null, 'viltota atbilde (CDP) — nav mēģinājums');
+    eq(G.prodEscape(fr('net::ERR_NAME_NOT_RESOLVED'), null), 'POST https://' + PROD_HOST + '/rest/v1/rpc/traffic_now [net::ERR_NAME_NOT_RESOLVED, fetch]', 'adrese neatrisinājās — mēģinājums');
+    eq(G.prodEscape(fr('net::ERR_FAILED', null, true), null), 'POST https://' + PROD_HOST + '/rest/v1/rpc/traffic_now [net::ERR_FAILED, fetch, service worker]', 'cita kļūda (service worker) — mēģinājums');
+    eq(G.prodEscape(fr(null), fres(200, false)), 'POST https://' + PROD_HOST + '/rest/v1/rpc/traffic_now [atbilde 200, fetch]', 'īsta atbilde — mēģinājums');
+  }
+  ok(lg.includes("if (!res && f && f.errorText === 'net::ERR_ABORTED') return null;") && lg.includes('netlogEscapes(f)'), 'prod-guard: tīkla žurnāla pārbaude paliek (īsts savienojums tiktu noķerts)');
   const os_ = fs.readFileSync(path.join(dir, 'offline-smoke.js'), 'utf8');
   ok(os_.includes("step('kill-reload')") && os_.includes("dumpDiag('avārijas izslēgšana — pārlāde: '") && os_.includes("OUT + '-diag.json'") && !os_.includes('newCDPSession'), 'offline-smoke: iestrēgusi avārijas izslēgšanas pārlāde → diagnostika (bez CDP sesijas lapai)');
 });

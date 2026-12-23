@@ -37,16 +37,25 @@ function wrapRoute(route) {
   } });
 }
 
+// Vai produkcijas pieprasījums, ko testa maršruts nav atbildējis, ir mēģinājums sasniegt produkciju → apraksts vai null.
+// 23.12.2026 (bezsaistes testa nestabilitāte): net::ERR_ABORTED — pieprasījumu pārtrauca pārlūks (lapas pārlāde / aizvēršana),
+// pirms tas sasniedza testa maršrutu vai tīklu; tas nav mēģinājums. Ja pārlūks tomēr būtu sācis īstu savienojumu, to
+// pieraksta tīkla žurnāls (netlogEscapes — URL_REQUEST_START_JOB), un tests krīt kā līdz šim; produkcijas adrese pārlūkā
+// turklāt neatrisinās (--host-resolver-rules).
+function prodEscape(req, res) {
+  if (res && res.headers()[MARK] === '1') return null;                 // viltota atbilde caur CDP
+  const f = req.failure();
+  if (!res && f && f.errorText === 'net::ERR_ABORTED') return null;
+  const sw = (() => { try { return !!req.serviceWorker(); } catch (e) { return false; } })();
+  return req.method() + ' ' + req.url().split('?')[0] + ' [' + (f ? f.errorText : res ? 'atbilde ' + res.status() : 'bez atbildes')
+    + ', ' + req.resourceType() + (sw ? ', service worker' : '') + ']';
+}
+
 async function guardContext(ctx, opt = {}) {
   const check = async req => {
     if (!isProd(req.url()) || handled.has(req)) return;
-    const res = await req.response().catch(() => null);
-    if (res && res.headers()[MARK] === '1') return;                    // viltota atbilde caur CDP
-    // Diagnostika (bezsaistes testa nestabilitāte, 23.12): kā pieprasījums beidzās — atbilde / kļūda (piem. net::ERR_ABORTED,
-    // ja to pārtrauca lapas pārlāde), resursa veids, vai no service worker. Pārbaudes iznākums nemainās.
-    const f = req.failure(), sw = (() => { try { return !!req.serviceWorker(); } catch (e) { return false; } })();
-    state.escaped.push(req.method() + ' ' + req.url().split('?')[0] + ' [' + (f ? f.errorText : res ? 'atbilde ' + res.status() : 'bez atbildes')
-      + ', ' + req.resourceType() + (sw ? ', service worker' : '') + ']');
+    const e = prodEscape(req, await req.response().catch(() => null));
+    if (e) state.escaped.push(e);
   };
   ctx.on('requestfinished', check);
   ctx.on('requestfailed', check);
@@ -145,4 +154,4 @@ process.on('exit', code => {
   }
 });
 
-module.exports = { netlogEscapes, PROD_HOST, guardedLaunch, guardContext, guardNode, prodGuardState: state, isProd };
+module.exports = { prodEscape, netlogEscapes, PROD_HOST, guardedLaunch, guardContext, guardNode, prodGuardState: state, isProd };
