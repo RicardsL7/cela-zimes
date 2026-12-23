@@ -1824,3 +1824,12 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
   saka, ka Nominatim saņem tikai ierakstīto tekstu. Labots kodā (politika nav mainīta): centrs 0,1° (~10 km) režģī, viewbox
   ±0,4° × ±0,25°, `bounded=0` — tikai priekšroka tuvākajām vietām, rezultāti nemainās.
 - Tests: run.js „21.12 audits Nr. 9” (ar veco kodu krīt).
+## Audits 21.12 Nr. 1 — mūsu serverim apgabals režģī, ne precīzs GPS punkts (zars `coarse-bbox`, 22.12.2026)
+
+- Atradums (2. kārta, R2-02): karte seko braucējam, tāpēc `report_list`, `traffic_now` un `radar_list_area` apgabala centrs bija
+  tieši GPS punkts (4 zīmes, ~10 m) — arī bez konta. Labots kodā (politika nav mainīta).
+- `geo.js` `czGridBox` — malas režģī UZ ĀRU (0,01° ≈ 1 km; apgabals tikai paplašinās, neviens rezultāts nepazūd).
+  `reports.js` `reportBBox` (≤ 2,97° × 7,97° + režģis < 3° × 8°), `traffic-gl.js` kartes un maršruta apgabals (≤ 0,57° / 0,56° +
+  režģis < 0,6°), `app-gl.js` `radarListAround` — centrs 0,1° (~10 km) režģī. Serveris un SQL nav mainīti.
+- Testi: run.js „21.12 audits Nr. 1” (ar veco kodu krīt); pārlūka zonde: `report_list {56.94, 24.09, 56.96, 24.12}`,
+  `radar_list_area` centrs 57,0 / 24,1.

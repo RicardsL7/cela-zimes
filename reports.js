@@ -91,7 +91,7 @@ function reportInfo(it, now = Date.now()) {
 // Kartes apgabals pieprasījumam (K4 — jebkur pasaulē): nedaudz plašāks par redzamo, bet ne lielāks par servera robežu
 // (report_list: ≤ 3° × 8°) — tālu attālinot, ap ekrāna centru. Pāri antimeridiānam (Fidži) — divi apgabali.
 // → [{ min_lat, min_lng, max_lat, max_lng }, …] vai null
-const REPORT_BOX_MAX_LAT = 2.98, REPORT_BOX_MAX_LNG = 7.98;
+const REPORT_BOX_MAX_LAT = 2.97, REPORT_BOX_MAX_LNG = 7.97;   // + režģis (czGridBox) — vēl < 3° × 8°
 function reportBBox(b, pad = 0.25) {
   let { s, w, n, e } = b || {};
   if (![s, w, n, e].every(Number.isFinite) || s >= n) return null;
@@ -102,6 +102,8 @@ function reportBBox(b, pad = 0.25) {
   if (e - w > REPORT_BOX_MAX_LNG) { const c = (w + e) / 2; w = c - REPORT_BOX_MAX_LNG / 2; e = c + REPORT_BOX_MAX_LNG / 2; }
   s = Math.max(-90, s); n = Math.min(90, n);
   if (s >= n) return null;
+  // Audits 21.12 Nr. 1: malas režģī uz āru (~1 km) — serveris neredz precīzu vietu (karte seko braucējam)
+  if (typeof czGridBox === 'function') [s, w, n, e] = czGridBox([s, w, n, e]);
   const out = czBboxSplit([s, w, n, e])
     .map(([S, W, N, E]) => ({ min_lat: +S.toFixed(4), min_lng: +W.toFixed(4), max_lat: +N.toFixed(4), max_lng: +E.toFixed(4) }))
     .filter(x => x.max_lng > x.min_lng);

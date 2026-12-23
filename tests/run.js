@@ -2126,6 +2126,44 @@ test('21.12 audits Nr. 9: Nominatim — meklēšanas apgabals 0,1° režģī (~1
   eq(new URL(urls[2]).searchParams.get('viewbox'), '150.80,-33.65,151.60,-34.15', 'bez GPS — kartes centrs, arī 0,1° režģī (Sidneja)');
 });
 
+test('21.12 audits Nr. 1: mūsu serverim — apgabals režģī (~1 km / radariem ~10 km), nevis precīzs GPS punkts', async () => {
+  const grid = G('czGridBox'), B = G('reportBBox');
+  const onGrid = (v, st) => Math.abs(v / st - Math.round(v / st)) < 1e-6;
+  // Režģis uz āru: aptver sākotnējo, malas — 0,01° daudzkārtņi
+  const g = grid([56.95123, 24.11456, 56.95623, 24.12156]);
+  ok(g[0] <= 56.95123 && g[1] <= 24.11456 && g[2] >= 56.95623 && g[3] >= 24.12156 && g.every(v => onGrid(v, 0.01)), 'czGridBox — uz āru, 0,01°: ' + g.join(','));
+  eq(JSON.stringify(grid([-33.861, -74.009, -33.85, -73.99])), JSON.stringify([-33.87, -74.01, -33.85, -73.99]), 'negatīvas koordinātas; jau režģī — nemaina');
+  eq(grid([89.999, 0, 90, 1])[2], 90, 'pie pola ≤ 90');
+  // Ziņojumi: karte seko braucējam (centrs = GPS) → serveris saņem tikai režģa malas; tas pats rezultāts ±0,5 km kustībā
+  const me = [56.95123, 24.11456], view = (la, lo) => ({ s: la - 0.004, w: lo - 0.007, n: la + 0.004, e: lo + 0.007 });
+  const [a] = B(view(...me)), [b] = B(view(me[0] + 0.0003, me[1] + 0.0004));
+  ok([a.min_lat, a.min_lng, a.max_lat, a.max_lng].every(v => onGrid(v, 0.01)), 'report_list malas — režģī: ' + JSON.stringify(a));
+  ok(Math.abs((a.min_lat + a.max_lat) / 2 - me[0]) > 0.0005 || Math.abs((a.min_lng + a.max_lng) / 2 - me[1]) > 0.0005, 'centrs nav precīzais GPS punkts');
+  eq(JSON.stringify(a), JSON.stringify(b), '30 m tālāk — tas pats pieprasījums (vieta nav nolasāma)');
+  const [far] = B({ s: 50, w: 10, n: 65, e: 40 });
+  ok(far.max_lat - far.min_lat < 3 && far.max_lng - far.min_lng < 8, 'tālu attālinot — joprojām < 3° × 8° (report_list robeža)');
+  const fj = B({ s: -18, w: 179.8, n: -17.6, e: 180.3 });
+  ok(fj.length === 2 && fj[0].max_lng === 180 && fj[1].min_lng === -180, 'Fidži — joprojām divi apgabali');
+  // Radari: centrs 0,1° režģī
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app-gl.js'), 'utf8');
+  const fn = app.match(/async function radarListAround\([\s\S]*?\n}\n/)[0];
+  const calls = [], rctx = vm.createContext({ Math, Promise, String, czBboxSplit: G('czBboxSplit'), radarShared: {}, radarRpc: async (n, a) => { calls.push(a); return []; } });
+  vm.runInContext(fn, rctx);
+  await vm.runInContext('radarListAround', rctx)(56.95123, 24.11456);
+  const r = calls[0];
+  ok(Math.abs((r.min_lat + r.max_lat) / 2 - 57.0) < 1e-6 && Math.abs((r.min_lng + r.max_lng) / 2 - 24.1) < 1e-6 && r.max_lat - r.min_lat < 3, 'radar_list_area — centrs 57,0 / 24,1 (0,1°): ' + JSON.stringify(r));
+  // Sastrēgumi: kartes apgabals un maršruta apgabals — režģī, < 0,6° (traffic_now robeža)
+  const tr = fs.readFileSync(path.join(__dirname, '..', 'traffic-gl.js'), 'utf8');
+  ok(tr.includes("if (typeof czGridBox === 'function') fbox = czGridBox(fbox);") && tr.includes('box[0] - pad + 0.57)'), 'sastrēgumu karte — režģī, ≤ 0,57° + režģis');
+  const tf = tr.match(/async function trafficForRoutes\([\s\S]*?\n}\n/)[0], boxes = [];
+  const tctx = vm.createContext({ Math, czGridBox: grid, trafficCfg: {}, trFetch: async bx => { boxes.push(bx); return new Map(); } });
+  vm.runInContext(tf, tctx);
+  await vm.runInContext('trafficForRoutes', tctx)([{ coords: [[24.11456, 56.95123], [24.5123, 57.3456]] }]);
+  ok(boxes[0].every(v => onGrid(v, 0.01)) && boxes[0][0] <= 56.95123 - 0.002 && boxes[0][2] - boxes[0][0] < 0.6, 'maršruta apgabals — režģī (sākums = tava vieta): ' + boxes[0].join(','));
+  await vm.runInContext('trafficForRoutes', tctx)([{ coords: [[24.0, 56.0], [24.0, 56.57]] }]);
+  eq(boxes.length, 1, 'maršruts > 0,56° — nepieprasa (citādi serveris atteiktu)');
+});
+
 test('V. Sastrēgumi: anonīmi mērījumi, privātuma zonas, līmeņi, maršruta kavējums', () => {
   const T = require('../traffic.js');
   const lat0 = 56.95, lng0 = 24.10, cos = Math.cos(lat0 * Math.PI / 180);

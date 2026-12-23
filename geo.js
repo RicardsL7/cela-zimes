@@ -13,6 +13,15 @@ function czBboxSplit(b) {
   if (E <= 180) return [[s, W, n, E]];
   return [[s, W, n, 180], [s, -180, n, E - 360]];
 }
+// Audits 21.12 Nr. 1: apgabals, ko sūta MŪSU serverim (ziņojumi, sastrēgumi), — malas piesaistītas režģim UZ ĀRU (step°,
+// noklusēti 0,01° ≈ 1 km). Apgabals tikai paplašinās (neviens rezultāts nepazūd), bet malas vairs neatklāj precīzu vietu:
+// karte seko braucējam, tāpēc agrāk apgabala centrs bija tieši GPS punkts (4 zīmes aiz komata).
+const CZ_GRID_STEP = 0.01;
+function czGridBox(b, step = CZ_GRID_STEP) {
+  const d = Math.max(0, Math.round(-Math.log10(step)) + 1), f = v => +v.toFixed(d);
+  const lo = v => f(Math.floor(v / step + 1e-9) * step), hi = v => f(Math.ceil(v / step - 1e-9) * step);
+  return [Math.max(-90, lo(b[0])), lo(b[1]), Math.min(90, hi(b[2])), hi(b[3])];
+}
 function czHaversine(lat1, lng1, lat2, lng2) {
   const R = 6371008.8, r = Math.PI / 180, dLat = (lat2 - lat1) * r, dLng = czNormLng(lng2 - lng1) * r;
   const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(dLng / 2) ** 2;
@@ -38,4 +47,4 @@ function czGuessHome(tz, offsetMin, lookup) {
   if (offsetMin === undefined) offsetMin = new Date().getTimezoneOffset();
   return { lat: CZ_SOUTH_TZ.exec(tz) ? -30 : 40, lng: czNormLng(-offsetMin / 4), zoom: 3, guess: true };
 }
-if (typeof module !== 'undefined') module.exports = { czNormLng, czBboxSplit, czHaversine, czGuessHome };
+if (typeof module !== 'undefined') module.exports = { czNormLng, czBboxSplit, czGridBox, CZ_GRID_STEP, czHaversine, czGuessHome };

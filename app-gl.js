@@ -286,10 +286,12 @@ function radarAreaAt(lat, lng) {
   return loadSharedRadars(lat, lng).finally(() => { radarShared.areaBusy = false; });
 }
 async function radarListAround(lat, lng) {
+  // Audits 21.12 Nr. 1: centrs — 0,1° režģī (~10 km), nevis precīzais GPS punkts; apgabals ±1,45° × ±3,95° tāpat aptver ~150 km
+  lat = Math.round(lat * 10) / 10; lng = Math.round(lng * 10) / 10;
   if (!radarShared.oldServer) {
     try {
       const parts = czBboxSplit([lat - 1.45, lng - 3.95, lat + 1.45, lng + 3.95]);
-      return (await Promise.all(parts.map(([s, w, n, e]) => radarRpc('radar_list_area', { min_lat: s, min_lng: w, max_lat: n, max_lng: e })))).flat();
+      return (await Promise.all(parts.map(([s, w, n, e]) => radarRpc('radar_list_area', { min_lat: +s.toFixed(4), min_lng: +w.toFixed(4), max_lat: +n.toFixed(4), max_lng: +e.toFixed(4) })))).flat();
     } catch (e) { if (!String(e && e.message).includes('404')) throw e; radarShared.oldServer = true; }
   }
   return radarShared.loaded ? [] : radarRpc('radar_list');      // vecais serveris: viss saraksts vienreiz

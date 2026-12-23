@@ -195,7 +195,8 @@ function trDraw() {
   map.getSource('traffic').setData({ type: 'FeatureCollection', features: feats });
 }
 async function trFetch(box) {
-  const rows = await trRpc('traffic_now', { s: box[0], w: box[1], n: box[2], e: box[3] }, false);
+  const f = v => +v.toFixed(4);                       // bez 24.090000000000032 (czNormLng) — tas pats skaitlis
+  const rows = await trRpc('traffic_now', { s: f(box[0]), w: f(box[1]), n: f(box[2]), e: f(box[3]) }, false);
   const m = new Map();
   for (const r of rows || []) m.set(r.cell + '|' + r.dir, { kmh: r.kmh, typical: r.typical, cls: r.cls, samples: r.samples });
   return m;
@@ -207,7 +208,9 @@ async function trRefresh(force) {
   const same = trFetchBox && box[0] >= trFetchBox[0] && box[1] >= trFetchBox[1] && box[2] <= trFetchBox[2] && box[3] <= trFetchBox[3];
   if (!force && same && Date.now() - trLastFetch < 60000) return;
   const pad = 0.15 * Math.max(box[2] - box[0], box[3] - box[1]);
-  const fbox = [box[0] - pad, box[1] - pad, Math.min(box[2] + pad, box[0] - pad + 0.6), Math.min(box[3] + pad, box[1] - pad + 0.6)];
+  let fbox = [box[0] - pad, box[1] - pad, Math.min(box[2] + pad, box[0] - pad + 0.57), Math.min(box[3] + pad, box[1] - pad + 0.57)];
+  // Audits 21.12 Nr. 1: malas režģī uz āru (~1 km) — serveris neredz precīzu vietu; ≤ 0,57° + 2 soļi < 0,6° (traffic_now robeža)
+  if (typeof czGridBox === 'function') fbox = czGridBox(fbox);
   try {
     // A6: pāri antimeridiānam — divi pieprasījumi, rezultāti kopā
     const parts = typeof czBboxSplit === 'function' ? czBboxSplit(fbox) : [fbox];
@@ -227,9 +230,11 @@ async function trafficForRoutes(routes) {
   if (!trafficCfg || !routes.length) return false;
   let s = 90, w = 180, n = -90, e = -180;
   for (const r of routes) for (const [lo, la] of r.coords) { s = Math.min(s, la); n = Math.max(n, la); w = Math.min(w, lo); e = Math.max(e, lo); }
-  if (n - s > 0.6 || e - w > 0.6) return false;
-  let jams;
-  try { jams = await trFetch([s - 0.002, w - 0.003, n + 0.002, e + 0.003]); } catch { return false; }
+  if (n - s > 0.56 || e - w > 0.56) return false;      // + malas + režģis < 0,6° (traffic_now robeža)
+  let box = [s - 0.002, w - 0.003, n + 0.002, e + 0.003], jams;
+  // Audits 21.12 Nr. 1: maršruta apgabala malas (sākums = tava vieta, galamērķis) — režģī uz āru (~1 km)
+  if (typeof czGridBox === 'function') box = czGridBox(box);
+  try { jams = await trFetch(box); } catch { return false; }
   if (!jams.size) return false;                       // datu vēl nav — neko nerāda
   for (const r of routes) { const d = trRouteDelay(r.coords, jams); r.jamSec = d.sec; r.jamWorst = d.worst; }
   for (const [k, v] of jams) trJams.set(k, v);
