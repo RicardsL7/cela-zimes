@@ -1807,3 +1807,14 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
   kamerām), `policeAlerts: 'unknown'` (V3 policijas saraksts nemainās; serveris un Nr. 54 dati nav jāmaina). TR, RU, BY — nav datos.
 - Uzvedība nemainās (EE radari jau rādījās kā nepārbaudītā valstī); tagad ar avotiem. `docs/JURISTAM.md` V3 — rinda par EE.
 - Tests: run.js V3 — EE ar avotiem, Tallina radari jā / policija nē; TR, RU, BY nav datos.
+## Audits 21.12 Nr. 5 — radari nerādās, kamēr valsts nav zināma (zars `radar-failclosed`, 22.12.2026)
+
+- Atradums (2. kārta, R2-06): `czEnforcementAllowed('camera')` — kamēr robežas (`data/borders.json`, zema prioritāte) nav
+  ielādētas vai ielāde neizdevās, valsts nezināma → radari rādījās arī DE, FR, CH u.c.
+- `country.js`: pirms robežām radari nerādās; izņēmums — pēdējā zināmā valsts (ierīcē `cz.country.last`: kods + vieta veselos
+  grādos, ieraksta `czCountryOnFix`), ja punkts ≤ 2° no tās — tās noteikumi (Latvijā atverot — radari uzreiz). Robežas
+  ielādētas, punkts jūrā — kā līdz šim. Policija — kā līdz šim (fail-closed).
+- `app-reports-gl.js`: robežas ielādētas → pogas / ikonas pārrēķina; ziņošanas logā, kamēr valsts nav noteikta —
+  „Valsts vēl nav noteikta — … pēc mirkļa” (nevis „to nosaka vietējais likums”); EN / RU.
+- Tests: run.js „21.12 audits Nr. 5” (ar veco kodu krīt). Politika nav jāmaina: ierīces atmiņa (2. punkts, „uz serveri netiek
+  sūtīta”) to jau aptver.

@@ -84,6 +84,7 @@
   "{*} vietas": "{*} мест",
   "{*}: oficiālā {*}": "{*}: официальная {*}",
   "{*}: ziņojumi par policiju šajā valstī netiek rādīti.": "{*}: сообщения о полиции в этой стране не показываются.",
+  "Valsts vēl nav noteikta — radaru un policijas ziņojumi būs pieejami pēc mirkļa.": "Страна ещё не определена — сообщения о радарах и полиции будут доступны через мгновение.",
   "Šajā valstī ({*}) ziņojumi par policiju lietotnē netiek rādīti.": "В этой стране ({*}) сообщения о полиции в приложении не показываются.",
   "Šajā valstī ziņojumi par policiju netiek pieņemti.": "Сообщения о полиции в этой стране не принимаются.",
   "{*}: radaru un policijas brīdinājumi izslēgti — to nosaka vietējais likums.": "{*}: предупреждения о радарах и полиции отключены — этого требует местный закон.",

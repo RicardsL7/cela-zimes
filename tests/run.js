@@ -2074,6 +2074,39 @@ test('21.12 audits Nr. 31: Android (Capacitor tilts → fona GPS) — script-src
   ok(rd.includes('script-src` nekad neatslābināt') && rd.includes('fona atrašanās vietu'), 'mobile/README.md: kāpēc');
 });
 
+test('21.12 audits Nr. 5: radari nerādās, kamēr valsts nav zināma (robežas nav ielādētas); pēdējā zināmā valsts tuvumā — tās noteikumi', () => {
+  const mk = () => {
+    const store = {};
+    const c = vm.createContext({ Math, JSON, Number, Object, Array, Promise, console,
+      CZ_COUNTRY_DATA: require('../data/countries.js').CZ_COUNTRY_DATA, CZ_COUNTRY_NO_AUTOLOAD: true,
+      localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } } });
+    c.window = c; c.document = {};
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'country.js'), 'utf8').replace(/\nif \(typeof module[\s\S]*$/, '\n'), c);
+    return { c, store, R: n => vm.runInContext(n, c) };
+  };
+  const borders = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'borders.json'), 'utf8'));
+  const { R, store } = mk(), A = R('czEnforcementAllowed');
+  // Pirms robežām (pirmā atvēršana, nav saglabātas valsts): Berlīnē un Rīgā — radari nerādās (agrāk Berlīnē — true)
+  ok(!A('camera', 52.52, 13.40), 'Berlīne pirms robežām — radari nerādās');
+  ok(!A('camera', 56.95, 24.11), 'Rīga pirms robežām, bez saglabātās valsts — vēl nerādās (dažas sekundes)');
+  ok(!A('police', 56.95, 24.11), 'policija pirms robežām — kā līdz šim nerādās');
+  // Robežas ielādētas → GPS punkts Rīgā nosaka valsti un to atceras ierīcē (tikai kods un vesels grāds)
+  R('czCountryIndex')(borders);
+  R('czCountryOnFix')(56.9512, 24.1133);
+  ok(A('camera', 56.95, 24.11), 'Rīga ar robežām — radari');
+  eq(store['cz.country.last'], JSON.stringify({ c: 'LV', lat: 57, lng: 24 }), 'ierīcē: valsts kods un vieta veselos grādos');
+  // Nākamā atvēršana: robežas vēl nav, bet pēdējā valsts LV un esi tuvumā → radari uzreiz
+  const n = mk(); n.store['cz.country.last'] = store['cz.country.last'];
+  ok(n.R('czEnforcementAllowed')('camera', 56.95, 24.11), 'nākamā atvēršana Rīgā — radari uzreiz (pēdējā valsts LV)');
+  ok(!n.R('czEnforcementAllowed')('camera', 52.52, 13.40), 'atvērts Berlīnē ar saglabātu LV (> 2° tālu) — nerādās, līdz robežas ielādētas');
+  const d = mk(); d.store['cz.country.last'] = JSON.stringify({ c: 'DE', lat: 53, lng: 13 });
+  ok(!d.R('czEnforcementAllowed')('camera', 52.52, 13.40), 'pēdējā valsts DE — nerādās');
+  // Robežas ielādētas, punkts jūrā — kā līdz šim (radari, policija nē)
+  d.R('czCountryIndex')(borders);
+  ok(d.R('czEnforcementAllowed')('camera', 40, -40) && !d.R('czEnforcementAllowed')('police', 40, -40), 'okeāns ar robežām — kā līdz šim');
+  ok(!d.R('czEnforcementAllowed')('camera', 52.52, 13.40), 'Berlīne ar robežām — nerādās');
+});
+
 test('V. Sastrēgumi: anonīmi mērījumi, privātuma zonas, līmeņi, maršruta kavējums', () => {
   const T = require('../traffic.js');
   const lat0 = 56.95, lng0 = 24.10, cos = Math.cos(lat0 * Math.PI / 180);

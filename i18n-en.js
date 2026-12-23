@@ -84,6 +84,7 @@
   "{*} vietas": "{*} seats",
   "{*}: oficiālā {*}": "{*}: official {*}",
   "{*}: ziņojumi par policiju šajā valstī netiek rādīti.": "{*}: police reports are not shown in this country.",
+  "Valsts vēl nav noteikta — radaru un policijas ziņojumi būs pieejami pēc mirkļa.": "Country not determined yet — radar and police reports will be available in a moment.",
   "Šajā valstī ({*}) ziņojumi par policiju lietotnē netiek rādīti.": "In this country ({*}) police reports are not shown in the app.",
   "Šajā valstī ziņojumi par policiju netiek pieņemti.": "Police reports are not accepted in this country.",
   "{*}: radaru un policijas brīdinājumi izslēgti — to nosaka vietējais likums.": "{*}: speed camera and police alerts are off — required by local law.",

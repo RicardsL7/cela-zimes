@@ -69,8 +69,8 @@ function czCountryAt(lat, lng) {
 function czCountryOnFix(lat, lng) {
   const S = czCountryState, c = czCountryAt(lat, lng), code = c ? c.code : null;
   if (S.cur && code === S.cur.code) { S.cand = null; return S.cur; }
-  if (!S.cur && c) { S.cur = c; S.cand = null; czCountryFire(); return S.cur; }
-  if (S.cand === code) { S.cur = c; S.cand = null; czCountryFire(); return S.cur; }
+  if (!S.cur && c) { S.cur = c; S.cand = null; czCountryRemember(c, lat, lng); czCountryFire(); return S.cur; }
+  if (S.cand === code) { S.cur = c; S.cand = null; czCountryRemember(c, lat, lng); czCountryFire(); return S.cur; }
   S.cand = code;
   return S.cur;
 }
@@ -81,14 +81,38 @@ function czCountryCurrent() { return czCountryState.cur; }
 
 // K5 + V3: radaru / policijas brīdinājumi pēc likuma (data/countries.js legal.speedCameraAlerts / policeAlerts).
 // Noteicošā ir valsts, kurā braucējs ir (GPS); bez GPS (karti skatoties) — punkta valsts. kind: 'camera' | 'police'.
-//   radari:   'forbidden' / 'restricted' → false; 'allowed' / 'unknown' / nezināma valsts → true (kā līdz šim)
+//   radari:   'forbidden' / 'restricted' → false; 'allowed' / 'unknown' / jūra → true; robežas vēl nav → sk. zemāk (Nr. 5)
 //   policija: TIKAI 'allowed' → true (V3, īpašnieka lēmums 11.12.2026). Nezināma valsts, jūra, nepārbaudīta valsts → false.
 //             Atkarīgā teritorija (piem. GB aizjūras) — tikai, ja tā ir vecākvalsts legal.policeTerritories sarakstā.
 // Serveris (report_create) to pašu policijas noteikumu pārbauda ar tools/build-police-regions.mjs datiem (migrācija Nr. 54).
+// Audits 21.12 Nr. 5: kamēr robežas nav ielādētas (pirmās sekundes, bez interneta, kļūda), radari NErādās (agrāk — rādījās arī
+// DE, FR, CH). Izņēmums: pēdējā zināmā valsts (ierīcē, czCountryRemember), ja punkts ir ≤ 2° no vietas, kur tā noteikta —
+// tad tās noteikumi (LV atverot — radari uzreiz). Robežas ielādētas, bet punkts nav nevienā valstī (jūra) — kā līdz šim.
+const CZ_COUNTRY_KEY = 'cz.country.last', CZ_COUNTRY_NEAR_DEG = 2;
+function czCountryStore() { try { return czCountryWin.localStorage || null; } catch { return null; } }
+function czCountryRemember(c, lat, lng) {
+  const st = czCountryStore();
+  if (!st || !c || !c.code || !Number.isFinite(lat) || !Number.isFinite(lng)) return;
+  try { st.setItem(CZ_COUNTRY_KEY, JSON.stringify({ c: c.code, lat: Math.round(lat), lng: Math.round(lng) })); } catch { /* pilns / privātais */ }
+}
+function czCountryRecall(lat, lng) {
+  const st = czCountryStore();
+  let v = null;
+  try { v = st && JSON.parse(st.getItem(CZ_COUNTRY_KEY) || 'null'); } catch { v = null; }
+  if (!v || !v.c || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  if (Math.abs(lat - v.lat) > CZ_COUNTRY_NEAR_DEG || Math.abs(czCountryNormLng(lng - v.lng)) > CZ_COUNTRY_NEAR_DEG) return null;
+  const rules = czCountryRules(v.c);
+  return { code: v.c, rules, recalled: true };
+}
 function czEnforcementAllowed(kind, lat, lng) {
   const c = czCountryState.cur || czCountryAt(lat, lng);
-  const L = c && c.rules && c.rules.legal;
   if (kind === 'police') return czPoliceOk(c);
+  if (!c && !czCountryState.index) {                        // valsts vēl nav zināma — tikai pēdējā zināmā tuvumā, citādi nē
+    const r = czCountryRecall(lat, lng);
+    const v = r && r.rules && r.rules.legal ? r.rules.legal.speedCameraAlerts : null;
+    return !!v && v !== 'forbidden' && v !== 'restricted';
+  }
+  const L = c && c.rules && c.rules.legal;
   const v = L ? L.speedCameraAlerts : 'unknown';
   return v !== 'forbidden' && v !== 'restricted';
 }
@@ -125,5 +149,5 @@ function czCountryReady() {
 // Node testiem — tās pašas funkcijas kā globālās (lapā tās ir globālas, jo fails nav modulis)
 if (typeof module !== 'undefined') {
   Object.assign(globalThis, { czCountryAt, czCountryRules, czNearSide, czEnforcementAllowed });
-  module.exports = { czCountryAt, czCountryRules, czCountryOnFix, czCountryIndex, czCountryCurrent, czNearSide, czEnforcementAllowed, czCountryName, czCountryState };
+  module.exports = { czCountryAt, czCountryRules, czCountryOnFix, czCountryIndex, czCountryCurrent, czNearSide, czEnforcementAllowed, czCountryName, czCountryState, czCountryRemember, czCountryRecall, CZ_COUNTRY_KEY };
 } else if (czCountryWin.document && !czCountryWin.CZ_COUNTRY_NO_AUTOLOAD) czCountryReady();

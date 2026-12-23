@@ -18,6 +18,8 @@ function wireAlerts() {
   }
   $('reportBtn').addEventListener('click', () => { reportSheetMsg(''); $('reportSheet').hidden = false; reportGpsRefresh(); reportLegalRefresh(); });
   window.addEventListener('cz-country', czEnforcementCountryChanged);
+  // Nr. 5: robežas ielādētas (arī bez GPS, karti skatoties) — radaru ikonas / pogas pēc valsts likuma
+  if (typeof czCountryReady === 'function') czCountryReady().then(ok => { if (ok) czEnforcementCountryChanged(null); });
   $('reportGpsBtn').addEventListener('click', () => {
     if (getLocationState() === 'denied') { openGpsHelp(); return; }
     gpsTimeouts = 0; gpsClear(); startGps(); reportGpsRefresh();             // „Mēģināt vēlreiz”
@@ -45,6 +47,8 @@ function reportLegalRefresh() {
 function czEnforcementText(sheet) {
   const c = typeof czCountryCurrent === 'function' && czCountryCurrent(), n = c ? czCountryName(c.code) : '—', me = state.me;
   const cam = !me || alertLegal('camera-fixed', me.lat, me.lng);
+  // Audits 21.12 Nr. 5: valsts vēl nav noteikta (robežas ielādējas) — radari aizturēti, bet tas nav likums
+  if (!c && !cam && typeof czCountryState !== 'undefined' && !czCountryState.index) return 'Valsts vēl nav noteikta — radaru un policijas ziņojumi būs pieejami pēc mirkļa.';
   if (sheet) return cam ? `Šajā valstī (${n}) ziņojumi par policiju lietotnē netiek rādīti.`
     : `Šajā valstī (${n}) policijas un radaru ziņojumi lietotnē izslēgti — to nosaka vietējais likums.`;
   return cam ? `${n}: ziņojumi par policiju šajā valstī netiek rādīti.` : `${n}: radaru un policijas brīdinājumi izslēgti — to nosaka vietējais likums.`;
