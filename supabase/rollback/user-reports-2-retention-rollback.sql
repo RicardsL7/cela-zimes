@@ -2,7 +2,8 @@
 -- Palaid TIKAI, ja pēc Nr. 57 kaut kas nestrādā.
 --
 -- KĀ PALAIST: Supabase → SQL Editor → New query → ielīmē visu šo failu → Run. Otrreiz palaists — atsakās (nav ko atcelt).
--- Ko dara: pārtrauc nakts tīrīšanu, atjauno admin_user_report_set (stats-f16.sql) vārdu pa vārdam, izmet reviewed_at.
+-- Ko dara: pārtrauc nakts tīrīšanu, atjauno admin_user_report_set (stats-f16.sql) vārdu pa vārdam; kolonna reviewed_at paliek
+-- (datus nedzēš — audits 21.12 Nr. 20).
 -- Jau izdzēstos ziņojumus neatjauno (tie bija izskatīti pirms > 1 gada).
 
 do $$ begin
@@ -32,6 +33,6 @@ $$;
 revoke all on function public.admin_user_report_set(bigint, text) from public, anon;
 grant execute on function public.admin_user_report_set(bigint, text) to authenticated;
 
-drop index if exists public.user_reports_reviewed_at;
-alter table public.user_reports drop column if exists reviewed_at;
+-- Audits 21.12 Nr. 20: kolonnu reviewed_at (un indeksu) NEizmet — MIGRATIONS.md: atcelšana datus nedzēš; vecā funkcija to
+-- neraksta, atkārtoti palaižot Nr. 57, jau izskatītajiem paliek īstais izskatīšanas laiks (termiņš nesākas no jauna).
 delete from public.cz_migrations where seq = 57;

@@ -1992,3 +1992,13 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
 - Atradums (2. kārta, R2-11): tabulas rindām 57 un 58 bija 3 šūnas, nevis 4 (trūka „Atkārtot”). Tagad „jā” (abi faili palaižami
   atkārtoti). Tests run.js A09: katrai rindai 4 kolonnas un tik rindu, cik ORDER.txt (ar veco tabulu krīt). Tā pati kļūda bija arī
   jaunajās rindās 59–61 (PR #66, #76, #79) — izlabota tajos zaros.
+## Audits 21.12 Nr. 20 — atcelšanas skripti datus nedzēš (zars `rollback-keep-data`, 22.12.2026)
+
+- Atradums (2. kārta, R2-10): `rollback/rides-22-kind-rollback.sql` izmeta `ride_requests.kind` (pazūd, kuri ir „Taksis”; atvērtus
+  „Taksis” varētu pieņemt šoferis bez licences), `rollback/user-reports-2-retention-rollback.sql` — `user_reports.reviewed_at`
+  (atkārtoti palaižot Nr. 57, termiņš sāktos no jauna) — pretēji MIGRATIONS.md („datus nedzēš”).
+- Tagad kolonnas paliek (vecās funkcijas tās neredz); atvērtie „Taksis” pieprasījumi atcelšanā tiek atcelti (statuss, ne dzēšana).
+  Pārējās atcelšanās izmestās tabulas ir tehniskas īslaicīgas (report_passes ≤ 2 h, report_coin_pairs, cz_*_rings, cz_counters,
+  client_errors pārpildes marķieri) — lietotāju dati tur nav.
+- Tests: `tests/rollback-keep-data-test.sql` (3: dati paliek, atvērtais „Taksis” atcelts, atkārtoti palaižot dati nemainās) —
+  ar vecajiem skriptiem krīt.

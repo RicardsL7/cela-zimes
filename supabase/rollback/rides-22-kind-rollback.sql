@@ -3,8 +3,9 @@
 --
 -- KĀ PALAIST: Supabase → SQL Editor → New query → ielīmē visu šo failu → Run. Otrreiz palaists — atsakās (nav ko atcelt).
 -- Ko dara: atjauno ride_offer_price_check, ride_requests_open un ride_requests_coarse no fares-1-tariff.sql (Nr. 39) vārdu pa
--- vārdam, izdzēš ride_request_kind_check trigeri, cz_taxi_ok, ride_request_kind, cz_taxi_rings un kolonnu ride_requests.kind
--- (visi pieprasījumi atkal vienā sarakstā; cenu atkal nosaka šofera licence).
+-- vārdam, izdzēš ride_request_kind_check trigeri, cz_taxi_ok, ride_request_kind un cz_taxi_rings (visi pieprasījumi atkal vienā
+-- sarakstā; cenu atkal nosaka šofera licence). Kolonna ride_requests.kind paliek (datus nedzēš — audits 21.12 Nr. 20); atvērtie
+-- „Taksis” pieprasījumi tiek atcelti (bez Nr. 58 tos varētu pieņemt šoferis bez licences).
 -- Pēc tam: supabase/status.sql no commit pirms Nr. 58 → „VISS KĀRTĪBĀ”.
 
 do $$ begin
@@ -104,8 +105,10 @@ drop function if exists public.ride_request_kind_check();
 drop function if exists public.ride_request_kind(uuid);
 drop function if exists public.cz_taxi_ok(float8, float8);
 drop table if exists public.cz_taxi_rings;
-alter table public.ride_requests drop constraint if exists ride_requests_kind_check;
-alter table public.ride_requests drop column if exists kind;
+-- Audits 21.12 Nr. 20: kolonnu kind (ar tās pārbaudi) NEizmet — MIGRATIONS.md: atcelšana datus nedzēš; vecās funkcijas to
+-- neredz, jauni pieprasījumi saņem noklusējumu 'share'; atkārtoti palaižot Nr. 58, „Taksis” pieprasījumi nepazūd.
+-- Atvērtos „Taksis” pieprasījumus atceļ (statuss, ne dzēšana): bez Nr. 58 tos varētu pieņemt šoferis bez pārvadātāja licences.
+update public.ride_requests set status = 'cancelled' where kind = 'taxi' and status = 'open';
 delete from public.cz_migrations where seq = 58;
 
 -- PĀRBAUDE PĒC PALAIŠANAS:
