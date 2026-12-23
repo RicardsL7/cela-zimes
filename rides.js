@@ -558,6 +558,16 @@ class SupabaseRideStore {
     await this._rest(`ride_requests?id=eq.${id}&user_id=eq.${this.id}`, { method: 'PATCH', body: JSON.stringify({ status }) });
   }
   async openRequests(box, kind) {
+    // Audits 21.12 Nr. 16: apgabals pāri antimeridiānam (w > e vai ārpus ±180) — divi pieprasījumi, rezultāti kopā
+    const parts = box && typeof czBboxSplit === 'function' ? czBboxSplit([box.s, box.w, box.n, box.e]) : null;
+    if (parts && parts.length > 1) {
+      const seen = new Set(), out = [];
+      for (const [s, w, n, e] of parts) for (const r of await this._openRequests({ s, w, n, e }, kind) || []) if (!seen.has(r.id)) { seen.add(r.id); out.push(r); }
+      return out;
+    }
+    return this._openRequests(parts ? { s: parts[0][0], w: parts[0][1], n: parts[0][2], e: parts[0][3] } : box, kind);
+  }
+  async _openRequests(box, kind) {
     // B02: aptuvenais saraksts no servera funkcijas; ja tās vēl nav (SQL Nr. 30 nav palaists) — vecais ceļš.
     // Nr. 58: tikai sava veida pieprasījumi (p_kind); ja serverī vēl vecā funkcija (bez p_kind) — bez tā, filtrē lietotne.
     const args = box ? { p_s: box.s, p_w: box.w, p_n: box.n, p_e: box.e } : {};

@@ -1833,3 +1833,11 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
   režģis < 0,6°), `app-gl.js` `radarListAround` — centrs 0,1° (~10 km) režģī. Serveris un SQL nav mainīti.
 - Testi: run.js „21.12 audits Nr. 1” (ar veco kodu krīt); pārlūka zonde: `report_list {56.94, 24.09, 56.96, 24.12}`,
   `radar_list_area` centrs 57,0 / 24,1.
+## Audits 21.12 Nr. 16 — antimeridiāns: Braucieni un B3 (zars `antimeridian`, 22.12.2026)
+
+- Atradums (abas kārtas, R2-14): `ride_requests_open` (Braucieni) un `sign_check_list` (B3) saņēma apgabalu ar w > e vai ārpus ±180
+  → Fidži / Čukotkā pieprasījumi un zīmju statusi otrpus 180° pazuda; maršruta apgabals pāri 180° bija „visa pasaule”.
+- `rides.js` `SupabaseRideStore.openRequests` — sadala ar `czBboxSplit`, apvieno bez dublikātiem; `rides-ui.js` `ridesBox` —
+  maršrutam `czLngBounds` (īsākais loks, `geo.js`); `sign-check.js` `scLoadList` — divi `sign_check_list` (katrs ≤ servera robežām).
+  Serveris nav mainīts.
+- Tests: run.js „21.12 audits Nr. 16” (ar veco kodu krīt).
