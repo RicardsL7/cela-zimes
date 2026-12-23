@@ -1770,5 +1770,6 @@
   "Tava atļauja sakrīt ar zīmi: {*}": "Ваше разрешение совпадает со знаком: {*}",
   "Tavs foto ar nolasītajām zīmēm": "Ваше фото с прочитанными знаками",
   "Veids": "Тип",
-  "Vēl nav saglabātu atļauju.": "Сохранённых разрешений пока нет."
+  "Vēl nav saglabātu atļauju.": "Сохранённых разрешений пока нет.",
+  "Braucot fotografēt nevar.": "Во время езды фотографировать нельзя."
 };

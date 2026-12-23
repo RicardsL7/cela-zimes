@@ -5,6 +5,7 @@
 //   • tā vietā kartīte: „Braucot rakstīt un mainīt iestatījumus nevar” + „Esmu pasažieris” un „Labi”.
 // „Esmu pasažieris” atbloķē līdz brauciena beigām (mašīna apstājas) — nākamajā braucienā jāapstiprina vēlreiz.
 // Kartes skatīšana, navigācija, „Ziņot”, „Atrast tuvumā” un „Vai drīkstu šeit stāvēt?” strādā kā līdz šim (pieskārieni).
+// Audits 21.12 Nr. 26: B1 „Nofotografē zīmi” braucot — nē (kamera ir vairāk nekā pieskāriens); „Ziņot” — kā V5 lēmumā (strādā).
 const DRIVE_LOCK_KMH = 10, DRIVE_UNLOCK_KMH = 5, DRIVE_UNLOCK_MS = 3000;
 const driveLock = { moving: false, slowSince: 0, passenger: false, timer: null };
 const driveLockVals = new WeakMap();   // lauka vērtība pirms brauciena (ievadi braucot atceļ)
@@ -25,14 +26,15 @@ function driveLockUpdate(v, now = Date.now()) {
 }
 const driveLocked = () => driveLock.moving && !driveLock.passenger;
 
-// Vai šo darbību tagad aizliegt? what: 'search' | 'settings' | 'rides'. Aizliegts → parāda kartīti, atgriež true.
+// Vai šo darbību tagad aizliegt? what: 'search' | 'settings' | 'rides' | 'form' | 'camera'. Aizliegts → parāda kartīti, atgriež true.
 function czDriveLockBlock(what) {
   if (!driveLocked()) return false;
   driveLockCard(what);
   return true;
 }
 
-function driveLockCard() {
+const DRIVE_LOCK_TITLE = { camera: 'Braucot fotografēt nevar.' };
+function driveLockCard(what) {
   if (typeof document === 'undefined') return;
   let box = document.getElementById('driveLockCard');
   if (!box) {
@@ -51,6 +53,7 @@ function driveLockCard() {
     box.append(t, p, row);
     document.body.appendChild(box);
   }
+  document.getElementById('driveLockTitle').textContent = DRIVE_LOCK_TITLE[what] || 'Braucot rakstīt un mainīt iestatījumus nevar.';
   box.hidden = false;
   try { document.getElementById('driveLockOk').focus({ preventScroll: true }); } catch { /* */ }
 }
@@ -102,4 +105,4 @@ if (typeof document !== 'undefined') {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', driveLockInit); else driveLockInit();
 }
 
-if (typeof module !== 'undefined') module.exports = { driveLock, driveLockUpdate, driveLocked, czDriveLockBlock, DRIVE_LOCK_KMH, DRIVE_UNLOCK_KMH, DRIVE_UNLOCK_MS };
+if (typeof module !== 'undefined') module.exports = { driveLock, driveLockUpdate, driveLocked, czDriveLockBlock, driveLockCard, DRIVE_LOCK_TITLE, DRIVE_LOCK_KMH, DRIVE_UNLOCK_KMH, DRIVE_UNLOCK_MS };
