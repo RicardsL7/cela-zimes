@@ -2214,6 +2214,80 @@ test('21.12 audits Nr. 17: atgādinājuma paziņojums un kalendārs lietotāja v
     for (const k of ['"Ceļa Zīmes — mašīna"', '"No {*} mašīnu te atstāt nedrīkst. Pārliec to!"', '"Laiks pārlikt mašīnu."', '"Pārliec mašīnu"', '"No {*} te stāvēt aizliegts."']) ok(d.includes(k + ':'), f + ': ' + k); }
 });
 
+testLate('21.12 audits Nr. 32: bezsaistē — otras tēmas stils no ierīces, fona saglabāšana, godīgs paziņojums', async () => {
+  const B = require('../basemap-gl.js'), f0 = global.fetch, c0 = global.caches, e0 = console.error, n0 = Object.getOwnPropertyDescriptor(global, 'navigator');
+  const setNav = v => Object.defineProperty(global, 'navigator', { value: v, configurable: true, writable: true });
+  console.error = () => {};
+  const style = name => ({ version: 8, name, sprite: 'https://tiles.openfreemap.org/sprites/ofm_f384/ofm', glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+    sources: { openmaptiles: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } },
+    layers: [{ id: 'l1', type: 'symbol', source: 'openmaptiles', layout: { 'text-font': ['Noto Sans Regular'], 'text-field': '{name}' } },
+      { id: 'l2', type: 'symbol', source: 'openmaptiles', layout: { 'text-font': ['Noto Sans Bold', 'Noto Sans Regular'] } }] });
+  const store = new Map();
+  const cacheApi = { open: async n => ({ match: async u => (n === 'cz-tiles-v1' && store.has(u) ? { ok: true, json: async () => store.get(u) } : undefined) }) };
+  try {
+    // 1) Izvēlētā (tumšā) nav pieejama, gaišā ir ierīcē → gaišā vektoru karte, nevis klasiskā (tumšs ekrāns)
+    global.fetch = async () => { throw new TypeError('Failed to fetch'); };
+    global.caches = cacheApi;
+    store.set(B.BASEMAP_STYLES.light.url, style('positron'));
+    let r = await B.loadBasemapStyle('dark');
+    ok(r.vector === true && r.theme === 'light' && r.alt === true && r.style.name === 'positron', 'tumšās nav → saglabātā gaišā: ' + JSON.stringify([r.theme, r.vector]));
+    // 2) Otras tēmas arī nav → klasiskā (kā līdz šim); bez tīkla gaidīšanas (tikai ierīces kešs)
+    store.clear();
+    r = await B.loadBasemapStyle('dark');
+    ok(r.vector === false && r.style === B.CLASSIC_STYLE, 'nav nevienas → klasiskā');
+    // Tīkls „karājas”: otrā tēma netiek gaidīta no tīkla (tikai Cache API)
+    let calls = 0; global.fetch = (u, o) => { calls++; return new Promise((_, rej) => { if (o && o.signal) o.signal.addEventListener('abort', () => rej(new Error('abort'))); }); };
+    const t0 = Date.now(); r = await B.loadBasemapStyle('light', 60);
+    ok(r.vector === false && calls === 1 && Date.now() - t0 < 1000, 'karājas → 1 tīkla pieprasījums, tad uzreiz klasiskā');
+    delete global.caches;
+    r = await B.loadBasemapStyle('light', 60);
+    ok(r.vector === false, 'bez Cache API (Android) → klasiskā, bez kļūdas');
+    // 3) Fona saglabāšana: otras tēmas stils, ikonas (@2x pēc ekrāna), burti — tās pašas adreses, ko pieprasa MapLibre
+    const got = [];
+    global.fetch = async u => { got.push(u); return { ok: true, json: async () => style('positron') }; };
+    setNav({ onLine: true });
+    B.CZ_BASEMAP_WARM.done.clear();
+    const w = await B.basemapWarm('dark');
+    ok(got[0] === B.BASEMAP_STYLES.light.url, 'vispirms gaišais stils');
+    ok(got.includes('https://tiles.openfreemap.org/sprites/ofm_f384/ofm.json') && got.includes('https://tiles.openfreemap.org/sprites/ofm_f384/ofm.png'), 'ikonas');
+    ok(got.includes('https://tiles.openfreemap.org/fonts/Noto Sans Regular/0-255.pbf') && got.includes('https://tiles.openfreemap.org/fonts/Noto Sans Bold,Noto Sans Regular/256-511.pbf'), 'burti (ar komatu, kā MapLibre; ā č ē…)');
+    ok(!got.some(u => u.includes('/planet')), 'flīzes neielādē (kopīgas abām tēmām)');
+    eq(w.length, got.length, 'visas veiksmīgās');
+    got.length = 0; await B.basemapWarm('dark'); eq(got.length, 0, 'vienreiz sesijā');
+    B.CZ_BASEMAP_WARM.done.clear(); setNav({ onLine: false }); await B.basemapWarm('light'); eq(got.length, 0, 'bez interneta — neko');
+    setNav({ onLine: true }); global.fetch = async () => { throw new Error('x'); };
+    B.CZ_BASEMAP_WARM.done.clear(); await B.basemapWarm('light'); ok(!B.CZ_BASEMAP_WARM.done.has('dark'), 'neizdevās → nākamreiz mēģinās vēlreiz');
+    eq((await B.basemapWarm('classic')).length, 0, 'klasiskajai — nav otras tēmas');
+  } finally { global.fetch = f0; if (c0) global.caches = c0; else delete global.caches; console.error = e0; Object.defineProperty(global, 'navigator', n0 || { value: undefined, configurable: true, writable: true }); }
+  // 4) Paziņojums: flīžu nav → godīgi; flīze ielādējās vai internets atpakaļ → kā līdz šim
+  const P = require('../pwa.js');
+  const el = { hidden: true, textContent: '', style: {}, classList: { add() {}, remove() {} }, setAttribute() {}, getBoundingClientRect: () => ({ bottom: 0, height: 0 }) };
+  const w = { navigator: { onLine: false }, document: { createElement: () => el, body: { appendChild() {} }, getElementById: () => null } };
+  P.CZ_PWA.el = null; P.CZ_PWA.mapEmpty = false;
+  P.czPwaBanner(w, 'offline'); ok(el.textContent.includes('saglabāto karti'), 'sākumā — saglabātā karte');
+  P.czPwaMapEmpty(w, true); ok(el.textContent.includes('karte šai vietai nav saglabāta') && !el.hidden, 'nav nevienas flīzes → godīgi');
+  P.czPwaMapEmpty(w, false); ok(el.textContent.includes('saglabāto karti'), 'flīze ielādējās → saglabātā karte');
+  P.czPwaMapEmpty(w, true); w.navigator.onLine = true; P.czPwaBanner(w, 'online'); eq(P.CZ_PWA.mapEmpty, false, 'internets atpakaļ → atiestatīts');
+  ok(el.textContent.includes('Internets atkal ir'), 'internets atkal ir');
+  clearTimeout(P.CZ_PWA.hideTimer);
+  const app = czAppSrc();
+  ok(app.includes('czMapTilesWatch(map);') && app.split('basemapWarmLater(bm);').length === 3, 'app-gl.js: flīžu skaitītājs; fona saglabāšana startā un mainot stilu');
+  // Flīžu skaitītājs (basemap-gl.js) ar viltus karti: notikumi → paziņojums tikai bezsaistē un tikai, ja nav nevienas flīzes
+  const hs = {}, fake = { on: (ev, f) => { (hs[ev] = hs[ev] || []).push(f); }, getStyle: () => ({ sources: { openmaptiles: { type: 'vector' }, signs: { type: 'geojson' } } }), isStyleLoaded: () => false };
+  const calls = []; global.czPwaMapEmpty = (w, e) => calls.push(e); global.window = {}; setNav({ onLine: false });
+  try {
+    B.czMapTilesWatch(fake); hs['style.load'][0]();
+    hs.data[0]({ sourceId: 'signs', tile: { state: 'loaded' } }); hs.idle[0]();
+    eq(calls.join(), 'true', 'tikai mūsu slāņa flīze (ne pamatkarte) → „nav saglabāta”');
+    hs.data[0]({ sourceId: 'openmaptiles', tile: { state: 'errored' } }); hs.data[0]({ sourceId: 'openmaptiles', tile: { state: 'loaded' } }); hs.idle[0]();
+    eq(calls.join(), 'true,false,false', 'pamatkartes flīze ielādējās → saglabātā karte');
+    setNav({ onLine: true }); hs['style.load'][0](); hs.idle[0]();
+    eq(calls.length, 3, 'ar internetu — nekas');
+  } finally { delete global.czPwaMapEmpty; delete global.window; Object.defineProperty(global, 'navigator', n0 || { value: undefined, configurable: true, writable: true }); }
+  const en = fs.readFileSync(path.join(__dirname, '..', 'i18n-en.js'), 'utf8'), ru = fs.readFileSync(path.join(__dirname, '..', 'i18n-ru.js'), 'utf8');
+  ok(en.includes('"Nav interneta — karte šai vietai nav saglabāta. Redzama tikai tava atrašanās vieta."') && ru.includes('"Nav interneta — karte šai vietai nav saglabāta. Redzama tikai tava atrašanās vieta."'), 'EN/RU');
+});
+
 test('V. Sastrēgumi: anonīmi mērījumi, privātuma zonas, līmeņi, maršruta kavējums', () => {
   const T = require('../traffic.js');
   const lat0 = 56.95, lng0 = 24.10, cos = Math.cos(lat0 * Math.PI / 180);

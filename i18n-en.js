@@ -1648,5 +1648,6 @@
   "„Taksis” šajā vietā nav pieejams — izvēlies „Pa ceļam”.": "“Taxi” is not available here — choose “Along the way”.",
   "„Taksis” vēl nav pieejams — izvēlies „Pa ceļam”.": "“Taxi” is not available yet — choose “Along the way”.",
   "Taksometra pasūtījumiem vajag pārbaudītu pārvadātāja licenci.": "Taxi requests need a verified carrier licence.",
-  "Divi braucienu veidi: „Pa ceļam” (kopbrauciens) un „Taksis” (tikai licencēti pārvadātāji, pašlaik Latvijā); „Kopā” tagad saucas „Braucieni”.": "Two kinds of rides: “Along the way” (shared ride) and “Taxi” (licensed carriers only, currently in Latvia); “Together” is now called “Rides”."
+  "Divi braucienu veidi: „Pa ceļam” (kopbrauciens) un „Taksis” (tikai licencēti pārvadātāji, pašlaik Latvijā); „Kopā” tagad saucas „Braucieni”.": "Two kinds of rides: “Along the way” (shared ride) and “Taxi” (licensed carriers only, currently in Latvia); “Together” is now called “Rides”.",
+  "Nav interneta — karte šai vietai nav saglabāta. Redzama tikai tava atrašanās vieta.": "No internet — the map for this place isn't saved. Only your location is shown."
 };

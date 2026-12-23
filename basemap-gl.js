@@ -91,22 +91,67 @@ function tuneStyle(style, theme) {
 // Atgriež { theme, style, vector } izvēlētajam variantam.
 // A2 (audits 09.12): ja OpenFreeMap neatbild BASEMAP_STYLE_MS laikā, uzreiz vienkāršā karte (agrāk — gaidīja bez ierobežojuma).
 const BASEMAP_STYLE_MS = 8000;
-async function loadBasemapStyle(choice, timeoutMs = BASEMAP_STYLE_MS) {
-  const theme = normBasemap(choice);
+// Audits 21.12 Nr. 32: otrā tēma — tikai no ierīces (sw.js kešs cz-tiles-v1), bez tīkla: uzreiz, arī ja tīkls „karājas”
+async function cachedBasemapStyle(theme, store = (typeof caches !== 'undefined' ? caches : null)) {
+  if (!store) return null;
+  try {
+    const c = await store.open('cz-tiles-v1');
+    const r = c && await c.match(BASEMAP_STYLES[theme].url);
+    return r && r.ok ? await r.json() : null;
+  } catch { return null; }
+}
+async function fetchBasemapStyle(theme, timeoutMs) {
   const ctl = typeof AbortController === 'function' ? new AbortController() : null;
   let timer = null;
   try {
     const stop = new Promise((_, rej) => { timer = setTimeout(() => { if (ctl) ctl.abort(); rej(new Error('timeout')); }, timeoutMs); });
-    const style = await Promise.race([stop, (async () => {
+    return await Promise.race([stop, (async () => {
       const res = await fetch(BASEMAP_STYLES[theme].url, ctl ? { signal: ctl.signal } : undefined);
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return res.json();
     })()]);
-    return { theme, style: tuneStyle(style, theme), vector: true };
+  } finally { clearTimeout(timer); }
+}
+// Audits 21.12 Nr. 32: tēma mainās pēc saules (theme.js). Bezsaistē pēc saulrieta tumšās tēmas stils nebija saglabāts (dienā
+// skatīta gaišā) → klasiskā OSM karte, kuras flīzes arī nav saglabātas → tumšs ekrāns ar vienu punktu. Abu tēmu flīzes ir tās pašas
+// (/planet), atšķiras tikai stils. Tāpēc: izvēlētā tēma → otra tēma (ja tā ir ierīcē) → tikai tad klasiskā karte.
+async function loadBasemapStyle(choice, timeoutMs = BASEMAP_STYLE_MS) {
+  const theme = normBasemap(choice);
+  try {
+    return { theme, style: tuneStyle(await fetchBasemapStyle(theme, timeoutMs), theme), vector: true };
   } catch (err) {
     console.error('Kartes stils neielādējās', err);
-    return { theme: 'classic', style: CLASSIC_STYLE, vector: false };
-  } finally { clearTimeout(timer); }
+  }
+  const alt = theme === 'dark' ? 'light' : 'dark';
+  const altStyle = await cachedBasemapStyle(alt);
+  if (altStyle) return { theme: alt, style: tuneStyle(altStyle, alt), vector: true, alt: true };
+  return { theme: 'classic', style: CLASSIC_STYLE, vector: false };
+}
+// Audits 21.12 Nr. 32: ar internetu otras tēmas stilu, tā ikonas (sprite) un burtus ielādē vienreiz fonā — sw.js tos saglabā
+// (cz-tiles-v1), un bezsaistē pēc tēmas maiņas karte paliek. Flīzes kopīgas — tās neielādē.
+const CZ_BASEMAP_WARM = { done: new Set() };
+async function basemapWarm(theme, net = (typeof fetch === 'function' ? fetch : null)) {
+  const alt = theme === 'dark' ? 'light' : theme === 'light' ? 'dark' : null;
+  if (!alt || !net || CZ_BASEMAP_WARM.done.has(alt)) return [];
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return [];
+  CZ_BASEMAP_WARM.done.add(alt);
+  const got = [];
+  const get = async u => { try { const r = await net(u); if (r && r.ok) { got.push(u); return r; } } catch { /* nākamreiz */ } return null; };
+  const r = await get(BASEMAP_STYLES[alt].url);
+  if (!r) { CZ_BASEMAP_WARM.done.delete(alt); return got; }
+  let style; try { style = await r.json(); } catch { return got; }
+  const dpr = typeof window !== 'undefined' && window.devicePixelRatio > 1 ? '@2x' : '';
+  for (const s of [].concat(style.sprite || []).map(x => (typeof x === 'string' ? x : x && x.url)).filter(Boolean)) {
+    await get(s + dpr + '.json'); await get(s + dpr + '.png');
+  }
+  const fonts = new Set();
+  for (const l of style.layers || []) { const f = l.layout && l.layout['text-font']; if (Array.isArray(f) && f.every(x => typeof x === 'string')) fonts.add(f.join(',')); }
+  // Tā pati adrese, ko pieprasa MapLibre (fontstack ar komatiem, bez kodēšanas) — citādi sw.js kešā cita atslēga
+  const ranges = ['0-255', '256-511'].concat(typeof czLang === 'function' && czLang() === 'ru' ? ['1024-1279'] : []);   // latīņu, ā č ē ģ…, kirilica
+  if (style.glyphs) for (const f of [...fonts].slice(0, 6)) for (const range of ranges) {
+    await get(style.glyphs.replace('{fontstack}', f).replace('{range}', range));
+  }
+  return got;
 }
 
 // A2 (audits 09.12): OpenFreeMap nestrādā → vienkāršā karte; lietotājam to pasaka (citādi karte izskatās „salūzusi”).
@@ -117,4 +162,31 @@ function basemapDownNotice(bm, n = 0) {
   czToast('Pilnā karte šobrīd nav pieejama — rādu vienkāršo karti. Ceļa zīmes var būt mazāk precīzas.', true);
 }
 
-if (typeof module !== 'undefined') module.exports = { basemapDownNotice, loadBasemapStyle, BASEMAP_STYLE_MS, CLASSIC_STYLE, tuneStyle, localizeLabels, isNameLabel, LABEL_LV, czLabelExpr, BASEMAP_STYLES, normBasemap };
+// Audits 21.12 Nr. 32: kad karte jau ielādēta, fonā (ar sw.js) saglabā arī otras tēmas stilu — tēma mainās pēc saules
+function basemapWarmLater(bm) {
+  if (!bm || !bm.vector || typeof basemapWarm !== 'function') return;
+  if (!(navigator.serviceWorker && navigator.serviceWorker.controller)) return;   // bez sw.js (Android, pirmā atvēršana) nav kur saglabāt
+  setTimeout(() => { basemapWarm(bm.theme).catch(() => {}); }, 15000);
+}
+// Audits 21.12 Nr. 32: cik pamatkartes flīžu šim stilam ielādētas. Bez interneta un bez nevienas flīzes — paziņojums saka godīgi,
+// ka karte šai vietai nav saglabāta (pwa.js), nevis „rāda saglabāto karti”.
+const czMapTiles = { ok: 0, base: new Set() };
+function czMapTilesWatch(map) {
+  const reset = () => {
+    const st = map.getStyle && map.getStyle();
+    czMapTiles.base = new Set(Object.entries((st && st.sources) || {}).filter(([, s]) => s && (s.type === 'vector' || s.type === 'raster')).map(([id]) => id));
+    czMapTiles.ok = 0;
+  };
+  map.on('style.load', reset);
+  map.on('data', e => {
+    if (e && e.tile && e.sourceId && czMapTiles.base.has(e.sourceId) && e.tile.state === 'loaded') {
+      if (!czMapTiles.ok++ && typeof czPwaMapEmpty === 'function') czPwaMapEmpty(window, false);
+    }
+  });
+  map.on('idle', () => {
+    if (typeof czPwaMapEmpty === 'function' && navigator.onLine === false) czPwaMapEmpty(window, czMapTiles.ok === 0);
+  });
+  if (map.isStyleLoaded && map.isStyleLoaded()) reset();
+}
+
+if (typeof module !== 'undefined') module.exports = { basemapDownNotice, basemapWarm, basemapWarmLater, czMapTilesWatch, czMapTiles, CZ_BASEMAP_WARM, cachedBasemapStyle, loadBasemapStyle, BASEMAP_STYLE_MS, CLASSIC_STYLE, tuneStyle, localizeLabels, isNameLabel, LABEL_LV, czLabelExpr, BASEMAP_STYLES, normBasemap };

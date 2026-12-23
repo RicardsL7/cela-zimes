@@ -1785,6 +1785,7 @@ async function applyBasemap(choice) {
   const bm = await loadBasemapStyle(choice);
   state.vector = bm.vector;
   basemapDownNotice(bm);
+  basemapWarmLater(bm);
   setAlertTheme(bm.theme === 'dark' ? 'dark' : 'light');   // v121: zīmes T1 (tumšā) / G1 (gaišā); attēli pārlādējas pēc setStyle
   map.setStyle(bm.style, { diff: false });
 }
@@ -1964,6 +1965,8 @@ async function init() {
   signs = new SignStore(map);
   signs.decorate = signTimeInfo;
   basemapDownNotice(bm);
+  basemapWarmLater(bm);                                       // Nr. 32: otras tēmas stils bezsaistei
+  czMapTilesWatch(map);                                       // Nr. 32: godīgs bezsaistes paziņojums
   // Radari — savā īpašajā slānī; pārējie brīdinājumi — kopējos punktos
   signs.onDots = feats => {
     radarSignDots = feats.filter(f => isRadarCode(f.properties.code));

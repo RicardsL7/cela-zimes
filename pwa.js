@@ -4,7 +4,7 @@
 //   2) Paziņojums „Nav interneta”, kamēr ierīce bez tīkla (online/offline notikumi), un īss „Internets atkal ir”.
 // Kešotos failus var izdzēst: pārlūka iestatījumi → vietnes dati (growlab.cc).
 
-const CZ_PWA = { el: null, hideTimer: null };
+const CZ_PWA = { el: null, hideTimer: null, mapEmpty: false };
 
 function czPwaNative(w) {
   try {
@@ -43,15 +43,26 @@ function czPwaBanner(w, state) {
   clearTimeout(CZ_PWA.hideTimer);
   czPwaPlace(w, el);
   if (state === 'offline') {
-    el.textContent = 'Nav interneta — rāda saglabāto karti. Maršruts, meklēšana un „Braucieni” — kad būs internets.';
+    // Audits 21.12 Nr. 32: ja šai vietai nav nevienas saglabātas flīzes (app-gl.js czMapTilesWatch) — godīgi
+    el.textContent = CZ_PWA.mapEmpty
+      ? 'Nav interneta — karte šai vietai nav saglabāta. Redzama tikai tava atrašanās vieta.'
+      : 'Nav interneta — rāda saglabāto karti. Maršruts, meklēšana un „Braucieni” — kad būs internets.';
     el.classList.remove('back');
     el.hidden = false;
-  } else if (state === 'online' && !el.hidden) {
+  } else if (state === 'online') CZ_PWA.mapEmpty = false;
+  if (state === 'online' && !el.hidden) {
     el.textContent = 'Internets atkal ir.';
     el.classList.add('back');
     CZ_PWA.hideTimer = setTimeout(() => { el.hidden = true; el.classList.remove('back'); }, 3000);
   }
   return el;
+}
+
+// Audits 21.12 Nr. 32: kartē nav nevienas ielādētas pamatkartes flīzes (app-gl.js) — bezsaistes paziņojums to saka
+function czPwaMapEmpty(w, empty) {
+  if (CZ_PWA.mapEmpty === !!empty) return;
+  CZ_PWA.mapEmpty = !!empty;
+  if (w && w.navigator && w.navigator.onLine === false) czPwaBanner(w, 'offline');
 }
 
 // Zem augšējās joslas (meklēšana) vai navigācijas laikā — zem nākamā pagrieziena
@@ -84,4 +95,4 @@ function czPwaInit(w) {
 }
 
 if (typeof window !== 'undefined' && window.document && typeof window.addEventListener === 'function') czPwaInit(window);
-if (typeof module !== 'undefined') module.exports = { czPwaInit, czPwaRegister, czPwaBanner, czPwaNative, czPwaPlace, CZ_PWA };
+if (typeof module !== 'undefined') module.exports = { czPwaInit, czPwaRegister, czPwaBanner, czPwaMapEmpty, czPwaNative, czPwaPlace, CZ_PWA };

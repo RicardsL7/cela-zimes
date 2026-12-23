@@ -5,7 +5,9 @@
 //      saglabāto stilu, redzams „Nav interneta”, nav lapas kļūdu;
 //   3) tīkls atpakaļ: „Internets atkal ir”;
 //   4) Android lietotnē (Capacitor) sw.js netiek reģistrēts;
-//   5) avārijas izslēgšana (tools/sw-kill.js sw.js vietā) noņem sw.js un tā kešus.
+//   5) avārijas izslēgšana (tools/sw-kill.js sw.js vietā) noņem sw.js un tā kešus;
+//   6) (audits 21.12 Nr. 32) bez tīkla flīzes nāk no kešatmiņas un karte ir uzzīmēta; otrs tēmas stils (gaišs/tumšs — pēc saules)
+//      arī saglabāts un der, ja izvēlētā nav; ja šai vietai flīžu nav — paziņojums to saka godīgi.
 // Lietošana: node tests/offline-smoke.js <repo mape> <izvades prefikss>  → <prefikss>.json, <prefikss>.png
 process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1';   // service worker pieprasījumi arī caur ctx.route
 const { chromium } = require('playwright');
@@ -17,8 +19,20 @@ const [ROOT, OUT] = process.argv.slice(2);
 const STYLE = {
   version: 8,
   sources: { t: { type: 'vector', tiles: ['https://tiles.openfreemap.org/planet/test/{z}/{x}/{y}.pbf'], maxzoom: 14 } },
-  layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#dde' } }],
+  layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#dde' } },
+    { id: 'fill', type: 'fill', source: 't', 'source-layer': 't', paint: { 'fill-color': '#468' } }],
 };
+// Nr. 32: īsta vektoru flīze (MVT) — slānis „t” ar vienu daudzstūri pāri visai flīzei (lai var pārbaudīt, ka karte uzzīmēta)
+function mvtTile() {
+  const varint = n => { const o = []; while (n > 127) { o.push((n & 127) | 128); n >>>= 7; } o.push(n); return o; };
+  const field = (f, bytes) => [...varint((f << 3) | 2), ...varint(bytes.length), ...bytes];
+  const zz = n => (n << 1) ^ (n >> 31);
+  const geom = [9, zz(0), zz(0), 26, zz(4096), zz(0), zz(0), zz(4096), zz(-4096), zz(0), 15].flatMap(varint);
+  const feature = [...varint((3 << 3) | 0), 3, ...field(4, geom)];                    // type = POLYGON, geometry
+  const layer = [...varint((15 << 3) | 0), 2, ...field(1, [...Buffer.from('t')]), ...field(2, feature), ...varint((5 << 3) | 0), ...varint(4096)];
+  return Buffer.from(field(3, layer));
+}
+const TILE = mvtTile();
 const mime = f => /\.m?js$/.test(f) ? 'text/javascript' : f.endsWith('.css') ? 'text/css' : f.endsWith('.html') ? 'text/html; charset=utf-8'
   : f.endsWith('.json') ? 'application/json' : f.endsWith('.webmanifest') ? 'application/manifest+json' : f.endsWith('.svg') ? 'image/svg+xml'
   : f.endsWith('.png') ? 'image/png' : 'application/octet-stream';
@@ -46,12 +60,14 @@ function serve(port) {
   const consentV = { terms: (authSrc.match(/CZ_TERMS_VERSION = '([^']+)'/) || [])[1], privacy: (authSrc.match(/CZ_PRIVACY_VERSION = '([^']+)'/) || [])[1] };
   await ctx.addInitScript(v => { try { localStorage.setItem('cz.consent', JSON.stringify({ terms: v.terms, privacy: v.privacy, at: 'x' })); localStorage.setItem('cz.lang', 'lv'); } catch (e) {} }, consentV);
   const ext = new Set();
+  let noNet = false;
   await ctx.route(u => u.hostname !== '127.0.0.1', route => {
     const u = new URL(route.request().url());
+    if (noNet) return route.abort('internetdisconnected');                 // Nr. 32: bez tīkla — tikai no kešatmiņas
     if (u.hostname === 'tiles.openfreemap.org' && u.pathname.startsWith('/styles/'))
-      return route.fulfill({ status: 200, body: JSON.stringify(STYLE), headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*', date: new Date().toUTCString() } });
+      return route.fulfill({ status: 200, body: JSON.stringify(STYLE), headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*', date: new Date().toUTCString(), 'cache-control': 'no-store' } });   // Nr. 32: bez tīkla — tikai sw.js kešs, ne pārlūka HTTP kešs
     if (u.hostname === 'tiles.openfreemap.org' && u.pathname.startsWith('/planet/test/'))
-      return route.fulfill({ status: 200, body: Buffer.alloc(0), headers: { 'content-type': 'application/x-protobuf', 'access-control-allow-origin': '*', date: new Date().toUTCString() } });
+      return route.fulfill({ status: 200, body: TILE, headers: { 'content-type': 'application/x-protobuf', 'access-control-allow-origin': '*', date: new Date().toUTCString(), 'cache-control': 'no-store' } });
     ext.add(u.hostname);
     return route.fulfill({ status: 503, body: '', headers: { 'access-control-allow-origin': '*' } });
   });
@@ -74,6 +90,11 @@ function serve(port) {
   await page.reload({ waitUntil: 'load' });
   await page.waitForFunction(() => (typeof map !== 'undefined' && map && map.style && map.style._loaded && !!map.getStyle().sources.t), null, { timeout: 30000 }).catch(() => {});
   await page.waitForTimeout(2500);
+  // Nr. 32: otras tēmas stilu lietotne ielādē fonā ~15 s pēc kartes (basemapWarm) — gaida līdz 30 s
+  for (let i = 0; i < 30; i++) {
+    if (await page.evaluate(async () => (await (await caches.open('cz-tiles-v1')).keys()).filter(k => /\/styles\//.test(k.url)).length >= 2)) break;
+    await page.waitForTimeout(1000);
+  }
   res.caches = await page.evaluate(async () => {
     const out = {};
     for (const n of await caches.keys()) out[n] = (await (await caches.open(n)).keys()).map(r => r.url);
@@ -89,7 +110,10 @@ function serve(port) {
 
   step('cached');
   // 2) Bez tīkla: serveris izslēgts, pārlūks offline
+  res.tilesCached = (res.caches['cz-tiles-v1'] || []).filter(u => u.includes('/planet/test/')).length;
+  res.bothStyles = ['dark', 'positron'].every(s => (res.caches['cz-tiles-v1'] || []).includes('https://tiles.openfreemap.org/styles/' + s));
   await new Promise(r => srv.close(r));
+  noNet = true;
   await ctx.setOffline(true);
   logs.length = 0;
   await page.reload({ waitUntil: 'load' }).catch(e => logs.push('RELOAD: ' + e.message));
@@ -105,6 +129,20 @@ function serve(port) {
     return b && t ? { top: Math.round(b.getBoundingClientRect().top), topbarBottom: Math.round(t.getBoundingClientRect().bottom) } : null; });
   await page.screenshot({ path: OUT + '.png' });
   res.offlineErrors = logs.filter(l => l.startsWith('PAGEERROR') || l.startsWith('RELOAD'));
+  // 6) Nr. 32: uzzīmēts no saglabātajām flīzēm; otrs tēmas stils; flīžu nav → godīgs paziņojums
+  const drawn = () => page.waitForFunction(() => typeof map !== 'undefined' && map && map.getLayer('fill') && map.queryRenderedFeatures({ layers: ['fill'] }).length > 0, null, { timeout: 15000 }).then(() => true, () => false);
+  res.drawnOffline = await drawn();
+  const cacheDel = re => page.evaluate(async src => { const c = await caches.open('cz-tiles-v1'); const r = new RegExp(src); let n = 0;
+    for (const k of await c.keys()) if (r.test(k.url)) { await c.delete(k); n++; } return n; }, re);
+  res.curTheme = await page.evaluate(() => state.basemap);
+  res.delStyle = await cacheDel('/styles/' + (res.curTheme === 'dark' ? 'dark' : 'positron') + '$');
+  await page.reload({ waitUntil: 'load' }).catch(e => logs.push('RELOAD: ' + e.message));
+  res.altVector = (await drawn()) && await page.evaluate(() => state.vector === true);
+  res.delTiles = await cacheDel('/planet/test/');
+  await page.reload({ waitUntil: 'load' }).catch(e => logs.push('RELOAD: ' + e.message));
+  res.bannerNoMap = await page.waitForFunction(() => { const b = document.getElementById('offlineBanner'); return b && !b.hidden && /nav saglabāta/.test(b.textContent) ? b.textContent : false; }, null, { timeout: 20000 })
+    .then(h => h.jsonValue(), () => page.evaluate(() => { const b = document.getElementById('offlineBanner'); return 'NAV: ' + (b && b.textContent); }));
+  await page.screenshot({ path: OUT + '-nomap.png' });
   // Lapa, kas nav saglabāta (admin.html) — sw.js to neaiztiek, pārlūks rāda savu kļūdu
   const p2 = await ctx.newPage();
   res.adminOffline = await p2.goto(base + 'admin.html').then(r => 'served ' + (r && r.status()), e => 'neatvērās (pareizi)');
@@ -113,6 +151,7 @@ function serve(port) {
   step('offline-ok');
   // 3) Tīkls atpakaļ
   srv = await serve(port);
+  noNet = false;
   await ctx.setOffline(false);
   await page.waitForTimeout(800);
   res.bannerOnline = await page.evaluate(() => { const b = document.getElementById('offlineBanner'); return b && !b.hidden ? b.textContent : null; });
@@ -164,6 +203,10 @@ function serve(port) {
     'avārijas izslēgšana (tools/sw-kill.js): ' + JSON.stringify(res.kill));
   need(res.killNavs === 1, 'pēc izslēgšanas lapa nepārlādējas cilpā (' + res.killNavs + ')');
   need(res.nativeRegs === 0, 'Android lietotnē sw.js nav reģistrēts');
+  need(res.tilesCached > 0 && res.drawnOffline, 'Nr. 32: bez tīkla flīzes no kešatmiņas, karte uzzīmēta (' + res.tilesCached + ' flīzes)');
+  need(res.bothStyles, 'Nr. 32: abi tēmas stili (tumšs un gaišs) saglabāti — tēma mainās pēc saules');
+  need(res.delStyle === 1 && res.altVector, 'Nr. 32: izvēlētās tēmas stila nav → otrs saglabātais vektoru stils, nevis tukša rezerves karte');
+  need(res.delTiles > 0 && /nav saglabāta/.test(res.bannerNoMap || ''), 'Nr. 32: flīžu nav → „karte šai vietai nav saglabāta” (' + res.bannerNoMap + ')');
   console.log(JSON.stringify(res, (k, v) => k === 'caches' ? Object.fromEntries(Object.entries(v).map(([n, l]) => [n, l.length])) : v, 1));
   if (fails.length) { console.log('NEIZDEVĀS:\n  ' + fails.join('\n  ')); process.exit(1); }
   console.log('Bezsaistes tests: viss kārtībā');

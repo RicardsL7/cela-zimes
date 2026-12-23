@@ -1648,5 +1648,6 @@
   "„Taksis” šajā vietā nav pieejams — izvēlies „Pa ceļam”.": "«Такси» здесь недоступно — выберите «По пути».",
   "„Taksis” vēl nav pieejams — izvēlies „Pa ceļam”.": "«Такси» пока недоступно — выберите «По пути».",
   "Taksometra pasūtījumiem vajag pārbaudītu pārvadātāja licenci.": "Для заказов такси нужна проверенная лицензия перевозчика.",
-  "Divi braucienu veidi: „Pa ceļam” (kopbrauciens) un „Taksis” (tikai licencēti pārvadātāji, pašlaik Latvijā); „Kopā” tagad saucas „Braucieni”.": "Два вида поездок: «По пути» (совместная поездка) и «Такси» (только лицензированные перевозчики, сейчас в Латвии); «Вместе» теперь называется «Поездки»."
+  "Divi braucienu veidi: „Pa ceļam” (kopbrauciens) un „Taksis” (tikai licencēti pārvadātāji, pašlaik Latvijā); „Kopā” tagad saucas „Braucieni”.": "Два вида поездок: «По пути» (совместная поездка) и «Такси» (только лицензированные перевозчики, сейчас в Латвии); «Вместе» теперь называется «Поездки».",
+  "Nav interneta — karte šai vietai nav saglabāta. Redzama tikai tava atrašanās vieta.": "Нет интернета — карта этого места не сохранена. Видно только ваше местоположение."
 };

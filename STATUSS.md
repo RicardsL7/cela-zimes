@@ -1856,3 +1856,15 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
   atjauno. `style-gl.css` (≤ 340 × ≤ 600 px): valodas vienā rindā, blīvāks teksts un atstarpes; teksts un pieskāriena laukumi
   (≥ 40–44 px) nemainās. Lielākos ekrānos nekas nemainās.
 - Testi: ui-fit un gate-fit matricā pievienots 320 / 320×568 (LV / EN / RU) — ar veco kodu abi krīt, ar jauno — 3/3 slēdži redzami.
+## Audits 21.12 Nr. 32 — bezsaistē tumša karte, paziņojums „rāda saglabāto karti” (zars `offline-map`, bāze `main`, 22.12.2026)
+
+- Pamatcēlonis (atrasts kodā, iPhone nav pārbaudīts): tēma mainās pēc saules (theme.js). Dienā skatīta gaišā karte → sw.js saglabā
+  `styles/positron` un flīzes; vakarā bezsaistē lietotne prasa `styles/dark`, tā nav → klasiskā OSM karte, kuras flīzes arī nav
+  saglabātas → tumšs ekrāns ar vienu punktu. Paziņojums (pwa.js) to nepārbaudīja.
+- `basemap-gl.js`: izvēlētās tēmas stila nav → otras tēmas stils no ierīces (Cache API `cz-tiles-v1`, bez tīkla gaidīšanas) → tikai
+  tad klasiskā. `basemapWarm`: ar internetu (un sw.js) ~15 s pēc kartes vienreiz fonā ielādē otras tēmas stilu, ikonas un burtus
+  (tās pašas adreses, ko MapLibre). Flīzes abām tēmām kopīgas. `czMapTilesWatch`: bez interneta un bez nevienas pamatkartes flīzes →
+  „Nav interneta — karte šai vietai nav saglabāta. Redzama tikai tava atrašanās vieta.” (EN/RU).
+- Testi: offline-smoke 6) — īsta MVT flīze; bez tīkla flīzes tikai no sw.js keša (HTTP kešs izslēgts) un karte uzzīmēta; abi stili
+  saglabāti; izvēlētā stila nav → otrs vektoru stils; flīžu nav → godīgs paziņojums (ar veco kodu 3 krīt). run.js „21.12 audits Nr. 32”.
+- iPhone: pārbaudīt preview — dienā (gaišā) atvērt ar internetu, pagaidīt ~20 s, tad lidmašīnas režīmā vakarā / iestatījumos tumšā.
