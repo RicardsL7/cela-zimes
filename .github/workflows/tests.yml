@@ -129,6 +129,7 @@ jobs:
         run: |
           node tests/map-smoke.js "$RUNNER_TEMP/site" "$RUNNER_TEMP/smoke-site"
           node tests/offline-smoke.js "$RUNNER_TEMP/site" "$RUNNER_TEMP/offline-site"
+          node tests/b1-smoke.js "$RUNNER_TEMP/site" "$RUNNER_TEMP/b1-site"
       - uses: actions/upload-artifact@v6
         with:
           name: vietne
@@ -186,6 +187,8 @@ jobs:
         run: node tests/ask-smoke.js . "$RUNNER_TEMP/ask"
       - name: Piekrišanas logs mazos ekrānos (Z4) — LV / EN / RU × 360 / 375 / 390, visas izvēles vai bultiņa „vēl izvēles”
         run: node tests/gate-fit.js . "$RUNNER_TEMP/gate-fit"
+      - name: B1 zīmes no foto (preview)
+        run: node tests/b1-smoke.js . "$RUNNER_TEMP/b1"
       # B15: vietne, kas tiks izvietota — tīra kopija, saspiesti faili, versijas pēc satura; tie paši testi būvētajai vietnei
   e2e:
     name: E2E — kopbrauciens caur lietotni (Auth + PostgREST + PostgreSQL 16)

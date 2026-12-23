@@ -124,7 +124,8 @@ function addParts(set, src, raw) {
 export function czI18nSources(root = ROOT) {
   const files = fs.readdirSync(root).filter(f => f.endsWith('.js') && !SKIP_JS.has(f) && !f.startsWith('vite')).sort();
   const fn = path.join(root, 'supabase', 'functions');
-  const ts = fs.existsSync(fn) ? fs.readdirSync(fn).filter(d => fs.existsSync(path.join(fn, d, 'index.ts'))).map(d => path.join('supabase', 'functions', d, 'index.ts')) : [];
+  // b1-* — tikai testa projektam (B1 pilottests), lietotāji tās tekstus neredz
+  const ts = fs.existsSync(fn) ? fs.readdirSync(fn).filter(d => !/^b1-/.test(d) && fs.existsSync(path.join(fn, d, 'index.ts'))).map(d => path.join('supabase', 'functions', d, 'index.ts')) : [];
   const sql = fs.readdirSync(path.join(root, 'supabase')).filter(f => f.endsWith('.sql')).map(f => path.join('supabase', f));
   return { js: files, ts, sql, html: ['index.html'] };
 }
