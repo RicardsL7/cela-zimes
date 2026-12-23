@@ -2193,6 +2193,27 @@ test('21.12 audits Nr. 16: antimeridiāns — Braucieni (ride_requests_open) un 
   eq(c.scState.status.size, 2, 'B3: abu apgabalu statusi kopā');
 });
 
+test('21.12 audits Nr. 17: atgādinājuma paziņojums un kalendārs lietotāja valodā (ārpus lapas — czT)', () => {
+  const pg = fs.readFileSync(path.join(__dirname, '..', 'park-gl.js'), 'utf8');
+  const pick = re => pg.match(re)[0];
+  const src = [pick(/const parkTr = [^\n]*\n/), pick(/function parkReminderText\(car\) \{[\s\S]*?\n\}\n/), pick(/function parkFire\(car\) \{[\s\S]*?\n\}\n/), pick(/function parkCalendar\(p\) \{[\s\S]*?\n\}\n/)].join('');
+  const notes = [], ics = [];
+  const c = vm.createContext({ Date, Math, setTimeout() {}, URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} }, Blob: function () {},
+    document: { createElement: () => ({ click() {}, remove() {} }), body: { appendChild() {} } }, navigator: {},
+    window: { Notification: true }, Notification: Object.assign(function (t, o) { notes.push([t, o.body]); }, { permission: 'granted' }),
+    parkStore() {}, parkToast() {}, parkUpdateCarChip() {}, parkShowCar() {}, parkRender() {}, pkWhen: () => '07:15', parkIcs: o => { ics.push([o.title, o.text]); return ''; },
+    czT: s => ({ 'Ceļa Zīmes — mašīna': 'Ceļa Zīmes — car', 'No 07:15 mašīnu te atstāt nedrīkst. Pārliec to!': "From 07:15 the car can't be left here. Move it!",
+      'Pārliec mašīnu': 'Move the car', 'No 07:15 te stāvēt aizliegts.': 'Parking here is prohibited from 07:15.' })[s] || s });
+  vm.runInContext(src, c);
+  vm.runInContext('parkFire', c)({ until: Date.now() + 3600e3 });
+  eq(JSON.stringify(notes), JSON.stringify([['Ceļa Zīmes — car', "From 07:15 the car can't be left here. Move it!"]]), 'paziņojums angliski');
+  vm.runInContext('parkCalendar', c)({ lat: 56.95, lng: 24.1, verdict: { remindAt: new Date(Date.now() + 3600e3), until: new Date(Date.now() + 7200e3) } });
+  eq(JSON.stringify(ics), JSON.stringify([['Move the car', 'Parking here is prohibited from 07:15. Ceļa Zīmes']]), 'kalendārs angliski');
+  // Vārdnīcās ir šie teksti (EN / RU)
+  for (const f of ['i18n-en.js', 'i18n-ru.js']) { const d = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+    for (const k of ['"Ceļa Zīmes — mašīna"', '"No {*} mašīnu te atstāt nedrīkst. Pārliec to!"', '"Laiks pārlikt mašīnu."', '"Pārliec mašīnu"', '"No {*} te stāvēt aizliegts."']) ok(d.includes(k + ':'), f + ': ' + k); }
+});
+
 test('V. Sastrēgumi: anonīmi mērījumi, privātuma zonas, līmeņi, maršruta kavējums', () => {
   const T = require('../traffic.js');
   const lat0 = 56.95, lng0 = 24.10, cos = Math.cos(lat0 * Math.PI / 180);

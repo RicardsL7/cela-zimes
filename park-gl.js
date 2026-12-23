@@ -830,6 +830,8 @@ async function parkWalkToCar(car, label) {
 }
 
 // ---------- Atgādinājums ----------
+// Audits 21.12 Nr. 17: paziņojums un kalendāra notikums ir ārpus lapas — i18n.js tos netulko (tulko tikai DOM), tāpēc czT
+const parkTr = s => (typeof czT === 'function' ? czT(s) : s);
 function parkReminderText(car) {
   const u = car.until ? new Date(car.until) : null;
   return u ? `No ${pkWhen(u, new Date())} mašīnu te atstāt nedrīkst. Pārliec to!` : 'Laiks pārlikt mašīnu.';
@@ -857,7 +859,7 @@ function parkFire(car) {
   if (!car || car.fired) return;
   car.fired = true; parkStore(car);
   const text = parkReminderText(car);
-  try { if ('Notification' in window && Notification.permission === 'granted') new Notification('Ceļa Zīmes — mašīna', { body: text, tag: 'cz-park' }); } catch {}
+  try { if ('Notification' in window && Notification.permission === 'granted') new Notification(parkTr('Ceļa Zīmes — mašīna'), { body: parkTr(text), tag: 'cz-park' }); } catch {}
   try { navigator.vibrate && navigator.vibrate([250, 120, 250, 120, 400]); } catch {}
   parkToast(text, true);
   parkUpdateCarChip();
@@ -866,7 +868,7 @@ function parkCalendar(p) {
   const v = p.verdict;
   if (!v.remindAt) return;
   const ics = parkIcs({ start: v.remindAt, end: v.until || new Date(v.remindAt.getTime() + 15 * 60000),
-    title: 'Pārliec mašīnu', text: (v.until ? `No ${pkWhen(v.until, v.remindAt)} te stāvēt aizliegts. ` : '') + 'Ceļa Zīmes',
+    title: parkTr('Pārliec mašīnu'), text: (v.until ? parkTr(`No ${pkWhen(v.until, v.remindAt)} te stāvēt aizliegts.`) + ' ' : '') + 'Ceļa Zīmes',
     lat: p.lat, lng: p.lng, alarmMin: 0, uid: 'park-' + Math.round(p.lat * 1e5) + '-' + Math.round(p.lng * 1e5) + '-' + (+v.remindAt) + '@cela-zimes' });
   const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
   const a = document.createElement('a');

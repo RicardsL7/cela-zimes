@@ -1841,3 +1841,10 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
   maršrutam `czLngBounds` (īsākais loks, `geo.js`); `sign-check.js` `scLoadList` — divi `sign_check_list` (katrs ≤ servera robežām).
   Serveris nav mainīts.
 - Tests: run.js „21.12 audits Nr. 16” (ar veco kodu krīt).
+## Audits 21.12 Nr. 17 — atgādinājums lietotāja valodā (zars `notif-i18n`, 22.12.2026)
+
+- Atradums (1. kārta): atgādinājuma paziņojums (Notification) un kalendāra notikums (.ics) bija tikai latviski — EN / RU lietotājam.
+- Pamatcēlonis: i18n.js tulko tikai DOM; paziņojums un kalendārs ir ārpus lapas. `park-gl.js` `parkTr` (= `czT`) — `parkFire`
+  virsraksts un teksts, `parkCalendar` virsraksts un apraksts. Vārdnīcās teksti jau bija. (B1 zarā papildu atgādinājumu teksti
+  iet caur to pašu `parkFire` — apvienojot B1 ar main, tie arī būs tulkoti.)
+- Tests: run.js „21.12 audits Nr. 17” (ar veco kodu krīt).
