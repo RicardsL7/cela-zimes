@@ -41,4 +41,19 @@ function czSheetOffset(sheet, extra = 20) {
   const sh = Math.min((sheet && sheet.offsetHeight) || H * 0.5, H * 0.62);
   return [0, Math.max(90, (H - sh) / 2 + extra) - H / 2];
 }
+// Audits 21.12 Nr. 14: ļoti šaurā ekrānā (≤ 340 px, piem. 320 px) meklēšanas vietturis nogriezās („Kur brauksi? Ievadi galam…”) —
+// tur īsāks „Kur brauksi?” (i18n.js tulko arī mainītu placeholder). Mainot platumu / pagriežot — atjauno.
+const CZ_SEARCH_PH = 'Kur brauksi? Ievadi galamērķi', CZ_SEARCH_PH_SHORT = 'Kur brauksi?', CZ_NARROW_MQ = '(max-width: 340px)';
+function czSearchPlaceholder() {
+  const q = typeof document !== 'undefined' && document.getElementById('searchInput');
+  if (!q || !window.matchMedia) return;
+  const want = window.matchMedia(CZ_NARROW_MQ).matches ? CZ_SEARCH_PH_SHORT : CZ_SEARCH_PH;
+  if (q.dataset.czPh !== want) { q.dataset.czPh = want; q.placeholder = want; }
+}
+if (typeof window !== 'undefined' && window.matchMedia && typeof document !== 'undefined') {
+  const mq = window.matchMedia(CZ_NARROW_MQ);
+  if (mq.addEventListener) mq.addEventListener('change', czSearchPlaceholder);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', czSearchPlaceholder); else czSearchPlaceholder();
+}
+
 if (typeof module !== 'undefined') module.exports = { CZ_LAND_MQ, czLandscape, czSideInset, czApplySideInset, czSheetPad, czSheetOffset };

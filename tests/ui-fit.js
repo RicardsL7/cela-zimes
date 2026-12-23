@@ -1,4 +1,4 @@
-// Z2 (audits): vai teksti ietilpst mazos ekrānos visās valodās (LV / EN / RU) — 360, 375 un 390 px platumā.
+// Z2 (audits): vai teksti ietilpst mazos ekrānos visās valodās (LV / EN / RU) — 320, 360, 375 un 390 px platumā.
 // Playwright (Chromium) ar lietotnes fontiem. Pārbauda: navigācijas josla (ierašanās laiks ↔ „Beigt”), ziņošanas poga,
 // meklēšanas vietturis, spidometra vienība, apakšējās pogas. Ekrānuzņēmumi: <izvade>-<valoda>-<platums>.png.
 // Lietošana: node tests/ui-fit.js <vietnes mape> <izvade>   (izeja 1, ja kaut kas neietilpst)
@@ -14,7 +14,7 @@ const STYLE = { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background'
   const authSrc = fs.readFileSync(path.join(ROOT, 'auth.js'), 'utf8');
   const v = { terms: (authSrc.match(/CZ_TERMS_VERSION = '([^']+)'/) || [])[1], privacy: (authSrc.match(/CZ_PRIVACY_VERSION = '([^']+)'/) || [])[1] };
   const all = {}, bad = [];
-  for (const lang of ['lv', 'en', 'ru']) for (const w of [360, 375, 390]) {
+  for (const lang of ['lv', 'en', 'ru']) for (const w of [320, 360, 375, 390]) {
     const ctx = await browser.newContext({ viewport: { width: w, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: 'Europe/Riga',
       locale: { lv: 'lv-LV', en: 'en-US', ru: 'ru-RU' }[lang],   // CI vidē bez tā pārlūka valoda ir „en-US@posix” (Intl to nepieņem)
       serviceWorkers: 'block', geolocation: { latitude: 56.95, longitude: 24.11 }, permissions: ['geolocation'] });
@@ -73,6 +73,11 @@ const STYLE = { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background'
         gap: Math.round(rect($('endNav')).left - Math.max(textRight($('etaTime')), textRight($('etaMeta')))),
         metaLines: Math.round(rect($('etaMeta')).height / parseFloat(getComputedStyle($('etaMeta')).lineHeight || 17)),
         endClipped: clipped($('endNav')), etaClipped: clipped($('etaMeta')), end: $('endNav').textContent, meta: $('etaMeta').textContent,
+        // 21.12 Nr. 14: rezerve citiem fontiem (CI nogrieza RU 320 px, lokāli — nē): garākais nedalāmais gabals ≤ 83 % platuma (kirilicai Barlow nav — sistēmas fonts; CI DejaVu ~10–15 % platāks)
+        metaRoom: (() => { const m = $('etaMeta'), c = getComputedStyle(m), cx = document.createElement('canvas').getContext('2d');
+          cx.font = `${c.fontStyle} ${c.fontWeight} ${c.fontSize} ${c.fontFamily}`;
+          const widest = Math.max(...m.textContent.split(' ').map(x => cx.measureText(x).width));
+          return Math.round(m.clientWidth / widest * 100) / 100; })(),
         statusOverlap: !$('statusBox').hidden && rect($('statusBox')).width > 0 && over($('statusBox'), $('endNav')) };
       // Visas redzamās pogas apakšējā joslā — teksts nav nogriezts
       out.bottom = [...document.querySelectorAll('.bottombar button, footer button')].filter(b => !b.hidden && b.offsetParent).map(b => ({ id: b.id || b.className, t: b.textContent.trim().slice(0, 30), clipped: clipped(b) })).filter(b => b.clipped);
@@ -88,6 +93,7 @@ const STYLE = { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background'
     if (r.nav.metaLines > 2) p.push(`„${r.nav.meta}” — ${r.nav.metaLines} rindas`);
     if (r.nav.endClipped) p.push(`„${r.nav.end}” nogriezts`);
     if (r.nav.etaClipped) p.push(`„${r.nav.meta}” nogriezts`);
+    if (!(r.nav.metaRoom >= 1.2)) p.push(`„${r.nav.meta}” bez rezerves citiem fontiem (${r.nav.metaRoom} < 1,2)`);
     for (const b of r.bottom) p.push(`poga „${b.t}” nogriezta`);
     if (p.length) bad.push(`${lang} ${w}px: ` + p.join('; '));
     await ctx.close();
@@ -95,5 +101,5 @@ const STYLE = { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background'
   fs.writeFileSync(OUT + '.json', JSON.stringify(all, null, 1));
   await browser.close();
   if (bad.length) { console.log('NEIETILPST:\n  ' + bad.join('\n  ')); process.exit(1); }
-  console.log('Viss ietilpst (LV / EN / RU, 360 / 375 / 390 px)');
+  console.log('Viss ietilpst (LV / EN / RU, 320 / 360 / 375 / 390 px)');
 })().catch(e => { console.error(e); process.exit(1); });

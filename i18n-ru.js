@@ -718,6 +718,7 @@
   "Kristāla panda": "Хрустальная панда",
   "Krustojums tikai ~{*} m attālumā — jābūt vismaz {*} m{*}": "Перекрёсток всего в ~{*} м — нужно не меньше {*} м{*}",
   "Krustojums tuvu (~{*} m) — jābūt vismaz {*} m no šķērsojamās brauktuves malas{*}": "Перекрёсток близко (~{*} м) — нужно не меньше {*} м от края пересекаемой проезжей части{*}",
+  "Kur brauksi?": "Куда едем?",
   "Kur brauksi? Ievadi galamērķi": "Куда едем? Введите адрес",
   "Kur pie galamērķa drīkstēšu stāvēt?": "Где у пункта назначения можно будет стоять?",
   "Kur stāvēt pie galamērķa?": "Где встать у пункта назначения?",

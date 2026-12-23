@@ -718,6 +718,7 @@
   "Kristāla panda": "Crystal panda",
   "Krustojums tikai ~{*} m attālumā — jābūt vismaz {*} m{*}": "Junction only ~{*} m away — must be at least {*} m{*}",
   "Krustojums tuvu (~{*} m) — jābūt vismaz {*} m no šķērsojamās brauktuves malas{*}": "Junction close (~{*} m) — must be at least {*} m from the edge of the crossing carriageway{*}",
+  "Kur brauksi?": "Where to?",
   "Kur brauksi? Ievadi galamērķi": "Where to? Enter a destination",
   "Kur pie galamērķa drīkstēšu stāvēt?": "Where can I park at the destination?",
   "Kur stāvēt pie galamērķa?": "Where to park at the destination?",

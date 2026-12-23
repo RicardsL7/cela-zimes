@@ -11,7 +11,7 @@ const mime = f => /\.m?js$/.test(f) ? 'text/javascript' : f.endsWith('.css') ? '
 (async () => {
   const browser = await guardedLaunch(chromium, { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const bad = [], all = {};
-  for (const lang of ['lv', 'en', 'ru']) for (const [w, h] of [[360, 640], [375, 667], [390, 844]]) {
+  for (const lang of ['lv', 'en', 'ru']) for (const [w, h] of [[320, 568], [360, 640], [375, 667], [390, 844]]) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: 'Europe/Riga',
       locale: { lv: 'lv-LV', en: 'en-US', ru: 'ru-RU' }[lang], serviceWorkers: 'block' });
     await ctx.addInitScript(l => { try { localStorage.setItem('cz.lang', l); localStorage.removeItem('cz.consent'); } catch (e) {} }, lang);
@@ -51,6 +51,7 @@ const mime = f => /\.m?js$/.test(f) ? 'text/javascript' : f.endsWith('.css') ? '
       const shown = rows.map(rw => { const b = rw.getBoundingClientRect(); return vis(rw) && b.bottom <= btns.top + 0.5; });
       return { n: sw.length, shown: shown.filter(Boolean).length, go: vis(document.querySelector('.consent-go')), decline: vis(document.querySelector('.consent-decline')),
         scroll: card.scrollHeight - card.clientHeight, links: vis(document.querySelector('.consent-links')), title: vis(document.getElementById('consentTitle')),
+        free: Math.round(innerHeight - card.getBoundingClientRect().top - card.scrollHeight),   // vieta, kas paliek (≥ 0 — viss ietilpst)
         cue: card.classList.contains('more-below') && vis(document.querySelector('.consent-more-cue')) };
     });
     await page.screenshot({ path: `${OUT}-${lang}-${w}x${h}.png` });
@@ -65,11 +66,11 @@ const mime = f => /\.m?js$/.test(f) ? 'text/javascript' : f.endsWith('.css') ? '
     if (!r.go || !r.decline) p.push('pogas nav redzamas');
     if (!r.title) p.push('virsraksts nav redzams');
     if (!r.links) p.push('saites uz noteikumiem / politiku nav redzamas');
-    if (p.length) bad.push(`${lang} ${w}×${h}: ` + p.join('; '));
+    if (p.length) bad.push(`${lang} ${w}×${h}: ` + p.join('; ') + ' ' + JSON.stringify(r));   // mērījumi CI žurnālā (fonti CI atšķiras)
     await ctx.close();
   }
   fs.writeFileSync(OUT + '.json', JSON.stringify(all, null, 1));
   await browser.close();
   if (bad.length) { console.log('NAV REDZAMS BEZ RITINĀŠANAS:\n  ' + bad.join('\n  ')); process.exit(1); }
-  console.log('Piekrišanas logs: viss redzams bez ritināšanas (LV / EN / RU, 360×640, 375×667, 390×844)' + (Object.values(all).some(r => !r.strict) ? ' — bez lietotnes fontiem daļā: ar bultiņu „vēl izvēles”' : ''));
+  console.log('Piekrišanas logs: viss redzams bez ritināšanas (LV / EN / RU, 320×568, 360×640, 375×667, 390×844)' + (Object.values(all).some(r => !r.strict) ? ' — bez lietotnes fontiem daļā: ar bultiņu „vēl izvēles”' : ''));
 })().catch(e => { console.error(e); process.exit(1); });

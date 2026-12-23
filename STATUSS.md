@@ -1848,3 +1848,11 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
   virsraksts un teksts, `parkCalendar` virsraksts un apraksts. Vārdnīcās teksti jau bija. (B1 zarā papildu atgādinājumu teksti
   iet caur to pašu `parkFire` — apvienojot B1 ar main, tie arī būs tulkoti.)
 - Tests: run.js „21.12 audits Nr. 17” (ar veco kodu krīt).
+## Audits 21.12 Nr. 14 — 320 px ekrāni (zars `small-320`, 22.12.2026)
+
+- Atradums (abas kārtas, R2-09): 320 px platumā meklēšanas vietturis nogriezts (LV / EN); piekrišanas logā 320×568 neviens no
+  3 „Pēc izvēles” slēdžiem nebija redzams bez ritināšanas (bija bultiņa). Testi 320 px vispār nepārbaudīja.
+- `layout.js` `czSearchPlaceholder`: ≤ 340 px — īsais vietturis „Kur brauksi?” (EN „Where to?”, RU „Куда едем?”), mainot platumu —
+  atjauno. `style-gl.css` (≤ 340 × ≤ 600 px): valodas vienā rindā, blīvāks teksts un atstarpes; teksts un pieskāriena laukumi
+  (≥ 40–44 px) nemainās. Lielākos ekrānos nekas nemainās.
+- Testi: ui-fit un gate-fit matricā pievienots 320 / 320×568 (LV / EN / RU) — ar veco kodu abi krīt, ar jauno — 3/3 slēdži redzami.
