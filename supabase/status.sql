@@ -77,11 +77,12 @@ exp_mig(seq, name) as (values
   (63, 'client-errors-3-uuid.sql'),
   (64, 'rides-23-coarse-metres.sql'),
   (65, 'rides-24-refund-rule.sql'),
-  (66, 'account-3-closures-retention.sql')
+  (66, 'account-3-closures-retention.sql'),
+  (67, 'account-4-refund-review.sql')
 ),
 exp_fn(sig, h, secdef) as (values
   ('account_alias_ok(old_id uuid, new_id uuid)', '5d3cd15fa3ad944c76d4cb86de68bbfc', true),
-  ('account_delete_blockers(me uuid)', 'ef22f161d6fc31d379048ba2aaa001b2', true),
+  ('account_delete_blockers(me uuid)', '50acafa3928cd57da32def4cd7ae4082', true),
   ('account_delete_check()', 'b5c4e29974a7a20b0dd5a409452c5198', true),
   ('account_erase(me uuid)', '2052ba26bb1f00f6dd8f91db3a6c8530', true),
   ('account_transfer_claim(code text)', 'ad90e184a811e42717d863637547a38c', true),

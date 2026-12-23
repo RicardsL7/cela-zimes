@@ -1974,3 +1974,15 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
 - Privātuma politikas 10. punkts — apstiprinātā rinda (LV), EN/RU; „Izmaiņas” 2026-12-22 (precizējums, bez jaunas piekrišanas; versija
   nemainās); docs/PRIVATUMS.md, AUTH-IESTATIJUMI.md.
 - Testi: `tests/closures-retention-test.sql` (5; ar Nr. 65 krīt), run.js „21.12 audits Nr. 27”.
+
+## Audits 21.12 Nr. 7 — šofera konta dzēšana pēc atcelta samaksāta brauciena (īpašnieka lēmums 23.12.2026; SQL Nr. 67, zars `refund-review-block`, bāze `closures-retention`)
+
+- Neatkarīgās pārbaudes 3. punkts: pēc Nr. 65 brauciens, kas atcelts pēc izbraukšanas laika (arī termiņa atcelšana), netiek atmaksāts
+  automātiski, bet šoferis varēja uzreiz dzēst kontu (un slēgt Stripe kontu). `supabase/account-4-refund-review.sql` (Nr. 67):
+  `account_delete_blockers` — jauns iemesls `refund_review` (tikai šoferim): samaksāts, atcelts, `ride_auto_refund_ok` = false, nav
+  atmaksāts — bloķē, kamēr pasažiera ziņojums par braucienu ir „new”, vai (ja neviens nav izskatīts) 30 dienas pēc atcelšanas.
+  To pašu pārbaudi izmanto `delete_my_account`, ride-pay `close` un anonīmo kontu tīrīšana. Lietotnē — paskaidrojums ar datumu
+  vai „ziņojums tiek izskatīts” un „Mani braucieni” → „Atmaksāt” (LV/EN/RU).
+- Testi: `tests/refund-review-test.sql` (30), run.js. Neatkarīgā pārbaude („var apvienot”): iemesli tulkoti katrs atsevišķi; nebloķē, ja pasažieris bija iekāpis vai dzēsis kontu; RU „tu” forma. Testa projektā palaists (status.sql pirms un pēc).
+- Noteikumu 4. punkts un politikas 11. punkts — īpašnieks apstiprināja 23.12; ievietots LV, EN/RU tulkojumi; versijas 2026-12-23 (abi),
+  „Izmaiņas” ieraksti un josla bez jaunas piekrišanas (CZ_POLICY_CHANGES consent: false, material: true).

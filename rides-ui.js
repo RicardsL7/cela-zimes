@@ -1513,8 +1513,17 @@ function rideDeleteBlockText(blockers) {
       const t = b.until ? new Date(b.until) : null;
       out.push(`Brauciena${when} maksājuma lapa vēl ir atvērta` + (t && !isNaN(t) ? ` — mēģini pēc ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}` + (t - Date.now() > 20 * 3600000 ? ' rīt' : '') : '') + '.');
     } else if (b.kind === 'refund_due') out.push(`Atmaksa par atcelto braucienu${when} vēl nav pabeigta — pagaidi dažas minūtes.`);
+    // Nr. 67 (audits 21.12 Nr. 7, lēmums 23.12): šoferim — samaksāts brauciens atcelts bez automātiskas atmaksas (pasažieris vai
+    // termiņš pēc izbraukšanas laika) — līdz atmaksai, pasažiera ziņojuma izskatīšanai vai (ja ziņojuma nav) 30 dienām pēc atcelšanas
+    else if (b.kind === 'refund_review') {
+      const t = b.until ? rideDateText(b.until) : '';
+      out.push(t ? `Brauciens${when} samaksāts ar karti, atcelts bez automātiskas atmaksas un nav atmaksāts — kontu varēs dzēst pēc ${t} vai uzreiz, ja atmaksāsi pasažierim („Mani braucieni” → „Atmaksāt”).`
+        : `Pasažiera ziņojums par samaksāto atcelto braucienu${when} vēl tiek izskatīts — kontu varēs dzēst pēc izskatīšanas vai uzreiz, ja atmaksāsi pasažierim („Mani braucieni” → „Atmaksāt”).`);
+    }
   }
-  return 'Kontu vēl nevar dzēst. ' + (out.length ? out.join(' ') : 'Ir nepabeigts brauciens vai maksājums.');
+  // Nr. 67: katru iemeslu tulko atsevišķi (vairāki salīmēti teikumi neatbilst nevienam vārdnīcas rakstam — EN/RU palika latviski)
+  const tr = typeof czT === 'function' ? czT : (x => x);
+  return tr('Kontu vēl nevar dzēst.') + ' ' + (out.length ? out : ['Ir nepabeigts brauciens vai maksājums.']).map(tr).join(' ');
 }
 async function ridesDeleteAccount(say) {
   const a = rides.store.auth;

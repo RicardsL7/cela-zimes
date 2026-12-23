@@ -701,7 +701,6 @@
   "Konts un dati": "Account and data",
   "Kontu neizdevās dzēst. Pārbaudi internetu un mēģini vēlreiz.": "Couldn't delete the account. Check your internet and try again.",
   "Kontu vēl nevar dzēst.": "The account can't be deleted yet.",
-  "Kontu vēl nevar dzēst. {*}": "The account can't be deleted yet. {*}",
   "Kopā": "Total",
   "Kopbraucieni nav pieejami": "Shared rides unavailable",
   "Kopbraucieni pašlaik nav pieejami (nav savienojuma ar serveri). Pamēģini vēlāk.": "Shared rides are unavailable right now (no connection to the server). Try later.",
@@ -1660,5 +1659,9 @@
   "Tiešām atcelt? Izbraukšanas laiks jau pagājis — automātiskas atmaksas nebūs.": "Cancel for sure? The departure time has passed — there will be no automatic refund.",
   "Brauciens samaksāts ar karti un nav atmaksāts — vari atmaksāt pasažierim pats.": "The ride was paid by card and has not been refunded — you can refund the passenger yourself.",
   "Neizdevās pārbaudīt atmaksu — mēģini vēlreiz.": "Could not check the refund — try again.",
-  "Šim braucienam automātiskas atmaksas nav.": "There is no automatic refund for this ride."
+  "Šim braucienam automātiskas atmaksas nav.": "There is no automatic refund for this ride.",
+  "Brauciens{*} samaksāts ar karti, atcelts bez automātiskas atmaksas un nav atmaksāts — kontu varēs dzēst pēc {*} vai uzreiz, ja atmaksāsi pasažierim („Mani braucieni” → „Atmaksāt”).": "The ride{*} was paid by card, cancelled without an automatic refund and has not been refunded — you can delete the account after {*}, or right away if you refund the passenger (“My rides” → “Refund”).",
+  "Pasažiera ziņojums par samaksāto atcelto braucienu{*} vēl tiek izskatīts — kontu varēs dzēst pēc izskatīšanas vai uzreiz, ja atmaksāsi pasažierim („Mani braucieni” → „Atmaksāt”).": "The passenger’s report about the paid cancelled ride{*} is still being reviewed — you can delete the account once it has been reviewed, or right away if you refund the passenger (“My rides” → “Refund”).",
+  "Šoferis nevar dzēst kontu, kamēr samaksāts atcelts brauciens nav atmaksāts vai izskatīts (ja ziņojuma nav — 30 dienas).": "A driver can't delete the account while a paid cancelled ride hasn't been refunded or reviewed (if there is no report — 30 days).",
+  "Konta dzēšana: šoferim — pēc atmaksas vai pasažiera ziņojuma izskatīšanas (ja ziņojuma nav — 30 dienas pēc atcelšanas).": "Account deletion: for a driver — after a refund or after the passenger’s report is reviewed (if there is no report — 30 days after the cancellation)."
 };

@@ -158,6 +158,9 @@ STEPS=(
   # Nr. 66 (audits 21.12 Nr. 27, lēmums A): account_closures — ne ilgāk par 90 dienām; palaižama atkārtoti
   s:account-3-closures-retention.sql s:account-3-closures-retention.sql
   t:closures-retention-test.sql t:presence-viewers-test.sql t:passes-cleanup-test.sql t:grants-test.sql
+  # Nr. 67 (audits 21.12 Nr. 7, lēmums 23.12): šoferis nevar dzēst kontu, kamēr atcelts samaksāts brauciens nav atmaksāts / izskatīts; palaižama atkārtoti
+  s:account-4-refund-review.sql s:account-4-refund-review.sql
+  t:refund-review-test.sql t:refund-rule-test.sql t:account-delete-test.sql t:grants-test.sql
 )
 
 fail=0; pass=0

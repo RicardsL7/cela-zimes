@@ -11,8 +11,8 @@
 // Viena sesija visām funkcijām: localStorage "cz.auth.session" (vecās cz.rides.session /
 // cz.traffic.session tiek pārņemtas, nevis izmestas).
 
-const CZ_TERMS_VERSION = '2026-12-22';        // automātiskā atmaksa (6. p., audits 21.12 Nr. 7) — paziņojums bez jaunas piekrišanas (iepr. 2026-12-18)
-const CZ_PRIVACY_VERSION = '2026-12-17';      // pārrakstīta (docs/PRIVATUMS.md); paziņojums bez jaunas piekrišanas (iepr. 2026-11-29); 2026-12-18 — precizējums („Braucieni”); 2026-12-22 — precizējums (account_closures 90 d., 10. p.)
+const CZ_TERMS_VERSION = '2026-12-23';        // šofera konta dzēšana pēc atcelta samaksāta brauciena (4. p., Nr. 67) — paziņojums bez jaunas piekrišanas (iepr. 2026-12-22 — automātiskā atmaksa, 6. p.)
+const CZ_PRIVACY_VERSION = '2026-12-23';      // 2026-12-23 — šofera konta dzēšana (11. p., Nr. 67), paziņojums bez jaunas piekrišanas; iepr. 2026-12-17: pārrakstīta (docs/PRIVATUMS.md); paziņojums bez jaunas piekrišanas (iepr. 2026-11-29); 2026-12-18 — precizējums („Braucieni”); 2026-12-22 — precizējums (account_closures 90 d., 10. p.)
 // Piekrišanas modelis (05.12.2026; jurists apstiprināja 09.12.2026 ar labojumiem):
 //   • Pirmajā atvēršanā — viens ekrāns: īss teksts, valoda, „Pēc izvēles” slēdži (noklusēti izslēgti) un „Piekrītu un turpināt”.
 //   • Ikdienā — nekādu logu un joslu.
@@ -29,6 +29,8 @@ const CZ_PRIVACY_VERSION = '2026-12-17';      // pārrakstīta (docs/PRIVATUMS.m
 // Saraksts = privacy.html / terms.html „Izmaiņas” (tests pārbauda; jaunākā augšā). Ierakstā lapā: material: true →
 // „(paziņojums, bez jaunas piekrišanas)”, material: false → „(precizējums, bez jaunas piekrišanas)”.
 const CZ_POLICY_CHANGES = [
+  { doc: 'terms', v: '2026-12-23', consent: false, material: true, text: 'Šoferis nevar dzēst kontu, kamēr samaksāts atcelts brauciens nav atmaksāts vai izskatīts (ja ziņojuma nav — 30 dienas).' },
+  { doc: 'privacy', v: '2026-12-23', consent: false, material: true, text: 'Konta dzēšana: šoferim — pēc atmaksas vai pasažiera ziņojuma izskatīšanas (ja ziņojuma nav — 30 dienas pēc atcelšanas).' },
   { doc: 'terms', v: '2026-12-22', consent: false, material: true, text: 'Automātiskā atmaksa — ja brauciens atcelts pirms izbraukšanas laika vai to atcēla šoferis; citādi atmaksā šoferis vai sniedzējs.' },
   { doc: 'terms', v: '2026-12-18', consent: false, material: true, text: 'Divi braucienu veidi: „Pa ceļam” (kopbrauciens) un „Taksis” (tikai licencēti pārvadātāji, pašlaik Latvijā); „Kopā” tagad saucas „Braucieni”.' },
   { doc: 'terms', v: '2026-12-17', consent: true, text: 'Monētām un tēliem nav naudas vērtības; vecums; telefons braucot; brīdinājumi pēc valsts; satura moderēšana; pārvadātāji.' },

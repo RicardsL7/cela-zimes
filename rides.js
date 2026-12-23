@@ -664,7 +664,7 @@ SupabaseRideStore.prototype.deleteAccount = async function (unclosedAcct = null)
   try { return await this._rest('rpc/delete_my_account', { method: 'POST', body: JSON.stringify({ p_unclosed_acct: unclosedAcct }) }); }
   catch (e) { if (/account_busy/.test(e.body || '')) e.code = 'busy'; throw e; }
 };
-// A15: vai kontu drīkst dzēst → { ok, blockers: [{ kind: 'active_ride' | 'payment_open' | 'refund_due', offer_id, role, depart_at, until }] }.
+// A15: vai kontu drīkst dzēst → { ok, blockers: [{ kind: 'active_ride' | 'payment_open' | 'refund_due' | 'refund_review' (Nr. 67), offer_id, role, depart_at, until }] }.
 // missing — datubāzē vēl nav A15 labojuma: tad nedzēš (vecā versija izdzēstu arī otra brauciena dalībnieka datus).
 SupabaseRideStore.prototype.deleteCheck = async function () {
   try { return await this._rest('rpc/account_delete_check', { method: 'POST', body: '{}' }); }

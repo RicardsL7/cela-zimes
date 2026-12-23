@@ -701,7 +701,6 @@
   "Konts un dati": "Аккаунт и данные",
   "Kontu neizdevās dzēst. Pārbaudi internetu un mēģini vēlreiz.": "Не удалось удалить аккаунт. Проверьте интернет и попробуйте ещё раз.",
   "Kontu vēl nevar dzēst.": "Аккаунт пока нельзя удалить.",
-  "Kontu vēl nevar dzēst. {*}": "Аккаунт пока нельзя удалить. {*}",
   "Kopā": "Итого",
   "Kopbraucieni nav pieejami": "Совместные поездки недоступны",
   "Kopbraucieni pašlaik nav pieejami (nav savienojuma ar serveri). Pamēģini vēlāk.": "Совместные поездки сейчас недоступны (нет связи с сервером). Попробуйте позже.",
@@ -1660,5 +1659,9 @@
   "Tiešām atcelt? Izbraukšanas laiks jau pagājis — automātiskas atmaksas nebūs.": "Точно отменить? Время отправления уже прошло — автоматического возврата не будет.",
   "Brauciens samaksāts ar karti un nav atmaksāts — vari atmaksāt pasažierim pats.": "Поездка оплачена картой и деньги не возвращены — можешь вернуть их пассажиру сам.",
   "Neizdevās pārbaudīt atmaksu — mēģini vēlreiz.": "Не удалось проверить возврат — попробуй ещё раз.",
-  "Šim braucienam automātiskas atmaksas nav.": "Для этой поездки автоматического возврата нет."
+  "Šim braucienam automātiskas atmaksas nav.": "Для этой поездки автоматического возврата нет.",
+  "Brauciens{*} samaksāts ar karti, atcelts bez automātiskas atmaksas un nav atmaksāts — kontu varēs dzēst pēc {*} vai uzreiz, ja atmaksāsi pasažierim („Mani braucieni” → „Atmaksāt”).": "Поездка{*} оплачена картой, отменена без автоматического возврата и деньги не возвращены — удалить аккаунт можно будет после {*} или сразу, если вернёшь деньги пассажиру («Мои поездки» → «Вернуть деньги»).",
+  "Pasažiera ziņojums par samaksāto atcelto braucienu{*} vēl tiek izskatīts — kontu varēs dzēst pēc izskatīšanas vai uzreiz, ja atmaksāsi pasažierim („Mani braucieni” → „Atmaksāt”).": "Сообщение пассажира об оплаченной отменённой поездке{*} ещё рассматривается — удалить аккаунт можно будет после рассмотрения или сразу, если вернёшь деньги пассажиру («Мои поездки» → «Вернуть деньги»).",
+  "Šoferis nevar dzēst kontu, kamēr samaksāts atcelts brauciens nav atmaksāts vai izskatīts (ja ziņojuma nav — 30 dienas).": "Водитель не может удалить аккаунт, пока оплаченная отменённая поездка не возвращена или не рассмотрена (если сообщения нет — 30 дней).",
+  "Konta dzēšana: šoferim — pēc atmaksas vai pasažiera ziņojuma izskatīšanas (ja ziņojuma nav — 30 dienas pēc atcelšanas).": "Удаление аккаунта: для водителя — после возврата денег или рассмотрения сообщения пассажира (если сообщения нет — 30 дней после отмены)."
 };
