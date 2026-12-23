@@ -2510,6 +2510,23 @@ test('21.12 audits Nr. 7 (lēmums 23.12): šoferis nevar dzēst kontu, kamēr at
   }
 });
 
+test('21.12 audits Nr. 23: b1-read — izmēra robeža arī bez content-length (straume)', async () => {
+  const sh = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'functions', '_shared', 'b1-gemini.ts'), 'utf8');
+  const strip = require('module').stripTypeScriptTypes, warn = process.emitWarning; process.emitWarning = () => {};
+  let js; try { js = strip(sh.match(/export async function readLimited[\s\S]*?\n\}\n/)[0].replace('export ', '')); } finally { process.emitWarning = warn; }
+  const readLimited = new Function(js + '\nreturn readLimited;')();
+  let pulled = 0;
+  const chunked = (n, size) => new Request('https://x.test/', { method: 'POST', duplex: 'half', body: new ReadableStream({
+    pull(c) { if (pulled >= n) return c.close(); pulled++; c.enqueue(new Uint8Array(size)); } }) });
+  ok(!new Request('https://x.test/', { method: 'POST', duplex: 'half', body: new ReadableStream({ start(c) { c.close(); } }) }).headers.get('content-length'), 'straumei nav content-length');
+  pulled = 0; eq(await readLimited(chunked(100, 64 * 1024), 1_000_000), null, '6,5 MB bez content-length → null (413)');
+  ok(pulled < 20, 'pārtrauc drīz pēc robežas, nevis lasa visu: ' + pulled + ' gabali');
+  pulled = 0; const okb = await readLimited(chunked(4, 1000), 1_000_000);
+  eq(okb && okb.byteLength, 4000, 'mazs ķermenis — nolasīts viss');
+  const ts = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'functions', 'b1-read', 'index.ts'), 'utf8');
+  ok(ts.includes('raw = await readLimited(req, B1_MAX_BYTES * 1.4 + 1000)') && !ts.includes('await req.json()'), 'b1-read lieto readLimited, ne req.json()');
+});
+
 test('V. Sastrēgumi: anonīmi mērījumi, privātuma zonas, līmeņi, maršruta kavējums', () => {
   const T = require('../traffic.js');
   const lat0 = 56.95, lng0 = 24.10, cos = Math.cos(lat0 * Math.PI / 180);
@@ -8259,7 +8276,7 @@ test('15.12 Z4: piekrišanas logs mazā ekrānā — kompaktāk zemos ekrānos, 
     ok(!ts.includes('x-forwarded-for') && !ts.includes('cf-connecting-ip'), 'A7: IP netiek lietota');
     ok(ts.includes("if (!userId) return json(o, { error: 'need_account' }, 401);") && ts.includes('`${SB_URL}/auth/v1/user`')
       && ts.includes("if (t === 'no_consent') return json(o, { error: 'no_consent' }, 403);")
-      && ts.indexOf("error: 'need_account'") < ts.indexOf('await req.json()') && ts.indexOf("error: 'no_consent'") < ts.indexOf('googleToken(sa)'),
+      && ts.indexOf("error: 'need_account'") < ts.indexOf('await readLimited(req') && ts.indexOf("error: 'no_consent'") < ts.indexOf('googleToken(sa)'),
       'A7: konts pārbaudīts pirms foto lasīšanas, piekrišana un kvota — pirms Gemini');
     const sr = fs.readFileSync(path.join(__dirname, '..', 'sign-read.js'), 'utf8');
     ok(sr.includes("authorization: 'Bearer ' + au.token") && sr.includes('await a.syncConsent(B1_CONSENT_KIND, B1_CONSENT_VERSION, true)') && sr.includes("const B1_CONSENT_KIND = 'parking_photo'"),

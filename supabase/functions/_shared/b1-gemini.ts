@@ -15,6 +15,24 @@ export function vertexUrl(location: string, project: string, model: string): str
   return `https://${vertexHost(location)}/v1/projects/${encodeURIComponent(project)}/locations/${location}/publishers/google/models/${encodeURIComponent(model)}:generateContent`;
 }
 // JPEG bez EXIF/XMP (APP1) un IPTC (APP13); attēls netiek pārkodēts
+// Audits 21.12 Nr. 23: pieprasījuma ķermenis ar izmēra robežu, nolasot straumi — nevis uzticoties `content-length` galvenei (bez tās,
+// piem. chunked, req.json() nolasītu visu, un garums tiktu pārbaudīts tikai pēc tam). Pārsniedz → null (straume pārtraukta).
+export async function readLimited(req: Request, max: number): Promise<Uint8Array | null> {
+  if (!req.body) return new Uint8Array(0);
+  const reader = req.body.getReader(), parts: Uint8Array[] = [];
+  let n = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    n += value.byteLength;
+    if (n > max) { try { await reader.cancel(); } catch { /* */ } return null; }
+    parts.push(value);
+  }
+  const out = new Uint8Array(n);
+  let o = 0;
+  for (const p of parts) { out.set(p, o); o += p.byteLength; }
+  return out;
+}
 export function stripExif(b: Uint8Array): Uint8Array {
   if (b.length < 4 || b[0] !== 0xff || b[1] !== 0xd8) return b;
   const out: number[] = [0xff, 0xd8];
