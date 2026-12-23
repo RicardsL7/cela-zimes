@@ -1702,7 +1702,6 @@
   "Kopbraucieni un maksājumi — no 18 gadiem": "Совместные поездки и платежи — с 18 лет",
   "Gan šoferim, gan pasažierim jābūt vismaz 18 gadus vecam.": "И водителю, и пассажиру должно быть не меньше 18 лет.",
   "Man ir vismaz 18 gadu": "Мне есть 18 лет",
-  "Turpināt": "Продолжить",
   "Automātiskā atmaksa — ja brauciens atcelts pirms izbraukšanas laika vai to atcēla šoferis; citādi atmaksā šoferis vai sniedzējs.": "Автоматический возврат — если поездку отменили до времени отправления или её отменил водитель; иначе деньги возвращает водитель или поставщик.",
   "Brauciens atcelts pēc norunātā izbraukšanas laika — automātiskas atmaksas nav. Atmaksāt var šoferis vai lietotnes sniedzējs (support.travel24@gmail.com).": "Поездка отменена после согласованного времени отправления — автоматического возврата нет. Вернуть деньги может водитель или поставщик приложения (support.travel24@gmail.com).",
   "Tiešām atcelt? Izbraukšanas laiks jau pagājis — automātiskas atmaksas nebūs.": "Точно отменить? Время отправления уже прошло — автоматического возврата не будет.",

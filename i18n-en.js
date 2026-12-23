@@ -1702,7 +1702,6 @@
   "Kopbraucieni un maksājumi — no 18 gadiem": "Shared rides and payments — 18+ only",
   "Gan šoferim, gan pasažierim jābūt vismaz 18 gadus vecam.": "Both the driver and the passenger must be at least 18 years old.",
   "Man ir vismaz 18 gadu": "I am at least 18 years old",
-  "Turpināt": "Continue",
   "Automātiskā atmaksa — ja brauciens atcelts pirms izbraukšanas laika vai to atcēla šoferis; citādi atmaksā šoferis vai sniedzējs.": "Automatic refund — if the ride is cancelled before the departure time or by the driver; otherwise the driver or the provider refunds.",
   "Brauciens atcelts pēc norunātā izbraukšanas laika — automātiskas atmaksas nav. Atmaksāt var šoferis vai lietotnes sniedzējs (support.travel24@gmail.com).": "The ride was cancelled after the agreed departure time — there is no automatic refund. The driver or the app provider can refund it (support.travel24@gmail.com).",
   "Tiešām atcelt? Izbraukšanas laiks jau pagājis — automātiskas atmaksas nebūs.": "Cancel for sure? The departure time has passed — there will be no automatic refund.",
