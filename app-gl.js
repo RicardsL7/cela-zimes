@@ -904,8 +904,11 @@ function nominatimItem(it) {
     || it.display_name.split(', ').slice(1).filter(x => x !== 'Latvija').slice(0, 3).join(', ');   // F3: valsti Latvijā nerāda
   return { name, sub, lat: +it.lat, lng: +it.lon };
 }
+// Audits 21.12 Nr. 9: meklēšanas apgabala centrs — 0,1° režģī (~10 km), nevis GPS / kartes centrs (~1 km): Nominatim saņem tikai
+// reģionu priekšrocībai (viewbox ±0,4° × ±0,25°, bounded=0 — rezultātus neierobežo), ne tavu vietu
 async function searchNominatim(q, ms = 8000) {
-  const c = state.me || (typeof map !== 'undefined' && map ? { lat: map.getCenter().lat, lng: map.getCenter().lng } : null);
+  const p = state.me || (typeof map !== 'undefined' && map ? { lat: map.getCenter().lat, lng: map.getCenter().lng } : null);
+  const c = p ? { lat: Math.round(p.lat * 10) / 10, lng: Math.round(p.lng * 10) / 10 } : null;
   const vb = c ? '&viewbox=' + [c.lng - 0.4, c.lat + 0.25, c.lng + 0.4, c.lat - 0.25].map(x => x.toFixed(2)).join(',') + '&bounded=0' : '';
   const url = CZ_SERVICES.nominatim + '/search?format=jsonv2&addressdetails=1&limit=6&accept-language=' + encodeURIComponent((typeof czLang === 'function' && czLang()) || 'lv') + vb + '&q=' + encodeURIComponent(q);   // V2
   const json = await cachedJson('nominatim2', q.toLowerCase() + (c ? '@' + c.lat.toFixed(1) + ',' + c.lng.toFixed(1) : ''), 24 * 3600 * 1000, () => fetchJson(url, {}, ms));

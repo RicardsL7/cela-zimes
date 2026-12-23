@@ -2107,6 +2107,25 @@ test('21.12 audits Nr. 5: radari nerādās, kamēr valsts nav zināma (robežas 
   ok(!d.R('czEnforcementAllowed')('camera', 52.52, 13.40), 'Berlīne ar robežām — nerādās');
 });
 
+test('21.12 audits Nr. 9: Nominatim — meklēšanas apgabals 0,1° režģī (~10 km), nevis tava vieta', async () => {
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app-gl.js'), 'utf8');
+  const fn = app.match(/async function searchNominatim\([\s\S]*?\n}\n/)[0];
+  const urls = [], keys = [];
+  const c = vm.createContext({ Math, encodeURIComponent, state: { me: { lat: 56.95123, lng: 24.11456 } }, map: null, CZ_SERVICES: { nominatim: 'https://n.test' },
+    czLang: () => 'lv', nominatimItem: x => x, fetchJson: async u => { urls.push(u); return []; },
+    cachedJson: async (b, k, t, f) => { keys.push(k); return f(); } });
+  vm.runInContext(fn, c);
+  const S = vm.runInContext('searchNominatim', c);
+  await S('Brīvības iela 1');
+  const vb = new URL(urls[0]).searchParams.get('viewbox').split(',').map(Number);
+  eq(JSON.stringify(vb), JSON.stringify([23.7, 57.25, 24.5, 56.75]), 'viewbox ap 57,0 / 24,1 (0,1° režģis): ' + vb.join(','));
+  ok(new URL(urls[0]).searchParams.get('bounded') === '0', 'bounded=0 — rezultātus neierobežo (tikai priekšroka)');
+  c.state.me = { lat: 56.98, lng: 24.13 }; await S('Brīvības iela 1');
+  eq(urls[1], urls[0], '3 km tālāk — tas pats pieprasījums (vieta nav nolasāma)');
+  c.state.me = null; c.map = { getCenter: () => ({ lat: -33.8678, lng: 151.2073 }) }; await S('George St');
+  eq(new URL(urls[2]).searchParams.get('viewbox'), '150.80,-33.65,151.60,-34.15', 'bez GPS — kartes centrs, arī 0,1° režģī (Sidneja)');
+});
+
 test('V. Sastrēgumi: anonīmi mērījumi, privātuma zonas, līmeņi, maršruta kavējums', () => {
   const T = require('../traffic.js');
   const lat0 = 56.95, lng0 = 24.10, cos = Math.cos(lat0 * Math.PI / 180);

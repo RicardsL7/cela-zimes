@@ -1818,3 +1818,9 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
   „Valsts vēl nav noteikta — … pēc mirkļa” (nevis „to nosaka vietējais likums”); EN / RU.
 - Tests: run.js „21.12 audits Nr. 5” (ar veco kodu krīt). Politika nav jāmaina: ierīces atmiņa (2. punkts, „uz serveri netiek
   sūtīta”) to jau aptver.
+## Audits 21.12 Nr. 9 — Nominatim saņem tikai reģionu (0,1°), ne vietu (zars `nominatim-coarse`, 22.12.2026)
+
+- Atradums (2. kārta, R2-04): `searchNominatim` viewbox centrs bija GPS / kartes centrs ar 0,01° (~1 km) precizitāti; politika
+  saka, ka Nominatim saņem tikai ierakstīto tekstu. Labots kodā (politika nav mainīta): centrs 0,1° (~10 km) režģī, viewbox
+  ±0,4° × ±0,25°, `bounded=0` — tikai priekšroka tuvākajām vietām, rezultāti nemainās.
+- Tests: run.js „21.12 audits Nr. 9” (ar veco kodu krīt).
