@@ -134,6 +134,9 @@ STEPS=(
   # Nr. 58 („Braucieni”): „Pa ceļam” / „Taksis” nesajaucas; „Taksis” tikai valstīs ar licenču pārbaudi (LV); palaižama atkārtoti
   s:rides-22-kind.sql s:rides-22-kind.sql
   t:rides-kind-test.sql t:grants-test.sql
+  # Nr. 59 (audits 21.12 Nr. 8): garāmbraukšanas atzīmes ≤ 2 h (cz_cleanup); palaižama atkārtoti
+  s:reports-6-passes-cleanup.sql s:reports-6-passes-cleanup.sql
+  t:passes-cleanup-test.sql t:grants-test.sql
 )
 
 fail=0; pass=0

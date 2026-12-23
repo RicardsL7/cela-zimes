@@ -69,7 +69,8 @@ exp_mig(seq, name) as (values
   (55, 'shop-2-tz-location.sql'),
   (56, 'traffic-3-min-samples.sql'),
   (57, 'user-reports-2-retention.sql'),
-  (58, 'rides-22-kind.sql')
+  (58, 'rides-22-kind.sql'),
+  (59, 'reports-6-passes-cleanup.sql')
 ),
 exp_fn(sig, h, secdef) as (values
   ('account_alias_ok(old_id uuid, new_id uuid)', '5d3cd15fa3ad944c76d4cb86de68bbfc', true),
@@ -94,7 +95,7 @@ exp_fn(sig, h, secdef) as (values
   ('coin_today()', 'a7471e876725d3e2621b674248d98b5f', false),
   ('coin_trust_factor(t real)', 'fda97ae01d1e2fc13d48f0abb47b7fa3', false),
   ('cz_anon_cleanup(p_days integer, p_limit integer)', 'b7643f8e0050b8e8c270e638753cdb96', true),
-  ('cz_cleanup()', '513fde3354768d11c40aa4dc14afd284', true),
+  ('cz_cleanup()', 'f38f2753fa343d838b6ca3bdec953baa', true),
   ('cz_cleanup_status()', '4d5d8495c62557c37cfb93b5fbec24e7', true),
   ('cz_client_errors_cleanup()', '6053beaa05fdd75da5a3b9e5301ff79e', true),
   ('cz_health()', '262c67a2d88644c3f110b8876bc56f79', true),

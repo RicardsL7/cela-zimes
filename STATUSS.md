@@ -1899,3 +1899,11 @@ Atklāts jautājums juristam: vai monētu punkts ir būtisks pasliktinājums (ta
 - `supabase/functions/ride-pay/index.ts` `returnUrlOk`: URL parsēšana; bez lietotājvārda / paroles; https — tieši tā izcelsme un ceļa
   sākums; http — tikai localhost / 127.0.0.1 (izstrāde). Izvietošana — jāizvieto ride-pay (īpašnieks).
 - Tests: run.js „21.12 audits Nr. 19” (5 atļautas, 10 aizliegtas adreses).
+## Audits 21.12 Nr. 8 — garāmbraukšanas atzīmes ≤ 2 h (SQL Nr. 59, zars `passes-cleanup`, 22.12.2026)
+
+- Atradums (abas kārtas, R2-07): `report_passes` dzēsa tikai nākamais `report_pass` izsaukums vai kaskāde ar ziņojumu
+  (derīgums + 2 d.) — mazā lietotāju skaitā atzīme palika līdz ~5 d.; politika (7., 10. punkts) sola 2 stundas.
+- `supabase/reports-6-passes-cleanup.sql` (Nr. 59): `cz_cleanup()` (pg_cron ik 5 min) dzēš atzīmes > 2 h; pārējās tīrīšanas
+  vārdu pa vārdam kā Nr. 29; palaižot uzreiz notīra vecās. Atcelšana — `rollback/reports-6-passes-cleanup-rollback.sql`.
+- Testi: `tests/passes-cleanup-test.sql` (4), `status.sql` pārģenerēts, atcelšanas ķēde. Lietotne nav mainīta.
+- Testa projektā — palaists (sk. PR); produkcijā — tikai pēc īpašnieka testa.
