@@ -1627,3 +1627,23 @@ html:has(#results:not([hidden])) #limitBadge, html:has(#results:not([hidden])) .
 .r-mode-note { margin: -4px 0 10px; font-size: 13px; color: var(--muted); }
 .r-kind { display: inline-flex; color: var(--fg); }
 .r-kind svg { width: 34px; height: 26px; display: block; }
+
+/* Meklēšanas 3. slānis (24.12.2026): lietotāju pievienotas vietas (user-places.js) */
+.results button.r-add .r-ico { color: var(--accent); }
+.up-pick { position: fixed; inset: 0; z-index: 45; pointer-events: none; }   /* virs apakšējās joslas */
+.up-cross { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; }
+.up-cross::before, .up-cross::after { content: ""; position: absolute; background: var(--danger); box-shadow: 0 0 0 2px #fff; border-radius: 2px; }
+.up-cross::before { left: 21px; top: 0; width: 4px; height: 46px; }
+.up-cross::after { top: 21px; left: 0; height: 4px; width: 46px; }
+.up-bar {
+  pointer-events: auto; position: absolute; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+  max-width: 540px; margin-inline: auto; background: var(--panel); color: var(--fg); border-radius: 16px; box-shadow: var(--shadow);
+  padding: 12px 14px; display: grid; gap: 4px;
+}
+.up-bar span { color: var(--muted); font-size: 14px; }
+.up-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; flex-wrap: wrap; }
+.sheet.up-form { z-index: 46; }
+.up-l { display: grid; gap: 4px; margin: 10px 0 0; font-size: 14px; color: var(--muted); }
+.up-l input, .up-l select { font: inherit; font-size: 16px; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+.up-note { color: var(--muted); font-size: 14px; margin: 12px 0 0; }
+.up-prompt .rp-btn.none { grid-column: 1 / -1; font-size: 18px; min-height: 48px; }   /* „Vietas vairs nav” — visā platumā, nelaužas */

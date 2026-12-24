@@ -957,7 +957,7 @@ async function runSearch(q, enter) {
     if (rows) items = searchAddLocal(items, q, rows, searchOrigin());   // OSM nakts dati; Overture — tikai tukšumiem (2. slānis)
   }
   items = searchRank(items, q, searchOrigin());   // 24.12.2026 (search.js): atbilstošie nosaukumi un tuvākās vietas augšā
-  const cat = searchCategory(q); if (cat) { items = [{ placeCat: cat }].concat(items); down = null; }   // Meklēšana 5: „Atrast tuvumā” rinda
+  ({ items, down } = searchExtras(items, q, down, typeof czUserPlaceStart === 'function'));   // „Atrast tuvumā” augšā, „Pievienot vietu” beigās
   lastResults = items; lastQuery = q; lastEnter = enter;
   showResults(items, down);       // 08.12.2026: arī „Meklēt” — rezultātu saraksts (kā Google Maps / Waze); pieskāriens → maršruts
 }
@@ -969,7 +969,7 @@ function showResults(items, down = null) {
     const li = document.createElement('li');
     const btn = document.createElement('button');
     btn.type = 'button';
-    if (it.placeCat) { placeCatResult(btn, it.placeCat); li.appendChild(btn); ul.appendChild(li); continue; }   // Meklēšana 5
+    if (it.placeCat || it.addPlace) { (it.addPlace ? czUserPlaceRow : placeCatResult)(btn, it.addPlace ? it : it.placeCat); li.appendChild(btn); ul.appendChild(li); continue; }
     btn.innerHTML = `<span class="r-ico">${PIN_ICON}</span><strong></strong><span class="r-sub"></span>`;
     btn.querySelector('strong').textContent = it.name;
     btn.querySelector('.r-sub').textContent = it.sub;

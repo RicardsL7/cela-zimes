@@ -124,6 +124,8 @@ jobs:
         run: node tests/search-smoke.js . "$RUNNER_TEMP/search"
       - name: „Atrast tuvumā” (09.12.2026) — Latvijā nakts dati uzreiz; ārzemēs Photon → 2 s Overpass; neviens neatbild → paziņojums ≤ 6 s
         run: node tests/places-smoke.js . "$RUNNER_TEMP/places"
+      - name: Lietotāju vietas (24.12.2026) — „Pievienot vietu” no meklēšanas, krustiņš → forma → user_place_add; „Vai šī vieta ir šeit?” → user_place_vote
+        run: node tests/user-places-smoke.js . "$RUNNER_TEMP/user-places"
       - name: Vietnes būvēšana (B15)
         run: |
           mkdir -p "$RUNNER_TEMP/site"

@@ -108,6 +108,10 @@ async function admFees() {
 async function admErrors() {
   try { return await admRpc('admin_client_errors', { p_days: 7 }) || []; } catch (e) { if (e.message === 'forbidden') throw e; return null; }
 }
+// Lietotāju pievienotās vietas (supabase/places-1-user.sql). Ja SQL Nr. 68 vēl nav palaists — null (cilne to pasaka).
+async function admPlaces() {
+  try { return await admRpc('admin_user_places', { p_status: null }) || []; } catch (e) { if (e.message === 'forbidden') throw e; return null; }
+}
 // Pārvadātāju licences (supabase/fares-1-tariff.sql). Ja SQL Nr. 39 vēl nav palaists — null (cilne to pasaka).
 async function admLicences() {
   try { return await admRpc('admin_driver_licences') || []; } catch (e) { if (e.message === 'forbidden') throw e; return null; }
@@ -137,9 +141,9 @@ async function admLoad() {
     const ok = await admRpc('is_app_admin');
     if (ok !== true) { admSay(''); admShow('denied'); return; }
     if (!adm.stats) { admSay(''); admShow('panel'); admSkeleton(); }
-    const [stats, reports, fees, cleanup, errors, lic, buys] = await Promise.all([admRpc('admin_stats'), admRpc('admin_user_reports', { lim: 200 }),
-      admFees(), admCleanup(), admErrors(), admLicences(), admPurchases()]);
-    adm.stats = stats; adm.reports = reports || []; adm.fees = fees; adm.cleanup = cleanup; adm.errors = errors; adm.lic = lic; adm.buys = buys;
+    const [stats, reports, fees, cleanup, errors, lic, buys, places] = await Promise.all([admRpc('admin_stats'), admRpc('admin_user_reports', { lim: 200 }),
+      admFees(), admCleanup(), admErrors(), admLicences(), admPurchases(), admPlaces()]);
+    adm.stats = stats; adm.reports = reports || []; adm.fees = fees; adm.cleanup = cleanup; adm.errors = errors; adm.lic = lic; adm.buys = buys; adm.places = places;
     adm.at = new Date(); admSay(''); admShow('panel'); admRender();
     $a('admUpdated').textContent = 'Atjaunots ' + adm.at.toLocaleTimeString('lv-LV', { hour: '2-digit', minute: '2-digit' });
   } catch (e) {
@@ -183,14 +187,16 @@ function admIcon(name) {
 function admRender() {
   for (const b of document.querySelectorAll('.adm-tab')) b.setAttribute('aria-selected', String(b.dataset.tab === adm.tab));
   $a('admStats').hidden = adm.tab !== 'stats'; $a('admReports').hidden = adm.tab !== 'reports'; $a('admErrors').hidden = adm.tab !== 'errors';
-  $a('admDrivers').hidden = adm.tab !== 'drivers'; $a('admPurchases').hidden = adm.tab !== 'purchases';
+  $a('admDrivers').hidden = adm.tab !== 'drivers'; $a('admPurchases').hidden = adm.tab !== 'purchases'; $a('admPlaces').hidden = adm.tab !== 'places';
+  const placesWaiting = (adm.places || []).filter(p => p.status === 'pending').length;
+  $a('admPlaceCount').textContent = placesWaiting; $a('admPlaceCount').hidden = !placesWaiting;
   const waiting = (adm.lic || []).filter(l => l.status === 'pending').length;
   $a('admLicCount').textContent = waiting; $a('admLicCount').hidden = !waiting;
   const fresh = (adm.reports || []).filter(r => r.status === 'new').length;
   $a('admNewCount').textContent = fresh; $a('admNewCount').hidden = !fresh;
   const today = (adm.errors || []).filter(e => e.day === admToday()).length;
   $a('admErrCount').textContent = today; $a('admErrCount').hidden = !today;
-  admRenderStats(); admRenderReports(); admRenderErrors(); admRenderDrivers(); admRenderPurchases();
+  admRenderStats(); admRenderReports(); admRenderErrors(); admRenderDrivers(); admRenderPurchases(); admRenderPlaces();
 }
 function admSkeleton() {
   $a('admStats').replaceChildren(
@@ -431,6 +437,51 @@ function admRenderDrivers() {
   }
 }
 
+// ---------- Lietotāju pievienotās vietas ----------
+const ADM_PLACE_STATUS = { pending: 'Gaida', visible: 'Redzama', hidden: 'Paslēpta', rejected: 'Noraidīta' };
+const ADM_PLACE_KIND = { fuel: 'Degviela', parking: 'Stāvvieta', ev: 'Elektroauto uzlāde', food: 'Ēdiens', coffee: 'Kafija', grocery: 'Pārtikas veikals',
+  carwash: 'Auto mazgātava', pharmacy: 'Aptieka', medical: 'Medicīniskā palīdzība', hotel: 'Viesnīca', shopping: 'Iepirkšanās', park: 'Parks', other: 'Cits' };
+function admRenderPlaces() {
+  const box = $a('admPlaces'), all = adm.places;
+  const head = admEl('p', { class: 'fine', style: 'margin:0 0 6px',
+    text: 'Lietotāju pievienotās vietas. Gaidošas redz tikai autors; „Apstiprināt” — redzama visiem (tāpat kā pēc 2 citu lietotāju apstiprinājuma uz vietas). Autors netiek rādīts — tikai cik viņa vietu noraidītas.' });
+  if (all == null) {
+    box.replaceChildren(head, admEl('div', { class: 'card adm-none' }, admIcon('warn'),
+      admEl('p', { text: 'Vietu pievienošana vēl nav ieslēgta serverī (supabase/places-1-user.sql, Nr. 68).' })));
+    return;
+  }
+  if (!all.length) { box.replaceChildren(head, admEl('div', { class: 'card adm-none' }, admIcon('done'), admEl('p', { text: 'Pievienotu vietu vēl nav.' }))); return; }
+  box.replaceChildren(head);
+  for (const p of all) {
+    const msg = admEl('p', { class: 'adm-row-msg', hidden: true });
+    const actions = admEl('div', { class: 'adm-actions' });
+    const review = async st => {
+      for (const b of actions.querySelectorAll('button')) b.disabled = true;
+      try { p.status = await admRpc('admin_user_place_review', { p_id: p.id, p_status: st }) || st; p.admin_state = st === 'rejected' ? null : st; admRender(); }
+      catch { msg.textContent = 'Neizdevās saglabāt — mēģini vēlreiz.'; msg.hidden = false; for (const b of actions.querySelectorAll('button')) b.disabled = false; }
+    };
+    const act = (icon, text, st, cls = '') => admEl('button', { class: 'adm-act ' + cls, type: 'button', onclick: () => review(st) }, admIcon(icon), text);
+    if (p.status !== 'visible') actions.append(act('check', 'Apstiprināt', 'visible', 'ok'));
+    if (p.status !== 'rejected') actions.append(act('x', 'Noraidīt', 'rejected'));
+    if (p.status === 'visible') actions.append(act('undo', 'Paslēpt', 'hidden'));
+    const when = new Date(p.created_at).toLocaleString('lv-LV', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const st = p.status === 'pending' ? 'new' : p.status === 'visible' ? 'reviewed' : 'closed';
+    const osm = 'https://www.openstreetmap.org/?mlat=' + p.lat.toFixed(5) + '&mlon=' + p.lng.toFixed(5) + '#map=18/' + p.lat.toFixed(5) + '/' + p.lng.toFixed(5);
+    box.append(admEl('article', { class: 'adm-report st-' + st },
+      admEl('div', { class: 'adm-report-top' },
+        admEl('b', { text: p.name }),
+        admEl('span', { class: 'adm-status st-' + st, text: ADM_PLACE_STATUS[p.status] || p.status }),
+        admEl('small', { text: 'pievienota ' + when })),
+      admEl('dl', { class: 'adm-lic' },
+        admEl('dt', { text: 'Veids' }), admEl('dd', { text: ADM_PLACE_KIND[p.kind] || p.kind }),
+        admEl('dt', { text: 'Adrese' }), admEl('dd', { text: p.addr || '—' }),
+        admEl('dt', { text: 'Kartē' }), admEl('dd', {}, admEl('a', { href: osm, target: '_blank', rel: 'noopener', text: p.lat.toFixed(5) + ', ' + p.lng.toFixed(5) })),
+        admEl('dt', { text: 'Apstiprina / nav' }), admEl('dd', { text: admNum(p.yes_n) + ' / ' + admNum(p.no_n) + (p.admin_state ? ' · tavs lēmums (balsis to nemaina)' : '') }),
+        admEl('dt', { text: 'Autora vietas' }), admEl('dd', { text: admNum(p.author_total) + ', noraidītas ' + admNum(p.author_rejected) })),
+      actions, msg));
+  }
+}
+
 // ---------- Veikala pirkumi: atsaukšana kļūdas gadījumā ----------
 function admRenderPurchases() {
   const box = $a('admPurchases'), all = adm.buys;
@@ -478,7 +529,7 @@ document.addEventListener('DOMContentLoaded', () => {
     finally { btn.disabled = false; }
   });
   $a('admRefresh').addEventListener('click', admLoad);
-  $a('admSignOut').addEventListener('click', async () => { await adm.auth.signOut(); adm.stats = adm.reports = adm.fees = adm.errors = adm.lic = adm.buys = null; admSay('Tu esi izrakstījies.'); admShow('login'); });
+  $a('admSignOut').addEventListener('click', async () => { await adm.auth.signOut(); adm.stats = adm.reports = adm.fees = adm.errors = adm.lic = adm.buys = adm.places = null; admSay('Tu esi izrakstījies.'); admShow('login'); });
   for (const b of document.querySelectorAll('.adm-tab')) b.addEventListener('click', () => { adm.tab = b.dataset.tab; admRender(); });
   admStart();
 });

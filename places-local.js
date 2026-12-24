@@ -40,7 +40,8 @@ async function placesLocal(catId, c) {
 }
 // Meklēšana 3 (24.12.2026): nosaukumu rādītājs (names_*.json) 3 × 3 šūnās ap c — galamērķa meklēšanai (search.js searchLocal).
 // → rindas | null (nav datu valstī / rādītāja vēl nav / fails neielādējās). Faili paliek atmiņā (placesFiles).
-// Meklēšana, 2. slānis (24.12.2026): rindām klāt (neuzskaitāms lauks .ov) Overture vietas tajās pašās šūnās
+// Meklēšana, 2. slānis (24.12.2026): rindām klāt (neuzskaitāms lauks .ov) Overture vietas tajās pašās šūnās; 3. slānis — lietotāju
+// pievienotās vietas (user-places.js czUserPlacesRows) kā parastas rindas (arī ārpus datu valsts)
 // (data/overture-places, tools/build-overture-places.mjs) — search.js searchAddLocal tās izmanto tikai tukšumu aizpildīšanai.
 async function placesLocalNames(c) {
   if (!c) return null;
@@ -48,9 +49,13 @@ async function placesLocalNames(c) {
   // Paralēli; OSM rindas negaida Overture ilgāk par 150 ms (Rīgas šūna ~1 MB): ja Overture vēl ielādējas — šoreiz bez tām
   // (fails paliek atmiņā nākamajai meklēšanai)
   const ovP = placesOvertureIndex().then(ov => placesNameRows(ov, at, c, 'overture-places')).catch(() => null);
-  const rows = await placesNameRows(await placesLocalIndex(), at, c, 'osm-places');
-  if (!rows) return null;
-  const ov = await Promise.race([ovP, new Promise(r => setTimeout(() => r(null), 150))]);
+  // 3. slānis: lietotāju pievienotās vietas (user-places.js) — visur, ne tikai datu valstī; tāpat ≤ 150 ms
+  const upP = typeof czUserPlacesRows === 'function' ? czUserPlacesRows(c).catch(() => null) : Promise.resolve(null);
+  const osm = await placesNameRows(await placesLocalIndex(), at, c, 'osm-places');
+  const late = p => Promise.race([p, new Promise(r => setTimeout(() => r(null), 150))]);
+  const [ov, up] = await Promise.all([late(ovP), late(upP)]);
+  if (!osm && !(up && up.length)) return null;
+  const rows = (osm || []).concat(up || []);
   Object.defineProperty(rows, 'ov', { value: ov || [], enumerable: false });
   return rows;
 }

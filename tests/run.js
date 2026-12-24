@@ -2682,9 +2682,10 @@ test('21.12 audits Nr. 7 (lēmums 23.12): šoferis nevar dzēst kontu, kamēr at
   for (const d of ['terms', 'privacy']) {
     const c = A.CZ_POLICY_CHANGES.find(x => x.doc === d && x.v === '2026-12-23');
     ok(c && c.consent === false && c.material === true, d + ' 2026-12-23 — paziņojums joslā, bez jaunas piekrišanas');
-    for (const f of [d + '.html', d + '-en.html', d + '-ru.html']) ok(rd(f).includes('<p>2026-12-23 (') && rd(f).includes('2026-12-23 · Ceļa Zīmes'), f + ': versija un „Izmaiņas”');
+    // politikas versija vēlāk — 2026-12-24 (lietotāju vietas); ieraksts „Izmaiņās” paliek
+    for (const f of [d + '.html', d + '-en.html', d + '-ru.html']) ok(rd(f).includes('<p>2026-12-23 (') && rd(f).includes((d === 'terms' ? '2026-12-23' : '2026-12-24') + ' · Ceļa Zīmes'), f + ': versija un „Izmaiņas”');
   }
-  ok(A.CZ_TERMS_VERSION === '2026-12-23' && A.CZ_PRIVACY_VERSION === '2026-12-23', 'versijas 2026-12-23');
+  ok(A.CZ_TERMS_VERSION === '2026-12-23' && A.CZ_PRIVACY_VERSION >= '2026-12-23', 'versijas 2026-12-23');
   for (const l of ['en', 'ru']) {
     const d = rd('i18n-' + l + '.js');
     ok(d.includes('"Brauciens{*} samaksāts ar karti, atcelts bez automātiskas atmaksas') && d.includes('"Pasažiera ziņojums par samaksāto atcelto braucienu{*}'), 'i18n-' + l);
@@ -2955,6 +2956,15 @@ test('W. Kopbraucienu cena: griesti — ceļa izdevumu daļa (B03), ievade, komi
     code = null; try { await api4.create('police', 56.95, 24.1, null); } catch (e) { code = e.code; }
     eq(code, 'consent', 'bez piekrišanas neko nesūta');
     for (const k of ['own_report', 'outside_latvia', 'not_found', 'no_location', 'vote_limit']) ok(/[ā-ž]/i.test(G('reportErrorText')(k)), k);
+  });
+  test('3. slānis (review L1): _rpc({ anon: true }) — bez konta pieteikšanās arī ar sesiju; bez anon — ar sesiju', async () => {
+    const f = ff(u => signup(u) || (u.includes('/rpc/') ? [200, []] : [201, {}]));
+    const api = new ReportsApi(new CzAuth(cfg, { storage: mem({ 'cz.consent': consent }), fetch: f }));
+    await api.create('police', 56.95, 24.1, null);                                   // sesija izveidota
+    await api._rpc('user_places_near', { p_lat: 56.9, p_lng: 24.1 }, { anon: true });
+    await api._rpc('user_places_near', { p_lat: 56.9, p_lng: 24.1 });
+    const near = f.calls.filter(x => x.url.includes('user_places_near'));
+    eq(near.length, 2); ok(!near[0].headers.Authorization, 'anon — bez Authorization'); eq(near[1].headers.Authorization, 'Bearer ' + tok, 'citādi — ar sesiju');
   });
   test('F10: saraksts — bez konta konts netiek veidots, ziņotāja ID neatdod', async () => {
     const rows = [{ id: 'u1', type: 'police', lat: 56.95, lng: 24.1, heading: 90, created_at: '2026-10-23T10:00:00Z', expires_at: '2026-10-23T11:00:00Z', still_count: 2, mine: false, my_vote: null }];
@@ -3754,9 +3764,12 @@ test('Meklēšana 5: tikai kategorijas vārdi (LV / EN / RU, + „tuvumā”) �
   for (const words of Object.values(S.SEARCH_CATEGORY_WORDS)) for (const w of words) eq(S.searchTokens(w).length, 1, 'viens vārds: ' + w);
   // Lietotnē: rinda augšā (arī tad, ja serveri neatbild), pieskāriens atver „Atrast tuvumā” šajā kategorijā; teksti tulkojas
   const app = czAppSrc(), rs = app.slice(app.indexOf('async function runSearch('), app.indexOf('function showResults('));
-  ok(rs.includes("const cat = searchCategory(q); if (cat) { items = [{ placeCat: cat }].concat(items); down = null; }") && rs.indexOf('searchCategory(q)') > rs.indexOf('items = searchRank(')
-    && rs.indexOf('searchCategory(q)') < rs.indexOf('lastResults = items'), 'rinda pēc kārtības, pirms saraksta');
-  ok(app.includes("if (it.placeCat) { placeCatResult(btn, it.placeCat); li.appendChild(btn); ul.appendChild(li); continue; }"), 'showResults — kategorijas rinda');
+  // 3. slānis (24.12.2026): kategorijas rinda — search.js searchExtras (kopā ar „Pievienot vietu”); uzvedība — testā „Pievienot vietu”
+  ok(rs.includes("({ items, down } = searchExtras(items, q, down, typeof czUserPlaceStart === 'function'));") && rs.indexOf('searchExtras(') > rs.indexOf('items = searchRank(')
+    && rs.indexOf('searchExtras(') < rs.indexOf('lastResults = items'), 'rinda pēc kārtības, pirms saraksta');
+  ok(app.includes("if (it.placeCat || it.addPlace) { (it.addPlace ? czUserPlaceRow : placeCatResult)(btn, it.addPlace ? it : it.placeCat); li.appendChild(btn); ul.appendChild(li); continue; }"), 'showResults — kategorijas rinda');
+  const ex = S.searchExtras([{ name: 'x' }], 'aptieka', 'typing', false);
+  ok(ex.items[0].placeCat === 'pharmacy' && ex.items.length === 2 && ex.down === null, 'kategorijas rinda augšā, arī serveriem neatbildot (down = null)');
   const pc = app.slice(app.indexOf('function placeCatResult('), app.indexOf('// ---------- Maršruta kartīte: saraušana'));
   ok(pc.includes("openPlaces(); showPlaces(catId);") && pc.includes('<span class="r-sub">Atrast tuvumā</span>') && pc.includes("PLACE_CATEGORIES.find(c => c.id === catId).label"), 'atver kategoriju; teksts no vārdnīcas');
   ok(fs.readFileSync(path.join(__dirname, '..', 'i18n-en.js'), 'utf8').includes('"Atrast tuvumā": "Find nearby"') && fs.readFileSync(path.join(__dirname, '..', 'i18n-ru.js'), 'utf8').includes('"Atrast tuvumā": "Найти рядом"'));
@@ -3766,6 +3779,58 @@ test('Meklēšana 5: 156 saglabāti vaicājumi — rakstot ≥ 112, „Meklēt�
   ok((r.after.lv.typing.first || 0) >= 112, 'rakstot ' + (r.after.lv.typing.first || 0)); ok((r.after.lv.enter.first || 0) >= 117, '„Meklēt” ' + (r.after.lv.enter.first || 0));
   for (const q of ['aptieka', 'aptieka tuvumā', 'аптека', 'degviela', 'degvielas uzpildes stacija']) eq(r.after.rows.find(x => x.q === q).typing.st, 'first', q);
   eq(r.after.abroad.typing.first, 22);
+});
+
+// ---------- Privātuma politika 2026-12-24: lietotāju vietas (īpašnieks apstiprināja 24.12 ar 2 izmaiņām) ----------
+test('Privātums 2026-12-24: vietu pievienošana — 8., 10., 11. punkts LV/EN/RU, atsaukšana, versija, paziņojums bez jaunas piekrišanas', () => {
+  const rd = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), A = require(path.join(__dirname, '..', 'auth.js'));
+  eq(A.CZ_PRIVACY_VERSION, '2026-12-24');
+  const c = A.CZ_POLICY_CHANGES.find(x => x.doc === 'privacy' && x.v === '2026-12-24');
+  ok(c && c.consent === false && c.material === true, 'paziņojums joslā, bez jaunas piekrišanas (funkcijai — sava piekrišana)');
+  const L = { 'privacy.html': ['<li><b>Vietu pievienošana un apstiprināšana.</b>', 'Ja piekrišanu atsauc, tavas neapstiprinātās vietas un tavas atbildes tiek dzēstas, bet apstiprinātās vietas paliek kartē bez saites uz tavu kontu.', '<td>Atbildes par pievienotām vietām</td>', 'tavas pievienotās vietas, kuras jau apstiprinātas, paliek kartē bez saites uz tavu kontu; neapstiprinātās tiek dzēstas;', 'Atbildes laiku glabājam tikai 2 dienas'],
+    'privacy-en.html': ['<li><b>Adding and confirming places.</b>', 'If you withdraw consent, your unapproved places and your answers are deleted, while approved places stay on the map without a link to your account.', '<td>Answers about added places</td>', 'places you added that have already been approved stay on the map without a link to your account; unapproved ones are deleted;'],
+    'privacy-ru.html': ['<li><b>Добавление и подтверждение мест.</b>', 'Если вы отзовёте согласие, ваши неодобренные места и ваши ответы удаляются, а одобренные места остаются на карте без связи с вашим аккаунтом.', '<td>Ответы о добавленных местах</td>', 'добавленные вами места, которые уже одобрены, остаются на карте без связи с вашим аккаунтом; неодобренные удаляются;'] };
+  for (const [f, parts] of Object.entries(L)) {
+    const t = rd(f);
+    for (const x of parts) ok(t.includes(x), f + ': ' + x.slice(0, 40));
+    ok(t.includes('2026-12-24 · Ceļa Zīmes') && t.includes('<p>2026-12-24 ('), f + ': versija un „Izmaiņas”');
+  }
+  // Atsaukšana kodā: iestatījumu slēdzis → user_places_forget (SQL tests — user-places-test.sql; pārlūkā — user-places-smoke.js)
+  const up = rd('user-places.js');
+  ok(up.includes("if (!on) upForgetServer();") && up.includes("reportsApi._rpc('user_places_forget', {})") && up.includes('upForgetServer(true);'), 'atsaucot — serverī dzēš; neizdevies — atkārto');
+  ok(rd('supabase/places-1-user.sql').includes('create or replace function public.user_places_forget()'), 'SQL funkcija');
+  // RU dialogā — „аккаунт” (kā politikā)
+  const ru = rd('i18n-ru.js'), k = '"Vieta, ko pievieno (nosaukums, veids, punkts kartē, adrese)';
+  const line = ru.split('\n').find(l => l.startsWith('  ' + k));
+  ok(line && line.includes('вместе с вашим аккаунтом') && !line.includes('учётн'), 'RU piekrišanas dialogs — „аккаунт”');
+});
+
+// ---------- Meklēšana, 3. slānis (24.12.2026): lietotāju vietas — jautājums uz vietas (neatkarīgā pārskata labojumi) ----------
+test('Lietotāju vietas: jautā tikai stāvot ar labu GPS, ne biežāk kā 2 min, ≤ 20 dienā; arī gaidošās citu vietas; nekad divi jautājumi', () => {
+  const U = require('../user-places.js');
+  const base = { consent: true, off: false, account: true, feature: true, nav: false, busy: false, me: { lat: 56.95, lng: 24.1, speedKmh: 0, accuracy: 12 },
+    since: 100000, now: 200000, shownAt: 0, today: 0 };
+  ok(U.upCanAsk(base), 'pamata gadījums');
+  ok(!U.upCanAsk({ ...base, me: { ...base.me, accuracy: 80 } }), 'GPS > 50 m — nejautā (review M2)');
+  ok(!U.upCanAsk({ ...base, me: { ...base.me, accuracy: null } }), 'nav precizitātes — nejautā');
+  ok(!U.upCanAsk({ ...base, me: { ...base.me, speedKmh: 12 } }), 'braucot — nejautā');
+  ok(!U.upCanAsk({ ...base, now: base.since + 5000 }), 'stāv < 10 s');
+  ok(!U.upCanAsk({ ...base, shownAt: base.now - 60000 }) && U.upCanAsk({ ...base, shownAt: base.now - U.UP_GAP_MS }), '< 2 min kopš iepriekšējā');
+  ok(!U.upCanAsk({ ...base, today: U.UP_DAY_MAX }), 'dienas maksimums');
+  ok(!U.upCanAsk({ ...base, consent: false }) && !U.upCanAsk({ ...base, feature: false }) && !U.upCanAsk({ ...base, account: false }) && !U.upCanAsk({ ...base, busy: true }), 'piekrišana / konts / cits jautājums');
+  // Gaidošā citu vieta (no user_places_to_confirm — bez mine) tiek piedāvāta; sava — nē
+  const me = { lat: 56.95, lng: 24.1 };
+  eq(U.upPick1(me, [{ id: 'p1', lat: 56.9503, lng: 24.1 }], {}, 0).id, 'p1', 'gaidošā citu vieta ≤ 100 m');
+  eq(U.upPick1(me, [{ id: 'p2', lat: 56.9503, lng: 24.1, mine: true }], {}, 0), null, 'sava — nē');
+  eq(U.upConfCellKey({ lat: 56.95349, lng: 24.10651 }), '56.95,24.11', 'apstiprināšanas šūna 0,01° — ne precīza vieta');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'user-places.js'), 'utf8'), sc = fs.readFileSync(path.join(__dirname, '..', 'sign-check.js'), 'utf8');
+  ok(src.includes("reportsApi._rpc('user_places_to_confirm'") && src.includes("upFeature() !== true"), 'gaidošās — tikai ar piekrišanu (review H1)');
+  ok(src.includes('p_speed_kmh:') && src.includes('p_accuracy:') && src.includes('p_mock:'), 'serverim — ātrums, precizitāte (review M2)');
+  ok(sc.includes("document.querySelector('#upPrompt.show')"), 'zīmju pārbaude negaida virs kopienas vietas jautājuma');
+  const ar = fs.readFileSync(path.join(__dirname, '..', 'app-reports-gl.js'), 'utf8');
+  ok(ar.includes("busy: !!reportsState.prompt || !!document.querySelector('#upPrompt.show')"), 'ziņojuma jautājums — ne virs kopienas vietas jautājuma (re-review 4)');
+  ok(src.includes('CZ_STOP_ASK.lastAt = upState.shownAt') && src.includes("CZ_STOP_ASK.lastAt : 0)"), 'kopīga 2 min starpa ar ziņojumu jautājumiem');
+  ok(src.includes("{ anon: upFeature() !== true }"), 'meklēšanā bez piekrišanas — bez konta (review L1)');
 });
 
 // ---------- Meklēšana, 2. slānis (24.12.2026): Overture Maps vietas — tikai tukšumu aizpildīšanai ----------
@@ -7398,13 +7463,13 @@ exit 0
     ok(!A23.czConsentOk(st('2026-11-08b', '2026-11-10c')), 'vecāka par piekrišanu prasošo — logs');
     ok(!A23.czConsentOk(st('2099-01-01', '2099-01-01')) && !A23.czConsentOk(st('x', 'y')), 'svešas / nākotnes vērtības — logs');
     const s1 = st('2026-12-17', '2026-11-29');
-    eq(A23.czPolicyNoticeItems(s1).map(c => c.doc + ' ' + c.v).join(), 'terms 2026-12-23,privacy 2026-12-23,terms 2026-12-22,terms 2026-12-18,privacy 2026-12-17', 'josla — tikai paziņojumi kopš piekrišanas (2026-12-23 — šofera konta dzēšana, 2026-12-22 — atmaksa, 2026-12-18 — „Braucieni”, paziņojumi)');
+    eq(A23.czPolicyNoticeItems(s1).map(c => c.doc + ' ' + c.v).join(), 'privacy 2026-12-24,terms 2026-12-23,privacy 2026-12-23,terms 2026-12-22,terms 2026-12-18,privacy 2026-12-17', 'josla — tikai paziņojumi kopš piekrišanas (2026-12-24 — lietotāju vietas, 2026-12-23 — šofera konta dzēšana, 2026-12-22 — atmaksa, 2026-12-18 — „Braucieni”, paziņojumi)');
     A23.czPolicySeenSave(s1);
     eq(A23.czPolicyNoticeItems(s1).length, 0, 'pēc „Sapratu” / × — josla vairs nerādās');
     eq(A23.czPolicyNoticeItems(st(A23.CZ_TERMS_VERSION, A23.CZ_PRIVACY_VERSION)).length, 0, 'piekrita jaunākajai — joslas nav');
     eq(A23.czPolicyNoticeItems(st('2026-11-08b', '2026-11-10c')).length, 0, 'kamēr vajag logu — joslas nav (logs parāda visu)');
     const since = A23.czPolicyChangesSince;
-    eq(since({ terms: '2026-11-08', privacy: '2026-11-10' }).map(c => c.doc + ' ' + c.v).join(), 'terms 2026-12-23,privacy 2026-12-23,terms 2026-12-22,terms 2026-12-18,terms 2026-12-17,privacy 2026-12-17,terms 2026-11-29,privacy 2026-11-29,privacy 2026-11-10c,privacy 2026-11-10b,terms 2026-11-08b', 'logā — viss kopš 08 / 10');
+    eq(since({ terms: '2026-11-08', privacy: '2026-11-10' }).map(c => c.doc + ' ' + c.v).join(), 'privacy 2026-12-24,terms 2026-12-23,privacy 2026-12-23,terms 2026-12-22,terms 2026-12-18,terms 2026-12-17,privacy 2026-12-17,terms 2026-11-29,privacy 2026-11-29,privacy 2026-11-10c,privacy 2026-11-10b,terms 2026-11-08b', 'logā — viss kopš 08 / 10');
     eq(since(null).length, 0, 'jauns lietotājs — saraksta nav');
     eq(since({}).length + since({ terms: 'x', privacy: 'y' }).length + since('2026-11-08').length, 0, 'bojāts ieraksts — kā jauns');
     ok(A23.czConsentPrevValid({ terms: '2026-11-08b', privacy: '2026-11-10c' }) && !A23.czConsentPrevValid(null), 'czConsentPrevValid');

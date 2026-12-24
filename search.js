@@ -232,9 +232,19 @@ function searchAddLocal(items, q, rows, origin) {
   return out;
 }
 
+// ---------- Meklēšanas 3. slānis (24.12.2026): kategorijas rinda augšā, „Pievienot vietu” apakšā ----------
+// → { items, down }: kategorijas vaicājumam — rinda „Atrast tuvumā” augšā (arī serveriem neatbildot, down = null);
+// canAdd (user-places.js ielādēts) un vaicājums ≥ 3 burti, serveri atbildēja — rinda „Pievienot vietu” saraksta beigās.
+function searchExtras(items, q, down, canAdd) {
+  const cat = searchCategory(q);
+  let out = cat ? [{ placeCat: cat }].concat(items || []) : (items || []);
+  if (canAdd && !down && searchTokens(q).join('').length >= 3) out = out.concat([{ addPlace: String(q).trim().slice(0, 80), only: !out.length }]);
+  return { items: out, down: cat ? null : down };
+}
+
 if (typeof module !== 'undefined') {
   module.exports = { SEARCH_NEAR_KM, SEARCH_REGION_KM, searchFold, searchTokens, searchStem, searchTokMatch, searchMatchScore, searchDistKm,
     searchBand, searchGroup, searchRank, SEARCH_GENERIC, searchCoreTokens, searchHasCyrillic, searchNeedsNominatim, searchMerge, searchEdit1, SEARCH_LOCAL_LIMIT, SEARCH_LOCAL_WAIT_MS, searchLocalWait, searchLocal, SEARCH_GENERIC_KIND, searchKindMatch, SEARCH_MAX_TOKENS, searchQuery,
     SEARCH_HIDE_KIND, SEARCH_MINOR_KIND, searchKindWeight, searchHidden, SEARCH_CATEGORY_WORDS, SEARCH_CATEGORY_FILLER, searchCategory,
-    searchNeedsFill, searchAddLocal };
+    searchNeedsFill, searchAddLocal, searchExtras };
 }

@@ -262,7 +262,8 @@ function reportAskTick() {
   if (!reportsState.queue.length) return;
   const p = reportAskPick(reportsState.queue, { now, speedKmh: state.me.speedKmh, stoppedSince: reportsState.stoppedSince,
     navEndedAt: reportsState.navEndedAt && now - reportsState.navEndedAt <= 300000 ? reportsState.navEndedAt : 0,
-    lastAskAt: CZ_STOP_ASK.lastAt, askedInRow: reportsState.askedInRow, busy: !!reportsState.prompt, rules });
+    lastAskAt: CZ_STOP_ASK.lastAt, askedInRow: reportsState.askedInRow, rules,
+    busy: !!reportsState.prompt || !!document.querySelector('#upPrompt.show') });   // kopienas vietas jautājums — nekad divi viens virs otra
   if (!p.item) return;
   CZ_STOP_ASK.lastAt = now;
   reportsState.askedInRow++;

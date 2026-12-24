@@ -13,3 +13,4 @@ select cron.schedule('cz-radar-votes', '37 2 * * *', 'select public.cz_radar_vot
 select cron.schedule('cz-report-pairs', '47 2 * * *', 'select public.cz_report_pairs_cleanup()');
 select cron.schedule('cz-sign-checks', '43 2 * * *', 'select public.cz_sign_checks_cleanup()');
 select cron.schedule('cz-user-reports', '41 2 * * *', 'select public.cz_user_reports_cleanup()');
+select cron.schedule('cz-user-places', '53 2 * * *', 'select public.cz_user_places_cleanup()');

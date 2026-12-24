@@ -137,11 +137,12 @@ function czPreviewProdDb() { return czIsPreview() && window.CZ_PREVIEW_TESTDB !=
 class ReportsApi {
   // auth — CzAuth (auth.js): sesija, url un atslēga
   constructor(auth) { this.auth = auth; }
-  async _rpc(name, body, { account = false } = {}) {
+  // anon: true — bez konta pieteikšanās arī tad, ja sesija ir (publiski dati; serveris neredz, kurš konts jautā)
+  async _rpc(name, body, { account = false, anon = false } = {}) {
     const a = this.auth;
     if (!a) throw Object.assign(new Error('no_server'), { code: 'no_server' });
     let token = null;
-    try { token = await a.token({ create: account }); }
+    if (!anon || account) try { token = await a.token({ create: account }); }
     catch (e) { if (account) throw Object.assign(new Error(e.code || 'network'), { code: e.code || 'network' }); }
     if (account && !token) throw Object.assign(new Error('network'), { code: 'network' });
     if (account) a.syncTermsConsent().catch(() => {});

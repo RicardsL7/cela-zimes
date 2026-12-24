@@ -107,6 +107,7 @@ pienākums (6.1.c). Termiņi — kā kodā (migrācijas 1–49 produkcijā, 50�
 | Radars (Mapillary ID, vieta) | `radar_signs` | Kopīgs saraksts | Bez termiņa (nav personas datu) | Visi | LI |
 | Kurš konts ziņoja par radaru | `radar_votes` | Viena balss kontam | 30 dienas | Neviens | LI |
 | Kopienas zīmju pārbaude (B3): zīme, atbilde, vieta, laiks, uzticamība | `sign_checks` (Nr. 53) | Zīmju precizitāte | 12 mēneši | Neviens; kopsavilkums — visi | P, LI |
+| Vietu pievienošana un apstiprināšana (brīvprātīga, sava piekrišana): vieta (nosaukums, veids, punkts, adrese), autors; atbildes | `user_places`, `user_place_votes` (Nr. 68) | Trūkstošas vietas meklēšanā; surogāta novēršana | Apstiprināta — kamēr kartē (pēc konta dzēšanas / atsaukšanas — bez autora); gaidoša 180 d., slēpta 1 g., noraidīta 90 d.; atbildes — kamēr vieta pastāv (laiks 2 d.); atsaucot — neapstiprinātās un atbildes dzēš | Vietu — visi (bez autora); autoru — neviens | P, LI |
 | Ātruma mērījumi (bez konta ID) | `traffic_samples` | Sastrēgumu karte | 28 dienas | Visi — tikai ≥ 3 mērījumi | P |
 | Mērījumu skaits pie konta | `traffic_quota` | Ierobežojums | 1 diena | Neviens | P |
 | Tava vieta citu kartē (~150 m, virziens, tēls) | `user_presence` | „Rādīt mani citu kartē” | Citiem redzama 2 minūtes pēc pēdējā atjauninājuma; dzēš ne vēlāk kā pēc 10 minūtēm (tīrīšana ik 5 min ierakstiem > 5 min); apstājoties — uzreiz | Tuvumā braucošie | P |

@@ -683,7 +683,7 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
   // B23
   { const N = res.notice || {};
     const f = N.first || {}, a = N.afterOk || {}, r = N.reload || {};
-    if (f.gate || !f.bar || f.items !== 5 || !f.map || !N.moreOpen) bad.push('Piekrišana: piekrita noteikumiem 2026-12-17, politikai 2026-11-29 → bez loga, josla ar 5 izmaiņām (noteikumi 2026-12-18, 2026-12-22, 2026-12-23; politika 2026-12-17, 2026-12-23 (audits 21.12 Nr. 7)), karte strādā: ' + JSON.stringify(N));
+    if (f.gate || !f.bar || f.items !== 6 || !f.map || !N.moreOpen) bad.push('Piekrišana: piekrita noteikumiem 2026-12-17, politikai 2026-11-29 → bez loga, josla ar 6 izmaiņām (noteikumi 2026-12-18, 2026-12-22, 2026-12-23; politika 2026-12-17, 2026-12-23 (audits 21.12 Nr. 7), 2026-12-24 (lietotāju vietas)), karte strādā: ' + JSON.stringify(N));
     else if (!(N.reloadOpen || {}).bar) bad.push('Piekrišana: neaizvērta josla nākamajā atvēršanā jārāda vēlreiz: ' + JSON.stringify(N));
     else if (N.title !== 'Atjaunināti noteikumi un privātuma politika') bad.push('Piekrišana: joslas virsraksts (noteikumi un politika): ' + JSON.stringify(N));
     else if (a.bar || r.bar || r.gate) bad.push('Piekrišana: pēc „Sapratu” josla vairs nerādās: ' + JSON.stringify(N));

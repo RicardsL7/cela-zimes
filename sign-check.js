@@ -148,7 +148,8 @@ function scTick(now = Date.now()) {
   if (scState.cur) return;
   const asked = scAskedGet();
   const ok = scCanAsk({ consent: typeof czConsentOk === 'function' && czConsentOk(), off: scState.off || scState.declined, feature: scFeature(), account: scAccountOk(), me, nav: !!(state.nav && state.nav.active),
-    busy: !!(typeof reportsState !== 'undefined' && reportsState.prompt) || !!document.querySelector('.sheet:not([hidden])'),
+    busy: !!(typeof reportsState !== 'undefined' && reportsState.prompt) || !!document.querySelector('.sheet:not([hidden])')
+      || !!document.querySelector('#upPrompt.show'),   // kopienas vietas jautājums (user-places.js) — nekad divi viens virs otra
     since: scState.since, now, shownAt: scState.shownAt, today: scAskedToday(asked) });
   if (!ok) return;
   const s = scPickSign(me, asked, now);
