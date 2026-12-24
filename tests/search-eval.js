@@ -72,7 +72,11 @@ const BEFORE = { typing: (G, x) => x.ph, enter: (G, x) => x.ph.length ? x.ph : x
 // „Pēc”: lietotnes pašreizējā loģika (search.js)
 const AFTER = {
   typing: (G, x, q) => G('searchRank')(x.ph, q, x.origin),
-  enter: (G, x, q) => { const r = G('searchRank')(x.ph, q, x.origin); return r.length ? r : G('searchRank')(x.nm, q, x.origin); },
+  // „Meklēt” kā app-gl.js runSearch: Photon; ja tukšs vai searchNeedsNominatim — arī Nominatim (searchMerge); tad searchRank
+  enter: (G, x, q) => {
+    const need = !x.ph.length || G('searchNeedsNominatim')(q, x.ph, x.origin);
+    return G('searchRank')(need ? G('searchMerge')(x.ph, x.nm) : x.ph, q, x.origin);
+  },
 };
 
 function evaluate(modes = { before: BEFORE, after: AFTER }) {

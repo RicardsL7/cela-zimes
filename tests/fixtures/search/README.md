@@ -9,7 +9,7 @@
     nevis noliktavas teritorija;
   - `near` + `km` — ārzemju vaicājumi: augšā jābūt vietai ≤ 60 km no lietotāja.
 - `photon.json` — `photon.komoot.io/api/?q=…&limit=7&lat=…&lon=…&lang=default` atbildes (kā lietotnē rakstot);
-- `nominatim.json` — `nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&accept-language=lv&viewbox=…&bounded=0`
+- `nominatim.json` — `nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&namedetails=1&limit=6&accept-language=lv&viewbox=…&bounded=0`
   atbildes (kā lietotnē pēc „Meklēt”; ≤ 1 pieprasījums sekundē).
 
 Atbildes saņemtas 24.12.2026 un saīsinātas līdz laukiem, ko izmanto lietotne. Dati: © OpenStreetMap līdzautori, ODbL 1.0.

@@ -3579,6 +3579,63 @@ test('Meklēšana 1: 156 saglabāti vaicājumi — vairāk pareizo 1. vietā, ne
   eq(worse.join(', '), '', 'neviens vaicājums nav sliktāks kā pirms');
 });
 
+// ---------- Meklēšana 2 (24.12.2026): Nominatim pēc „Meklēt” arī tad, ja Photon nedod labu tuvu atbildi ----------
+test('Meklēšana 2: vietas veida vārdi nav obligāti; Nominatim, ja Photon nav laba tuva; kirilica; apvienošana bez dublikātiem', () => {
+  const S = require('../search.js'), P = require('../places.js');
+  const R = { lat: 56.95, lng: 24.11 };
+  const it = (name, lat, lng, extra = {}) => Object.assign({ name, sub: '', lat, lng }, extra);
+  // Hotel Bergs: Photon — „Bergs Hotel” Azerbaidžānā; Nominatim — „Bergs” Rīgā (OSM nosaukumā nav vārda „Hotel”)
+  const ph = [it('Bergs Hotel', 41.1, 47.0), it('Hotel Bergschlößchen', 51.6, 10.6)];
+  ok(S.searchNeedsNominatim('Hotel Bergs', ph, R), 'Photon nav labas tuvas atbildes → jautā Nominatim');
+  const nm = [it('Bergs', 56.958, 24.122, { sub: 'Elizabetes iela 83/85, Rīga' })];
+  eq(S.searchRank(S.searchMerge(ph, nm), 'Hotel Bergs', R)[0].name, 'Bergs', 'Rīgas „Bergs” augšā, nevis Azerbaidžāna');
+  eq(S.searchMatchScore('Benu aptieka', it('Benu', 56.97, 24.15)), 5, '„aptieka” nav obligāta');
+  eq(S.searchMatchScore('Benu aptieka', it('Farma Balt aptieka', 56.95, 24.1, { sub: 'Emīlijas Benjamiņas iela 3' })), 0, 'tikai „aptieka” — neatbilst (Benu nav ne nosaukumā, ne adresē)');
+  ok(S.searchNeedsNominatim('Benu aptieka', [it('Benu', 57.42, 27.05)], R), 'Benu tikai Alūksnē (180 km) → jautā arī Nominatim');
+  ok(!S.searchNeedsNominatim('Lidl', [it('Lidl', 56.96, 24.13)], R), 'labs tuvs rezultāts → Nominatim nejautā');
+  ok(!S.searchNeedsNominatim('Lidl', [it('Lidl', 51.5, -0.1)], { lat: 51.51, lng: -0.13 }), 'Londonā tas pats');
+  eq(S.searchMatchScore('aptieka', it('Aptieka', 56.9, 24.1)), 5, 'ja vaicājums ir tikai veida vārds — vērtē pēc tā');
+  // Kirilica: vienmēr Nominatim; nosaukums citās valodās (namedetails) → latviskā vieta augšā
+  ok(S.searchHasCyrillic('Юрмала') && !S.searchHasCyrillic('Jūrmala'));
+  ok(S.searchNeedsNominatim('Юрмала', [it('Юрмала', 55.5, 38.2)], R), 'kirilica — Nominatim arī ar Photon rezultātiem');
+  const jur = it('Jūrmala', 56.968, 23.77, { alt: ['Юрмала', 'Jurmala'] });
+  eq(S.searchRank(S.searchMerge([it('Юрмала', 55.5, 38.2)], [jur]), 'Юрмала', R)[0].name, 'Jūrmala', 'Jūrmala, nevis ciems Krievijā');
+  // Apvienošana: tas pats OSM objekts vai tas pats nosaukums ≤ 150 m — vienreiz (Photon versija paliek)
+  const a = it('Rīgas Doms', 56.9491, 24.1045, { osm: 'W123', sub: 'Herdera laukums 6' }), b = it('Rīgas Doms', 56.9492, 24.1046, { osm: 'W123' });
+  const c = it('Rīgas Doms', 56.9496, 24.1050, { osm: 'N9' }), d = it('Rīgas Doms', 56.96, 24.13, { osm: 'N10' });
+  const m = S.searchMerge([a], [b, c, d]);
+  eq(m.length, 2, 'tas pats id un tas pats nosaukums 50 m attālumā — dublikāti; 2 km — cita vieta'); ok(m[0] === a && m[1] === d);
+  eq(S.searchMerge(null, null).length, 0);
+  // Pārskats 24.12: dublikātam saglabā otras versijas nosaukumus citās valodās (Photon „Jūrmala” + Nominatim „Юрмала” → atrod)
+  const pj = it('Jūrmala', 56.968, 23.77, { osm: 'R13048' }), mj = S.searchMerge([pj], [it('Jūrmala', 56.968, 23.77, { osm: 'R13048', alt: ['Юрмала'] })]);
+  eq(mj.length, 1); eq((mj[0].alt || []).join('|'), 'Юрмала'); ok(!pj.alt, 'ievade netiek mainīta'); eq(S.searchMatchScore('Юрмала', mj[0]), 5);
+  // „Meklēt” pēc ieteikumiem: saraksts no atmiņas tikai, ja tas jau no „Meklēt” vai tam nevajag Nominatim; Photon atbildēja — Nominatim ≤ 3 s
+  ok(czAppSrc().includes("if (q === lastQuery && lastResults.length && (lastEnter || !searchNeedsNominatim(q, lastResults, searchOrigin()))) showResults(lastResults); else runSearch(q, true);")
+    && czAppSrc().includes('lastResults = items; lastQuery = q; lastEnter = enter;') && czAppSrc().includes('NOMINATIM_WITH_PHOTON_MS = 3000'), 'rakstot iegūtie ieteikumi ≠ „Meklēt” rezultāts');
+  // OSM id abos avotos vienā pierakstā
+  eq(P.photonSearchItem({ properties: { name: 'X', osm_type: 'W', osm_id: 123 }, geometry: { coordinates: [24, 56] } }).osm, 'W123');
+  const app = czAppSrc();
+  const ni = vm.runInNewContext('(' + app.slice(app.indexOf('function nominatimItem('), app.indexOf('async function searchNominatim(')) + ')');
+  const r = ni({ lat: '56.97', lon: '23.77', name: 'Jūrmala', osm_type: 'relation', osm_id: 13048, display_name: 'Jūrmala, Latvija', address: { city: 'Jūrmala' },
+    namedetails: { name: 'Jūrmala', 'name:ru': 'Юрмала', 'name:en': 'Jurmala' } });
+  eq(r.osm, 'R13048'); eq(r.alt.join('|'), 'Юрмала|Jurmala', 'citu valodu nosaukumi (bez paša nosaukuma)');
+  eq(ni({ lat: '1', lon: '2', display_name: 'X, Y' }).alt.length, 0, 'bez namedetails — tukšs');
+  ok(app.includes('&addressdetails=1&namedetails=1&limit=6') && app.includes("cachedJson('nominatim3', "), 'pieprasījums ar namedetails; jauns kešatmiņas nosaukums');
+  // runSearch: tikai pēc „Meklēt”; Photon kļūda / tukšs — kā agrāk; Nominatim kļūda — paliek Photon rezultāti
+  const rs = app.slice(app.indexOf('async function runSearch('), app.indexOf('function showResults('));
+  ok(rs.includes('if (ph && ph.length && !searchNeedsNominatim(q, ph, searchOrigin())) items = ph;')
+    && rs.includes("catch { items = ph || []; if (!ph) down = 'all'; }") && rs.includes('if (ph && ph.length && items !== ph) items = searchMerge(ph, items);')
+    && rs.indexOf('searchNeedsNominatim') < rs.indexOf('} else {'), 'Nominatim lēmums tikai „Meklēt” zarā; apvienošana; kļūdas gadījumā — Photon');
+});
+test('Meklēšana 2: 156 saglabāti vaicājumi — „Meklēt” ≥ 110 / 134 pirmajā vietā; krievu vaicājumi atrod Latvijas vietas', () => {
+  const r = require('./search-eval.js').evaluate();
+  const a = r.after, b = r.before;
+  ok((a.lv.enter.first || 0) >= 110, '„Meklēt” Latvijā ≥ 110 / 134 (pirms: ' + (b.lv.enter.first || 0) + '), ir ' + (a.lv.enter.first || 0));
+  eq(a.abroad.enter.first || 0, 22, 'ārzemēs 22 / 22');
+  for (const q of ['Юрмала', 'Даугавпилс', 'Домский собор', 'Hotel Bergs', 'Avalon Hotel', 'ARS poliklīnika', 'Benu aptieka'])
+    eq(a.rows.find(x => x.q === q).enter.st, 'first', q);
+});
+
 // ---------- F5: pēc „Atcelt” meklēšanas lauks tukšs ----------
 test('F5: cancelPreview notīra lauku, paslēpj ×, aizver ieteikumus, nesāk jaunu meklēšanu', () => {
   const app = czAppSrc();
@@ -5177,7 +5234,7 @@ test('A08: datubāzes testos ir VISI supabase/*.sql faili un visi SQL scenāriji
     ok(a.includes('state.mlyRetryMs = state.mlyFailed ? (mlyDownNotice(), Math.min(120000') && /setTimeout\(loadMapillaryForView, state\.mlyRetryMs \|\| 100\)/.test(a), 'Mapillary flīzes: kļūmes gadījumā pauze, nevis ik 100 ms');
     ok(/setInterval\(\(\) => \{ if \(!document\.hidden\) loadWeather\(false\); \}, 60000\)/.test(a), 'laikapstākļi tikai redzamā cilnē');
     const rs = a.slice(a.indexOf('async function runSearch('), a.indexOf('function showResults('));
-    ok(rs.indexOf('if (enter) {') < rs.indexOf('items = await searchNominatim(q, searchLeft(t0))') && rs.indexOf('} else {') > rs.indexOf('items = await searchNominatim(q, searchLeft(t0))')
+    ok(rs.indexOf('if (enter) {') < rs.indexOf('items = await searchNominatim(q, ') && rs.indexOf('} else {') > rs.indexOf('items = await searchNominatim(q, ')
       && rs.split('searchNominatim(').length === 2, 'Nominatim tikai pēc „Meklēt” (noteikumi aizliedz autocomplete)');
     const r = fs.readFileSync(path.join(ROOT, 'rides-ui.js'), 'utf8');
     ok(/const idleHidden = document\.hidden && !trip;/.test(r) && /idleHidden \? 60000/.test(r) && /ridesSchedule\(300\)/.test(r), '„Kopā”: fonā bez brauciena — nepieprasa, atgriežoties uzreiz; aktīvā braucienā — turpina');
@@ -7614,7 +7671,7 @@ exit 0
     ok(a.includes("czSearchKeys(input, $('searchForm'), q => {") && !a.includes('if (enter && items.length) return selectDestination(items[0]);') && a.includes('showResults(lastResults); else runSearch(q, true);'), '„Meklēt” — saraksts (tie paši ieteikumi uzreiz)');
     ok(a.includes("btn.addEventListener('click', () => selectDestination(it));") && a.includes("$('results').addEventListener('pointerdown', e => { if (e.target.closest('button')) e.preventDefault(); });"), 'pieskāriens rezultātam — uzreiz maršruts (fokuss nepazūd pirms click)');
     ok(a.includes('const PHOTON_ENTER_WAIT_MS = 2000, PHOTON_TYPE_WAIT_MS = 3000, PHOTON_DOWN_MS = 60000;') && a.includes('try { ph = await photonTry(q, PHOTON_ENTER_WAIT_MS); } catch { ph = null; }')
-      && a.includes("else { try { items = await searchNominatim(q, searchLeft(t0)); }"), 'Photon neatbild 2 s → „Meklēt” uzreiz Nominatim (saraksts)');
+      && a.includes("else { try { items = await searchNominatim(q, ph && ph.length ? Math.min(NOMINATIM_WITH_PHOTON_MS, searchLeft(t0)) : searchLeft(t0)); }"), 'Photon neatbild 2 s → „Meklēt” uzreiz Nominatim (saraksts); Photon atbildēja — Nominatim ≤ 3 s');
     ok(a.includes('const SEARCH_TOTAL_MS = 10000') && a.includes("'<li class=\"empty searching\" aria-live=\"polite\">Meklē…</li>'") && a.includes('() => fetchJson(url, {}, ms));'), 'V1: uzreiz „Meklē…”, „Meklēt” kopā ≤ 10 s');
     ok(fs.readFileSync(path.join(__dirname, '..', 'netguard.js'), 'utf8').includes("'nominatim.openstreetmap.org': { gap: 1100, conc: 1 }"), 'Nominatim ≤ 1 pieprasījums sekundē');
     const ni = vm.runInNewContext('(' + a.slice(a.indexOf('function nominatimItem('), a.indexOf('async function searchNominatim(')) + ')');

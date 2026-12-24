@@ -4,6 +4,7 @@
 //      compositionend), nevajag otro spiedienu.
 //   3) Pieskāriens rezultātam → uzreiz maršruta kartīte.
 //   4) Photon neatbild: rakstot — norāde (Nominatim netiek jautāts); viens „Meklēt” → Nominatim saraksts ~2 s laikā.
+//   4b) „Meklēt” pēc ieteikumiem kirilicā — Nominatim vienreiz; Photon atbildēja, Nominatim karājas — saraksts ≤ ~3 s.
 //   5) V1 (audits 09.12): VISI serveri „karājas” — uzreiz „Meklē…”, kļūdas ziņa ≤ 10 s (meklēšana) un ≤ 10 s (maršruts).
 // Photon un OSRM atbildes — testa (tīkls bloķēts). Lietošana: node tests/search-smoke.js <repo mape> <izvades prefikss>
 const { chromium } = require('playwright');
@@ -121,6 +122,31 @@ const OSRM = () => {
   S.downEnterList = await page.evaluate(() => document.querySelectorAll('#results li button').length);
   S.downNoErrorText = await page.evaluate(() => !/neatbild|not responding/i.test(document.getElementById('results').textContent));
   S.nominatimCalls = nomQs.length;
+  // 4b) Meklēšana 2 (24.12.2026): ieteikumi rakstot (Photon) → „Meklēt” kirilicā jautā Nominatim TIEŠI vienreiz (nevis rāda
+  //     tos pašus ieteikumus); otrs „Meklēt” — saraksts no atmiņas. Nominatim karājas, Photon atbildēja → Photon saraksts ≤ ~3 s.
+  global.PHOTON_DOWN = false;
+  await page.evaluate(() => { if (typeof cancelPreview === 'function') cancelPreview(); photonDownUntil = 0; const i = document.getElementById('searchInput'); i.value = ''; i.focus(); });
+  await page.keyboard.type('Юрмала', { delay: 20 });
+  await page.waitForFunction(() => document.querySelectorAll('#results li button').length > 0 && !document.getElementById('results').hidden, null, { timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(400);
+  const nomCyr = nomQs.length;
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(2500);
+  S.cyrEnterNominatim = nomQs.length - nomCyr;
+  await page.evaluate(() => { const i = document.getElementById('searchInput'); i.focus(); });
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(1500);
+  S.cyrSecondEnter = nomQs.length - nomCyr;
+  global.NOM_DOWN = true;
+  await page.evaluate(() => { if (typeof cancelPreview === 'function') cancelPreview(); photonDownUntil = 0; const i = document.getElementById('searchInput'); i.value = ''; i.focus(); });
+  await page.keyboard.type('Pāvilosta', { delay: 20 });
+  await page.waitForFunction(() => document.querySelectorAll('#results li button').length > 0 && !document.getElementById('results').hidden, null, { timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(400);
+  const tF = Date.now();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelectorAll('#results li button').length > 0 && !/Meklē…/.test(document.getElementById('results').textContent), null, { timeout: 9000 }).catch(() => {});
+  S.farNomHangMs = Date.now() - tF;
+  global.NOM_DOWN = false; global.PHOTON_DOWN = true;   // 5. solis — kā agrāk (Photon neatbild)
   // 5) V1: visi serveri karājas — „Meklēt”: uzreiz „Meklē…”, tad kļūdas ziņa ≤ ~10 s; maršruts — kļūda ≤ ~10 s
   global.NOM_DOWN = true; global.OSRM_DOWN = true;
   await page.evaluate(() => { if (typeof cancelPreview === 'function') cancelPreview(); const i = document.getElementById('searchInput'); i.value = ''; i.focus(); });
@@ -148,6 +174,7 @@ const OSRM = () => {
     && S.tapRoute && S.tapRouteMs < 3000 && S.inputAttrs === 'off,off,false'
     && S.downTypingNoNominatim && /Meklēt/.test(S.downTypingHint) && !/neatbild/.test(S.downTypingHint) && S.downEnterList >= 3 && S.downEnterMs < 4000 && S.downNoErrorText && S.nominatimCalls === 1
     && S.hangSearching && S.hangSearchMsg && S.hangSearchMs <= 10800 && S.hangRouteBusy && S.hangRouteMs <= 10800
+    && S.cyrEnterNominatim === 1 && S.cyrSecondEnter === 1 && S.farNomHangMs < 4000
     && !errs.length;
   console.log('Meklēšanas tests: ' + (ok ? 'viss kārtībā' : 'KĻŪDA ' + JSON.stringify(res)));
   process.exit(ok ? 0 : 1);

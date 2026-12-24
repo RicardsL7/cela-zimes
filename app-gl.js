@@ -885,7 +885,7 @@ function gpsRetry() {
 }
 
 // ---------- Galamērķa meklēšana ----------
-let searchTimer = null, searchSeq = 0, lastResults = [], lastQuery = '';
+let searchTimer = null, searchSeq = 0, lastResults = [], lastQuery = '', lastEnter = false;   // lastEnter: saraksts no „Meklēt” (ne rakstot)
 const PIN_ICON = '<svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 2.5c-3.9 0-7 3-7 6.8C5 14.5 12 21.5 12 21.5s7-7 7-12.2c0-3.8-3.1-6.8-7-6.8Z" fill="currentColor"/><circle cx="12" cy="9.4" r="2.4" fill="#fff"/></svg>';
 
 async function searchPhoton(q) {
@@ -904,7 +904,10 @@ function nominatimItem(it) {
   const place = a.city || a.town || a.village || a.municipality || a.county || '';
   const sub = [a.suburb && a.suburb !== place ? a.suburb : '', place].filter(Boolean).join(', ')
     || it.display_name.split(', ').slice(1).filter(x => x !== 'Latvija').slice(0, 3).join(', ');   // F3: valsti Latvijā nerāda
-  return { name, sub, lat: +it.lat, lng: +it.lon };
+  // 24.12.2026: nosaukumi citās valodās (namedetails) — krieviski / angliski rakstīts vaicājums atrod latvisko vietu (search.js)
+  const nd = it.namedetails || {}, alt = [...new Set(['name', 'name:lv', 'name:ru', 'name:en', 'alt_name', 'short_name', 'official_name', 'old_name', 'brand']
+    .map(k => nd[k]).filter(v => typeof v === 'string' && v && v !== name))];
+  return { name, sub, lat: +it.lat, lng: +it.lon, alt, osm: it.osm_type && it.osm_id ? String(it.osm_type)[0].toUpperCase() + it.osm_id : '' };
 }
 // Audits 21.12 Nr. 9: meklēšanas apgabala centrs — 0,1° režģī (~10 km), nevis GPS / kartes centrs (~1 km): Nominatim saņem tikai
 // reģionu priekšrocībai (viewbox ±0,4° × ±0,25°, bounded=0 — rezultātus neierobežo), ne tavu vietu
@@ -912,8 +915,8 @@ async function searchNominatim(q, ms = 8000) {
   const p = state.me || (typeof map !== 'undefined' && map ? { lat: map.getCenter().lat, lng: map.getCenter().lng } : null);
   const c = p ? { lat: Math.round(p.lat * 10) / 10, lng: Math.round(p.lng * 10) / 10 } : null;
   const vb = c ? '&viewbox=' + [c.lng - 0.4, c.lat + 0.25, c.lng + 0.4, c.lat - 0.25].map(x => x.toFixed(2)).join(',') + '&bounded=0' : '';
-  const url = CZ_SERVICES.nominatim + '/search?format=jsonv2&addressdetails=1&limit=6&accept-language=' + encodeURIComponent((typeof czLang === 'function' && czLang()) || 'lv') + vb + '&q=' + encodeURIComponent(q);   // V2
-  const json = await cachedJson('nominatim2', q.toLowerCase() + (c ? '@' + c.lat.toFixed(1) + ',' + c.lng.toFixed(1) : ''), 24 * 3600 * 1000, () => fetchJson(url, {}, ms));
+  const url = CZ_SERVICES.nominatim + '/search?format=jsonv2&addressdetails=1&namedetails=1&limit=6&accept-language=' + encodeURIComponent((typeof czLang === 'function' && czLang()) || 'lv') + vb + '&q=' + encodeURIComponent(q);   // V2
+  const json = await cachedJson('nominatim3', q.toLowerCase() + (c ? '@' + c.lat.toFixed(1) + ',' + c.lng.toFixed(1) : ''), 24 * 3600 * 1000, () => fetchJson(url, {}, ms));
   return json.map(nominatimItem);
 }
 // 08.12.2026 (Photon neatbildēja vispār): „Meklēt” gaida Photon ≤ PHOTON_ENTER_WAIT_MS, tad uzreiz Nominatim (saraksts).
@@ -921,7 +924,7 @@ async function searchNominatim(q, ms = 8000) {
 // Pēc Photon kļūmes / taimauta PHOTON_DOWN_MS to nejautā (rakstot — uzreiz norāde, „Meklēt” — uzreiz Nominatim).
 const PHOTON_ENTER_WAIT_MS = 2000, PHOTON_TYPE_WAIT_MS = 3000, PHOTON_DOWN_MS = 60000;
 // V1 (audits 09.12): serveri „karājas” — „Meklēt” kopā ≤ SEARCH_TOTAL_MS (Photon ≤ 2 s + Nominatim ar atlikušo), līdz tam „Meklē…”
-const SEARCH_TOTAL_MS = 10000, searchLeft = t0 => Math.max(1500, SEARCH_TOTAL_MS - (Date.now() - t0));
+const SEARCH_TOTAL_MS = 10000, NOMINATIM_WITH_PHOTON_MS = 3000, searchLeft = t0 => Math.max(1500, SEARCH_TOTAL_MS - (Date.now() - t0));
 function showSearching() { const ul = $('results'); ul.innerHTML = '<li class="empty searching" aria-live="polite">Meklē…</li>'; ul.hidden = false; }
 // Kārtības centrs: lietotāja atrašanās vieta, ja nav — kartes centrs (tas pats, ko Photon saņem kā lat/lon)
 function searchOrigin() { return state.me || (typeof map !== 'undefined' && map ? { lat: map.getCenter().lat, lng: map.getCenter().lng } : null); }
@@ -939,14 +942,16 @@ async function runSearch(q, enter) {
   if (enter) {
     let ph = null;
     try { ph = await photonTry(q, PHOTON_ENTER_WAIT_MS); } catch { ph = null; }
-    if (ph && ph.length) items = ph;
-    else { try { items = await searchNominatim(q, searchLeft(t0)); } catch { items = ph || []; if (!ph) down = 'all'; } }   // V1: kopā ≤ 10 s
+    // 24.12.2026 (search.js): Nominatim arī tad, ja Photon nedod labu tuvu atbildi vai vaicājums ir kirilicā; abu rezultāti kopā
+    if (ph && ph.length && !searchNeedsNominatim(q, ph, searchOrigin())) items = ph;
+    else { try { items = await searchNominatim(q, ph && ph.length ? Math.min(NOMINATIM_WITH_PHOTON_MS, searchLeft(t0)) : searchLeft(t0)); } catch { items = ph || []; if (!ph) down = 'all'; } }   // V1: kopā ≤ 10 s; Photon atbildēja — Nominatim ≤ 3 s
+    if (ph && ph.length && items !== ph) items = searchMerge(ph, items);
   } else {
     try { items = await photonTry(q, PHOTON_TYPE_WAIT_MS); } catch { down = 'typing'; }
   }
   if (seq !== searchSeq) return; // jau ir jaunāks meklējums
   items = searchRank(items, q, searchOrigin());   // 24.12.2026 (search.js): atbilstošie nosaukumi un tuvākās vietas augšā
-  lastResults = items; lastQuery = q;
+  lastResults = items; lastQuery = q; lastEnter = enter;
   showResults(items, down);       // 08.12.2026: arī „Meklēt” — rezultātu saraksts (kā Google Maps / Waze); pieskāriens → maršruts
 }
 function showResults(items, down = null) {
@@ -1853,7 +1858,7 @@ function wireUi() {
     if (q.length < 2) return;
     clearTimeout(searchTimer);
     input.blur();                                                    // tastatūra nost — saraksts redzams
-    if (q === lastQuery && lastResults.length) showResults(lastResults); else runSearch(q, true);
+    if (q === lastQuery && lastResults.length && (lastEnter || !searchNeedsNominatim(q, lastResults, searchOrigin()))) showResults(lastResults); else runSearch(q, true);   // 24.12: rakstot iegūtos — ja tiem nevajag Nominatim
   });
   // Pieskāriens rezultātam: lauks nezaudē fokusu pirms „click” (iPhone tastatūra neaizveras un saraksts nepārbīdās zem pirksta)
   $('results').addEventListener('pointerdown', e => { if (e.target.closest('button')) e.preventDefault(); });
