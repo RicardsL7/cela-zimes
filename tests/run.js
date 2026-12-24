@@ -3738,6 +3738,36 @@ test('Meklēšana 4: 156 saglabāti vaicājumi — rakstot ≥ 108, „Meklēt�
   eq(r.after.abroad.typing.first, 22, 'ārzemēs 22 / 22');
 });
 
+// ---------- Meklēšana 5 (24.12.2026): kategorijas vārdi → rinda „Atrast tuvumā” ----------
+test('Meklēšana 5: tikai kategorijas vārdi (LV / EN / RU, + „tuvumā”) → kategorija; vietas nosaukums — nē', () => {
+  const S = require('../search.js'), P = require('../places.js');
+  const cases = { 'aptieka': 'pharmacy', 'aptieka tuvumā': 'pharmacy', 'Aptiekas': 'pharmacy', 'аптека': 'pharmacy', 'pharmacy near me': 'pharmacy',
+    'degviela': 'fuel', 'degvielas uzpildes stacija': 'fuel', 'DUS': 'fuel', 'ближайшая заправка': 'fuel', 'kafejnīca': 'coffee', 'coffee': 'coffee',
+    'restorāns': 'food', 'stāvvieta': 'parking', 'elektroauto uzlāde': 'ev', 'car wash': 'carwash', 'viesnīca': 'hotel', 'hotel': 'hotel',
+    'slimnīca': 'medical', 'traumpunkts': 'medical', 'veikals': 'grocery', 'parks': 'park' };
+  for (const [q, c] of Object.entries(cases)) eq(S.searchCategory(q), c, q);
+  ok(!S.searchNeedsNominatim('аптека', [], { lat: 56.95, lng: 24.11 }) && S.searchNeedsNominatim('Юрмала', [], { lat: 56.95, lng: 24.11 }), 'kategorija (arī kirilicā) — Nominatim nejautā');
+  for (const q of ['Benu aptieka', 'Hotel Bergs', 'Kult Kafe', 'Circle K', 'Lidl', 'Рига аптека', 'aptieka degviela', 'tuvumā', '', 'aptieka Brīvības iela 1', 'Virši', 'est'])
+    eq(S.searchCategory(q), null, 'nav kategorija: ' + q);
+  const ids = P.PLACE_CATEGORIES.map(c => c.id);
+  for (const c of Object.keys(S.SEARCH_CATEGORY_WORDS)) ok(ids.includes(c), c + ' — ir „Atrast tuvumā” kategorija');
+  for (const words of Object.values(S.SEARCH_CATEGORY_WORDS)) for (const w of words) eq(S.searchTokens(w).length, 1, 'viens vārds: ' + w);
+  // Lietotnē: rinda augšā (arī tad, ja serveri neatbild), pieskāriens atver „Atrast tuvumā” šajā kategorijā; teksti tulkojas
+  const app = czAppSrc(), rs = app.slice(app.indexOf('async function runSearch('), app.indexOf('function showResults('));
+  ok(rs.includes("const cat = searchCategory(q); if (cat) { items = [{ placeCat: cat }].concat(items); down = null; }") && rs.indexOf('searchCategory(q)') > rs.indexOf('items = searchRank(')
+    && rs.indexOf('searchCategory(q)') < rs.indexOf('lastResults = items'), 'rinda pēc kārtības, pirms saraksta');
+  ok(app.includes("if (it.placeCat) { placeCatResult(btn, it.placeCat); li.appendChild(btn); ul.appendChild(li); continue; }"), 'showResults — kategorijas rinda');
+  const pc = app.slice(app.indexOf('function placeCatResult('), app.indexOf('// ---------- Maršruta kartīte: saraušana'));
+  ok(pc.includes("openPlaces(); showPlaces(catId);") && pc.includes('<span class="r-sub">Atrast tuvumā</span>') && pc.includes("PLACE_CATEGORIES.find(c => c.id === catId).label"), 'atver kategoriju; teksts no vārdnīcas');
+  ok(fs.readFileSync(path.join(__dirname, '..', 'i18n-en.js'), 'utf8').includes('"Atrast tuvumā": "Find nearby"') && fs.readFileSync(path.join(__dirname, '..', 'i18n-ru.js'), 'utf8').includes('"Atrast tuvumā": "Найти рядом"'));
+});
+test('Meklēšana 5: 156 saglabāti vaicājumi — rakstot ≥ 112, „Meklēt” ≥ 117 / 134; aptieka / degviela → „Atrast tuvumā”', () => {
+  const r = require('./search-eval.js').evaluate();
+  ok((r.after.lv.typing.first || 0) >= 112, 'rakstot ' + (r.after.lv.typing.first || 0)); ok((r.after.lv.enter.first || 0) >= 117, '„Meklēt” ' + (r.after.lv.enter.first || 0));
+  for (const q of ['aptieka', 'aptieka tuvumā', 'аптека', 'degviela', 'degvielas uzpildes stacija']) eq(r.after.rows.find(x => x.q === q).typing.st, 'first', q);
+  eq(r.after.abroad.typing.first, 22);
+});
+
 // ---------- F5: pēc „Atcelt” meklēšanas lauks tukšs ----------
 test('F5: cancelPreview notīra lauku, paslēpj ×, aizver ieteikumus, nesāk jaunu meklēšanu', () => {
   const app = czAppSrc();

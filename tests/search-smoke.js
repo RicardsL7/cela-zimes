@@ -7,6 +7,7 @@
 //   4b) „Meklēt” pēc ieteikumiem kirilicā — Nominatim vienreiz; Photon atbildēja, Nominatim karājas — saraksts ≤ ~3 s.
 //   5) V1 (audits 09.12): VISI serveri „karājas” — uzreiz „Meklē…”, kļūdas ziņa ≤ 10 s (meklēšana) un ≤ 10 s (maršruts).
 //   6) Meklēšana 3 (24.12.2026): vieta no mūsu nakts datiem (names_*.json) saraksta augšā, ja Photon to nedod.
+//   7) Meklēšana 5: kategorijas vaicājums („aptieka tuvumā”) → rinda „Atrast tuvumā”, pieskāriens atver aptiekas tuvumā.
 // Photon un OSRM atbildes — testa (tīkls bloķēts). Lietošana: node tests/search-smoke.js <repo mape> <izvades prefikss>
 const { chromium } = require('playwright');
 const { guardedLaunch } = require('./prod-guard.js');   // 17.12: produkcijas datubāze bloķēta
@@ -184,6 +185,19 @@ const OSRM = () => {
   await page.waitForFunction(() => /Pavāru/.test(document.getElementById('results').textContent), null, { timeout: 6000 }).catch(() => {});
   S.localFirst = await page.evaluate(() => { const b = document.querySelector('#results li button'); return b ? b.textContent : ''; });
   S.localNoNominatim = nomQs.length === nomBefore;
+  // 7) Meklēšana 5: „aptieka tuvumā” — augšā rinda „Aptiekas · Atrast tuvumā”; pieskāriens → „Atrast tuvumā” ar aptiekām
+  await page.evaluate(() => { if (typeof cancelPreview === 'function') cancelPreview(); const i = document.getElementById('searchInput'); i.value = ''; i.focus(); });
+  await page.waitForTimeout(300);
+  await page.keyboard.type('aptieka tuvumā', { delay: 20 });
+  await page.waitForFunction(() => document.querySelector('#results li button.r-cat'), null, { timeout: 6000 }).catch(() => {});
+  S.catRow = await page.evaluate(() => { const b = document.querySelector('#results li button'); return b ? b.className + ':' + b.textContent : ''; });
+  await page.screenshot({ path: OUT + '-cat.png' });
+  // (5. soļa maršruta kļūdas paziņojums vēl var būt virs saraksta — pieskāriena mehānika pārbaudīta 3. solī)
+  await page.evaluate(() => { const b = document.querySelector('#results li button.r-cat'); if (b) b.click(); });
+  await page.waitForTimeout(500);
+  S.catOpens = await page.evaluate(() => !document.getElementById('placesSheet').hidden && document.getElementById('placesTitle').textContent === 'Aptiekas'
+    && !document.getElementById('placeResults').hidden && document.getElementById('results').hidden);
+  await page.evaluate(() => { if (typeof closePlaces === 'function') closePlaces(); });
   res.errors = errs;
   await page.screenshot({ path: OUT + '.png' });
   await browser.close();
@@ -193,7 +207,7 @@ const OSRM = () => {
     && S.downTypingNoNominatim && /Meklēt/.test(S.downTypingHint) && !/neatbild/.test(S.downTypingHint) && S.downEnterList >= 3 && S.downEnterMs < 4000 && S.downNoErrorText && S.nominatimCalls === 1
     && S.hangSearching && S.hangSearchMsg && S.hangSearchMs <= 10800 && S.hangRouteBusy && S.hangRouteMs <= 10800
     && S.cyrEnterNominatim === 1 && S.cyrSecondEnter === 1 && S.farNomHangMs < 4000
-    && /^3 Pavāru restorānsTorņa iela 4/.test(S.localFirst) && S.localNoNominatim
+    && /^3 Pavāru restorānsTorņa iela 4/.test(S.localFirst) && S.localNoNominatim && S.catRow === 'r-cat:AptiekasAtrast tuvumā' && S.catOpens
     && !errs.length;
   console.log('Meklēšanas tests: ' + (ok ? 'viss kārtībā' : 'KĻŪDA ' + JSON.stringify(res)));
   process.exit(ok ? 0 : 1);

@@ -136,6 +136,7 @@ function searchRank(items, q, origin) {
 // latviskajiem nosaukumiem; Nominatim namedetails — saista). Tikai pēc „Meklēt” (Nominatim noteikumi aizliedz autocomplete).
 function searchHasCyrillic(q) { return /[\u0400-\u04ff]/.test(String(q || '')); }
 function searchNeedsNominatim(q, items, origin) {
+  if (searchCategory(q)) return false;   // Meklēšana 5: „аптека”, „degviela” — atbilde ir rinda „Atrast tuvumā”, ne vietas nosaukums
   if (searchHasCyrillic(q)) return true;
   return !(items || []).some(it => searchMatchScore(q, it) >= 2 && searchBand(origin, it) === 0);
 }
@@ -176,8 +177,47 @@ function searchLocal(q, rows, origin, limit = SEARCH_LOCAL_LIMIT) {
   return out.sort((a, b) => (b.sc - a.sc) || (a.d - b.d)).slice(0, limit).map(x => x.it);
 }
 
+// ---------- 5. punkts: kategorijas vārdi → rinda „Atrast tuvumā” ----------
+// „aptieka”, „degviela”, „aptieka tuvumā”, „аптека” nav konkrētas vietas nosaukums — cilvēks meklē tuvāko. Photon / Nominatim
+// tad atdod nejaušas vietas ar šādu nosaukumu (veikals „Degviela” Ogrē, mājas „aptieka 1”). Ja vaicājums ir TIKAI kategorijas
+// vārdi (+ „tuvumā” u. tml.), saraksta augšā rinda, kas atver „Atrast tuvumā” šajā kategorijā; servera rezultāti — zem tās.
+const SEARCH_CATEGORY_WORDS = {
+  fuel: ['degviela', 'degvielas', 'dus', 'benzins', 'benzintanks', 'fuel', 'petrol', 'заправка', 'заправки', 'азс', 'бензин'],
+  parking: ['stavvieta', 'stavvietas', 'autostavvieta', 'autostavvietas', 'parking', 'парковка', 'стоянка'],
+  ev: ['uzlade', 'uzlades', 'elektroauto', 'charging', 'charger', 'зарядка'],
+  food: ['ediens', 'restorans', 'restorani', 'food', 'restaurant', 'restaurants', 'еда', 'ресторан', 'рестораны'],
+  coffee: ['kafija', 'kafejnica', 'kafejnicas', 'coffee', 'cafe', 'кофе', 'кафе'],
+  grocery: ['partika', 'partikas', 'veikals', 'veikali', 'lielveikals', 'grocery', 'supermarket', 'продукты', 'магазин', 'супермаркет'],
+  carwash: ['mazgatava', 'automazgatava', 'mazgatavas', 'carwash', 'wash', 'мойка', 'автомойка'],
+  pharmacy: ['aptieka', 'aptiekas', 'pharmacy', 'аптека', 'аптеки'],
+  medical: ['slimnica', 'poliklinika', 'arsts', 'traumpunkts', 'hospital', 'clinic', 'doctor', 'больница', 'поликлиника', 'врач', 'травмпункт'],
+  hotel: ['viesnica', 'viesnicas', 'hotel', 'hotels', 'hostel', 'гостиница', 'отель', 'хостел'],
+  shopping: ['iepirksanas', 'shopping', 'mall', 'торговыи'],
+  park: ['parks', 'parki', 'park', 'парк'],
+};
+// Vārdi, kas kategorijas vaicājumu nepadara par vietas nosaukumu
+const SEARCH_CATEGORY_FILLER = new Set(['tuvuma', 'tuvaka', 'tuvakais', 'tuvako', 'tuvakie', 'tuvakas', 'tuvu', 'near', 'nearby', 'nearest', 'closest', 'me',
+  'рядом', 'ближаишая', 'ближаишии', 'ближаишее', 'поблизости', 'uzpildes', 'stacija', 'stacijas', 'station', 'car', 'centrs', 'centri', 'center', 'centre', 'центр']);
+const SEARCH_CATEGORY_INDEX = (() => {
+  const m = new Map();
+  for (const [cat, words] of Object.entries(SEARCH_CATEGORY_WORDS)) for (const w of words) m.set(searchFold(w), cat);
+  return m;
+})();
+// → kategorijas id (places.js PLACE_CATEGORIES) vai null
+function searchCategory(q) {
+  const t = searchTokens(q);
+  if (!t.length || t.length > 4) return null;
+  let cat = null;
+  for (const w of t) {
+    const c = SEARCH_CATEGORY_INDEX.get(w);
+    if (c) { if (cat && cat !== c) return null; cat = c; continue; }
+    if (!SEARCH_CATEGORY_FILLER.has(w)) return null;
+  }
+  return cat;
+}
+
 if (typeof module !== 'undefined') {
   module.exports = { SEARCH_NEAR_KM, SEARCH_REGION_KM, searchFold, searchTokens, searchStem, searchTokMatch, searchMatchScore, searchDistKm,
     searchBand, searchGroup, searchRank, SEARCH_GENERIC, searchCoreTokens, searchHasCyrillic, searchNeedsNominatim, searchMerge, searchEdit1, SEARCH_LOCAL_LIMIT, SEARCH_LOCAL_WAIT_MS, searchLocalWait, searchLocal, SEARCH_GENERIC_KIND, searchKindMatch, SEARCH_MAX_TOKENS, searchQuery,
-    SEARCH_HIDE_KIND, SEARCH_MINOR_KIND, searchKindWeight, searchHidden };
+    SEARCH_HIDE_KIND, SEARCH_MINOR_KIND, searchKindWeight, searchHidden, SEARCH_CATEGORY_WORDS, SEARCH_CATEGORY_FILLER, searchCategory };
 }

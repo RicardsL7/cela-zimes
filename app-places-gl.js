@@ -314,6 +314,18 @@ function wirePlaces() {
   if (typeof ridesInit === 'function') ridesInit();      // kopbraucieni (rides-ui.js)
 }
 
+// ---------- Galamērķa meklēšana (24.12.2026, search.js) — pārcelts šeit app-gl.js izmēra robežas dēļ (B16) ----------
+// Kārtības centrs: lietotāja atrašanās vieta, ja nav — kartes centrs (tas pats, ko Photon saņem kā lat/lon)
+function searchOrigin() { return state.me || (typeof map !== 'undefined' && map ? { lat: map.getCenter().lat, lng: map.getCenter().lng } : null); }
+// Meklēšana 5: kategorijas rinda rezultātos („aptieka”, „degviela tuvumā” …) — atver „Atrast tuvumā” šajā kategorijā.
+// Nosaukums no PLACE_CATEGORIES (tulkojas tāpat kā kategoriju sarakstā), apakšā „Atrast tuvumā”.
+function placeCatResult(btn, catId) {
+  btn.className = 'r-cat';
+  btn.innerHTML = `<span class="r-ico">${placeIconSvg(catId, 20)}</span><strong></strong><span class="r-sub">Atrast tuvumā</span>`;
+  btn.querySelector('strong').textContent = PLACE_CATEGORIES.find(c => c.id === catId).label;
+  btn.addEventListener('click', () => { $('searchInput').blur(); openPlaces(); showPlaces(catId); });
+}
+
 // ---------- Maršruta kartīte: saraušana (pārcelts no app-gl.js — izmēra robeža B16) ----------
 // 29.11.2026 (īpašnieks): maršruta kartīte aizsedz piedāvātos maršrutus — to var saraut (velkot rokturi uz leju vai
 // pieskaroties), tad kartē redzami visi maršruti; izvēlas, pieskaroties līnijai / laikam, un velk atpakaļ uz augšu.

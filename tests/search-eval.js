@@ -60,7 +60,8 @@ function grade(qd, items) {
     if (!items.length) return { st: 'empty' };
     return { st: km(qd.expect.near, [items[0].lat, items[0].lng]) < qd.expect.km ? 'first' : 'wrong' };
   }
-  const rank = items.findIndex(it => matches(it, qd.expect));
+  // Meklēšana 5: kategorijas rinda („Atrast tuvumā”) — pareiza, ja vaicājums ir kategorija (expect.cat), citādi — nepareiza
+  const rank = items.findIndex(it => it.placeCat ? it.placeCat === qd.expect.cat : matches(it, qd.expect));
   return { st: rank === 0 ? 'first' : rank > 0 ? 'lower' : items.length ? 'wrong' : 'empty', rank: rank + 1 };
 }
 
@@ -74,13 +75,15 @@ function inputs(G, qd) {
 // „Pirms” (main līdz 24.12.2026): rakstot — Photon secība; „Meklēt” — Photon, ja tukšs — Nominatim
 const BEFORE = { typing: (G, x) => x.ph, enter: (G, x) => x.ph.length ? x.ph : x.nm };
 // „Pēc”: lietotnes pašreizējā loģika (search.js)
+// Kategorijas vaicājums → rinda „Atrast tuvumā” augšā (app-gl.js runSearch)
+function withCat(G, q, items) { const c = G('searchCategory')(q); return c ? [{ placeCat: c }].concat(items) : items; }
 // Kā app-gl.js runSearch: serveru rezultāti + mūsu nakts dati (searchLocal) → searchMerge → searchRank
 const AFTER = {
-  typing: (G, x, q) => G('searchRank')(G('searchMerge')(x.ph, x.loc), q, x.origin),
+  typing: (G, x, q) => withCat(G, q, G('searchRank')(G('searchMerge')(x.ph, x.loc), q, x.origin)),
   // „Meklēt”: Photon; ja tukšs vai searchNeedsNominatim — arī Nominatim
   enter: (G, x, q) => {
     const need = !x.ph.length || G('searchNeedsNominatim')(q, x.ph, x.origin);
-    return G('searchRank')(G('searchMerge')(need ? G('searchMerge')(x.ph, x.nm) : x.ph, x.loc), q, x.origin);
+    return withCat(G, q, G('searchRank')(G('searchMerge')(need ? G('searchMerge')(x.ph, x.nm) : x.ph, x.loc), q, x.origin));
   },
 };
 
