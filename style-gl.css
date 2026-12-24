@@ -553,15 +553,15 @@ html:not(.navigating):not(.previewing) .loader { top: calc(env(safe-area-inset-t
 .place-marker { border: 0; padding: 0; background: none; cursor: pointer; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .3)); display: grid; }
 
 /* ---- Darba laika statuss: krāsains punkts ---- */
-.pl-name { display: flex; align-items: center; gap: 7px; min-width: 0; }
-.pl-name strong { min-width: 0; }
-.pl-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #adb5bd; box-shadow: 0 0 0 2px var(--panel); }
-.st-open { --st: #2f9e44; } .st-closing { --st: #f76707; } .st-opening { --st: #f2b705; } .st-closed { --st: #e03131; } .st-unknown { --st: #adb5bd; }
-.pl-dot, .pm-dot { background: var(--st); }
-.pl-st { color: var(--st); font-weight: 700; }
-.pl-st.st-opening { color: #b08400; }
-.pm-dot { position: absolute; top: -2px; right: -2px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #fff; box-sizing: border-box; }
-.pm-dot.st-unknown { display: none; }
+/* Darba laiks (hours.js, 23.12.2026): krāsa + forma + teksts; teksta krāsas ar ≥ 4,5:1 kontrastu gaišajā un tumšajā režīmā */
+.st-open { --st: #2f9e44; --st-tx: #1c7a33; } .st-closing { --st: #f76707; --st-tx: #b34700; }
+.st-opening { --st: #d9a400; --st-tx: #8a6400; } .st-closed { --st: #e03131; --st-tx: #c0262d; }
+:root[data-theme="dark"] .st-open { --st: #6fd68a; --st-tx: #6fd68a; } :root[data-theme="dark"] .st-closing { --st: #ffab66; --st-tx: #ffab66; }
+:root[data-theme="dark"] .st-opening { --st: #f5cd5a; --st-tx: #f5cd5a; } :root[data-theme="dark"] .st-closed { --st: #ff8a8a; --st-tx: #ff8a8a; }
+.pl-st { display: flex; align-items: center; gap: 6px; font: 700 13px var(--font-body); color: var(--st-tx); }
+.pl-st svg { flex: none; } .pl-st circle { fill: none; stroke: var(--st); stroke-width: 2; } .pl-st path { fill: var(--st); }
+.pl-st.st-stale { color: var(--muted); font-weight: 600; }
+.pm-dot { background: var(--st); position: absolute; top: -2px; right: -2px; width: 11px; height: 11px; border-radius: 50%; border: 2px solid #fff; box-sizing: border-box; }
 .place-marker { position: relative; }
 
 /* ---- Bultas krāsas izvēle ---- */

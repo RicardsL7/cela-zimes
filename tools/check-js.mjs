@@ -23,6 +23,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const CZ_CHECK_FAIL = new Set(['TS2304', 'TS2552', 'TS2451', 'TS2300', 'TS2393', 'TS2448', 'TS2449', 'TS1117', 'TS7027', 'TS7029']);
 export const CZ_CHECK_WARN = new Set(['TS6133']);
 const PAGES = ['index.html', 'admin.html'];
+// Trešo pušu saspiestas bibliotēkas, ko nemainām (licence) — netiek pārbaudītas; to globālie nosaukumi — tools/check-js.d.ts
+export const CZ_CHECK_EXTERNAL = new Set(['vendor/opening_hours-3.16.0.js']);
 
 // Lapas klasiskie skripti secībā (defer, parastie un vēlās ielādes; ES moduļi un ārējie — ne)
 export function czCheckScripts(html) {
@@ -96,7 +98,7 @@ export function czCheck({ log = console.log } = {}) {
   const all = [];
   try {
     for (const page of PAGES) {
-      const files = czCheckScripts(read(page));
+      const files = czCheckScripts(read(page)).filter(f => !CZ_CHECK_EXTERNAL.has(f));
       const name = page.replace(/\.html$/, '') + '.bundle.js';
       const b = czCheckBundle(files, read);
       fs.writeFileSync(path.join(dir, name), b.text);

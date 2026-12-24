@@ -20,7 +20,9 @@ for (const f of ['data/countries.js', 'country.js', 'units.js', 'geo.js'])
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/\n(\/\/ Node testiem|if \(typeof module)[\s\S]*$/, '\n'), ctx, { filename: f });
 vm.runInContext('globalThis.CZ_COUNTRY_DATA = CZ_COUNTRY_DATA;', ctx);
 vm.runInContext('czCountryIndex', ctx)(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'borders.json'), 'utf8')));
-for (const f of ['signs.js', 'times.js', 'model.js', 'roads-gl.js', 'signs-gl.js', 'services.js', 'nav.js', 'speedlimit.js', 'alerts.js', 'places.js', 'cache.js', 'auth.js', 'rides.js', 'reports.js']) {
+// Darba laiki (23.12.2026): bibliotēka opening_hours.js (kā lapā — globālais opening_hours) pirms hours.js
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'vendor', 'opening_hours-3.16.0.js'), 'utf8'), ctx, { filename: 'opening_hours-3.16.0.js' });
+for (const f of ['signs.js', 'times.js', 'hours.js', 'model.js', 'roads-gl.js', 'signs-gl.js', 'services.js', 'nav.js', 'speedlimit.js', 'alerts.js', 'places.js', 'cache.js', 'auth.js', 'rides.js', 'reports.js']) {
   // Klases un const deklarācijas padara pieejamas testam.
   const src = fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/if \(typeof module[\s\S]*?\n}\n?$/m, '');
   vm.runInContext(src + '\n;globalThis.__exp = (globalThis.__exp || {});', ctx, { filename: f });
@@ -628,10 +630,14 @@ test('N. Vietas tuvumā: 13 kategorijas, pareizs Overpass vaicājums, tuvākās 
     { type: 'node', id: 3, lat: 56.9511, lon: 24.1001, tags: { amenity: 'fuel', brand: 'Circle K' } },
     { type: 'node', id: 4, tags: { amenity: 'fuel' } },
   ];
-  const r = parse(els, 'fuel', 56.95, 24.1, now, pc);
+  els[1].tags['check_date:opening_hours'] = '2026-05-02'; els[1].tags.check_date = '2020-01-01';
+  const r = parse(els, 'fuel', 56.95, 24.1);
   eq(r.length, 2, 'bez koordinātēm un dublikātiem');
-  eq(r[0].name, 'Degviela · Circle K', 'bez name — kategorija · zīmols (F24)'); eq(r[0].addr, 'Brīvības iela 1'); eq(r[0].open, false, 'slēgts 13:00');
-  eq(r[1].name, 'Tālā'); eq(r[1].open, true, '24/7 atvērts');
+  eq(r[0].name, 'Degviela · Circle K', 'bez name — kategorija · zīmols (F24)'); eq(r[0].addr, 'Brīvības iela 1');
+  eq(r[0].oh, 'Mo-Fr 06:00-08:00'); eq(r[0].chk, '2026-05-02', 'check_date:opening_hours — precīzākais');
+  eq(G('placeStatus')(r[0], now).text, 'Slēgts · atver rīt 06:00', 'slēgts 13:00 (hours.js)');
+  eq(r[1].name, 'Tālā'); eq(G('placeStatus')(r[1], now).text, 'Atvērts visu diennakti', '24/7 atvērts'); eq(r[1].chk, '');
+  ok(!('open' in r[0]), 'vecais lauks open (times.js parseris) vairs nav');
   ok(r[0].d < r[1].d, 'tuvākā pirmā');
 });
 
@@ -650,9 +656,9 @@ test('O. Vietas ātri (Photon) + darba laiks fonā pēc OSM id; privātās stāv
   eq(r[0].name, 'Stāvvieta'); eq(r[0].addr, 'Brīvības iela 5');
   const q = dq(r);
   ok(q.includes('node(id:3,1);') && q.includes('way(id:2);') && q.includes('out tags'), 'vaicājums pēc id');
-  const m = merge(r, [{ type: 'way', id: 2, tags: { name: 'Centrs', fee: 'yes', capacity: '40', opening_hours: '24/7' } }, { type: 'node', id: 3, tags: { access: 'private' } }], new Date(), pc);
+  const m = merge(r, [{ type: 'way', id: 2, tags: { name: 'Centrs', fee: 'yes', capacity: '40', opening_hours: '24/7', check_date: '2025-03-01' } }, { type: 'node', id: 3, tags: { access: 'private' } }]);
   eq(m.length, 2, 'privātā izmesta');
-  eq(m[0].name, 'Centrs'); eq(m[0].open, true); eq(m[0].extra.join(), 'maksas,40 vietas');
+  eq(m[0].name, 'Centrs'); eq(m[0].oh, '24/7'); eq(m[0].chk, '2025-03-01'); eq(G('placeStatus')(m[0]).state, 'open'); eq(m[0].extra.join(), 'maksas,40 vietas');
 });
 
 test('P. Kešatmiņa: atkārtots pieprasījums netiek sūtīts; vienlaicīgi apvienoti; noveco', async () => {
@@ -683,20 +689,185 @@ test('Q. Vietas uzreiz no kartes flīzēm (bez interneta): kategorija, attālums
   eq(G('buildPlacesQuery')('carwash', 56.95, 24.1, 1500).includes('"amenity"="car_wash"'), true, 'Overpass vaicājums');
 });
 
-test('R. Darba laika punkts: zaļš / oranžs / dzeltens / sarkans / pelēks ar laiku', () => {
-  const st = G('placeStatus'), pc = G('parseCondition');
+test('R. Darba laika statuss (hours.js): zaļš ● / oranžs ◐ / dzeltens ◔ / sarkans ○ ar laiku; nezināms — nekā (nav pelēkā punkta)', () => {
+  const st = G('placeStatus');
   const wed22 = new Date('2026-10-14T19:00:00Z');   // trešdiena 22:00 Rīgā
-  const S = (oh, now = wed22) => { const r = st(oh, now, pc); return r.state + ' | ' + r.text; };
-  eq(S('Mo-Su 08:00-23:00'), 'open | atvērts līdz 23:00');
-  eq(S('Mo-Su 08:00-22:30'), 'closing | aizveras pēc 30 min');
-  eq(S('Mo-Su 22:45-23:59'), 'opening | atveras pēc 45 min');
-  eq(S('Mo-Fr 08:00-18:00'), 'closed | slēgts · atveras rīt 08:00');
-  eq(S('Mo-Fr 08:00-18:00', new Date('2026-10-16T19:00:00Z')), 'closed | slēgts · atveras pirmdien 08:00', 'piektdienas vakars');
-  eq(S('Mo-Su 20:00-02:00'), 'open | atvērts līdz rīt 02:00', 'pāri pusnaktij');
-  eq(S('24/7'), 'open | atvērts visu diennakti');
-  eq(S(''), 'unknown | ');
-  eq(S('pēc vienošanās'), 'unknown | ');
+  const S = (oh, now = wed22) => { const r = st({ oh, lat: 56.95, lng: 24.1 }, now); return r ? r.state + ' | ' + r.text : null; };
+  eq(S('Mo-Su 08:00-23:00'), 'open | Atvērts līdz 23:00');
+  eq(S('Mo-Su 08:00-22:30'), 'closing | Slēdzas pēc 30 min');
+  eq(S('Mo-Su 22:45-23:59'), 'opening | Atver pēc 45 min');
+  eq(S('Mo-Fr 08:00-18:00'), 'closed | Slēgts · atver rīt 08:00');
+  eq(S('Mo-Fr 08:00-18:00', new Date('2026-10-16T19:00:00Z')), 'closed | Slēgts · atver pirmdien 08:00', 'piektdienas vakars');
+  eq(S('Mo-Su 20:00-02:00'), 'open | Atvērts līdz rīt 02:00', 'pāri pusnaktij');
+  eq(S('24/7'), 'open | Atvērts visu diennakti');
+  eq(S(''), null, 'nav darba laika — nekā');
+  eq(S('pēc vienošanās'), null, 'nesaprotams — nekā');
+  // Tieši tie gadījumi, kuros vecais parseris (times.js) kļūdījās — šis tests ar veco kodu krīt
+  eq(S('Mo-Fr 11:00-16:00, Sa 11:00-18:00', new Date('2026-12-21T14:05:00Z')), 'closed | Slēgts · atver rīt 11:00', 'komats = papildu noteikums (vecais: atvērts)');
+  eq(S('Mo-Su 08:00-22:00; Su 10:00-18:00', new Date('2026-12-20T07:00:00Z')), 'opening | Atver pēc 60 min', 'semikols pārraksta svētdienu (vecais: atvērts)');
+  ok(!czAppSrc().includes('PLACE_DOT_TITLE') && !czAppSrc().includes('st-unknown'), 'pelēkais punkts „Darba laiks nav zināms” izņemts');
 });
+
+// ---------- Darba laiki (23.12.2026, 1. posms): hours.js + opening_hours.js — vietas laika joslā, nedrošu nerāda ----------
+{
+  const HE = require('./hours-eval.js'), hctx = HE.hoursEvalContext();
+  const CASES = JSON.parse(fs.readFileSync(path.join(__dirname, 'hours-cases.json'), 'utf8')).cases;
+  const HA = (oh, iso, o = {}) => HE.hoursEvalCase(hctx, Object.assign({ oh, at: iso }, o));
+  test('Darba laiki: 120+ reāli un ar roku pārbaudīti pieraksti (Latvija + 17 valstis) — stāvoklis un teksts', () => {
+    ok(CASES.length >= 120, 'piemēru skaits ' + CASES.length);
+    const groups = {}; for (const c of CASES) groups[c.g] = (groups[c.g] || 0) + 1;
+    ok(groups.hand >= 80 && groups['lv-old-wrong'] >= 120 && groups['lv-invalid'] >= 10 && groups['lv-common'] >= 40, 'grupas ' + JSON.stringify(groups));
+    ok(new Set(CASES.map(c => c.cc || 'lv')).size >= 15, 'vismaz 15 valstis');
+    const bad = [];
+    for (const c of CASES) { const got = HA(c.oh, c.at, c); if (got !== c.want) bad.push(c.oh + ' @ ' + c.at + ' (' + (c.cc || 'lv') + '): ' + got + ' ≠ ' + c.want); }
+    ok(!bad.length, bad.length + ' nesakrīt: ' + bad.slice(0, 4).join(' || '));
+  });
+  test('Darba laiki: vecais parseris (times.js) šajos reālajos pierakstos kļūdās — jaunais ne (komats, semikols)', () => {
+    const old = CASES.filter(c => c.g === 'lv-old-wrong' && c.want);
+    ok(old.length >= 70, 'piemēri ar drošu atbildi: ' + old.length);
+    G('timesSetZone')('Europe/Riga');                 // vecais parseris vērtē times.js joslā (citi testi to maina)
+    let wrong = 0;
+    for (const c of old) {
+      const cnd = parseCondition(c.oh), oldOpen = !!(cnd && cnd.known && cnd.test(new Date(c.at)));
+      const newOpen = ['open', 'closing'].includes(c.want.split(' | ')[0]);
+      if (oldOpen !== newOpen) wrong++;
+    }
+    eq(wrong, old.length, 'vecais parseris kļūdās visos');
+  });
+  test('Darba laiki: rezultāts nav atkarīgs no telefona laika joslas (UTC, Ņujorka, Tokija, Sidneja, Londona)', () => {
+    const { execFileSync } = require('child_process');
+    const mine = CASES.map(c => HA(c.oh, c.at, c));
+    for (const tz of ['UTC', 'America/New_York', 'Asia/Tokyo', 'Australia/Sydney', 'Europe/London']) {
+      const out = JSON.parse(execFileSync(process.execPath, [path.join(__dirname, 'hours-eval.js')], { env: Object.assign({}, process.env, { TZ: tz }), encoding: 'utf8' }));
+      eq(out.tz, tz, 'ierīces josla');
+      const diff = [], nulls = [];
+      out.got.forEach((g, i) => { if (g === mine[i]) return; if (g === null) nulls.push(CASES[i].oh + ' @ ' + CASES[i].at); else diff.push(CASES[i].oh + ' @ ' + CASES[i].at + ': ' + g + ' ≠ ' + mine[i]); });
+      ok(!diff.length, tz + ': cits rezultāts — ' + diff.slice(0, 3).join(' || '));
+      // Ierīces vasaras laika maiņas tuvumā (neeksistējošs sienas pulkstenis / maiņa pirms nākamās) → null, nekad cits teksts
+      ok(nulls.length <= 4, tz + ': par daudz „nerādīt” — ' + nulls.join(' || '));
+    }
+  });
+  test('Darba laiki: vasaras laika maiņa — vietā (Rīga, Ņujorka) un ierīcē; divdomīgs laiks → null', () => {
+    eq(HA('Mo-Su 02:00-05:00', '2026-03-29T01:30:00+02:00'), 'opening | Atver pēc 30 min', 'pavasarī pirms lēciena');
+    eq(HA('Mo-Su 02:00-05:00', '2026-03-29T04:30:00+03:00'), 'closing | Slēdzas pēc 30 min', 'pēc lēciena');
+    eq(HA('Mo-Su 03:00-04:00', '2026-10-25T03:30:00+03:00'), 'open | Atvērts līdz 04:00', 'rudenī — īstais laiks līdz 04:00 ir 90 min');
+    eq(HA('Mo-Su 03:00-03:30', '2026-10-25T03:10:00+03:00'), null, 'maiņa divdomīgajā stundā');
+    eq(HA('Mo-Su 01:00-04:00', '2027-03-14T01:30:00-05:00', { cc: 'us', lat: 40.71, lng: -74 }), 'open | Atvērts līdz 04:00', 'Ņujorkas lēciens');
+    const fw = vm.runInContext('hoursFromWall', hctx);
+    eq(fw({ y: 2026, mo: 3, d: 29, h: 3, mi: 30 }, 'Europe/Riga'), null, 'neeksistē');
+    eq(fw({ y: 2026, mo: 10, d: 25, h: 3, mi: 30 }, 'Europe/Riga'), null, 'divreiz');
+    eq(fw({ y: 2026, mo: 12, d: 16, h: 12, mi: 0 }, 'America/New_York'), Date.parse('2026-12-16T17:00:00Z'));
+    const { execFileSync } = require('child_process');
+    const lon = JSON.parse(execFileSync(process.execPath, ['-e', `const H=require(${JSON.stringify(path.join(__dirname, 'hours-eval.js'))});const c=H.hoursEvalContext();process.stdout.write(JSON.stringify(H.hoursEvalCase(c,{oh:'Mo-Su 02:00-05:00',at:'2026-03-29T01:30:00+02:00'})))`], { env: Object.assign({}, process.env, { TZ: 'Europe/London' }), encoding: 'utf8' }));
+    eq(lon, null, 'ierīce Londonā: Rīgas 01:30 tajā naktī Londonā neeksistē → nerāda (nevis kļūdains laiks)');
+    // Recenzents: ierīces vasaras laika maiņa līdz nākamajai maiņai (cita josla) — bibliotēka var izlaist stundu → ierīcē Rīgā nerāda
+    const devCase = tz => JSON.parse(execFileSync(process.execPath, ['-e', `const H=require(${JSON.stringify(path.join(__dirname, 'hours-eval.js'))});const c=H.hoursEvalContext();process.stdout.write(JSON.stringify(H.hoursEvalCase(c,{oh:'Su 03:00-04:00',at:'2026-03-28T16:30:00-04:00',cc:'us',lat:40.71,lng:-74})))`], { env: Object.assign({}, process.env, { TZ: tz }), encoding: 'utf8' }));
+    eq(devCase('Europe/Riga'), null, 'Ņujorka, ierīce Rīgā, Rīgas pavasara pāreja pirms svētdienas 03:00');
+    eq(devCase('UTC'), 'closed | Slēgts · atver rīt 03:00', 'tā pati vieta, ierīce bez vasaras laika — pareizi „rīt”');
+  });
+  test('Darba laiki: nedrošs → null (komentārs, unknown, 18:00+, SH, PH bez datiem / bez reģiona, nav valsts / laika joslas)', () => {
+    const at = '2026-12-16T12:00:00+02:00';
+    for (const oh of ['unknown', 'Mo-Fr 10:00-18:00 "by appointment"', '"pēc pieraksta"', 'Mo-Fr 08:00-16:00; SH off', 'Mo-Su 18:00+', 'Mo-Fr 10:00-12:00+', 'Mo-Fr 10:00-18:00 || "call"'])
+      eq(HA(oh, at), null, oh);
+    eq(HA('Mo-Su 08:00-22:00; PH off', at, { cc: 'de', lat: 52.52, lng: 13.4 }), null, 'Vācija bez federālās zemes');
+    eq(HA('Mo-Su 08:00-22:00; PH off', at, { cc: 'kz', lat: 43.24, lng: 76.89 }), null, 'valsts bez svētku datiem');
+    eq(HA('Mo-Su 08:00-22:00', at, { cc: 'kz', lat: 43.24, lng: 76.89 }), 'open | Atvērts līdz 22:00', 'bez PH — der');
+    const hoursAt = vm.runInContext('hoursAt', hctx);
+    eq(hoursAt('Mo-Su 08:00-22:00', { lat: 56.95, lng: 24.1, at: Date.parse(at) }), null, 'nav valsts');
+    eq(hoursAt('Mo-Su 08:00-22:00', { lat: 56.95, lng: 24.1, cc: 'lv', at: NaN }), null, 'nav laika');
+    eq(hoursAt(null, { cc: 'lv' }), null); eq(hoursAt('   ', { cc: 'lv' }), null);
+    // Bez tz-lookup: czTzAt klusi dotu Rīgu — ārpus Latvijas nedrīkst
+    const zone = G('hoursZone'), had = ctx.tzlookup; delete ctx.tzlookup;
+    try { eq(zone(52.52, 13.4, 'de'), null, 'Vācija bez tz-lookup → null'); eq(zone(56.95, 24.1, 'lv'), 'Europe/Riga'); }
+    finally { if (had) ctx.tzlookup = had; }
+    // Saullēkts/saulriets: tikai, ja vietas josla = ierīces josla (suncalc rēķina ierīces laikā)
+    const dev = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const sun = hoursAt('sunrise-sunset', { lat: 40.71, lng: -74, cc: 'us', at: Date.parse('2026-06-04T16:00:00Z') });
+    if (dev !== 'America/New_York') eq(sun, null, 'cita josla → saulrietu nerāda');
+  });
+  test('Darba laiki: svētki — Latvija (18.11., Ziemassvētki, Lieldienas, Jāņi) un citas valstis; svētku valstu saraksts sakrīt ar bibliotēku', () => {
+    eq(HA('Mo-Su 08:00-22:00; PH off', '2026-11-18T12:00:00+02:00'), 'closed | Slēgts · atver rīt 08:00');
+    eq(HA('Mo-Su 08:00-22:00; PH off', '2026-12-24T12:00:00+02:00'), 'closed | Slēgts · atver svētdien 08:00', '24., 25., 26. decembris');
+    eq(HA('Mo-Fr 08:00-17:00; PH off', '2027-03-29T10:00:00+03:00'), 'closed | Slēgts · atver rīt 08:00', 'Otrās Lieldienas 2027');
+    eq(HA('Mo-Sa 08:00-20:00; Su,PH 10:00-16:00', '2026-06-23T12:00:00+03:00'), 'open | Atvērts līdz 16:00', 'Līgo diena');
+    eq(HA('Mo-Sa 08:00-20:00; PH off', '2026-06-04T12:00:00+02:00', { cc: 'de', state: 'Bayern', lat: 48.14, lng: 11.58 }), 'closed | Slēgts · atver rīt 08:00', 'Bavārijā Fronleichnam');
+    eq(HA('Mo-Sa 08:00-20:00; PH off', '2026-06-04T12:00:00+02:00', { cc: 'de', state: 'Berlin', lat: 52.52, lng: 13.4 }), 'open | Atvērts līdz 20:00', 'Berlīnē nav');
+    // Katrai HOURS_PH_CC valstij bibliotēkā ir PH; ad, al, li (bez PH) — nav sarakstā
+    const Lib = vm.runInContext('opening_hours', hctx), PH = vm.runInContext('HOURS_PH_CC', hctx), REG = vm.runInContext('HOURS_PH_REGIONAL', hctx);
+    const works = cc => { const e = console.error; console.error = () => {}; try { new Lib('Mo-Su 08:00-20:00; PH off', { lat: '50', lon: '10', address: { country_code: cc, state: '' } }, { mode: 0, tag_key: 'opening_hours' }).getState(new Date(2026, 5, 4, 12)); return true; } catch { return false; } finally { console.error = e; } };
+    const notOk = [...PH].filter(cc => !REG.has(cc) && !works(cc));
+    ok(!notOk.length, 'sarakstā, bet bibliotēkai nav PH: ' + notOk.join());
+    for (const cc of ['ad', 'al', 'li', 'kz', 'tr']) ok(!PH.has(cc) && !works(cc), cc + ' — PH nav');
+    eq(PH.size, 58, 'valstu skaits ar PH (opening_hours 3.16.0)');
+  });
+  test('Darba laiki: check_date vecāks par 24 mēnešiem → statuss bez krāsas (stale); teksts un tulkojumi LV / EN / RU', () => {
+    const cs = G('hoursCheckStale'), at = Date.parse('2026-12-16T12:00:00Z');
+    eq(cs('2024-12-01', at), true); eq(cs('2025-01-10', at), false); eq(cs('2023', at), true); eq(cs('2025-06', at), false); eq(cs('', at), false); eq(cs('vakar', at), false);
+    const had = ctx.tzlookup; ctx.tzlookup = require('../vendor/tz-lookup-11.8.0.js');
+    try {
+      const st = G('placeStatus');
+      const p = { oh: 'Mo-Fr 08:00-18:00', lat: 56.95, lng: 24.1, chk: '2023-05-01' };
+      eq(JSON.stringify(st(p, new Date(at))), JSON.stringify({ state: 'open', text: 'Atvērts līdz 18:00', stale: true, checked: '2023' }));
+      ok(czAppSrc().includes("chk.textContent = ` · pārbaudīts ${st.checked}`"), 'veci dati — teksts „· pārbaudīts 2023” (ne tikai bez krāsas)');
+      eq(st(Object.assign({}, p, { chk: '2026-01-01' }), new Date(at)).stale, false);
+      eq(st({ oh: 'Mo-Su 09:00-21:00', lat: 53.9, lng: 27.56 }, new Date('2026-12-16T16:00:00Z')).text, 'Atvērts līdz 21:00', 'Minskā (UTC+3) — vietas laikā, ne telefona');
+    } finally { if (had) ctx.tzlookup = had; else delete ctx.tzlookup; }
+    const w = { CZ_I18N_TEST: true }; vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'i18n.js'), 'utf8'), { window: w, globalThis: w });
+    const dict = l => { const x = {}; vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'i18n-' + l + '.js'), 'utf8'), { window: x }); return x.CZ_I18N[l]; };
+    const en = w.CZ_I18N_API.czI18nMake(dict('en')).tr, ru = w.CZ_I18N_API.czI18nMake(dict('ru')).tr;
+    const T = [['Atvērts līdz 22:00', 'Open until 22:00', 'Открыто до 22:00'], ['Atvērts līdz rīt 02:00', 'Open until tomorrow 02:00', 'Открыто до завтра 02:00'],
+      ['Atvērts līdz pirmdien 09:00', 'Open until Monday 09:00', 'Открыто до понедельника 09:00'], ['Slēdzas pēc 20 min', 'Closes in 20 min', 'Закроется через 20 мин'],
+      ['Atver pēc 45 min', 'Opens in 45 min', 'Откроется через 45 мин'], ['Slēgts · atver 10:00', 'Closed · opens 10:00', 'Закрыто · откроется в 10:00'],
+      ['Slēgts · atver rīt 08:00', 'Closed · opens tomorrow 08:00', 'Закрыто · откроется завтра в 08:00'],
+      ['Slēgts · atver otrdien 08:00', 'Closed · opens Tuesday 08:00', 'Закрыто · откроется во вторник в 08:00'],
+      ['Atvērts visu diennakti', 'Open 24 hours', 'Открыто круглосуточно'], ['Slēgts', 'Closed', 'Закрыто'],
+      ['Slēgts · atver 08.01. 10:00', 'Closed · opens 08.01. 10:00', 'Закрыто · откроется 08.01. в 10:00'], ['Atvērts līdz piektdien 24:00', 'Open until Friday 24:00', 'Открыто до пятницы 24:00'],
+      ['· pārbaudīts 2023', '· checked 2023', '· проверено 2023']];
+    for (const [lv, e, r] of T) { eq(en(lv), e, 'EN ' + lv); eq(ru(lv), r, 'RU ' + lv); }
+    for (const d of ['svētdien', 'pirmdien', 'otrdien', 'trešdien', 'ceturtdien', 'piektdien', 'sestdien'])
+      for (const lv of ['Atvērts līdz ' + d + ' 10:00', 'Slēgts · atver ' + d + ' 10:00']) { ok(!en(lv).includes(d), 'EN bez latviešu dienas: ' + en(lv)); ok(!ru(lv).includes(d), 'RU: ' + ru(lv)); }
+  });
+  test('Darba laiki: ātrums — 25 vietas kešā < 50 ms; bibliotēkas objekti kešā (≤ 500)', () => {
+    const hoursAt = vm.runInContext('hoursAt', hctx), vals = CASES.filter(c => c.g === 'lv-common').slice(0, 25).map(c => c.oh);
+    const run = at => { const t = process.hrtime.bigint(); for (const v of vals) hoursAt(v, { lat: 56.95, lng: 24.1, cc: 'lv', at }); return Number(process.hrtime.bigint() - t) / 1e6; };
+    const first = run(Date.parse('2026-12-16T21:45:00+02:00')), again = run(Date.parse('2026-12-16T21:46:00+02:00'));
+    ok(first < 1500, 'pirmā reize (ar parsēšanu) ' + first.toFixed(1) + ' ms');
+    ok(again < 50, '25 vietas kešā ' + again.toFixed(1) + ' ms');
+    ok(fs.readFileSync(path.join(__dirname, '..', 'hours.js'), 'utf8').includes('limit = new Date(L.getTime() + HOURS_HORIZON_MS), nd = obj.getNextChange(L, limit)'), 'nākamā maiņa ar bibliotēkas getNextChange (8 dienas), nevis 5 min cikls');
+  });
+  test('Darba laiki: bibliotēka — atkārtojama būvēšana (SHA), licences, vēlā ielāde (lazy.js), bezsaiste (sw.js), līdz ielādei tikai 24/7', async () => {
+    const R = f => fs.readFileSync(path.join(__dirname, '..', f));
+    const b = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'tools', 'build-opening-hours.mjs')).href);
+    const sha = buf => require('crypto').createHash('sha256').update(buf).digest('hex');
+    eq(sha(R(b.OUT_JS)), b.OUT_SHA.js, b.OUT_JS + ' — tieši tas, ko uzbūvē tools/build-opening-hours.mjs');
+    eq(sha(R(b.OUT_LIC)), b.OUT_SHA.lic, 'licences fails');
+    const lic = R(b.OUT_LIC).toString('utf8'), js = R(b.OUT_JS).toString('utf8');
+    ok(lic.includes('GNU LESSER GENERAL PUBLIC LICENSE') && lic.includes('GNU GENERAL PUBLIC LICENSE') && lic.includes('Volodymyr Agafonkin') && lic.includes('ODbL'), 'LGPL + GPL teksts, suncalc BSD, OSM');
+    ok(js.startsWith('/* opening_hours.js 3.16.0 (LGPL-3.0-only, https://github.com/opening-hours/opening_hours.js)'), 'avota saite faila sākumā');
+    eq(b.PKGS.map(p => p.name + '@' + p.ver).join(), 'opening_hours@3.16.0,suncalc@2.1.4');
+    const ck = await import(require('url').pathToFileURL(path.join(__dirname, '..', 'tools', 'check-js.mjs')).href);
+    ok(ck.CZ_CHECK_EXTERNAL.has(b.OUT_JS) && R('tools/check-js.d.ts').toString('utf8').includes('declare var opening_hours: any;'), 'koda pārbaude: nemainīta trešās puses bibliotēka izslēgta, globālais deklarēts');
+    const wf = R('.github/workflows/tests.yml').toString('utf8');
+    ok(wf.includes('node tools/build-opening-hours.mjs --check'), 'CI pārbūvē bibliotēku un salīdzina (atkārtojama būvēšana)');
+    const html = R('index.html').toString('utf8');
+    ok(html.includes('<script type="text/x-cz-lazy" src="vendor/opening_hours-3.16.0.js" data-init="czHoursLibReady"></script>'), 'vēlā ielāde ar czHoursLibReady');
+    const lazyAll = [...html.matchAll(new RegExp('type="text/x-cz-lazy" src="([^"]+)"', 'g'))].map(m => m[1]);
+    eq(lazyAll[lazyAll.length - 1], 'vendor/opening_hours-3.16.0.js', 'bibliotēka (690 KB) — vēlās ielādes beigās, neaizkavē pārējo');
+    ok(html.includes('<a href="vendor/opening_hours-3.16.0.LICENSES.txt" target="_blank" rel="noopener">opening_hours.js</a> (LGPL-3.0, nemainīta)'), 'licences saite lietotnē (Par lietotni → Datu avoti)');
+    ok(html.indexOf('src="hours.js?v=') > 0 && html.indexOf('src="hours.js?v=') < html.indexOf('src="places.js?v='), 'hours.js pirms places.js');
+    const sw = R('sw.js').toString('utf8'), swCtx = vm.createContext({ self: { addEventListener() {} }, URL, caches: {}, fetch() {} });
+    vm.runInContext(sw, swCtx);
+    ok(vm.runInContext('czSwAssets', swCtx)(html).includes('./vendor/opening_hours-3.16.0.js'), 'sw.js saglabā bibliotēku bezsaistei (pirmā atvēršana)');
+    // Bez bibliotēkas: tikai 24/7, citādi null; czHoursLibReady izsauc gaidītājus vienreiz
+    const c2 = vm.createContext({ console, Intl, Date, Math, Map, Set, JSON, Number, String, Array, Object });
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'hours.js'), 'utf8').replace(/\nif \(typeof module[\s\S]*$/, '\n'), c2);
+    const at2 = Date.parse('2026-12-16T12:00:00+02:00'), h2 = vm.runInContext('hoursAt', c2);
+    eq(h2('Mo-Su 08:00-22:00', { lat: 56.95, lng: 24.1, cc: 'lv', at: at2 }), null, 'bez bibliotēkas — nekā (ne vecais parseris)');
+    eq(h2('24/7', { cc: 'lv', at: at2 }).state, 'open');
+    let n = 0; vm.runInContext('hoursOnReady', c2)(() => n++); vm.runInContext('czHoursLibReady', c2)(); vm.runInContext('czHoursLibReady', c2)();
+    eq(n, 1, 'gaidītājs vienreiz');
+  });
+}
 
 test('X. Kopbraucieni: saskaņošana ar maršrutu, pārbaudes, demo krātuve', async () => {
   const match = G('rideMatchRoute'), list = G('rideListForDriver'), val = G('rideValidate'), pv = G('rideProfileValid'), tt = G('rideTimeText');
@@ -1459,6 +1630,19 @@ test('PREVIEW / TESTS: uzraksts, un ar produkcijas datubāzi — ziņojumi ≤ 2
   ok(h.includes('<meta name="robots" content="noindex, nofollow">'), 'noindex');
   const js = P.PREVIEW_JS('abc1234');
   ok(js.includes('window.CZ_PREVIEW = true;') && js.includes('PREVIEW / TESTS · abc1234'), 'uzraksts ar commit');
+  // Darba laiku tests: ?cz_now= (Rīgas laiks) → window.czPreviewNow; sessionStorage; ?cz_now=off; hoursNow izmanto tikai preview
+  const runPv = (search, store = {}) => { const w = { location: { search }, sessionStorage: { getItem: k => store[k] || null, setItem: (k, v) => { store[k] = v; }, removeItem: k => { delete store[k]; } }, document: { getElementById: () => true, body: null, addEventListener() {} } };
+    w.window = w; vm.runInNewContext(js, Object.assign(w, { Intl, Date, Number, String })); return w; };
+  const w1 = runPv('?lang=lv&cz_now=2026-12-24T21:30'), d1 = w1.czPreviewNow() - Date.parse('2026-12-24T21:30:00+02:00');
+  ok(d1 >= 0 && d1 < 2000, 'cz_now — Rīgas laiks ziemā'); eq(w1.CZ_PREVIEW_NOW, '24.12 21:30');
+  const st1 = {}; runPv('?cz_now=2026-07-01T09:05', st1); const w2 = runPv('', st1);
+  ok(Math.abs(w2.czPreviewNow() - Date.parse('2026-07-01T09:05:00+03:00')) < 2000, 'saglabājas cilnei (vasaras laiks)');
+  eq(typeof runPv('?cz_now=off', st1).czPreviewNow, 'undefined', 'off — izslēdz'); eq(typeof runPv('').czPreviewNow, 'undefined', 'bez parametra — īstais laiks');
+  const hNow = G('hoursNow'), hw = 'window' in ctx, hwWas = ctx.window;
+  try {
+    ctx.window = { czPreviewNow: () => 123 }; ok(hNow() > 1e12, 'bez CZ_PREVIEW (growlab.cc) — pārbīde netiek ņemta vērā');
+    ctx.window = { CZ_PREVIEW: true, czPreviewNow: () => 123 }; eq(hNow(), 123, 'preview — pārbīdītais laiks');
+  } finally { if (hw) ctx.window = hwWas; else delete ctx.window; }
   const calls = [];
   const api = new (G('ReportsApi'))({ url: 'https://x.supabase.co', anonKey: 'k' }, null);
   api._rpc = async (fn, args) => { calls.push([fn, args]); return {}; };
@@ -7426,6 +7610,8 @@ test('09.12: vietas — nakts datu būvētājs (OSM XML → Overpass „out cent
     <tag k="amenity" v="fuel"/>
     <tag k="brand" v="Circle K"/>
     <tag k="opening_hours" v="24/7"/>
+    <tag k="check_date:opening_hours" v="2026-05-02"/>
+    <tag k="check_date:fee" v="2020-01-01"/>
     <tag k="note" v="iekšēja piezīme"/>
     <tag k="name:de" v="Tankstelle"/>
   </node>
@@ -7458,19 +7644,19 @@ test('09.12: vietas — nakts datu būvētājs (OSM XML → Overpass „out cent
     <tag k="name" v="Parks"/>
   </relation>
 </osm>`;
-  const els = await S.czReadOsmXml(xml.split('\n'), (type, t) => require('../places.js').placeCatsOf(t).length > 0);
+  const els = await S.czReadOsmXml(xml.split('\n'), (type, t) => require('../places.js').placeCatsOf(t).length > 0, T.PLACE_DROP_TAG);
   eq(els.map(e => e.type + e.id).sort().join(), 'node1,relation20,way10', 'tikai vietas (privātā stāvvieta un sols — nē)');
   const { files, count } = T.czPlaceFiles(els);
   eq(JSON.stringify(count), JSON.stringify({ fuel: 1, parking: 1, park: 1 }));
   const fuel = files.get('fuel').get('227_96')[0];
-  eq(JSON.stringify(fuel), JSON.stringify({ type: 'node', id: 1, lat: 56.95, lon: 24.1, tags: { amenity: 'fuel', brand: 'Circle K', opening_hours: '24/7' } }), 'punkts ar vajadzīgajām birkām (bez note, name:de)');
+  eq(JSON.stringify(fuel), JSON.stringify({ type: 'node', id: 1, lat: 56.95, lon: 24.1, tags: { amenity: 'fuel', brand: 'Circle K', opening_hours: '24/7', 'check_date:opening_hours': '2026-05-02' } }), 'punkts ar vajadzīgajām birkām (darba laika pārbaudes datums — jā; note, name:de, check_date:fee — nē)');
   const pk = [...files.get('parking').values()][0][0];
   eq(JSON.stringify(pk.center), JSON.stringify({ lat: 56.965, lon: 24.21 }), 'laukums → centrs (kā Overpass „out center”)');
   const park = [...files.get('park').values()][0][0];
   ok(park.type === 'relation' && park.center && park.center.lat === 56.965, 'multipoligons → centrs no locekļiem');
   // Lietotne tos lasa ar to pašu parsePlaces
   const P = require('../places.js');
-  const r = P.placesFromLocal([pk], 'parking', 56.95, 24.1, 15000, new Date(), null);
+  const r = P.placesFromLocal([pk], 'parking', 56.95, 24.1, 15000);
   ok(r.length === 1 && r[0].extra.join() === 'maksas,40 vietas' && r[0].det === true, 'parsePlaces (maksa, vietas; darba laiki jau ir)');
   eq(P.placesFromLocal([pk], 'parking', 56.95, 24.1, 3000).length, 0, 'ārpus rādiusa — nē');
   const wf = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'osm-data.yml'), 'utf8');

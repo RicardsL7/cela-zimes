@@ -64,9 +64,11 @@ demo režīms tikai šajā pārlūkā).
   (bez iekļauta koda un `eval`), tīkla pieprasījumi tikai uz uzskaitītajiem serveriem (`connect-src`), bez rāmjiem un spraudņiem.
   **Jauns serveris** (`fetch`) → jāpievieno `connect-src` visās lapās; `tests/run.js` to pārbauda, kartes tests pārbauda,
   ka CSP pārkāpumu nav.
-- **Trešo pušu JavaScript nav**: MapLibre ir mapē `vendor/` — versija un SHA-256 failā `vendor/vendor.lock`. Lai mainītu
-  versiju: atjauno `vendor/vendor.lock` (un ceļus `index*.html`, `maplibre-load.js`) → GitHub Actions „Bibliotēkas (vendor)”
-  lejupielādē, pārbauda un saglabā failus. Ar roku `vendor/` failus nelabo.
+- **Trešo pušu JavaScript no citiem serveriem nav** — tikai mapē `vendor/`: MapLibre (versija un SHA-256 failā `vendor/vendor.lock`;
+  lai mainītu versiju: atjauno `vendor/vendor.lock` un ceļus `index*.html`, `maplibre-load.js` → GitHub Actions „Bibliotēkas (vendor)”
+  lejupielādē, pārbauda un saglabā failus), tz-lookup (CC0) un darba laiku bibliotēka `vendor/opening_hours-3.16.0.js`
+  (opening_hours.js, LGPL-3.0-only, nemainīta; licences `vendor/opening_hours-3.16.0.LICENSES.txt`, saite lietotnē „Par lietotni →
+  Datu avoti”; būvē `node tools/build-opening-hours.mjs`, CI pārbūvē un salīdzina SHA). Ar roku `vendor/` failus nelabo.
 - `guard.js` — lapa svešā rāmī (iframe) netiek rādīta (pretklikšķu viltība).
 - **Ko GitHub Pages neļauj:** HTTP galvenes (`Content-Security-Policy` ar `frame-ancestors`, `X-Frame-Options`, CSP
   ziņojumi `report-to`). Meta tags to nespēj. Ja vajag pilnu aizsardzību — vietne aiz Cloudflare (vai cita hostinga), kas
