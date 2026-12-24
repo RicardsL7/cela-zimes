@@ -449,7 +449,7 @@ html:lang(ru) .fab-label { letter-spacing: -.01em; font-size: 9.5px; }
 
 /* ---- "Tu esi šeit" ---- */
 .me-icon { width: 66px; height: 66px; position: relative; pointer-events: none; }   /* 02.12: nedaudz lielāka (bija 58) */
-.me-arrow { position: absolute; inset: 0; width: 66px; height: 66px; overflow: visible; }
+.me-arrow { position: absolute; inset: 0; width: 66px; height: 66px; overflow: visible; transform: rotate(var(--me-rot, 0deg)) scaleY(var(--me-pitch-k, 1)) rotate(calc(-1 * var(--me-rot, 0deg))); transform-origin: 50% 60%; }   /* me-puck.js: 3D slīpumā nedaudz pagarināta */
 .me-halo {
   position: absolute; left: 50%; top: 50%; width: 92px; height: 92px; margin: -46px 0 0 -46px;
   border-radius: 50%; background: rgba(150, 160, 172, .26); border: 1.5px solid rgba(130, 140, 152, .42);
@@ -1647,3 +1647,8 @@ html:has(#results:not([hidden])) #limitBadge, html:has(#results:not([hidden])) .
 .up-l input, .up-l select { font: inherit; font-size: 16px; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
 .up-note { color: var(--muted); font-size: 14px; margin: 12px 0 0; }
 .up-prompt .rp-btn.none { grid-column: 1 / -1; font-size: 18px; min-height: 48px; }   /* „Vietas vairs nav” — visā platumā, nelaužas */
+
+/* Demo brauciens (tikai preview / izstrādātāja režīmā — demo-drive.js) */
+.demo-btn { position: fixed; z-index: 6; left: 10px; top: calc(env(safe-area-inset-top, 0px) + 46%); height: 40px; padding: 0 14px; border: 0; border-radius: 999px;
+  background: #7c3aed; color: #fff; font: 700 14px/1 var(--font-body, system-ui); box-shadow: 0 4px 14px rgba(0, 0, 0, .3); }
+html.navigating .demo-btn, html.previewing .demo-btn { display: none; }

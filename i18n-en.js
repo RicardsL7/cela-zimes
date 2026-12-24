@@ -1716,5 +1716,11 @@
   "GPS signāls pārāk vājš — pamēģini vēlāk.": "GPS signal too weak — try again later.",
   "Vietas vairs nav": "The place is gone",
   "Vietu neizdevās nosūtīt.": "The place could not be sent.",
-  "Vietu pievienošana un apstiprināšana": "Adding and confirming places"
+  "Vietu pievienošana un apstiprināšana": "Adding and confirming places",
+  "▶ Demo": "▶ Demo",
+  "Demo brauciens — Rīga": "Demo drive — Riga",
+  "Demo brauciens pa Rīgu": "Demo drive in Riga",
+  "Demo brauciens: meklē maršrutu…": "Demo drive: finding the route…",
+  "Demo maršrutu neizdevās ielādēt — pārbaudi internetu.": "Could not load the demo route — check your internet connection.",
+  "Krustpils iela (demo)": "Krustpils iela (demo)",
 };

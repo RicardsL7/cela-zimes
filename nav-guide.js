@@ -144,11 +144,12 @@ function navGuideFrame(ts) {
     navG.shown = s;
     state.nav.shown = s; state.nav.target = s;
     const p = routePointAt(route, s);
+    if (typeof czPuckStop === 'function') { czPuckStop(); czPuckAccFollow(p.lng, p.lat); }   // me-puck.js: bez „vilkšanas” atpakaļ; aplis seko bultai
     if (meMarker) meMarker.setLngLat([p.lng, p.lat]); else createMeMarker(p.lng, p.lat);
     // Virziens — maršruta virziens ~12 m priekšā, izlīdzināts
     const b = routePointAt(route, s + 12).bearing;
     navG.bearing = navG.bearing == null ? b : (navG.bearing + angleDiffSigned(navG.bearing, b) * Math.min(1, dt / 0.35) + 360) % 360;
-    if (meMarker) meMarker.setRotation(navG.bearing);
+    if (meMarker) { meMarker.setRotation(navG.bearing); if (typeof czPuckRotationNow === 'function') czPuckRotationNow(navG.bearing); }
     if (ts - navG.lastDraw > 200) { navG.lastDraw = ts; drawRoute(route, s); }
     if (ts - navG.lastCard > 250) { navG.lastCard = ts; navRenderCard(s); }
     if (state.follow) navGuideCamera(p, dt, cfg);

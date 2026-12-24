@@ -135,7 +135,8 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
       const r = state.nav.route, at = r.cum[r.steps[1]._start];
       setTurnArrow(turnArrowGeom(r, r.steps[1], 200, at - 200));
       await T(300);
-      return [!!map.getLayer('turn-arrow-line'), map.hasImage('turn-arrow-head'), !!(state.nav.turnArrow && state.nav.turnArrow.line.length >= 2)].join('/');
+      // 24.12.2026 (1. posms): viens daudzstūris ar 3D biezumu; maršruts zem bultas izgriezts (state.nav.arrowSpan)
+      return [!!map.getLayer('turn-arrow-fill'), !!map.getLayer('turn-arrow-casing'), !!(state.nav.turnArrow && state.nav.arrowSpan && state.nav.arrowSpan.a1 > state.nav.arrowSpan.a0)].join('/');
     });
     await tryit('alert', () => { alerts.add({ id: 'rep:t1', rid: 't1', type: 'police', lat: 56.951, lng: 24.101, source: 'server', createdAt: Date.now(), expiresAt: Date.now() + 3600e3, still: 0 }); refreshAlerts(); return 'added'; });
     // 17.12.2026: ikonu lietotne ielādē tikai redzamam punktam — kamera uz brīdinājuma (iepriekšējie soļi / GPS sekošana to

@@ -597,7 +597,7 @@ function turnArrowGeom(route, step, toNext, along) {
   for (let i = p0.idx + 1; i <= p1.idx; i++) line.push(coords[i]);
   line.push([p1.lng, p1.lat]);
   const tail = routePointAt(route, Math.max(a0, a1 - 3));   // bultas virziens — pēdējie metri
-  return { line, tip: { lng: p1.lng, lat: p1.lat, bearing: tail.bearing } };
+  return { line, tip: { lng: p1.lng, lat: p1.lat, bearing: tail.bearing }, step };   // step — manevra bultas daudzstūrim (nav-arrow.js)
 }
 
 // Progress bez lēkāšanas: GPS svārstības atpakaļ (līdz maxBack m) neņem vērā,

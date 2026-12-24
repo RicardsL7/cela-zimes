@@ -610,7 +610,7 @@ function wireArrowColors() {
 }
 
 // ---------- Mana atrašanās vieta ----------
-let meMarker = null, meTween = null;
+let meMarker = null;
 function createMeMarker(lng, lat) {
   const el = document.createElement('div');
   el.className = 'me-icon';
@@ -643,20 +643,13 @@ function createMeMarker(lng, lat) {
     </svg>`;
   meMarker = new maplibregl.Marker({ element: el, rotationAlignment: 'map', pitchAlignment: 'map' })
     .setLngLat([lng, lat]).addTo(map);
+  czPuckPitch(map, el);   // me-puck.js: 3D slīpumā nedaudz pagarināta
 }
-// Bulta slīd uz jauno vietu vienmērīgi (tikpat ilgi kā kamera).
+// Bulta slīd uz jauno vietu vienmērīgi līdz nākamajam punktam (me-puck.js; dur null — pēc izmērītā intervāla).
 function moveMeMarker(lng, lat, dur) {
   if (!meMarker) return createMeMarker(lng, lat);
   const from = meMarker.getLngLat();
-  cancelAnimationFrame(meTween);
-  if (distM(from.lat, from.lng, lat, lng) > 400 || !dur) { meMarker.setLngLat([lng, lat]); return; }
-  const t0 = performance.now();
-  const step = () => {
-    const k = Math.min(1, (performance.now() - t0) / dur);
-    meMarker.setLngLat([from.lng + (lng - from.lng) * k, from.lat + (lat - from.lat) * k]);
-    if (k < 1) meTween = requestAnimationFrame(step);
-  };
-  step();
+  czPuckMove(meMarker, lng, lat, dur, distM(from.lat, from.lng, lat, lng) > 400);
 }
 
 let lastFix = null;
@@ -670,7 +663,7 @@ function updateHeading(lat, lng, gpsHeading, speedKmh) {
   }
   lastFix = [lat, lng];
   signs.setHeading(state.heading);
-  if (meMarker && state.heading != null) meMarker.setRotation(state.heading);
+  if (meMarker && state.heading != null) czPuckRotate(meMarker, state.heading);   // vienmērīgi pa īsāko ceļu (me-puck.js)
   document.documentElement.classList.toggle('has-heading', state.heading != null);
 }
 
@@ -718,7 +711,8 @@ function onFix(lat, lng, speedKmh, gpsHeading, dur = 900, accuracy = null, fixTi
     }
   }
   state.nav.onRoute = onRoute;
-  if (!onRoute) moveMeMarker(lng, lat, state.follow ? dur : 300);
+  if (!onRoute) moveMeMarker(lng, lat, state.follow ? (dur === 900 ? null : dur) : 300);
+  czPuckAccuracy(map, lng, lat, accuracy);   // GPS precizitātes aplis (me-puck.js)
   // v134: arrow not snapped (weak GPS / slightly off) but still near the route → move the cut to it anyway,
   // so the bright line never sticks out behind the arrow; the driven part turns faint.
   if (!onRoute && state.nav.active && state.nav.route) {
@@ -986,72 +980,38 @@ const EMPTY_FC = { type: 'FeatureCollection', features: [] };
 
 function installRouteLayers() {
   if (map.getSource('route')) return;
+  czPuckLayers(map, EMPTY_FC);   // GPS precizitātes aplis — zem maršruta
   map.addSource('route-alt', { type: 'geojson', data: EMPTY_FC });
   map.addSource('route', { type: 'geojson', data: EMPTY_FC });
-  // Alternatīvie maršruti — gaiši zili, puscaurspīdīgi, zem izvēlētā
-  map.addLayer({ id: 'route-alt-casing', type: 'line', source: 'route-alt',
-    layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-color': '#2f7be0', 'line-opacity': 0.35, 'line-width': ['interpolate', ['exponential', 1.5], ['zoom'], 10, 5, 15, 11, 18, 26] } });
-  map.addLayer({ id: 'route-alt-line', type: 'line', source: 'route-alt',
-    layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-color': '#9cc8ff', 'line-opacity': 0.75, 'line-width': ['interpolate', ['exponential', 1.5], ['zoom'], 10, 3, 15, 7, 18, 18] } });
-  map.addLayer({ id: 'route-alt-hit', type: 'line', source: 'route-alt',      // plats, neredzams — vieglāk uzspiest
-    layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-color': '#000', 'line-opacity': 0, 'line-width': 28 } });
-  // v134: driven part stays as a faint line that blends with the road (not bright, not gone)
+  // 1. posms (24.12.2026): biezāka līnija ar apmali un gaišu ārmalu, nobrauktā daļa pelēka, alternatīvie — pelēkzili (nav-arrow.js)
+  const c = czRouteColors(), W = CZ_ROUTE_W, L = { 'line-join': 'round', 'line-cap': 'round' };
+  map.addLayer({ id: 'route-alt-casing', type: 'line', source: 'route-alt', layout: L, paint: { 'line-color': c.altCasing, 'line-opacity': 0.9, 'line-width': W(5, 11, 26) } });
+  map.addLayer({ id: 'route-alt-line', type: 'line', source: 'route-alt', layout: L, paint: { 'line-color': c.alt, 'line-opacity': 0.95, 'line-width': W(3, 7, 18) } });
+  map.addLayer({ id: 'route-alt-hit', type: 'line', source: 'route-alt', layout: L, paint: { 'line-color': '#000', 'line-opacity': 0, 'line-width': 28 } });   // plats, neredzams — vieglāk uzspiest
   map.addSource('route-done', { type: 'geojson', data: EMPTY_FC });
-  map.addLayer({ id: 'route-done-line', type: 'line', source: 'route-done',
-    layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-color': '#5a8fd6', 'line-opacity': 0.22, 'line-width': ['interpolate', ['exponential', 1.5], ['zoom'], 10, 3, 15, 7, 18, 18] } });
-  map.addLayer({ id: 'route-casing', type: 'line', source: 'route',
-    layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-color': '#0b4fb8', 'line-width': ['interpolate', ['exponential', 1.5], ['zoom'], 10, 5, 15, 11, 18, 26] } });
-  map.addLayer({ id: 'route-line', type: 'line', source: 'route',
-    layout: { 'line-join': 'round', 'line-cap': 'round' },
-    paint: { 'line-color': '#3d93ff', 'line-width': ['interpolate', ['exponential', 1.5], ['zoom'], 10, 3, 15, 7, 18, 18] } });
-  // Balta pagrieziena bulta (kā Waze): posms uz maršruta ap nākamo pagriezienu + bultas gals (turnArrowGeom, nav.js)
-  map.addSource('turn-arrow', { type: 'geojson', data: EMPTY_FC });
-  setTurnArrow._k = null;   // pēc stila maiņas avots ir tukšs — nākamreiz zīmē no jauna
-  if (!map.hasImage('turn-arrow-head')) map.addImage('turn-arrow-head', turnArrowHeadImage(), { pixelRatio: 2 });
-  map.addLayer({ id: 'turn-arrow-casing', type: 'line', source: 'turn-arrow', minzoom: 13, filter: ['==', ['geometry-type'], 'LineString'],
-    layout: { 'line-join': 'round', 'line-cap': 'butt' },
-    paint: { 'line-color': '#16324f', 'line-width': ['interpolate', ['exponential', 1.5], ['zoom'], 13, 6, 15, 13, 18, 32] } });
-  map.addLayer({ id: 'turn-arrow-line', type: 'line', source: 'turn-arrow', minzoom: 13, filter: ['==', ['geometry-type'], 'LineString'],
-    layout: { 'line-join': 'round', 'line-cap': 'butt' },
-    paint: { 'line-color': '#ffffff', 'line-width': ['interpolate', ['exponential', 1.5], ['zoom'], 13, 4, 15, 9, 18, 23] } });
-  map.addLayer({ id: 'turn-arrow-head', type: 'symbol', source: 'turn-arrow', minzoom: 13, filter: ['==', ['geometry-type'], 'Point'],
-    layout: { 'icon-image': 'turn-arrow-head', 'icon-rotate': ['get', 'bearing'], 'icon-rotation-alignment': 'map',
-      'icon-pitch-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true,
-      'icon-size': ['interpolate', ['exponential', 1.5], ['zoom'], 13, 0.55, 15, 1.15, 18, 2.7] } });
+  map.addLayer({ id: 'route-done-line', type: 'line', source: 'route-done', layout: L, paint: { 'line-color': c.done, 'line-opacity': 0.85, 'line-width': W(3, 7, 17) } });   // nobrauktā daļa — pelēka, zem galvenā
+  map.addLayer({ id: 'route-halo', type: 'line', source: 'route', layout: L, paint: { 'line-color': c.halo, 'line-width': W(8, 16, 38) } });
+  map.addLayer({ id: 'route-casing', type: 'line', source: 'route', layout: L, paint: { 'line-color': c.casing, 'line-width': W(6, 13, 31) } });   // = nav-arrow.js ROUTE_CASING_STOPS
+  map.addLayer({ id: 'route-line', type: 'line', source: 'route', layout: L, paint: { 'line-color': c.line, 'line-width': W(4, 9.5, 23) } });
+  czTurnArrowLayers(map, EMPTY_FC);   // manevra bulta — viens daudzstūris virs maršruta (nav-arrow.js)
 }
-// Bultas gals: balts trijstūris ar tumšu apmali, smaile uz augšu (pagriež pēc maršruta virziena)
-function turnArrowHeadImage() {
-  const W = 64, H = 56, c = document.createElement('canvas');
-  c.width = W; c.height = H;
-  const g = c.getContext('2d');
-  g.lineJoin = 'round';
-  g.beginPath(); g.moveTo(W / 2, 4); g.lineTo(W - 5, H - 6); g.lineTo(5, H - 6); g.closePath();
-  g.fillStyle = '#ffffff'; g.strokeStyle = '#16324f'; g.lineWidth = 5; g.stroke(); g.fill();
-  return g.getImageData(0, 0, W, H);
-}
+// Manevra bulta (nav-arrow.js): no nav.js turnArrowGeom (kad rādīt) → daudzstūris; maršruta līniju zem tās nerāda
 function setTurnArrow(geo) {
-  const src = map && map.getSource('turn-arrow');
-  if (!src) return;
-  const key = geo ? geo.line.length + ':' + geo.tip.lng.toFixed(6) + ':' + geo.tip.lat.toFixed(6) + ':' + geo.line[0][0].toFixed(6) : '';
-  if (key === setTurnArrow._k) return;
-  setTurnArrow._k = key;
-  state.nav.turnArrow = geo;   // testiem
-  src.setData(geo ? { type: 'FeatureCollection', features: [
-    { type: 'Feature', geometry: { type: 'LineString', coordinates: geo.line }, properties: {} },
-    { type: 'Feature', geometry: { type: 'Point', coordinates: [geo.tip.lng, geo.tip.lat] }, properties: { bearing: geo.tip.bearing } }] } : EMPTY_FC);
+  const me = state.me || {};
+  const shape = czTurnArrowSet(map, geo, state.nav.route, { zoom: state.follow && navG.zoom ? navG.zoom : map && map.getZoom(), along: state.nav.shown,
+    speedMs: (me.speedKmh || 0) / 3.6, pitch: map ? map.getPitch() : 0, leftHand: typeof czNearSide === 'function' && me.lat != null && czNearSide(me.lat, me.lng) === -1 });
+  const span = shape ? { a0: shape.a0, a1: shape.a1, cover: shape.cover, join: shape.join } : null, changed = JSON.stringify(span) !== JSON.stringify(state.nav.arrowSpan || null);
+  state.nav.turnArrow = geo; state.nav.arrowSpan = span;   // testiem; drawRoute izgriež nosegtos posmus zem bultas
+  if (changed && state.nav.route && state.nav.active) drawRoute(state.nav.route, state.nav.shown);
 }
 // Maršruta līnija. along — cik metru jau nobraukts: tad zīmē TIKAI atlikušo daļu
 // (no bultas līdz galamērķim pa maršruta punktiem). Viens avots — vecās līnijas nepaliek.
 function drawRoute(route, along = null) {
   if (!route) setTurnArrow(null);
   const src = map.getSource('route');
-  if (src) src.setData(route ? { type: 'Feature', geometry: { type: 'LineString', coordinates: routeRemaining(route, along) }, properties: {} } : EMPTY_FC);
-  const done = map.getSource('route-done'), dc = route ? routeDone(route, along) : [];
+  const span = route && map.getZoom() >= 13 && state.nav.arrowSpan;   // zem manevra bultas — nerāda (bulta nosedz pilnībā; < 13 bultas nav)
+  if (src) src.setData(route ? { type: 'Feature', geometry: span ? { type: 'MultiLineString', coordinates: routeRestMinusSpan(route, along, span) } : { type: 'LineString', coordinates: routeRemaining(route, along) }, properties: {} } : EMPTY_FC);
+  const done = map.getSource('route-done'), dc = route ? (span ? routeDoneMinusSpan(route, along, span) : routeDone(route, along)) : [];
   if (done) done.setData(dc.length ? { type: 'Feature', geometry: { type: 'LineString', coordinates: dc }, properties: {} } : EMPTY_FC);
 }
 
@@ -1063,6 +1023,8 @@ const ROUTE_CUT_M = 70;      // v134: cut the line at the arrow's projection up 
 const ROUTE_SNAP_M = 30;     // tālāk par šo no maršruta — bulta rāda GPS vietu, līnija netiek griezta
 function resetNavProgress() {
   navGuideReset();
+  state.nav.arrowSpan = null;   // jauns maršruts — vecā bultas posma vairs nav
+  if (typeof czTurnArrowClear === 'function') czTurnArrowClear(map);   // un vecā bulta uzreiz prom
   state.nav.target = null;
   state.nav.shown = null;
 }
