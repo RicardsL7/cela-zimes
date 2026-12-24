@@ -1,0 +1,3106 @@
+[
+{
+"i": 0,
+"q": "Kult Kafe",
+"cat": "coffee",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"kult"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 1,
+"q": "Kult Kafe Liepājas iela 3",
+"cat": "coffee",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"kult"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 2,
+"q": "Rocket Bean",
+"cat": "coffee",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"rocket bean"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 3,
+"q": "Coffee Inn",
+"cat": "coffee",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"coffee inn"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 4,
+"q": "Kūkotava",
+"cat": "coffee",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"kukotava"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 5,
+"q": "Parunāsim",
+"cat": "coffee",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"parunasim"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 6,
+"q": "Miit",
+"cat": "coffee",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"miit"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 7,
+"q": "Lido Atpūtas centrs",
+"cat": "food",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"lido"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 8,
+"q": "Vincents",
+"cat": "food",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"vincents"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25,
+"kinds": [
+"amenity"
+]
+}
+},
+{
+"i": 9,
+"q": "3 pavāri",
+"cat": "food",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"pavar"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 10,
+"q": "Rozengrāls",
+"cat": "food",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"rozengral"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 11,
+"q": "Milda restorāns",
+"cat": "food",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"milda"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 12,
+"q": "Skyline bar",
+"cat": "bar",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"skyline"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 13,
+"q": "Black Magic",
+"cat": "bar",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"black magic"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 14,
+"q": "Taka bārs",
+"cat": "bar",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"taka"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 15,
+"q": "Gimlet Nights",
+"cat": "bar",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"gimlet"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 16,
+"q": "Rimi",
+"cat": "shop",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"rimi"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 17,
+"q": "Maxima",
+"cat": "shop",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"maxima"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 18,
+"q": "Lidl",
+"cat": "shop",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"lidl"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25,
+"kinds": [
+"shop"
+]
+}
+},
+{
+"i": 19,
+"q": "Elvi",
+"cat": "shop",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"elvi"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25,
+"kinds": [
+"shop"
+]
+}
+},
+{
+"i": 20,
+"q": "Mego",
+"cat": "shop",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"mego"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 21,
+"q": "Rimi Hypermarket Āgenskalns",
+"cat": "shop",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"rimi"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 22,
+"q": "Mēness aptieka",
+"cat": "pharmacy",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"meness"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 23,
+"q": "Benu aptieka",
+"cat": "pharmacy",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"benu"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 24,
+"q": "Apotheka",
+"cat": "pharmacy",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"apotheka"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 25,
+"q": "Euroaptieka",
+"cat": "pharmacy",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"euroaptieka"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 26,
+"q": "Circle K",
+"cat": "fuel",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"circle k"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 27,
+"q": "Neste",
+"cat": "fuel",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"neste"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 28,
+"q": "Virši",
+"cat": "fuel",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"virsi"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25,
+"kinds": [
+"amenity=fuel",
+"shop"
+]
+}
+},
+{
+"i": 29,
+"q": "Viada",
+"cat": "fuel",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"viada"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 30,
+"q": "Vianor",
+"cat": "carservice",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"vianor"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 31,
+"q": "Moller Auto",
+"cat": "carservice",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"moller"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 32,
+"q": "Inchcape",
+"cat": "carservice",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"inchcape"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 33,
+"q": "Radisson Blu Latvija",
+"cat": "hotel",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"radisson+latvija"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 34,
+"q": "Grand Palace Hotel",
+"cat": "hotel",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"grand palace"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 35,
+"q": "Hotel Bergs",
+"cat": "hotel",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"bergs"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 36,
+"q": "Avalon Hotel",
+"cat": "hotel",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"avalon"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 37,
+"q": "Paula Stradiņa slimnīca",
+"cat": "hospital",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"stradin"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 38,
+"q": "Gaiļezers",
+"cat": "hospital",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"gailez"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25,
+"notKinds": [
+"water",
+"natural",
+"landuse",
+"waterway"
+]
+}
+},
+{
+"i": 39,
+"q": "Bērnu klīniskā universitātes slimnīca",
+"cat": "hospital",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"bernu klinisk"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 40,
+"q": "ARS poliklīnika",
+"cat": "hospital",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"ars"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 41,
+"q": "Saeima",
+"cat": "gov",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"saeima"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 42,
+"q": "Rīgas dome",
+"cat": "gov",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"rigas dome"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 43,
+"q": "Latvijas Nacionālā bibliotēka",
+"cat": "gov",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"nacionala biblioteka"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 44,
+"q": "CSDD",
+"cat": "gov",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"csdd",
+"celu satiksmes"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 45,
+"q": "Valsts ieņēmumu dienests",
+"cat": "gov",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"ienemumu"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 46,
+"q": "Latvijas Nacionālais mākslas muzejs",
+"cat": "museum",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"makslas muzej"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 47,
+"q": "Okupācijas muzejs",
+"cat": "museum",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"okupacijas muzej"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 48,
+"q": "Rīgas Motormuzejs",
+"cat": "museum",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"motormuzej"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 49,
+"q": "Latvijas Etnogrāfiskais brīvdabas muzejs",
+"cat": "museum",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"brivdabas muzej"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 50,
+"q": "Origo",
+"cat": "mall",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"origo"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 51,
+"q": "Galerija Centrs",
+"cat": "mall",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"galerija centrs"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 52,
+"q": "Alfa",
+"cat": "mall",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"alfa"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25,
+"kinds": [
+"shop=mall"
+]
+}
+},
+{
+"i": 53,
+"q": "Spice",
+"cat": "mall",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"spice"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 54,
+"q": "Akropole",
+"cat": "mall",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"akropole"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 55,
+"q": "Domina Shopping",
+"cat": "mall",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"domina"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 56,
+"q": "Origo stāvvieta",
+"cat": "parking",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"origo"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 57,
+"q": "Rīgas lidosta",
+"cat": "transport",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"lidosta"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 58,
+"q": "Rīgas Centrālā stacija",
+"cat": "transport",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"centrala stacija"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 59,
+"q": "Brīvības iela 100",
+"cat": "address",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"ADDR:brivibas iela 100"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 15
+}
+},
+{
+"i": 60,
+"q": "Lāčplēša iela 25",
+"cat": "address",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"ADDR:lacplesa iela 25"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 15
+}
+},
+{
+"i": 61,
+"q": "Krišjāņa Valdemāra iela 33",
+"cat": "address",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"ADDR:krisjana valdemara iela 33"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 15
+}
+},
+{
+"i": 62,
+"q": "Liepājas iela 3, Rīga",
+"cat": "address",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"ADDR:liepajas iela 3"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 15
+}
+},
+{
+"i": 63,
+"q": "Dzirnavu iela 67",
+"cat": "address",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"ADDR:dzirnavu iela 67"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 15
+}
+},
+{
+"i": 64,
+"q": "Dzintaru koncertzāle",
+"cat": "venue",
+"city": "Jūrmala",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"dzintaru koncertzal"
+],
+"c": [
+56.97,
+23.79
+],
+"km": 25
+}
+},
+{
+"i": 65,
+"q": "Līvu akvaparks",
+"cat": "venue",
+"city": "Jūrmala",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"livu akvapark"
+],
+"c": [
+56.97,
+23.79
+],
+"km": 25
+}
+},
+{
+"i": 66,
+"q": "Majori",
+"cat": "place",
+"city": "Jūrmala",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"majori"
+],
+"c": [
+56.97,
+23.79
+],
+"km": 25
+}
+},
+{
+"i": 67,
+"q": "Jomas iela 50",
+"cat": "address",
+"city": "Jūrmala",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"ADDR:jomas iela 50"
+],
+"c": [
+56.97,
+23.79
+],
+"km": 15
+}
+},
+{
+"i": 68,
+"q": "Ķemeri",
+"cat": "place",
+"city": "Jūrmala",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"kemeri"
+],
+"c": [
+56.97,
+23.79
+],
+"km": 25
+}
+},
+{
+"i": 69,
+"q": "Marka Rotko mākslas centrs",
+"cat": "museum",
+"city": "Daugavpils",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"rotko"
+],
+"c": [
+55.87,
+26.54
+],
+"km": 25
+}
+},
+{
+"i": 70,
+"q": "Daugavpils cietoksnis",
+"cat": "museum",
+"city": "Daugavpils",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"cietoksn"
+],
+"c": [
+55.87,
+26.54
+],
+"km": 25
+}
+},
+{
+"i": 71,
+"q": "Daugavpils reģionālā slimnīca",
+"cat": "hospital",
+"city": "Daugavpils",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"regionala slimnica"
+],
+"c": [
+55.87,
+26.54
+],
+"km": 25
+}
+},
+{
+"i": 72,
+"q": "Rīgas iela 22 Daugavpils",
+"cat": "address",
+"city": "Daugavpils",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"ADDR:rigas iela 22"
+],
+"c": [
+55.87,
+26.54
+],
+"km": 10
+}
+},
+{
+"i": 73,
+"q": "Lielais Dzintars",
+"cat": "venue",
+"city": "Liepāja",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"lielais dzintars"
+],
+"c": [
+56.51,
+21.01
+],
+"km": 25
+}
+},
+{
+"i": 74,
+"q": "Karostas cietums",
+"cat": "museum",
+"city": "Liepāja",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"karostas cietum"
+],
+"c": [
+56.51,
+21.01
+],
+"km": 25
+}
+},
+{
+"i": 75,
+"q": "Promenade Hotel",
+"cat": "hotel",
+"city": "Liepāja",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"promenade"
+],
+"c": [
+56.51,
+21.01
+],
+"km": 25
+}
+},
+{
+"i": 76,
+"q": "Fontaine Palace",
+"cat": "bar",
+"city": "Liepāja",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"fontaine"
+],
+"c": [
+56.51,
+21.01
+],
+"km": 25
+}
+},
+{
+"i": 77,
+"q": "Graudu iela 25 Liepāja",
+"cat": "address",
+"city": "Liepāja",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"ADDR:graudu iela 25"
+],
+"c": [
+56.51,
+21.01
+],
+"km": 10
+}
+},
+{
+"i": 78,
+"q": "Jelgavas pils",
+"cat": "museum",
+"city": "Jelgava",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"jelgavas pils"
+],
+"c": [
+56.65,
+23.72
+],
+"km": 25
+}
+},
+{
+"i": 79,
+"q": "Sv. Trīsvienības baznīcas tornis",
+"cat": "museum",
+"city": "Jelgava",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"trisvienibas"
+],
+"c": [
+56.65,
+23.72
+],
+"km": 25
+}
+},
+{
+"i": 80,
+"q": "Lielā iela 4 Jelgava",
+"cat": "address",
+"city": "Jelgava",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"ADDR:liela iela 4"
+],
+"c": [
+56.65,
+23.72
+],
+"km": 10
+}
+},
+{
+"i": 81,
+"q": "Ventspils pils",
+"cat": "museum",
+"city": "Ventspils",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"ventspils+pils",
+"viduslaiku pils"
+],
+"c": [
+57.39,
+21.56
+],
+"km": 25,
+"notKinds": [
+"amenity=clock",
+"highway"
+]
+}
+},
+{
+"i": 82,
+"q": "Ventspils Olimpiskais centrs",
+"cat": "venue",
+"city": "Ventspils",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"olimpiskais centrs"
+],
+"c": [
+57.39,
+21.56
+],
+"km": 25
+}
+},
+{
+"i": 83,
+"q": "Piejūras brīvdabas muzejs",
+"cat": "museum",
+"city": "Ventspils",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"brivdabas muzej"
+],
+"c": [
+57.39,
+21.56
+],
+"km": 25
+}
+},
+{
+"i": 84,
+"q": "Valmieras drāmas teātris",
+"cat": "venue",
+"city": "Valmiera",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"dramas teatr"
+],
+"c": [
+57.54,
+25.43
+],
+"km": 25
+}
+},
+{
+"i": 85,
+"q": "Vidzemes Olimpiskais centrs",
+"cat": "venue",
+"city": "Valmiera",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"olimpiskais centrs"
+],
+"c": [
+57.54,
+25.43
+],
+"km": 25
+}
+},
+{
+"i": 86,
+"q": "Valmiermuižas alus",
+"cat": "food",
+"city": "Valmiera",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"valmiermuiz"
+],
+"c": [
+57.54,
+25.43
+],
+"km": 10
+}
+},
+{
+"i": 87,
+"q": "Rīgas iela 10 Valmiera",
+"cat": "address",
+"city": "Valmiera",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"ADDR:rigas iela 10"
+],
+"c": [
+57.54,
+25.43
+],
+"km": 10
+}
+},
+{
+"i": 88,
+"q": "Cēsu pils",
+"cat": "museum",
+"city": "Cēsis",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"cesu pils"
+],
+"c": [
+57.31,
+25.27
+],
+"km": 25
+}
+},
+{
+"i": 89,
+"q": "Turaidas pils",
+"cat": "museum",
+"city": "Sigulda",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"turaida"
+],
+"c": [
+57.18,
+24.85
+],
+"km": 25
+}
+},
+{
+"i": 90,
+"q": "Līgatnes papīrfabrika",
+"cat": "museum",
+"city": "Līgatne",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"ligatnes papirfabrik"
+],
+"c": [
+57.23,
+25.04
+],
+"km": 25
+}
+},
+{
+"i": 91,
+"q": "Rundāles pils",
+"cat": "museum",
+"city": "Rundāle",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"rundales pils"
+],
+"c": [
+56.41,
+24.02
+],
+"km": 25
+}
+},
+{
+"i": 92,
+"q": "Pāvilosta",
+"cat": "place",
+"city": "Pāvilosta",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"pavilosta"
+],
+"c": [
+56.89,
+21.19
+],
+"km": 25
+}
+},
+{
+"i": 93,
+"q": "Kolkasrags",
+"cat": "place",
+"city": "Kolka",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"kolkasrag"
+],
+"c": [
+57.76,
+22.59
+],
+"km": 15
+}
+},
+{
+"i": 94,
+"q": "Mazsalaca",
+"cat": "place",
+"city": "Mazsalaca",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"mazsalaca"
+],
+"c": [
+57.86,
+25.05
+],
+"km": 25
+}
+},
+{
+"i": 95,
+"q": "Ērgļi",
+"cat": "place",
+"city": "Ērgļi",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"ergli"
+],
+"c": [
+56.9,
+25.64
+],
+"km": 10
+}
+},
+{
+"i": 96,
+"q": "Rakši",
+"cat": "farm",
+"city": "Cēsu nov.",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"raksi"
+],
+"c": [
+57.3,
+25.3
+],
+"km": 30
+}
+},
+{
+"i": 97,
+"q": "Untumi",
+"cat": "farm",
+"city": "Rēzeknes nov.",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"untumi"
+],
+"c": [
+56.55,
+27.27
+],
+"km": 40
+}
+},
+{
+"i": 98,
+"q": "Pedvāle",
+"cat": "farm",
+"city": "Talsu nov.",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"pedvale"
+],
+"c": [
+57.04,
+22.57
+],
+"km": 15
+}
+},
+{
+"i": 99,
+"q": "Mazmežotnes muiža",
+"cat": "hotel",
+"city": "Bauskas nov.",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"mazmezotn"
+],
+"c": [
+56.43,
+24.06
+],
+"km": 10
+}
+},
+{
+"i": 100,
+"q": "Kalnāji",
+"cat": "farm",
+"city": "?",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"kalnaji"
+],
+"c": null,
+"km": 9999
+}
+},
+{
+"i": 101,
+"q": "Viru Keskus",
+"cat": "mall",
+"city": "Tallinn",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"viru keskus"
+],
+"c": [
+59.44,
+24.75
+],
+"km": 25
+}
+},
+{
+"i": 102,
+"q": "Kalev Spa",
+"cat": "hotel",
+"city": "Tallinn",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"kalev spa"
+],
+"c": [
+59.44,
+24.75
+],
+"km": 25
+}
+},
+{
+"i": 103,
+"q": "Tallinna Raekoja plats",
+"cat": "place",
+"city": "Tallinn",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"raekoja"
+],
+"c": [
+59.44,
+24.75
+],
+"km": 25
+}
+},
+{
+"i": 104,
+"q": "Gedimino pilis",
+"cat": "museum",
+"city": "Vilnius",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"gedimin"
+],
+"c": [
+54.69,
+25.28
+],
+"km": 25
+}
+},
+{
+"i": 105,
+"q": "Akropolis Vilnius",
+"cat": "mall",
+"city": "Vilnius",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"akropolis"
+],
+"c": [
+54.69,
+25.28
+],
+"km": 25
+}
+},
+{
+"i": 106,
+"q": "Brandenburger Tor",
+"cat": "place",
+"city": "Berlin",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"brandenburg"
+],
+"c": [
+52.52,
+13.4
+],
+"km": 25
+}
+},
+{
+"i": 107,
+"q": "Alexanderplatz",
+"cat": "place",
+"city": "Berlin",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"alexanderplatz"
+],
+"c": [
+52.52,
+13.4
+],
+"km": 25
+}
+},
+{
+"i": 108,
+"q": "Mall of Berlin",
+"cat": "mall",
+"city": "Berlin",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"mall of berlin"
+],
+"c": [
+52.52,
+13.4
+],
+"km": 25
+}
+},
+{
+"i": 109,
+"q": "kafejnica",
+"cat": "variant",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"kafejnic",
+"cafe",
+"kafe"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 110,
+"q": "Cesis",
+"cat": "variant",
+"city": "Cēsis",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"cesis"
+],
+"c": [
+57.31,
+25.27
+],
+"km": 25
+}
+},
+{
+"i": 111,
+"q": "cesu pils",
+"cat": "variant",
+"city": "Cēsis",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"cesu pils"
+],
+"c": [
+57.31,
+25.27
+],
+"km": 25
+}
+},
+{
+"i": 112,
+"q": "Jurmala",
+"cat": "variant",
+"city": "Jūrmala",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"jurmala"
+],
+"c": [
+56.97,
+23.79
+],
+"km": 25
+}
+},
+{
+"i": 113,
+"q": "Liepaja",
+"cat": "variant",
+"city": "Liepāja",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"liepaja"
+],
+"c": [
+56.51,
+21.01
+],
+"km": 25
+}
+},
+{
+"i": 114,
+"q": "menes aptieka",
+"cat": "variant",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"meness"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 115,
+"q": "RIMI",
+"cat": "variant",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"rimi"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 116,
+"q": "rīgas motormuzejs",
+"cat": "variant",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"motormuzej"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 117,
+"q": "Galerija Cent",
+"cat": "variant",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"galerija centrs"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 118,
+"q": "Rocke",
+"cat": "variant",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"rocket"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 119,
+"q": "Akropolle",
+"cat": "variant",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"akropole"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 120,
+"q": "Rozengral",
+"cat": "variant",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"rozengral"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 121,
+"q": "Brīvibas iela 100",
+"cat": "variant",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"ADDR:brivibas iela 100"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 15
+}
+},
+{
+"i": 122,
+"q": "Рига аптека",
+"cat": "variant",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"aptiek",
+"apotheka",
+"benu",
+"pharm"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 123,
+"q": "аптека",
+"cat": "variant",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"aptiek",
+"apotheka",
+"benu",
+"pharm"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 124,
+"q": "Юрмала",
+"cat": "variant",
+"city": "Jūrmala",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"jurmala"
+],
+"c": [
+56.97,
+23.79
+],
+"km": 25
+}
+},
+{
+"i": 125,
+"q": "Даугавпилс",
+"cat": "variant",
+"city": "Daugavpils",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"daugavpils"
+],
+"c": [
+55.87,
+26.54
+],
+"km": 25
+}
+},
+{
+"i": 126,
+"q": "Домский собор",
+"cat": "variant",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"doms"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 127,
+"q": "aptieka tuvumā",
+"cat": "variant",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"aptiek",
+"apotheka",
+"benu",
+"pharm"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 128,
+"q": "aptieka",
+"cat": "variant",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"aptiek",
+"apotheka",
+"benu",
+"pharm"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 129,
+"q": "degviela",
+"cat": "variant",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"fuel",
+"circle k",
+"neste",
+"virsi",
+"viada",
+"degviel"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 130,
+"q": "degvielas uzpildes stacija",
+"cat": "variant",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"fuel",
+"circle k",
+"neste",
+"virsi",
+"viada",
+"degviel",
+"uzpildes"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 131,
+"q": "lidosta",
+"cat": "variant",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"lidosta"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 132,
+"q": "Doms",
+"cat": "variant",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"doms"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 133,
+"q": "Rīga",
+"cat": "variant",
+"city": "Rīga",
+"origin": [
+56.95,
+24.11
+],
+"expect": {
+"toks": [
+"riga"
+],
+"c": [
+56.95,
+24.11
+],
+"km": 25
+}
+},
+{
+"i": 134,
+"q": "Lidl",
+"cat": "abroad-loc",
+"city": "Berlin",
+"origin": [
+52.52,
+13.4
+],
+"expect": {
+"near": [
+52.52,
+13.4
+],
+"km": 60
+}
+},
+{
+"i": 135,
+"q": "Rewe",
+"cat": "abroad-loc",
+"city": "Berlin",
+"origin": [
+52.52,
+13.4
+],
+"expect": {
+"near": [
+52.52,
+13.4
+],
+"km": 60
+}
+},
+{
+"i": 136,
+"q": "dm",
+"cat": "abroad-loc",
+"city": "Berlin",
+"origin": [
+52.52,
+13.4
+],
+"expect": {
+"near": [
+52.52,
+13.4
+],
+"km": 60
+}
+},
+{
+"i": 137,
+"q": "Rossmann",
+"cat": "abroad-loc",
+"city": "Berlin",
+"origin": [
+52.52,
+13.4
+],
+"expect": {
+"near": [
+52.52,
+13.4
+],
+"km": 60
+}
+},
+{
+"i": 138,
+"q": "Aral",
+"cat": "abroad-loc",
+"city": "Berlin",
+"origin": [
+52.52,
+13.4
+],
+"expect": {
+"near": [
+52.52,
+13.4
+],
+"km": 60
+}
+},
+{
+"i": 139,
+"q": "Apotheke",
+"cat": "abroad-loc",
+"city": "Berlin",
+"origin": [
+52.52,
+13.4
+],
+"expect": {
+"near": [
+52.52,
+13.4
+],
+"km": 60
+}
+},
+{
+"i": 140,
+"q": "Tesco",
+"cat": "abroad-loc",
+"city": "London",
+"origin": [
+51.51,
+-0.13
+],
+"expect": {
+"near": [
+51.51,
+-0.13
+],
+"km": 60
+}
+},
+{
+"i": 141,
+"q": "Boots",
+"cat": "abroad-loc",
+"city": "London",
+"origin": [
+51.51,
+-0.13
+],
+"expect": {
+"near": [
+51.51,
+-0.13
+],
+"km": 60
+}
+},
+{
+"i": 142,
+"q": "Costa Coffee",
+"cat": "abroad-loc",
+"city": "London",
+"origin": [
+51.51,
+-0.13
+],
+"expect": {
+"near": [
+51.51,
+-0.13
+],
+"km": 60
+}
+},
+{
+"i": 143,
+"q": "Shell",
+"cat": "abroad-loc",
+"city": "London",
+"origin": [
+51.51,
+-0.13
+],
+"expect": {
+"near": [
+51.51,
+-0.13
+],
+"km": 60
+}
+},
+{
+"i": 144,
+"q": "Hilton",
+"cat": "abroad-loc",
+"city": "London",
+"origin": [
+51.51,
+-0.13
+],
+"expect": {
+"near": [
+51.51,
+-0.13
+],
+"km": 60
+}
+},
+{
+"i": 145,
+"q": "Lidl",
+"cat": "abroad-loc",
+"city": "London",
+"origin": [
+51.51,
+-0.13
+],
+"expect": {
+"near": [
+51.51,
+-0.13
+],
+"km": 60
+}
+},
+{
+"i": 146,
+"q": "Rimi",
+"cat": "abroad-loc",
+"city": "Tallinn",
+"origin": [
+59.44,
+24.75
+],
+"expect": {
+"near": [
+59.44,
+24.75
+],
+"km": 60
+}
+},
+{
+"i": 147,
+"q": "Circle K",
+"cat": "abroad-loc",
+"city": "Tallinn",
+"origin": [
+59.44,
+24.75
+],
+"expect": {
+"near": [
+59.44,
+24.75
+],
+"km": 60
+}
+},
+{
+"i": 148,
+"q": "Apotheka",
+"cat": "abroad-loc",
+"city": "Tallinn",
+"origin": [
+59.44,
+24.75
+],
+"expect": {
+"near": [
+59.44,
+24.75
+],
+"km": 60
+}
+},
+{
+"i": 149,
+"q": "Maxima",
+"cat": "abroad-loc",
+"city": "Tallinn",
+"origin": [
+59.44,
+24.75
+],
+"expect": {
+"near": [
+59.44,
+24.75
+],
+"km": 60
+}
+},
+{
+"i": 150,
+"q": "Neste",
+"cat": "abroad-loc",
+"city": "Tallinn",
+"origin": [
+59.44,
+24.75
+],
+"expect": {
+"near": [
+59.44,
+24.75
+],
+"km": 60
+}
+},
+{
+"i": 151,
+"q": "Biedronka",
+"cat": "abroad-loc",
+"city": "Warszawa",
+"origin": [
+52.23,
+21.01
+],
+"expect": {
+"near": [
+52.23,
+21.01
+],
+"km": 60
+}
+},
+{
+"i": 152,
+"q": "Żabka",
+"cat": "abroad-loc",
+"city": "Warszawa",
+"origin": [
+52.23,
+21.01
+],
+"expect": {
+"near": [
+52.23,
+21.01
+],
+"km": 60
+}
+},
+{
+"i": 153,
+"q": "Orlen",
+"cat": "abroad-loc",
+"city": "Warszawa",
+"origin": [
+52.23,
+21.01
+],
+"expect": {
+"near": [
+52.23,
+21.01
+],
+"km": 60
+}
+},
+{
+"i": 154,
+"q": "apteka",
+"cat": "abroad-loc",
+"city": "Warszawa",
+"origin": [
+52.23,
+21.01
+],
+"expect": {
+"near": [
+52.23,
+21.01
+],
+"km": 60
+}
+},
+{
+"i": 155,
+"q": "Lidl",
+"cat": "abroad-loc",
+"city": "Warszawa",
+"origin": [
+52.23,
+21.01
+],
+"expect": {
+"near": [
+52.23,
+21.01
+],
+"km": 60
+}
+}
+]

@@ -923,6 +923,8 @@ const PHOTON_ENTER_WAIT_MS = 2000, PHOTON_TYPE_WAIT_MS = 3000, PHOTON_DOWN_MS = 
 // V1 (audits 09.12): serveri „karājas” — „Meklēt” kopā ≤ SEARCH_TOTAL_MS (Photon ≤ 2 s + Nominatim ar atlikušo), līdz tam „Meklē…”
 const SEARCH_TOTAL_MS = 10000, searchLeft = t0 => Math.max(1500, SEARCH_TOTAL_MS - (Date.now() - t0));
 function showSearching() { const ul = $('results'); ul.innerHTML = '<li class="empty searching" aria-live="polite">Meklē…</li>'; ul.hidden = false; }
+// Kārtības centrs: lietotāja atrašanās vieta, ja nav — kartes centrs (tas pats, ko Photon saņem kā lat/lon)
+function searchOrigin() { return state.me || (typeof map !== 'undefined' && map ? { lat: map.getCenter().lat, lng: map.getCenter().lng } : null); }
 let photonDownUntil = 0;
 function photonTry(q, waitMs) {
   if (Date.now() < photonDownUntil) return Promise.reject(Object.assign(new Error(), { code: 'down' }));
@@ -943,6 +945,7 @@ async function runSearch(q, enter) {
     try { items = await photonTry(q, PHOTON_TYPE_WAIT_MS); } catch { down = 'typing'; }
   }
   if (seq !== searchSeq) return; // jau ir jaunāks meklējums
+  items = searchRank(items, q, searchOrigin());   // 24.12.2026 (search.js): atbilstošie nosaukumi un tuvākās vietas augšā
   lastResults = items; lastQuery = q;
   showResults(items, down);       // 08.12.2026: arī „Meklēt” — rezultātu saraksts (kā Google Maps / Waze); pieskāriens → maršruts
 }

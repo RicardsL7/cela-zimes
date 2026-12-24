@@ -3533,6 +3533,52 @@ test('F3: Photon ar lang=default; Latvijā valsti nerāda, ārzemēs — latvisk
   eq(F({ street: 'Elijas iela', housenumber: '17', city: 'Rīga', countrycode: 'LV' }).name, 'Elijas iela 17');
 });
 
+// ---------- Meklēšana 1 (24.12.2026): kārtība pēc nosaukuma atbilstības un tuvuma lietotājam (search.js) ----------
+test('Meklēšana 1: atbilstošs nosaukums un tuvākā vieta augšā; nevis „Latvija vienmēr augšā”', () => {
+  const S = require('../search.js');
+  const R = { lat: 56.95, lng: 24.11 }, LON = { lat: 51.51, lng: -0.13 };
+  const it = (name, lat, lng, sub = '') => ({ name, sub, lat, lng });
+  const names = (items, q, o) => S.searchRank(items, q, o).map(x => x.name + (x.sub ? ' / ' + x.sub : ''));
+  eq(S.searchFold('Ērgļi, Pāvilosta-Ž'), 'ergli pavilosta z');
+  eq(S.searchTokMatch('22', '22a'), 0, 'mājas numurs 22 ≠ 22A');
+  eq(S.searchTokMatch('pavari', 'pavaru'), 2, 'celms: pavāri / pavāru');
+  eq(S.searchTokMatch('doms', 'doma'), 0, 'īsiem vārdiem celmu neņem');
+  // Reālie gadījumi no meklēšanas testa (Photon secība → lietotnes secība)
+  eq(names([it('Inchcape', 56.3, -2.38), it('Inchcape Lane', 36.4, -94.2), it('Inchcape Motors', 56.96, 24.12, 'Skanstes iela 4A')], 'Inchcape', R)[0],
+    'Inchcape Motors / Skanstes iela 4A', 'Rīgā tuvais autosalons, nevis klints Skotijā');
+  eq(names([it('Hilton', 52.33, -0.18), it('Hilton', 52.87, -1.6), it('Hilton London Paddington', 51.516, -0.175)], 'Hilton', LON)[0],
+    'Hilton London Paddington', 'Londonā — viesnīca Londonā, nevis ciems 90 km attālumā');
+  eq(names([it('Pāvilostas iela', 56.98, 23.95), it('Pāvilosta', 56.89, 21.19)], 'Pāvilosta', R)[0], 'Pāvilosta', 'tieša sakritība pirms tuvas ielas ar līdzīgu nosaukumu');
+  eq(names([it('MIITA', 56.65, 23.7), it('MiiT Coffee', 56.95, 24.12)], 'Miit', R)[0], 'MiiT Coffee', 'vesels vārds pirms vārda sākuma');
+  eq(names([it('Daugavpils teātris', 55.87, 26.52, 'Rīgas iela 22A'), it('Rīgas iela 22', 55.87, 26.52, 'Daugavpils')], 'Rīgas iela 22 Daugavpils', R)[0],
+    'Rīgas iela 22 / Daugavpils', 'adrese: 22, nevis 22A');
+  // Tā pati „Lidl” atbilde: no Rīgas augšā Rīga, no Londonas — Londona (atrašanās vieta, ne valsts)
+  const lidl = [it('Lidl', 51.5, -0.1, 'London'), it('Lidl', 56.96, 24.13, 'Rīga'), it('Lidl', 52.52, 13.4, 'Berlin')];
+  eq(names(lidl, 'Lidl', R)[0], 'Lidl / Rīga'); eq(names(lidl, 'Lidl', LON)[0], 'Lidl / London');
+  eq(names(lidl, 'Lidl', { lat: 52.5, lng: 13.4 })[0], 'Lidl / Berlin', 'Vācijā — Vācija');
+  // Bez centra un vienlīdzīgām vietām — servera secība; ievade netiek mainīta
+  eq(names(lidl, 'Lidl', null).join('|'), 'Lidl / London|Lidl / Rīga|Lidl / Berlin');
+  const before = lidl.map(x => x.sub).join('|'); S.searchRank(lidl, 'Lidl', R); eq(lidl.map(x => x.sub).join('|'), before, 'ievades masīvs netiek mainīts');
+  eq(S.searchRank([], 'x', R).length, 0); eq(S.searchRank(null, 'x', R).length, 0);
+  // Lietotnē: abos ceļos (rakstot un „Meklēt”) pirms attēlošanas; centrs — atrašanās vieta vai kartes centrs
+  const app = czAppSrc();
+  const rs = app.slice(app.indexOf('async function runSearch('), app.indexOf('function showResults('));
+  ok(rs.indexOf('items = searchRank(items, q, searchOrigin());') > rs.indexOf('if (seq !== searchSeq) return;') && rs.indexOf('items = searchRank(') < rs.indexOf('lastResults = items'),
+    'kārtība pēc abiem ceļiem, pirms saraksta');
+  ok(/function searchOrigin\(\) \{ return state\.me \|\| \(typeof map !== 'undefined' && map \? \{ lat: map\.getCenter\(\)\.lat, lng: map\.getCenter\(\)\.lng \} : null\); \}/.test(app), 'centrs: es / kartes centrs');
+  const h = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  ok(h.indexOf('src="search.js?v=') > 0 && h.indexOf('src="search.js?v=') < h.indexOf('src="app-gl.js?v='), 'search.js pirms app-gl.js');
+});
+test('Meklēšana 1: 156 saglabāti vaicājumi — vairāk pareizo 1. vietā, neviens nepasliktinās; ārzemēs tuvās vietas augšā', () => {
+  const r = require('./search-eval.js').evaluate();
+  const a = r.after, b = r.before;
+  ok((a.lv.typing.first || 0) >= 101, 'Latvijā rakstot ≥ 101 / 134 pirmajā vietā (pirms: ' + (b.lv.typing.first || 0) + '), ir ' + (a.lv.typing.first || 0));
+  eq(a.abroad.typing.first || 0, 22, 'ārzemēs (Londona, Berlīne, Tallina, Varšava) — tuvā vieta augšā 22 / 22');
+  const rank = { first: 3, lower: 2, wrong: 1, empty: 0 };
+  const worse = a.rows.filter((x, i) => rank[x.typing.st] < rank[b.rows[i].typing.st] || rank[x.enter.st] < rank[b.rows[i].enter.st]).map(x => x.q);
+  eq(worse.join(', '), '', 'neviens vaicājums nav sliktāks kā pirms');
+});
+
 // ---------- F5: pēc „Atcelt” meklēšanas lauks tukšs ----------
 test('F5: cancelPreview notīra lauku, paslēpj ×, aizver ieteikumus, nesāk jaunu meklēšanu', () => {
   const app = czAppSrc();
