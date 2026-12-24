@@ -3683,7 +3683,7 @@ test('Meklēšana 3: nosaukumu rādītājs, stingra atbilstība, drukas kļūda,
   const pl = fs.readFileSync(path.join(__dirname, '..', 'places-local.js'), 'utf8');
   const fn = pl.slice(pl.indexOf('async function placesLocalNames('));
   const loaded = [];
-  const c = vm.createContext({ Math, Set, Promise, Array,
+  const c = vm.createContext({ Math, Set, Promise, Array, setTimeout,
     placesLocalIndex: async () => ({ country: 'LV', cell: 0.25, names: ['227_96', '227_97', '228_96', '226_95', '230_96'] }),
     czCountryAt: (lat) => (lat > 55.6 && lat < 58.1 ? { code: 'LV' } : { code: 'EE' }),
     placesLocalFile: async (cat, k) => { loaded.push(cat + '_' + k); return { rows: [[k]] }; } });
@@ -3695,8 +3695,8 @@ test('Meklēšana 3: nosaukumu rādītājs, stingra atbilstība, drukas kļūda,
   eq(await vm.runInContext('placesLocalNames', c)(null), null);
   const app = czAppSrc(), rs = app.slice(app.indexOf('async function runSearch('), app.indexOf('function showResults('));
   ok(rs.indexOf("const localP = typeof placesLocalNames === 'function' ? placesLocalNames(searchOrigin()).catch(() => null) : Promise.resolve(null);") < rs.indexOf('if (enter) {'), 'ielāde sākas pirms serveru pieprasījumiem');
-  ok(rs.includes('if (!down) {') && rs.includes('const rows = await searchLocalWait(localP);') && rs.includes('if (rows && rows.length) items = searchMerge(items, searchLocal(q, rows, searchOrigin()));')
-    && rs.indexOf('searchLocal(q') < rs.indexOf('items = searchRank('), 'pievieno pirms kārtības; serveriem neatbildot — kā agrāk (norāde)');
+  ok(rs.includes('if (!down) {') && rs.includes('const rows = await searchLocalWait(localP);') && rs.includes('if (rows) items = searchAddLocal(items, q, rows, searchOrigin());')
+    && rs.indexOf('searchAddLocal(items') < rs.indexOf('items = searchRank('), 'pievieno pirms kārtības; serveriem neatbildot — kā agrāk (norāde)');
   eq(S.SEARCH_LOCAL_WAIT_MS, 400);
   const t0 = Date.now(); eq(await S.searchLocalWait(new Promise(() => {})), null); ok(Date.now() - t0 < 1000, 'negaida ilgāk');
   eq(await S.searchLocalWait(Promise.resolve([1])).then(x => x.length), 1);
@@ -3766,6 +3766,98 @@ test('Meklēšana 5: 156 saglabāti vaicājumi — rakstot ≥ 112, „Meklēt�
   ok((r.after.lv.typing.first || 0) >= 112, 'rakstot ' + (r.after.lv.typing.first || 0)); ok((r.after.lv.enter.first || 0) >= 117, '„Meklēt” ' + (r.after.lv.enter.first || 0));
   for (const q of ['aptieka', 'aptieka tuvumā', 'аптека', 'degviela', 'degvielas uzpildes stacija']) eq(r.after.rows.find(x => x.q === q).typing.st, 'first', q);
   eq(r.after.abroad.typing.first, 22);
+});
+
+// ---------- Meklēšana, 2. slānis (24.12.2026): Overture Maps vietas — tikai tukšumu aizpildīšanai ----------
+test('Overture: filtri (confidence, Foursquare-only, slēgtas, veidi), dublikāti ar OSM un iekšējie, šūnas', async () => {
+  const B = await import('../tools/build-overture-places.mjs');
+  const r = (o = {}) => Object.assign({ id: '08f1234567890abcdef', name: 'Milda', cat: 'restaurant', conf: 0.9, lat: 56.9468, lon: 24.1105, addr: 'Grēcinieku iela 26', src: ['meta'], status: null }, o);
+  ok(B.czOvertureKeep(r()), 'restorāns no Meta ar confidence 0,9');
+  for (const [o, why] of [[{ conf: 0.69 }, 'confidence < 0,7'], [{ src: ['Foursquare'] }, 'tikai Foursquare'], [{ src: [] }, 'bez avota'],
+    [{ status: 'permanently_closed' }, 'slēgta'], [{ cat: 'lake' }, 'ezers'], [{ cat: 'historic_site' }, 'vēsturiska vieta'], [{ cat: null }, 'bez veida'],
+    [{ cat: 'home_service' }, 'pakalpojums mājās'], [{ name: '' }, 'bez nosaukuma'], [{ lat: NaN }, 'bez punkta']])
+    ok(!B.czOvertureKeep(r(o)), why);
+  ok(!B.czOvertureKeep(r({ src: ['Foursquare', 'meta'] })), 'Foursquare arī kopā ar citu avotu — nē (atribūti var būt no Foursquare, Apache-2.0)');
+  for (const n of ['Dārza iela 24', 'Brīvības gatve 372', 'Rīgas iela 22A', '4210101042345', '@kutovski', '***']) ok(!B.czOvertureKeep(r({ name: n })), 'nav vietas nosaukums: ' + n);
+  for (const n of ['Kult Kafe', 'Jānis Roze', 'Akropole Alfa', '3 Pavāru restorāns']) ok(B.czOvertureKeep(r({ name: n })), 'vietas nosaukums: ' + n);
+  eq(B.czOvertureKind('shopping'), 'shop=yes', 'parasts veikals, ne tirdzniecības centrs');
+  eq(B.czOvertureKind('hotel'), 'tourism=hotel'); eq(B.czOvertureKind('pharmacy_and_drug_store'), 'amenity=pharmacy'); eq(B.czOvertureKind('bar'), 'amenity=bar');
+  eq(B.czOvertureKind('electronics_store'), 'shop=yes'); eq(B.czOvertureKind('b2b_service'), 'overture=b2b_service');
+  // OSM: tas pats / ietverts nosaukums ≤ 120 m → paliek OSM; tālāk vai cits nosaukums → Overture
+  const osm = [['Milda', 'food', 56.9469, 24.1106, 'N1', ''], ['3 Pavāru restorāns', 'food', 56.9480, 24.1060, 'N2', '']];
+  const recs = [r(), r({ id: 'a1', name: 'Milda', lat: 56.96, lon: 24.13 }), r({ id: 'a2', name: '3 Pavāru', lat: 56.9481, lon: 24.1061 }),
+    r({ id: 'b1', name: 'TAKA', cat: 'bar', lat: 56.9590, lon: 24.1430, conf: 0.8 }), r({ id: 'b2', name: 'Taka', cat: 'bar', lat: 56.9592, lon: 24.1432, conf: 0.75 })];
+  const { cells, stats, count } = B.czOvertureNames(recs, osm);
+  eq(stats.osm, 2, 'Milda un 3 Pavāru — jau OSM'); eq(stats.dup, 1, 'TAKA / Taka 25 m — viena vieta (ticamākā)'); eq(count, 2);
+  const rows = [...cells.values()].flat().sort((a, b) => a[0] < b[0] ? -1 : 1);
+  eq(JSON.stringify(rows), JSON.stringify([['Milda', 'amenity=restaurant', 56.96, 24.13, 'Oa1', 'Grēcinieku iela 26'], ['TAKA', 'amenity=bar', 56.959, 24.143, 'Ob1', 'Grēcinieku iela 26']]));
+  ok(cells.has('227_96'), 'šūna 0,25° kā OSM nosaukumiem');
+  eq(B.OVERTURE_MIN_PLACES.LV, 10000, 'ja vietu par maz — vecos datus nepārraksta');
+  // Dati repozitorijā: rādītājs, licence, ne Foursquare
+  const idx = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'overture-places', 'index.json'), 'utf8'));
+  ok(idx.country === 'LV' && idx.cell === 0.25 && idx.release.split('-').length === 3 && idx.count >= 10000 && idx.names.length > 50, 'index.json');
+  for (const k of idx.names.slice(0, 5)) ok(fs.existsSync(path.join(__dirname, '..', 'data', 'overture-places', 'names_' + k + '.json')), 'fails ' + k);
+  const lic = fs.readFileSync(path.join(__dirname, '..', 'data', 'overture-places', 'LICENSE.txt'), 'utf8');
+  ok(lic.includes('Community Data License Agreement - Permissive - Version 2.0') && lic.includes('© Overture Maps Foundation') && lic.includes('Foursquare ieraksti (Apache-2.0) netiek izmantoti'), 'licences teksts');
+  const h = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  ok(h.includes('Meklēšanā arī: <a href="data/overture-places/LICENSE.txt" target="_blank" rel="noopener">Overture Maps Foundation</a> (CDLA-Permissive-2.0).'), '„Datu avoti” — Overture un licence');
+  // Mēneša darbs: S3 → filtri → saglabā tikai data/overture-places; pēc tam testi
+  const wf = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'overture-data.yml'), 'utf8');
+  ok(wf.includes("cron: '41 2 22 * *'") && wf.includes(".venv/bin/pip install --quiet 'pyarrow==27.0.0'") && wf.includes('.venv/bin/python tools/overture-extract.py LV lv.ndjson')
+    && wf.includes('node tools/build-overture-places.mjs lv.ndjson LV') && wf.includes('git add data/overture-places\n') && wf.includes('gh workflow run tests.yml')
+    && wf.includes('group: osm-data'), 'overture-data.yml');
+  const py = fs.readFileSync(path.join(__dirname, '..', 'tools', 'overture-extract.py'), 'utf8');
+  ok(py.includes("BASE = 'https://overturemaps-us-west-2.s3.us-west-2.amazonaws.com/'") && py.includes("'LV': (20.9, 55.6, 28.3, 58.1)") && py.includes("get('country') == country"), 'tikai publiskā S3 krātuve, Latvijas taisnstūris un adreses valsts');
+});
+test('Overture meklēšanā: tikai, ja nav labas atbildes ≤ 300 km; nekad virs pilsētas ar tādu pašu nosaukumu', async () => {
+  const S = require('../search.js');
+  const R = { lat: 56.95, lng: 24.11 };
+  const it = (name, lat, lng, kind = '') => ({ name, sub: '', lat, lng, kind });
+  const rows = [['OSM kafejnīca', 'coffee', 56.95, 24.11, 'N1', '']];
+  Object.defineProperty(rows, 'ov', { value: [['Kult Kafe', 'amenity=cafe', 56.933, 24.074, 'O1', 'Liepājas iela 3B'], ['Liepaja', 'amenity=restaurant', 56.95, 24.12, 'O2', ''],
+    ['Vincents', 'amenity=restaurant', 56.955, 24.11, 'O3', 'Elizabetes iela 19']], enumerable: false });
+  // Kult Kafe: Photon — tikai kafejnīcas „Kult” Polijā → Overture Rīgā augšā
+  let out = S.searchRank(S.searchAddLocal([it('Kult', 52.2, 21.0, 'amenity=cafe'), it('Kult', 50.06, 19.94, 'amenity=cafe')], 'Kult Kafe', rows, R), 'Kult Kafe', R);
+  eq(out[0].name + ' ' + out[0].src, 'Kult Kafe overture');
+  // Liepāja: Photon dod pilsētu (200 km) → Overture restorānu „Liepaja” Rīgā NEPIEVIENO
+  out = S.searchAddLocal([it('Liepāja', 56.51, 21.01, 'place=city')], 'Liepaja', rows, R);
+  ok(!out.some(x => x.src === 'overture'), 'pilsēta ir — Overture nevajag');
+  // Teritorija / pietura ar to pašu nosaukumu nav „laba atbilde” (Vincents Polyline — rūpniecības teritorija)
+  out = S.searchRank(S.searchAddLocal([it('Vincents', 57.07, 24.21, 'landuse=industrial')], 'Vincents', rows, R), 'Vincents', R);
+  eq(out[0].src, 'overture', 'teritorija neskaitās');
+  ok(S.searchNeedsFill('x', [], R) && !S.searchNeedsFill('Lidl', [it('Lidl', 56.96, 24.13, 'shop=supermarket')], R) && S.searchNeedsFill('Lidl', [it('Lidl', 52.5, 13.4, 'shop=supermarket')], R));
+  ok(S.searchNeedsFill('aptieka', [{ placeCat: 'pharmacy' }], R), 'kategorijas rinda nav atbilde');
+  eq(S.searchAddLocal([], 'Kult', null, R).length, 0, 'bez nakts datiem — kā agrāk');
+  const plain = [['Cits', 'food', 56.95, 24.11, 'N9', '']]; eq(S.searchAddLocal([], 'Milda', plain, R).length, 0, 'bez .ov — tikai OSM');
+  // places-local.js: Overture rādītājs no data/overture-places, tās pašas 3 × 3 šūnas, tikai datu valstī
+  const pl = fs.readFileSync(path.join(__dirname, '..', 'places-local.js'), 'utf8');
+  const loaded = [];
+  const c = vm.createContext({ Math, Set, Promise, Array, Object, setTimeout,
+    fetch: async u => ({ ok: true, json: async () => (u.startsWith('data/overture-places/index.json') ? { country: 'LV', cell: 0.25, names: ['227_96', '228_97'] } : null) }) });
+  vm.runInContext(pl.slice(pl.indexOf('async function placesLocalNames(')).replace(/^let placesOvIdx;.*$/m, 'var placesOvIdx;'), c);
+  c.placesLocalIndex = async () => ({ country: 'LV', cell: 0.25, names: ['227_96'] });
+  c.czCountryAt = lat => (lat > 55.6 && lat < 58.1 ? { code: 'LV' } : { code: 'EE' });
+  c.placesLocalFile = async (cat, k, dir) => { loaded.push(dir + '/' + cat + '_' + k); return { rows: [[dir + k]] }; };
+  const got = await vm.runInContext('placesLocalNames', c)({ lat: 56.95, lng: 24.11 });
+  eq(loaded.sort().join(','), 'osm-places/names_227_96,overture-places/names_227_96,overture-places/names_228_97');
+  eq(got.length, 1, 'OSM rindas'); eq(got.ov.length, 2, 'Overture — .ov'); ok(!Object.keys(got).includes('ov'), '.ov nav uzskaitāms (nemaina rindu skaitu)');
+  eq(await vm.runInContext('placesLocalNames', c)({ lat: 59.44, lng: 24.75 }), null, 'Tallinā — nav');
+  // Pārskats: OSM rindas negaida Overture ilgāk par 150 ms (Rīgas šūna ~1 MB) — ja Overture vēl nav ielādējies, šoreiz bez tām
+  c.placesLocalFile = async (cat, k, dir) => (dir === 'overture-places' ? new Promise(() => {}) : { rows: [[k]] });
+  const t0 = Date.now(), slow = await vm.runInContext('placesLocalNames', c)({ lat: 56.95, lng: 24.11 });
+  ok(slow && slow.length === 1 && slow.ov.length === 0 && Date.now() - t0 < 500, 'OSM rindas uzreiz, .ov tukšs');
+  const app = czAppSrc(), rs = app.slice(app.indexOf('async function runSearch('), app.indexOf('function showResults('));
+  ok(rs.includes('if (rows) items = searchAddLocal(items, q, rows, searchOrigin());') && rs.indexOf('searchAddLocal(') < rs.indexOf('items = searchRank('), 'runSearch: pirms kārtības');
+});
+test('Overture: 156 saglabāti vaicājumi — rakstot ≥ 117, „Meklēt” ≥ 120 / 134; neviens nepasliktinās; Milda, Taka augšā', () => {
+  const E = require('./search-eval.js'), r = E.evaluate({ osm: E.AFTER_NO_OVERTURE, ov: E.AFTER });
+  ok((r.ov.lv.typing.first || 0) >= 117, 'rakstot ' + r.ov.lv.typing.first + ' (bez Overture ' + r.osm.lv.typing.first + ')');
+  ok((r.ov.lv.enter.first || 0) >= 120, '„Meklēt” ' + r.ov.lv.enter.first + ' (bez Overture ' + r.osm.lv.enter.first + ')');
+  const rank = { first: 3, lower: 2, wrong: 1, empty: 0 };
+  const worse = r.ov.rows.filter((x, i) => rank[x.typing.st] < rank[r.osm.rows[i].typing.st] || rank[x.enter.st] < rank[r.osm.rows[i].enter.st]).map(x => x.q);
+  eq(worse.join(', '), '', 'neviens nepasliktinās');
+  for (const q of ['Milda restorāns', 'Taka bārs']) eq(r.ov.rows.find(x => x.q === q).enter.st, 'first', q);
+  eq(r.ov.abroad.typing.first, 22, 'ārzemēs — kā agrāk (Overture tikai Latvijā)');
 });
 
 // ---------- F5: pēc „Atcelt” meklēšanas lauks tukšs ----------

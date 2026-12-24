@@ -1,0 +1,55 @@
+# Meklēšanas 2. slānis (24.12.2026): reizi mēnesī Overture Maps vietas Latvijai → data/overture-places/ (galamērķa meklēšanai,
+# tikai tukšumu aizpildīšanai — search.js searchAddLocal). Overture laidieni ir reizi mēnesī (parasti mēneša vidū).
+# Avots: publiskā Overture S3 krātuve (bez konta); nolasa tikai Latvijas Parquet rindu grupas (tools/overture-extract.py).
+# Filtri un dublikāti ar OSM — tools/build-overture-places.mjs (ja vietu par maz — vecos datus nepārraksta).
+# Var palaist arī ar roku: Actions → "Overture vietas (Latvija)" → Run workflow.
+name: Overture vietas (Latvija)
+
+on:
+  schedule:
+    - cron: '41 2 22 * *'   # katra mēneša 22. datumā ~05:41 pēc Latvijas laika (pēc nakts OSM datiem)
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Overture laidiens (piem. 2026-12-16.0); tukšs — jaunākais'
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+  actions: write      # B11: gh workflow run tests.yml
+
+concurrency:
+  group: osm-data     # tā pati grupa kā nakts OSM datiem — nerakstīt vienlaikus
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Overture vietas Latvijai (S3, tikai vajadzīgās rindu grupas)
+        run: |
+          python3 -m venv .venv && .venv/bin/pip install --quiet 'pyarrow==27.0.0'
+          .venv/bin/python tools/overture-extract.py LV lv.ndjson "${{ inputs.release }}"
+      # OSM nosaukumu rādītājs dublikātu pārbaudei (nakts dati; ja vēl nav — no esošajiem kategoriju failiem, netiek saglabāts)
+      - name: OSM nosaukumi dublikātiem
+        run: ls data/osm-places/names_*.json >/dev/null 2>&1 || node tools/build-osm-places.mjs --names-only
+      - name: Filtri, dublikāti, šūnas
+        run: node tools/build-overture-places.mjs lv.ndjson LV
+      - name: Saglabā izmaiņas
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/overture-places
+          if git diff --cached --quiet; then echo "Izmaiņu nav"; exit 0; fi
+          git commit -m "Overture vietas: $(cat lv.ndjson.release)"
+          git pull --rebase --autostash
+          git push
+          gh workflow run tests.yml --ref "$GITHUB_REF_NAME"   # B11: robota push testus nepalaiž

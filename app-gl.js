@@ -954,7 +954,7 @@ async function runSearch(q, enter) {
   if (!down) {   // serveri atbildēja — pievieno vietas no mūsu nakts datiem (stingra atbilstība; kārtību nosaka searchRank)
     const rows = await searchLocalWait(localP);
     if (seq !== searchSeq) return;
-    if (rows && rows.length) items = searchMerge(items, searchLocal(q, rows, searchOrigin()));
+    if (rows) items = searchAddLocal(items, q, rows, searchOrigin());   // OSM nakts dati; Overture — tikai tukšumiem (2. slānis)
   }
   items = searchRank(items, q, searchOrigin());   // 24.12.2026 (search.js): atbilstošie nosaukumi un tuvākās vietas augšā
   const cat = searchCategory(q); if (cat) { items = [{ placeCat: cat }].concat(items); down = null; }   // Meklēšana 5: „Atrast tuvumā” rinda

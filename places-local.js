@@ -14,11 +14,11 @@ async function placesLocalIndex() {
   } catch { placesIdx = undefined; return null; }    // tīkla kļūda — mēģinās nākamreiz
   return placesIdx;
 }
-function placesLocalFile(cat, k) {
-  const id = cat + '_' + k;
-  if (!placesFiles.has(id)) placesFiles.set(id, fetch('data/osm-places/' + id + '.json').then(r => r.ok ? r.json() : null).catch(() => null)
-    .then(v => { if (!v) placesFiles.delete(id); return v; }));
-  return placesFiles.get(id);
+function placesLocalFile(cat, k, dir = 'osm-places') {
+  const id = cat + '_' + k, key = dir === 'osm-places' ? id : dir + '/' + id;
+  if (!placesFiles.has(key)) placesFiles.set(key, fetch('data/' + dir + '/' + id + '.json').then(r => r.ok ? r.json() : null).catch(() => null)
+    .then(v => { if (!v) placesFiles.delete(key); return v; }));
+  return placesFiles.get(key);
 }
 // → null (šeit nakts datu nav vai tie neielādējās — jāizmanto tīkls) | { places, radius, edge }
 async function placesLocal(catId, c) {
@@ -40,14 +40,32 @@ async function placesLocal(catId, c) {
 }
 // Meklēšana 3 (24.12.2026): nosaukumu rādītājs (names_*.json) 3 × 3 šūnās ap c — galamērķa meklēšanai (search.js searchLocal).
 // → rindas | null (nav datu valstī / rādītāja vēl nav / fails neielādējās). Faili paliek atmiņā (placesFiles).
+// Meklēšana, 2. slānis (24.12.2026): rindām klāt (neuzskaitāms lauks .ov) Overture vietas tajās pašās šūnās
+// (data/overture-places, tools/build-overture-places.mjs) — search.js searchAddLocal tās izmanto tikai tukšumu aizpildīšanai.
 async function placesLocalNames(c) {
   if (!c) return null;
-  const idx = await placesLocalIndex();
-  if (!idx || !idx.country || !Array.isArray(idx.names)) return null;
   const at = typeof czCountryAt === 'function' ? czCountryAt(c.lat, c.lng) : null;
-  if (!at || at.code !== idx.country) return null;
+  // Paralēli; OSM rindas negaida Overture ilgāk par 150 ms (Rīgas šūna ~1 MB): ja Overture vēl ielādējas — šoreiz bez tām
+  // (fails paliek atmiņā nākamajai meklēšanai)
+  const ovP = placesOvertureIndex().then(ov => placesNameRows(ov, at, c, 'overture-places')).catch(() => null);
+  const rows = await placesNameRows(await placesLocalIndex(), at, c, 'osm-places');
+  if (!rows) return null;
+  const ov = await Promise.race([ovP, new Promise(r => setTimeout(() => r(null), 150))]);
+  Object.defineProperty(rows, 'ov', { value: ov || [], enumerable: false });
+  return rows;
+}
+// 3 × 3 šūnas ap c no rādītāja idx (tikai datu valstī) → rindas | null
+async function placesNameRows(idx, at, c, dir) {
+  if (!idx || !idx.country || !Array.isArray(idx.names) || !at || at.code !== idx.country) return null;
   const C = idx.cell, r = Math.floor(c.lat / C), k = Math.floor(c.lng / C), have = new Set(idx.names), keys = [];
   for (let a = r - 1; a <= r + 1; a++) for (let b = k - 1; b <= k + 1; b++) if (have.has(a + '_' + b)) keys.push(a + '_' + b);
-  const files = await Promise.all(keys.map(x => placesLocalFile('names', x)));
+  const files = await Promise.all(keys.map(x => placesLocalFile('names', x, dir)));
   return files.flatMap(f => (f && f.rows) || []);
+}
+let placesOvIdx;                                     // undefined — vēl nav; null — nav pieejams
+async function placesOvertureIndex() {
+  if (placesOvIdx !== undefined) return placesOvIdx;
+  try { const r = await fetch('data/overture-places/index.json', { cache: 'no-cache' }); placesOvIdx = r.ok ? await r.json() : null; }
+  catch { placesOvIdx = undefined; return null; }
+  return placesOvIdx;
 }

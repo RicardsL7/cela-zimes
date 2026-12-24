@@ -11,6 +11,9 @@ const NOMINATIM = JSON.parse(read(path.join(FIX, 'nominatim.json')));
 // Mūsu nakts dati (names_*.json) 3 × 3 šūnās ap Rīgu — tikai Latvijas vaicājumiem (ārzemēs lietotne tos neielādē)
 const NAMES = JSON.parse(read(path.join(FIX, 'names-riga.json')));
 const NAME_ROWS = Object.values(NAMES.cells).flat();
+// Meklēšana, 2. slānis: Overture vietas (data/overture-places) tajās pašās šūnās — rindu lauks .ov, kā places-local.js
+const OVERTURE = JSON.parse(read(path.join(FIX, 'overture-riga.json')));
+const OV_ROWS = Object.values(OVERTURE.cells).flat();
 
 // Lietotnes kods tajā pašā veidā kā lapā: places.js (photonSearchItem) un search.js; nominatimItem — no app-gl.js avota
 function loadApp() {
@@ -70,15 +73,26 @@ function inputs(G, qd) {
   const ph = (PHOTON[qd.i] || { features: [] }).features.map(f => Object.assign(G('photonSearchItem')(f), { _raw: f }));
   const nm = (NOMINATIM[qd.i] || []).map(r => Object.assign(G('nominatimItem')(r), { _raw: r }));
   const loc = qd.expect.near ? [] : G('searchLocal')(qd.q, NAME_ROWS, { lat: qd.origin[0], lng: qd.origin[1] });
-  return { ph, nm, loc, origin: { lat: qd.origin[0], lng: qd.origin[1] } };
+  let rows = null;
+  if (!qd.expect.near) { rows = NAME_ROWS.slice(); Object.defineProperty(rows, 'ov', { value: OV_ROWS, enumerable: false }); }
+  return { ph, nm, loc, rows, origin: { lat: qd.origin[0], lng: qd.origin[1] } };
 }
 // „Pirms” (main līdz 24.12.2026): rakstot — Photon secība; „Meklēt” — Photon, ja tukšs — Nominatim
 const BEFORE = { typing: (G, x) => x.ph, enter: (G, x) => x.ph.length ? x.ph : x.nm };
 // „Pēc”: lietotnes pašreizējā loģika (search.js)
 // Kategorijas vaicājums → rinda „Atrast tuvumā” augšā (app-gl.js runSearch)
 function withCat(G, q, items) { const c = G('searchCategory')(q); return c ? [{ placeCat: c }].concat(items) : items; }
-// Kā app-gl.js runSearch: serveru rezultāti + mūsu nakts dati (searchLocal) → searchMerge → searchRank
+// Kā app-gl.js runSearch: serveru rezultāti + mūsu nakts dati (searchAddLocal: OSM, Overture — tikai tukšumiem) → searchRank
+const addLocal = (G, items, q, x) => x.rows ? G('searchAddLocal')(items, q, x.rows, x.origin) : items;
 const AFTER = {
+  typing: (G, x, q) => withCat(G, q, G('searchRank')(addLocal(G, x.ph, q, x), q, x.origin)),
+  enter: (G, x, q) => {
+    const need = !x.ph.length || G('searchNeedsNominatim')(q, x.ph, x.origin);
+    return withCat(G, q, G('searchRank')(addLocal(G, need ? G('searchMerge')(x.ph, x.nm) : x.ph, q, x), q, x.origin));
+  },
+};
+// Tas pats bez Overture (salīdzinājumam „pirms / pēc” 2. slānim)
+const AFTER_NO_OVERTURE = {
   typing: (G, x, q) => withCat(G, q, G('searchRank')(G('searchMerge')(x.ph, x.loc), q, x.origin)),
   // „Meklēt”: Photon; ja tukšs vai searchNeedsNominatim — arī Nominatim
   enter: (G, x, q) => {
@@ -116,4 +130,4 @@ if (require.main === module) {
       console.log(`  #${a[i].i} ${a[i].q}: rakstot ${b[i].typing.st} → ${a[i].typing.st}; „Meklēt” ${b[i].enter.st} → ${a[i].enter.st}`);
   }
 }
-module.exports = { evaluate, BEFORE, AFTER, QUERIES, grade, inputs, loadApp };
+module.exports = { evaluate, BEFORE, AFTER, AFTER_NO_OVERTURE, QUERIES, grade, inputs, loadApp };

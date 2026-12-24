@@ -1673,7 +1673,7 @@
   "Slēgts · atver sestdien {*}": "Closed · opens Saturday {*}",
   "· pārbaudīts {*}": "· checked {*}",
   ". Darba laiki:": ". Opening hours:",
-  "(LGPL-3.0, nemainīta).": "(LGPL-3.0, unmodified).",
+  "(LGPL-3.0, nemainīta). Meklēšanā arī:": "(LGPL-3.0, unmodified). Search also uses:",
   "Atvērts līdz {*} {*}": "Open until {*} {*}",
   "Slēgts · atver {*} {*}": "Closed · opens {*} {*}"
 };

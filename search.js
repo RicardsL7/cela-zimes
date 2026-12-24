@@ -216,8 +216,25 @@ function searchCategory(q) {
   return cat;
 }
 
+// ---------- Meklēšana, 2. slānis (24.12.2026): Overture — tikai tukšumu aizpildīšanai ----------
+// Overture vietas (data/overture-places) pievieno TIKAI tad, ja serveri un OSM nakts dati nedod labu atbildi: neviena rezultāta
+// ar visiem vārdiem kā veseliem vārdiem (≥ 4) ≤ 300 km, kas nav teritorija / pietura. Pārbaudīts ar 156 vaicājumiem: ja Overture
+// vietas liek līdzvērtīgi pārējām, Rīgas uzņēmums „Liepaja” nonāk virs Liepājas pilsētas (6 vaicājumi pasliktinās).
+function searchNeedsFill(q, items, origin) {
+  return !(items || []).some(it => !it.placeCat && searchMatchScore(q, it) >= 4 && searchBand(origin, it) <= 1 && !searchKindWeight(it));
+}
+// rows — OSM nosaukumu rindas (places-local.js placesLocalNames), rows.ov — Overture rindas tajās pašās šūnās
+function searchAddLocal(items, q, rows, origin) {
+  let out = rows && rows.length ? searchMerge(items, searchLocal(q, rows, origin)) : items;
+  const ov = rows && rows.ov;
+  if (ov && ov.length && searchNeedsFill(q, out, origin))
+    out = searchMerge(out, searchLocal(q, ov, origin).map(it => Object.assign(it, { kind: it.cat, src: 'overture' })));
+  return out;
+}
+
 if (typeof module !== 'undefined') {
   module.exports = { SEARCH_NEAR_KM, SEARCH_REGION_KM, searchFold, searchTokens, searchStem, searchTokMatch, searchMatchScore, searchDistKm,
     searchBand, searchGroup, searchRank, SEARCH_GENERIC, searchCoreTokens, searchHasCyrillic, searchNeedsNominatim, searchMerge, searchEdit1, SEARCH_LOCAL_LIMIT, SEARCH_LOCAL_WAIT_MS, searchLocalWait, searchLocal, SEARCH_GENERIC_KIND, searchKindMatch, SEARCH_MAX_TOKENS, searchQuery,
-    SEARCH_HIDE_KIND, SEARCH_MINOR_KIND, searchKindWeight, searchHidden, SEARCH_CATEGORY_WORDS, SEARCH_CATEGORY_FILLER, searchCategory };
+    SEARCH_HIDE_KIND, SEARCH_MINOR_KIND, searchKindWeight, searchHidden, SEARCH_CATEGORY_WORDS, SEARCH_CATEGORY_FILLER, searchCategory,
+    searchNeedsFill, searchAddLocal };
 }

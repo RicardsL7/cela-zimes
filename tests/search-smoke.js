@@ -7,6 +7,7 @@
 //   4b) „Meklēt” pēc ieteikumiem kirilicā — Nominatim vienreiz; Photon atbildēja, Nominatim karājas — saraksts ≤ ~3 s.
 //   5) V1 (audits 09.12): VISI serveri „karājas” — uzreiz „Meklē…”, kļūdas ziņa ≤ 10 s (meklēšana) un ≤ 10 s (maršruts).
 //   6) Meklēšana 3 (24.12.2026): vieta no mūsu nakts datiem (names_*.json) saraksta augšā, ja Photon to nedod.
+//   8) Meklēšanas 2. slānis: Overture vieta augšā, ja Photon nedod derīgu; nerādās, ja Photon dod tieši to.
 //   7) Meklēšana 5: kategorijas vaicājums („aptieka tuvumā”) → rinda „Atrast tuvumā”, pieskāriens atver aptiekas tuvumā.
 // Photon un OSRM atbildes — testa (tīkls bloķēts). Lietošana: node tests/search-smoke.js <repo mape> <izvades prefikss>
 const { chromium } = require('playwright');
@@ -67,6 +68,11 @@ const OSRM = () => {
     idx.names = ['227_96'];
     return route.fulfill({ status: 200, body: JSON.stringify(idx), headers: { 'content-type': 'application/json' } });
   });
+  // 8) Meklēšanas 2. slānis: Overture vietas (data/overture-places) — tikai tukšumiem
+  await page.route('**/data/overture-places/index.json*', route => route.fulfill({ status: 200, headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ v: 1, country: 'LV', cell: 0.25, release: '2026-12-16.0', count: 2, names: ['227_96'] }) }));
+  await page.route('**/data/overture-places/names_227_96.json', route => route.fulfill({ status: 200, headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ v: 1, rows: [['Milda', 'amenity=restaurant', 56.9468, 24.1105, 'O1', 'Grēcinieku iela 26'], ['Brīvības gatve 100 Bistro', 'amenity=restaurant', 56.9613, 24.1306, 'O2', '']] }) }));
   await page.route('**/data/osm-places/names_227_96.json', route => route.fulfill({ status: 200, headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ v: 1, rows: [['3 Pavāru restorāns', 'food', 56.9473, 24.1065, 'N1', 'Torņa iela 4']] }) }));
   const errs = [];
@@ -198,6 +204,16 @@ const OSRM = () => {
   S.catOpens = await page.evaluate(() => !document.getElementById('placesSheet').hidden && document.getElementById('placesTitle').textContent === 'Aptiekas'
     && !document.getElementById('placeResults').hidden && document.getElementById('results').hidden);
   await page.evaluate(() => { if (typeof closePlaces === 'function') closePlaces(); });
+  // 8) Overture: „Milda restorāns” — Photon nedod neko derīgu → Overture „Milda” augšā; „Brīvības gatve 100” — Photon dod
+  //    tieši to → Overture „… Bistro” NEPARĀDĀS
+  for (const [q, key] of [['Milda restorāns', 'ovFirst'], ['Brīvības gatve 100', 'ovNoFill']]) {
+    await page.evaluate(() => { if (typeof cancelPreview === 'function') cancelPreview(); photonDownUntil = 0; const i = document.getElementById('searchInput'); i.value = ''; i.focus(); });
+    await page.waitForTimeout(300);
+    await page.keyboard.type(q, { delay: 20 });
+    await page.waitForFunction(() => document.querySelectorAll('#results li button').length > 0 && !document.getElementById('results').hidden, null, { timeout: 6000 }).catch(() => {});
+    await page.waitForTimeout(600);
+    S[key] = await page.evaluate(() => [...document.querySelectorAll('#results li button')].map(b => b.textContent));
+  }
   res.errors = errs;
   await page.screenshot({ path: OUT + '.png' });
   await browser.close();
@@ -208,6 +224,7 @@ const OSRM = () => {
     && S.hangSearching && S.hangSearchMsg && S.hangSearchMs <= 10800 && S.hangRouteBusy && S.hangRouteMs <= 10800
     && S.cyrEnterNominatim === 1 && S.cyrSecondEnter === 1 && S.farNomHangMs < 4000
     && /^3 Pavāru restorānsTorņa iela 4/.test(S.localFirst) && S.localNoNominatim && S.catRow === 'r-cat:AptiekasAtrast tuvumā' && S.catOpens
+    && S.ovFirst && /^MildaGrēcinieku iela 26/.test(S.ovFirst[0]) && S.ovNoFill && S.ovNoFill.length > 0 && !S.ovNoFill.some(t => /Bistro/.test(t))
     && !errs.length;
   console.log('Meklēšanas tests: ' + (ok ? 'viss kārtībā' : 'KĻŪDA ' + JSON.stringify(res)));
   process.exit(ok ? 0 : 1);
