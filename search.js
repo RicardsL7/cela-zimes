@@ -111,12 +111,20 @@ function searchBand(origin, it) {
 // „Pāvilosta” (pilsēta, 200 km) ir pirms „Pāvilostas iela” (Rīgā): tieša sakritība svarīgāka par tuvumu, bet starp
 // vienlīdz labām — tuvākā („Hilton London Paddington” pirms ciema „Hilton” 90 km attālumā).
 function searchGroup(s) { return s >= 4 ? 2 : s >= 2 ? 1 : 0; }
-// Pārkārto (jauns masīvs, ievade netiek mainīta). Kārtība:
-//   1) atbilstības grupa;  2) tuvuma josla (≤ 50 km, ≤ 300 km, tālāk);  3) atbilstības pakāpe;
-//   4) servera secība (Photon svarīgums) — tāpēc vienlīdzīgas vietas paliek tā, kā serveris tās deva.
+// 4. punkts: vietas veids (Photon osm_key=osm_value, Nominatim category=type). Slēgtas / tukšas telpas nerāda vispār
+// („Coffee Inn” Tērbatas ielā — shop=vacant); teritorijas, būvlaukumi, pieturas un perons — zem īstajām vietām ar to pašu
+// nosaukumu („Lidl” noliktavas teritorija zem Lidl veikaliem, „Elvi” būvlaukums zem veikaliem, „Alfa” pietura zem …).
+const SEARCH_HIDE_KIND = /^(shop|amenity)=vacant$|^(disused|abandoned|was|demolished|razed|removed)(:[a-z_]+)?=/;
+const SEARCH_MINOR_KIND = /^(landuse|construction|public_transport)=|^highway=(bus_stop|platform|proposed|construction)$|^railway=(platform|tram_stop)$/;
+function searchKindWeight(it) { return SEARCH_MINOR_KIND.test(it.kind || '') ? 1 : 0; }
+function searchHidden(it) { return SEARCH_HIDE_KIND.test(it.kind || ''); }
+// Pārkārto (jauns masīvs, ievade netiek mainīta; slēgtās vietas izmestas). Kārtība:
+//   1) atbilstības grupa;  2) tuvuma josla (≤ 50 km, ≤ 300 km, tālāk);  3) vietas veids (teritorijas / pieturas zem pārējām
+//   tajā pašā joslā — „Viru Keskus” Tallinā ir tikai teritorija, tā paliek virs tirdzniecības centra Sillamäe);
+//   4) atbilstības pakāpe;  5) servera secība (Photon svarīgums).
 function searchRank(items, q, origin) {
-  return (items || []).map((it, i) => ({ it, i, s: searchMatchScore(q, it), b: searchBand(origin, it) }))
-    .sort((x, y) => (searchGroup(y.s) - searchGroup(x.s)) || (x.b - y.b) || (y.s - x.s) || (x.i - y.i))
+  return (items || []).filter(it => !searchHidden(it)).map((it, i) => ({ it, i, s: searchMatchScore(q, it), b: searchBand(origin, it), w: searchKindWeight(it) }))
+    .sort((x, y) => (searchGroup(y.s) - searchGroup(x.s)) || (x.b - y.b) || (x.w - y.w) || (y.s - x.s) || (x.i - y.i))
     .map(x => x.it);
 }
 
@@ -170,5 +178,6 @@ function searchLocal(q, rows, origin, limit = SEARCH_LOCAL_LIMIT) {
 
 if (typeof module !== 'undefined') {
   module.exports = { SEARCH_NEAR_KM, SEARCH_REGION_KM, searchFold, searchTokens, searchStem, searchTokMatch, searchMatchScore, searchDistKm,
-    searchBand, searchGroup, searchRank, SEARCH_GENERIC, searchCoreTokens, searchHasCyrillic, searchNeedsNominatim, searchMerge, searchEdit1, SEARCH_LOCAL_LIMIT, SEARCH_LOCAL_WAIT_MS, searchLocalWait, searchLocal, SEARCH_GENERIC_KIND, searchKindMatch, SEARCH_MAX_TOKENS, searchQuery };
+    searchBand, searchGroup, searchRank, SEARCH_GENERIC, searchCoreTokens, searchHasCyrillic, searchNeedsNominatim, searchMerge, searchEdit1, SEARCH_LOCAL_LIMIT, SEARCH_LOCAL_WAIT_MS, searchLocalWait, searchLocal, SEARCH_GENERIC_KIND, searchKindMatch, SEARCH_MAX_TOKENS, searchQuery,
+    SEARCH_HIDE_KIND, SEARCH_MINOR_KIND, searchKindWeight, searchHidden };
 }

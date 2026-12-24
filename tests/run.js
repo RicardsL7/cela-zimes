@@ -3708,6 +3708,36 @@ test('Meklēšana 3: 156 saglabāti vaicājumi ar nakts datiem — rakstot ≥ 1
   for (const q of ['3 pavāri', 'Origo stāvvieta', 'Promenade Hotel', 'Hotel Bergs']) eq(a.rows.find(x => x.q === q).typing.st, 'first', q + ' (rakstot)');
 });
 
+// ---------- Meklēšana 4 (24.12.2026): slēgtas vietas nerāda; teritorijas, būvlaukumi, pieturas — zem īstajām vietām ----------
+test('Meklēšana 4: shop=vacant / disused nerāda; landuse / construction / pieturas zem vietām ar to pašu nosaukumu tajā pašā joslā', () => {
+  const S = require('../search.js');
+  const R = { lat: 56.95, lng: 24.11 }, TLN = { lat: 59.44, lng: 24.75 };
+  const it = (name, kind, lat, lng, sub = '') => ({ name, kind, lat, lng, sub });
+  const names = (items, q, o) => S.searchRank(items, q, o).map(x => x.name + ' ' + x.kind);
+  // Coffee Inn Tērbatas ielā — OSM shop=vacant (kafejnīcas vairs nav)
+  eq(names([it('Coffee Inn', 'shop=vacant', 56.9537, 24.1209), it('Coffee inn', 'amenity=cafe', 54.9, 23.9)], 'Coffee Inn', R).join('|'), 'Coffee inn amenity=cafe', 'slēgtā telpa nerādās');
+  for (const k of ['shop=vacant', 'amenity=vacant', 'disused:shop=supermarket', 'disused=yes', 'abandoned:amenity=fuel', 'was:shop=convenience'])
+    ok(S.searchHidden({ kind: k }), k + ' — nerāda');
+  for (const k of ['shop=supermarket', 'amenity=cafe', 'railway=station', 'railway=halt', 'place=village', 'water=lake', '', undefined])
+    ok(!S.searchHidden({ kind: k }) && !S.searchKindWeight({ kind: k }), String(k) + ' — parasta vieta');
+  // Lidl: noliktavas teritorija (landuse=industrial) Photon augšā → zem veikaliem; Elvi — būvlaukums
+  eq(names([it('Lidl', 'landuse=industrial', 56.97, 24.2), it('Lidl', 'shop=supermarket', 56.98, 24.18)], 'Lidl', R)[0], 'Lidl shop=supermarket');
+  eq(names([it('Elvi', 'landuse=construction', 56.91, 24.05), it('Elvi', 'shop=convenience', 56.947, 24.12)], 'Elvi', R)[0], 'Elvi shop=convenience');
+  eq(names([it('Alfa', 'highway=bus_stop', 56.98, 24.2), it('Alfa', 'railway=tram_stop', 56.98, 24.2), it('Alfa', 'place=locality', 56.98, 24.2)], 'Alfa', R)[0], 'Alfa place=locality');
+  // Tikai tajā pašā tuvuma joslā: Tallinā „Viru Keskus” ir tikai teritorija — tā paliek virs tirdzniecības centra Sillamäe (180 km)
+  eq(names([it('Viru keskus', 'shop=mall', 59.4, 27.76), it('Viru Keskus', 'landuse=commercial', 59.436, 24.756)], 'Viru Keskus', TLN)[0], 'Viru Keskus landuse=commercial');
+  // Atbilstība joprojām svarīgāka: tieša sakritība — pietura — virs daļējas
+  eq(names([it('Pāvilostas iela', 'highway=residential', 56.98, 23.95), it('Pāvilosta', 'highway=bus_stop', 56.89, 21.19)], 'Pāvilosta', R)[0], 'Pāvilosta highway=bus_stop');
+  eq(S.searchRank([it('X', 'shop=vacant', 1, 1)], 'X', R).length, 0);
+});
+test('Meklēšana 4: 156 saglabāti vaicājumi — rakstot ≥ 108, „Meklēt” ≥ 113 / 134; Lidl un Elvi — veikals augšā', () => {
+  const r = require('./search-eval.js').evaluate();
+  ok((r.after.lv.typing.first || 0) >= 108, 'rakstot ' + (r.after.lv.typing.first || 0)); ok((r.after.lv.enter.first || 0) >= 113, '„Meklēt” ' + (r.after.lv.enter.first || 0));
+  for (const q of ['Lidl', 'Elvi']) eq(r.after.rows.find(x => x.q === q && !x.abroad).typing.st, 'first', q);
+  eq(r.after.rows.find(x => x.q === 'Viru Keskus').typing.st, 'first', 'Viru Keskus (Tallinā tikai teritorija) — joprojām augšā');
+  eq(r.after.abroad.typing.first, 22, 'ārzemēs 22 / 22');
+});
+
 // ---------- F5: pēc „Atcelt” meklēšanas lauks tukšs ----------
 test('F5: cancelPreview notīra lauku, paslēpj ×, aizver ieteikumus, nesāk jaunu meklēšanu', () => {
   const app = czAppSrc();
