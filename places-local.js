@@ -38,3 +38,16 @@ async function placesLocal(catId, c) {
   }
   return { places, radius, edge: !placeCircleIn(c.lat, c.lng, radius, idx.country, czCountryAt) };
 }
+// Meklēšana 3 (24.12.2026): nosaukumu rādītājs (names_*.json) 3 × 3 šūnās ap c — galamērķa meklēšanai (search.js searchLocal).
+// → rindas | null (nav datu valstī / rādītāja vēl nav / fails neielādējās). Faili paliek atmiņā (placesFiles).
+async function placesLocalNames(c) {
+  if (!c) return null;
+  const idx = await placesLocalIndex();
+  if (!idx || !idx.country || !Array.isArray(idx.names)) return null;
+  const at = typeof czCountryAt === 'function' ? czCountryAt(c.lat, c.lng) : null;
+  if (!at || at.code !== idx.country) return null;
+  const C = idx.cell, r = Math.floor(c.lat / C), k = Math.floor(c.lng / C), have = new Set(idx.names), keys = [];
+  for (let a = r - 1; a <= r + 1; a++) for (let b = k - 1; b <= k + 1; b++) if (have.has(a + '_' + b)) keys.push(a + '_' + b);
+  const files = await Promise.all(keys.map(x => placesLocalFile('names', x)));
+  return files.flatMap(f => (f && f.rows) || []);
+}

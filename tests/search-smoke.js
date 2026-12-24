@@ -6,6 +6,7 @@
 //   4) Photon neatbild: rakstot — norāde (Nominatim netiek jautāts); viens „Meklēt” → Nominatim saraksts ~2 s laikā.
 //   4b) „Meklēt” pēc ieteikumiem kirilicā — Nominatim vienreiz; Photon atbildēja, Nominatim karājas — saraksts ≤ ~3 s.
 //   5) V1 (audits 09.12): VISI serveri „karājas” — uzreiz „Meklē…”, kļūdas ziņa ≤ 10 s (meklēšana) un ≤ 10 s (maršruts).
+//   6) Meklēšana 3 (24.12.2026): vieta no mūsu nakts datiem (names_*.json) saraksta augšā, ja Photon to nedod.
 // Photon un OSRM atbildes — testa (tīkls bloķēts). Lietošana: node tests/search-smoke.js <repo mape> <izvades prefikss>
 const { chromium } = require('playwright');
 const { guardedLaunch } = require('./prod-guard.js');   // 17.12: produkcijas datubāze bloķēta
@@ -59,6 +60,14 @@ const OSRM = () => {
     return route.fulfill({ status: 503, body: '', headers: cors });
   });
   const page = await ctx.newPage();
+  // 6) Meklēšana 3 (24.12.2026): mūsu nakts dati — nosaukumu rādītājs (data/osm-places/names_*.json) ar vienu vietu Rīgā
+  await page.route('**/data/osm-places/index.json*', route => {
+    const idx = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'osm-places', 'index.json'), 'utf8'));
+    idx.names = ['227_96'];
+    return route.fulfill({ status: 200, body: JSON.stringify(idx), headers: { 'content-type': 'application/json' } });
+  });
+  await page.route('**/data/osm-places/names_227_96.json', route => route.fulfill({ status: 200, headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ v: 1, rows: [['3 Pavāru restorāns', 'food', 56.9473, 24.1065, 'N1', 'Torņa iela 4']] }) }));
   const errs = [];
   page.on('pageerror', e => errs.push(String(e && e.message || e).slice(0, 300)));
   await page.goto('https://app.test/index.html');
@@ -166,6 +175,15 @@ const OSRM = () => {
   await page.waitForFunction(() => !document.getElementById('loader').classList.contains('show'), null, { timeout: 14000 }).catch(() => {});
   S.hangRouteMs = Date.now() - tR;
   S.inputAttrs = await page.evaluate(() => { const i = document.getElementById('searchInput'); return [i.getAttribute('autocorrect'), i.getAttribute('autocapitalize'), i.getAttribute('spellcheck')].join(','); });
+  // 6) Nakts dati: Photon atdod ko citu, „3 Pavāru restorāns” no names_*.json — saraksta augšā (rakstot, bez Nominatim)
+  global.PHOTON_DOWN = false; global.NOM_DOWN = false; global.OSRM_DOWN = false;
+  await page.evaluate(() => { if (typeof cancelPreview === 'function') cancelPreview(); photonDownUntil = 0; const i = document.getElementById('searchInput'); i.value = ''; i.focus(); });
+  await page.waitForTimeout(300);
+  const nomBefore = nomQs.length;
+  await page.keyboard.type('3 pavāri', { delay: 20 });
+  await page.waitForFunction(() => /Pavāru/.test(document.getElementById('results').textContent), null, { timeout: 6000 }).catch(() => {});
+  S.localFirst = await page.evaluate(() => { const b = document.querySelector('#results li button'); return b ? b.textContent : ''; });
+  S.localNoNominatim = nomQs.length === nomBefore;
   res.errors = errs;
   await page.screenshot({ path: OUT + '.png' });
   await browser.close();
@@ -175,6 +193,7 @@ const OSRM = () => {
     && S.downTypingNoNominatim && /Meklēt/.test(S.downTypingHint) && !/neatbild/.test(S.downTypingHint) && S.downEnterList >= 3 && S.downEnterMs < 4000 && S.downNoErrorText && S.nominatimCalls === 1
     && S.hangSearching && S.hangSearchMsg && S.hangSearchMs <= 10800 && S.hangRouteBusy && S.hangRouteMs <= 10800
     && S.cyrEnterNominatim === 1 && S.cyrSecondEnter === 1 && S.farNomHangMs < 4000
+    && /^3 Pavāru restorānsTorņa iela 4/.test(S.localFirst) && S.localNoNominatim
     && !errs.length;
   console.log('Meklēšanas tests: ' + (ok ? 'viss kārtībā' : 'KĻŪDA ' + JSON.stringify(res)));
   process.exit(ok ? 0 : 1);

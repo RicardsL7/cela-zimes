@@ -16,13 +16,25 @@ function searchFold(s) {
 function searchTokens(s) { const f = searchFold(s); return f ? f.split(' ') : []; }
 // Vārda celms: latviešu galotnes (pavāri / pavāru, aptieka / aptiekas) — tikai vārdiem ≥ 5 burti, lai „doms” ≠ „doma”
 function searchStem(t) { return t.length >= 5 ? t.replace(/(iem|am|em|im|um|as|es|is|us|os|a|e|i|u|s|o)$/, '') : t; }
-// Viena vaicājuma vārda atbilstība nosaukuma vārdam: 3 — vienāds, 2 — tā sākums vai tas pats celms, 0 — nav.
-// Skaitļi tikai vienādi (mājas numurs 22 ≠ 22A).
+// Vai vārdi atšķiras ne vairāk kā par vienu burtu (izlaists, lieks, cits vai divi samainīti) — „Akropolle” / „Akropole”
+function searchEdit1(a, b) {
+  if (a === b) return true;
+  const la = a.length, lb = b.length;
+  if (Math.abs(la - lb) > 1) return false;
+  let i = 0;
+  while (i < la && i < lb && a[i] === b[i]) i++;
+  if (la === lb) return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+  return la > lb ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+}
+// Viena vaicājuma vārda atbilstība nosaukuma vārdam: 3 — vienāds, 2 — tā sākums vai tas pats celms (arī „Hypermarket” /
+// „Hyper”), 1 — drukas kļūda (viens burts, vārdi ≥ 5 burti), 0 — nav. Skaitļi tikai vienādi (mājas numurs 22 ≠ 22A).
 function searchTokMatch(qt, nt) {
   if (qt === nt) return 3;
-  if (/^\d/.test(qt)) return 0;
+  if (/^\d/.test(qt) || /^\d/.test(nt)) return 0;
   if (nt.startsWith(qt)) return 2;
   if (qt.length >= 5 && nt.length >= 5 && searchStem(qt) === searchStem(nt)) return 2;
+  if (nt.length >= 4 && qt.startsWith(nt) && (qt.length - nt.length <= 2 || nt.length >= 5)) return 2;   // „Rīgas” / „Rīga”, „Hypermarket” / „Hyper”
+  if (qt.length >= 5 && nt.length >= 5 && searchEdit1(qt, nt)) return 1;
   return 0;
 }
 // 2. punkts: vietas veida vārdi vaicājumā nav obligāti nosaukumā — „Hotel Bergs” OSM ir „Bergs”, „Benu aptieka” — „Benu”,
@@ -34,20 +46,51 @@ const SEARCH_GENERIC = new Set(['viesnica', 'viesnicas', 'hotel', 'hotels', 'hos
 function searchCoreTokens(qt) { const c = qt.filter(t => !SEARCH_GENERIC.has(t)); return c.length ? c : qt; }
 // Cik labi rezultāts atbilst vaicājumam:
 //   5 — nosaukums tieši vaicājums; 4 — visi vārdi ir nosaukumā kā veseli vārdi; 3 — visi vārdi nosaukumā (sākums / celms);
-//   2 — visi vārdi nosaukumā + adreses rindā („Kult Kafe Liepājas iela 3”); 1 — daļa vārdu; 0 — neviens.
+//   2 — visi vārdi nosaukumā ar drukas kļūdu vai nosaukumā + adreses rindā („Kult Kafe Liepājas iela 3”); 1 — daļa; 0 — neviens.
 // Nosaukumi: galvenais + citās valodās (it.alt — Nominatim namedetails: „Юрмала” → Jūrmala, „Домский собор” → Rīgas Doms)
-function searchMatchScore(q, it) {
-  const all = searchTokens(q);
+// 3. punkts: vietas veida vārds skaitās atrasts, ja vietas veids tam atbilst („Hotel Bergs” → „Bergs”, tourism=hotel), citādi
+// atbilstība ne augstāka par 3 — kafejnīca „Promenāde” Rīgā nav „Promenade Hotel” (Liepājā). Veids: Photon / Nominatim kind
+// (osm_key=osm_value) vai mūsu nakts datu kategorija (cat).
+const SEARCH_GENERIC_KIND = [
+  [/^(viesnica|viesnicas|hotel|hotels|hostel|гостиница|отель)$/, /^tourism=(hotel|hostel|guest_house|motel|apartment)$|^hotel$/],
+  [/^(restorans|restaurant|ресторан)$/, /^amenity=(restaurant|fast_food|food_court)$|^food$/],
+  [/^(kafejnica|kafe|cafe|coffee|кафе)$/, /^amenity=(cafe|restaurant)$|^shop=coffee$|^(coffee|food)$/],
+  [/^(bars|bar|pub|krogs|бар|паб)$/, /^amenity=(bar|pub|nightclub)$/],
+  [/^(aptieka|pharmacy|аптека)$/, /^amenity=pharmacy$|^shop=chemist$|^pharmacy$/],
+  [/^(poliklinika|klinika|clinic|поликлиника|клиника|slimnica|hospital|больница)$/, /^amenity=(clinic|hospital|doctors)$|^healthcare=|^medical$/],
+  [/^(veikals|shop|store|магазин)$/, /^shop=|^(grocery|shopping)$/],
+  [/^(muzejs|museum|музеи)$/, /^tourism=museum$|^amenity=arts_centre$/],
+  [/^(teatris|theatre|theater|театр)$/, /^amenity=theatre$/],
+  [/^(stavvieta|parking|парковка)$/, /^amenity=parking$|^parking$/],
+];
+function searchKindMatch(g, it) {
+  const k = it.kind || it.cat || '';
+  return !!k && SEARCH_GENERIC_KIND.some(([w, re]) => w.test(g) && re.test(k));
+}
+// Vaicājuma daļas — vienreiz katram vaicājumam (pārskats 24.12: nakts datos ~4 500 vietu Rīgā), ne vairāk kā 8 vārdi
+const SEARCH_MAX_TOKENS = 8;
+let searchQMemo = null;
+function searchQuery(q) {
+  if (searchQMemo && searchQMemo.q === q) return searchQMemo;
+  const all = searchTokens(String(q || '').slice(0, 200)).slice(0, SEARCH_MAX_TOKENS), qt = searchCoreTokens(all);
+  searchQMemo = { q, all, qt, full: all.slice().sort().join(' '), core: qt.slice().sort().join(' '),   // vārdu secība nav svarīga
+    gen: qt.length < all.length ? all.filter(t => SEARCH_GENERIC.has(t)) : [] };
+  return searchQMemo;
+}
+function searchMatchScore(q, it, nameToks) {
+  const { all, qt, full, core, gen } = searchQuery(q);
   if (!all.length) return 0;
-  const qt = searchCoreTokens(all), full = all.join(' '), core = qt.join(' ');
   const names = [it.name].concat(Array.isArray(it.alt) ? it.alt : []).filter(Boolean);
   const best = (q1, toks) => q1.map(t => toks.reduce((m, n) => Math.max(m, searchTokMatch(t, n)), 0));
   let s = 0;
   for (const nm of names) {
-    const f = searchFold(nm);
-    if (f && (f === full || f === core)) return 5;
-    const byName = best(qt, searchTokens(nm));
-    s = Math.max(s, byName.every(v => v === 3) ? 4 : byName.every(v => v > 0) ? 3 : 0);
+    const nt = nameToks && nm === it.name ? nameToks : searchTokens(nm), f = nt.slice().sort().join(' ');
+    if (f && f === full) return 5;
+    const genOk = gen.every(g => searchKindMatch(g, it) || nt.some(n => searchTokMatch(g, n) >= 2));
+    const byName = best(qt, nt);
+    let v = f && f === core ? 5 : byName.every(x => x === 3) ? 4 : byName.every(x => x >= 2) ? 3 : byName.every(x => x > 0) ? 2 : 0;
+    if (!genOk) v = Math.min(v, 3);
+    s = Math.max(s, v);
   }
   if (s) return s;
   const withSub = best(qt, searchTokens(it.name).concat(searchTokens(it.sub)));
@@ -102,7 +145,30 @@ function searchMerge(a, b) {
   return out;
 }
 
+// ---------- 3. punkts: meklēšana mūsu nakts OSM datos (data/osm-places/names_*.json) ----------
+// Vietas, kuras Photon neatdod starp 7 rezultātiem („3 pavāri” → „3 Pavāru restorāns”; „Akropolle”), bet kuras ir mūsu
+// datos (kafejnīcas, ēdināšana, veikali, DUS, aptiekas, viesnīcas …). Tikai stingra atbilstība — visi vaicājuma vārdi
+// nosaukumā (sākums / celms / viena burta kļūda), nekad virs tiešas Photon sakritības (kārtību nosaka searchRank).
+// rows: [nosaukums, kategorija, lat, lon, OSM id, adrese] (tools/build-osm-places.mjs czPlaceNames).
+const SEARCH_LOCAL_LIMIT = 5, SEARCH_LOCAL_WAIT_MS = 400;
+// Ja nakts dati vēl nav ielādēti (pirmā meklēšana, lēns tīkls), serveru rezultātus negaida ilgāk par SEARCH_LOCAL_WAIT_MS
+function searchLocalWait(p) { return Promise.race([p, new Promise(r => setTimeout(() => r(null), SEARCH_LOCAL_WAIT_MS))]); }
+// Vaicājums < 3 burti (bez atstarpēm) — nemeklē (ar 2 burtiem atbilstu gandrīz viss). Nosaukuma vārdi tiek saglabāti rindā
+// (r.t — atmiņā ielādētie faili), lai katrā meklēšanā tie nav jāsadala no jauna; vispirms ātrā pārbaude ar pirmo vaicājuma vārdu.
+function searchLocal(q, rows, origin, limit = SEARCH_LOCAL_LIMIT) {
+  const { qt } = searchQuery(q), out = [];
+  if (!qt.length || qt.join('').length < 3) return out;
+  for (const r of rows || []) {
+    if (!r.t) Object.defineProperty(r, 't', { value: searchTokens(r[0]), enumerable: false });
+    if (!r.t.some(n => searchTokMatch(qt[0], n) > 0)) continue;
+    const it = { name: r[0], sub: r[5] || '', lat: r[2], lng: r[3], osm: r[4] || '', cat: r[1], local: true };
+    const sc = searchMatchScore(q, { name: it.name, sub: '', cat: it.cat }, r.t);   // tikai nosaukums (adrese nevar „pabeigt” atbilstību)
+    if (sc >= 2) out.push({ it, sc, d: origin ? searchDistKm(origin, it) : 0 });
+  }
+  return out.sort((a, b) => (b.sc - a.sc) || (a.d - b.d)).slice(0, limit).map(x => x.it);
+}
+
 if (typeof module !== 'undefined') {
   module.exports = { SEARCH_NEAR_KM, SEARCH_REGION_KM, searchFold, searchTokens, searchStem, searchTokMatch, searchMatchScore, searchDistKm,
-    searchBand, searchGroup, searchRank, SEARCH_GENERIC, searchCoreTokens, searchHasCyrillic, searchNeedsNominatim, searchMerge };
+    searchBand, searchGroup, searchRank, SEARCH_GENERIC, searchCoreTokens, searchHasCyrillic, searchNeedsNominatim, searchMerge, searchEdit1, SEARCH_LOCAL_LIMIT, SEARCH_LOCAL_WAIT_MS, searchLocalWait, searchLocal, SEARCH_GENERIC_KIND, searchKindMatch, SEARCH_MAX_TOKENS, searchQuery };
 }

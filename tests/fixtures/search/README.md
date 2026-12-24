@@ -12,4 +12,7 @@
 - `nominatim.json` — `nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&namedetails=1&limit=6&accept-language=lv&viewbox=…&bounded=0`
   atbildes (kā lietotnē pēc „Meklēt”; ≤ 1 pieprasījums sekundē).
 
+- `names-riga.json` — mūsu nakts datu nosaukumu rādītājs (`node tools/build-osm-places.mjs --names-only`, OSM 23.12.2026)
+  3 × 3 šūnās ap Rīgu — tas, ko lietotne ielādē Rīgā (Meklēšana 3).
+
 Atbildes saņemtas 24.12.2026 un saīsinātas līdz laukiem, ko izmanto lietotne. Dati: © OpenStreetMap līdzautori, ODbL 1.0.

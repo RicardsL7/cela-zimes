@@ -338,7 +338,8 @@ function photonSearchItem(f) {
   const country = cc === 'LV' || !cc ? (cc ? '' : p.country || '') : photonCountry(cc, p.country);
   const sub = [p.name && street ? street : '', place !== name ? place : '', country].filter(Boolean).join(', ');
   // osm — tas pats objekts Photon un Nominatim atbildē (search.js searchMerge: vienu vietu nerāda divreiz)
-  return { name, sub, lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], osm: p.osm_type && p.osm_id ? String(p.osm_type)[0].toUpperCase() + p.osm_id : '' };
+  return { name, sub, lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], osm: p.osm_type && p.osm_id ? String(p.osm_type)[0].toUpperCase() + p.osm_id : '',
+    kind: p.osm_key && p.osm_value ? p.osm_key + '=' + p.osm_value : '' };   // vietas veids (search.js searchKindMatch)
 }
 
 // ---------- Ātrais ceļš: Photon (tuvākās vietas uzreiz) ----------

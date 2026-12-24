@@ -8,6 +8,9 @@ const read = f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n');
 const QUERIES = JSON.parse(read(path.join(FIX, 'queries.json')));
 const PHOTON = JSON.parse(read(path.join(FIX, 'photon.json')));
 const NOMINATIM = JSON.parse(read(path.join(FIX, 'nominatim.json')));
+// Mūsu nakts dati (names_*.json) 3 × 3 šūnās ap Rīgu — tikai Latvijas vaicājumiem (ārzemēs lietotne tos neielādē)
+const NAMES = JSON.parse(read(path.join(FIX, 'names-riga.json')));
+const NAME_ROWS = Object.values(NAMES.cells).flat();
 
 // Lietotnes kods tajā pašā veidā kā lapā: places.js (photonSearchItem) un search.js; nominatimItem — no app-gl.js avota
 function loadApp() {
@@ -65,17 +68,19 @@ function grade(qd, items) {
 function inputs(G, qd) {
   const ph = (PHOTON[qd.i] || { features: [] }).features.map(f => Object.assign(G('photonSearchItem')(f), { _raw: f }));
   const nm = (NOMINATIM[qd.i] || []).map(r => Object.assign(G('nominatimItem')(r), { _raw: r }));
-  return { ph, nm, origin: { lat: qd.origin[0], lng: qd.origin[1] } };
+  const loc = qd.expect.near ? [] : G('searchLocal')(qd.q, NAME_ROWS, { lat: qd.origin[0], lng: qd.origin[1] });
+  return { ph, nm, loc, origin: { lat: qd.origin[0], lng: qd.origin[1] } };
 }
 // „Pirms” (main līdz 24.12.2026): rakstot — Photon secība; „Meklēt” — Photon, ja tukšs — Nominatim
 const BEFORE = { typing: (G, x) => x.ph, enter: (G, x) => x.ph.length ? x.ph : x.nm };
 // „Pēc”: lietotnes pašreizējā loģika (search.js)
+// Kā app-gl.js runSearch: serveru rezultāti + mūsu nakts dati (searchLocal) → searchMerge → searchRank
 const AFTER = {
-  typing: (G, x, q) => G('searchRank')(x.ph, q, x.origin),
-  // „Meklēt” kā app-gl.js runSearch: Photon; ja tukšs vai searchNeedsNominatim — arī Nominatim (searchMerge); tad searchRank
+  typing: (G, x, q) => G('searchRank')(G('searchMerge')(x.ph, x.loc), q, x.origin),
+  // „Meklēt”: Photon; ja tukšs vai searchNeedsNominatim — arī Nominatim
   enter: (G, x, q) => {
     const need = !x.ph.length || G('searchNeedsNominatim')(q, x.ph, x.origin);
-    return G('searchRank')(need ? G('searchMerge')(x.ph, x.nm) : x.ph, q, x.origin);
+    return G('searchRank')(G('searchMerge')(need ? G('searchMerge')(x.ph, x.nm) : x.ph, x.loc), q, x.origin);
   },
 };
 

@@ -907,7 +907,8 @@ function nominatimItem(it) {
   // 24.12.2026: nosaukumi citās valodās (namedetails) — krieviski / angliski rakstīts vaicājums atrod latvisko vietu (search.js)
   const nd = it.namedetails || {}, alt = [...new Set(['name', 'name:lv', 'name:ru', 'name:en', 'alt_name', 'short_name', 'official_name', 'old_name', 'brand']
     .map(k => nd[k]).filter(v => typeof v === 'string' && v && v !== name))];
-  return { name, sub, lat: +it.lat, lng: +it.lon, alt, osm: it.osm_type && it.osm_id ? String(it.osm_type)[0].toUpperCase() + it.osm_id : '' };
+  return { name, sub, lat: +it.lat, lng: +it.lon, alt, osm: it.osm_type && it.osm_id ? String(it.osm_type)[0].toUpperCase() + it.osm_id : '',
+    kind: it.category && it.type ? it.category + '=' + it.type : '' };
 }
 // Audits 21.12 Nr. 9: meklēšanas apgabala centrs — 0,1° režģī (~10 km), nevis GPS / kartes centrs (~1 km): Nominatim saņem tikai
 // reģionu priekšrocībai (viewbox ±0,4° × ±0,25°, bounded=0 — rezultātus neierobežo), ne tavu vietu
@@ -937,6 +938,8 @@ function photonTry(q, waitMs) {
 }
 async function runSearch(q, enter) {
   const seq = ++searchSeq, t0 = Date.now();
+  // Meklēšana 3: mūsu nakts dati (places-local.js placesLocalNames) — ielādē paralēli serveriem (search.js searchLocalWait)
+  const localP = typeof placesLocalNames === 'function' ? placesLocalNames(searchOrigin()).catch(() => null) : Promise.resolve(null);
   let items = [], down = null;   // A4: 'typing' / 'all' — serveris neatbild (nevis „nekas netika atrasts”)
   if (enter || $('results').hidden || !$('results').getElementsByTagName('button').length) showSearching();   // V1: uzreiz norāde
   if (enter) {
@@ -950,6 +953,11 @@ async function runSearch(q, enter) {
     try { items = await photonTry(q, PHOTON_TYPE_WAIT_MS); } catch { down = 'typing'; }
   }
   if (seq !== searchSeq) return; // jau ir jaunāks meklējums
+  if (!down) {   // serveri atbildēja — pievieno vietas no mūsu nakts datiem (stingra atbilstība; kārtību nosaka searchRank)
+    const rows = await searchLocalWait(localP);
+    if (seq !== searchSeq) return;
+    if (rows && rows.length) items = searchMerge(items, searchLocal(q, rows, searchOrigin()));
+  }
   items = searchRank(items, q, searchOrigin());   // 24.12.2026 (search.js): atbilstošie nosaukumi un tuvākās vietas augšā
   lastResults = items; lastQuery = q; lastEnter = enter;
   showResults(items, down);       // 08.12.2026: arī „Meklēt” — rezultātu saraksts (kā Google Maps / Waze); pieskāriens → maršruts

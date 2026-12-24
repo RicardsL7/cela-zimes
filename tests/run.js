@@ -3587,9 +3587,9 @@ test('Meklēšana 2: vietas veida vārdi nav obligāti; Nominatim, ja Photon nav
   // Hotel Bergs: Photon — „Bergs Hotel” Azerbaidžānā; Nominatim — „Bergs” Rīgā (OSM nosaukumā nav vārda „Hotel”)
   const ph = [it('Bergs Hotel', 41.1, 47.0), it('Hotel Bergschlößchen', 51.6, 10.6)];
   ok(S.searchNeedsNominatim('Hotel Bergs', ph, R), 'Photon nav labas tuvas atbildes → jautā Nominatim');
-  const nm = [it('Bergs', 56.958, 24.122, { sub: 'Elizabetes iela 83/85, Rīga' })];
+  const nm = [it('Bergs', 56.958, 24.122, { sub: 'Elizabetes iela 83/85, Rīga', kind: 'tourism=hotel' })];
   eq(S.searchRank(S.searchMerge(ph, nm), 'Hotel Bergs', R)[0].name, 'Bergs', 'Rīgas „Bergs” augšā, nevis Azerbaidžāna');
-  eq(S.searchMatchScore('Benu aptieka', it('Benu', 56.97, 24.15)), 5, '„aptieka” nav obligāta');
+  eq(S.searchMatchScore('Benu aptieka', it('Benu', 56.97, 24.15, { kind: 'amenity=pharmacy' })), 5, '„aptieka” nav obligāta nosaukumā (vietas veids — aptieka)');
   eq(S.searchMatchScore('Benu aptieka', it('Farma Balt aptieka', 56.95, 24.1, { sub: 'Emīlijas Benjamiņas iela 3' })), 0, 'tikai „aptieka” — neatbilst (Benu nav ne nosaukumā, ne adresē)');
   ok(S.searchNeedsNominatim('Benu aptieka', [it('Benu', 57.42, 27.05)], R), 'Benu tikai Alūksnē (180 km) → jautā arī Nominatim');
   ok(!S.searchNeedsNominatim('Lidl', [it('Lidl', 56.96, 24.13)], R), 'labs tuvs rezultāts → Nominatim nejautā');
@@ -3634,6 +3634,78 @@ test('Meklēšana 2: 156 saglabāti vaicājumi — „Meklēt” ≥ 110 / 134 p
   eq(a.abroad.enter.first || 0, 22, 'ārzemēs 22 / 22');
   for (const q of ['Юрмала', 'Даугавпилс', 'Домский собор', 'Hotel Bergs', 'Avalon Hotel', 'ARS poliklīnika', 'Benu aptieka'])
     eq(a.rows.find(x => x.q === q).enter.st, 'first', q);
+});
+
+// ---------- Meklēšana 3 (24.12.2026): mūsu nakts OSM dati galamērķa meklēšanā (names_*.json) ----------
+test('Meklēšana 3: nosaukumu rādītājs, stingra atbilstība, drukas kļūda, vietas veids; nekad virs tiešas sakritības', async () => {
+  const S = require('../search.js');
+  const R = { lat: 56.95, lng: 24.11 };
+  const row = (name, cat, lat, lng, id, addr = '') => [name, cat, lat, lng, id, addr];
+  const rows = [row('3 Pavāru restorāns', 'food', 56.947, 24.106, 'N1', 'Torņa iela 4'), row('Akropole Rīga', 'shopping', 56.93, 24.18, 'W2', 'Latgales iela 257'),
+    row('Promenāde', 'coffee', 56.97, 23.8, 'N3', 'Pludmales iela 21A'), row('Bergs', 'hotel', 56.958, 24.122, 'W4', 'Elizabetes iela 83/85'),
+    row('Bergs', 'shopping', 56.955, 24.12, 'W5', 'Elizabetes iela 20'), row('Kafejnīca Ogrē', 'coffee', 56.82, 24.6, 'N6')];
+  eq(S.searchLocal('3 pavāri', rows, R).map(x => x.name).join('|'), '3 Pavāru restorāns', 'celms: pavāri / pavāru');
+  eq(S.searchLocal('Akropolle', rows, R).map(x => x.name).join('|'), 'Akropole Rīga', 'viena burta kļūda');
+  eq(S.searchLocal('Kult Kafe', rows, R).length, 0, 'tikai „kafe” — nekas (agrākā prototipa kļūda: kafejnīca Ogrē)');
+  eq(S.searchLocal('alfa', rows, R).length, 0); eq(S.searchLocal('', rows, R).length, 0); eq(S.searchLocal('x', null, R).length, 0);
+  const b = S.searchLocal('Hotel Bergs', rows, R);
+  eq(b[0].osm + ' ' + b[0].sub, 'W4 Elizabetes iela 83/85', 'viesnīca „Bergs” pirms veikala „Bergs”');
+  ok(b[0].local === true && b[0].cat === 'hotel');
+  eq(S.searchLocal('aptieka', Array.from({ length: 20 }, (_, i) => row('Aptieka ' + i, 'pharmacy', 56.95 + i / 100, 24.1, 'N' + i)), R).length, S.SEARCH_LOCAL_LIMIT, 'ne vairāk kā 5');
+  // Vietas veida vārds: jāatbilst veidam (Photon kind / mūsu kategorija), citādi ne augstāk par 3
+  eq(S.searchMatchScore('Promenade Hotel', { name: 'Promenāde', sub: '', cat: 'coffee' }), 3, 'kafejnīca „Promenāde” ≠ „Promenade Hotel”');
+  eq(S.searchMatchScore('Promenade Hotel', { name: 'Promenāde', sub: '', cat: 'hotel' }), 5);
+  eq(S.searchMatchScore('Hotel Bergs', { name: 'Bergs Hotel', sub: '' }), 5, 'vārdu secība nav svarīga');
+  const ph = [{ name: 'Promenade Hotel', sub: 'Vecā ostmala 40, Liepāja', lat: 56.51, lng: 21.01, kind: 'tourism=hotel', osm: 'W9' }];
+  eq(S.searchRank(S.searchMerge(ph, S.searchLocal('Promenade Hotel', rows, R)), 'Promenade Hotel', R)[0].name, 'Promenade Hotel', 'tieša Photon sakritība virs vietējās daļējas');
+  eq(S.searchMerge([{ name: 'Bergs', lat: 56.958, lng: 24.122, osm: 'W4' }], b).map(x => x.osm).join('|'), 'W4|W5', 'tas pats OSM objekts no Photon un nakts datiem — vienreiz');
+  eq(S.searchTokMatch('akropolle', 'akropole'), 1); eq(S.searchTokMatch('alfa', 'alfas'), 2); eq(S.searchTokMatch('rimi', 'rimo'), 0, 'īsiem vārdiem drukas kļūdu nepieļauj');
+  eq(S.searchTokMatch('hypermarket', 'hyper'), 2); eq(S.searchTokMatch('22', '22a'), 0);
+  // Pārskats 24.12: „Rīgas” / „Rīga” (galotne ≤ 2 burti); 2 burti nakts datos nemeklē; garš vaicājums — ātri, ≤ 8 vārdi; lauks ≤ 200 zīmes
+  eq(S.searchTokMatch('rigas', 'riga'), 2); eq(S.searchTokMatch('doms', 'dom'), 0); eq(S.searchTokMatch('rigaspils', 'riga'), 0);
+  eq(S.searchLocal('ak', rows, R).length, 0); eq(S.searchLocal('a k', rows, R).length, 0);
+  const many = Array.from({ length: 5000 }, (_, i) => row('Vieta ' + i + ' abc', 'food', 56.9 + i / 1e5, 24.1, 'N' + i));
+  const tl = Date.now(); S.searchLocal('abc '.repeat(300), many, R); S.searchLocal('Akropolle', many, R); ok(Date.now() - tl < 400, 'garš vaicājums / 5000 vietu — ātri: ' + (Date.now() - tl) + ' ms');
+  eq(S.searchQuery('a b c d e f g h i j k').all.length, S.SEARCH_MAX_TOKENS);
+  ok(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').includes('placeholder="Kur brauksi? Ievadi galamērķi" maxlength="200" enterkeyhint="search"'), 'lauks ≤ 200 zīmes');
+  ok(S.searchEdit1('abcd', 'abdc') && S.searchEdit1('abc', 'abxc') && !S.searchEdit1('abcd', 'axcy'));
+  // Nakts datu rīks: katra vieta vienreiz, šūnās, ar adresi; --names-only
+  const B = await import('../tools/build-osm-places.mjs');
+  const el = (id, tags, lat = 56.95, lon = 24.1) => ({ type: 'node', id, lat, lon, tags });
+  const files = new Map([['coffee', new Map([['227_96', [el(1, { name: 'MiiT Coffee', 'addr:street': 'Lāčplēša iela', 'addr:housenumber': '10' }), el(2, { amenity: 'cafe' })]]])],
+    ['food', new Map([['227_96', [el(1, { name: 'MiiT Coffee' })]], ['226_96', [{ type: 'way', id: 7, center: { lat: 56.7, lon: 24.1 }, tags: { brand: 'Lidl' } }]]])]]);
+  const cells = B.czPlaceNames(files);
+  eq(JSON.stringify(cells.get('227_96')), JSON.stringify([['MiiT Coffee', 'coffee', 56.95, 24.1, 'N1', 'Lāčplēša iela 10']]), 'bez nosaukuma — nav; dublikāts no citas kategorijas — nav');
+  eq(JSON.stringify(cells.get('226_96')), JSON.stringify([['Lidl', 'food', 56.7, 24.1, 'W7', '']]), 'zīmols, ja nav nosaukuma; ceļam — centrs');
+  const bsrc = fs.readFileSync(path.join(__dirname, '..', 'tools', 'build-osm-places.mjs'), 'utf8');
+  ok(bsrc.includes("index.names = [...cells.keys()].sort();") && bsrc.includes("'names_' + k + '.json'") && bsrc.includes("process.argv[2] === '--names-only'"), 'names_*.json + index.names; --names-only');
+  // Lietotne: 3 × 3 šūnas ap centru, tikai datu valstī; runSearch — paralēli serveriem, ne ilgāk par 400 ms, ne tad, ja serveri neatbild
+  const pl = fs.readFileSync(path.join(__dirname, '..', 'places-local.js'), 'utf8');
+  const fn = pl.slice(pl.indexOf('async function placesLocalNames('));
+  const loaded = [];
+  const c = vm.createContext({ Math, Set, Promise, Array,
+    placesLocalIndex: async () => ({ country: 'LV', cell: 0.25, names: ['227_96', '227_97', '228_96', '226_95', '230_96'] }),
+    czCountryAt: (lat) => (lat > 55.6 && lat < 58.1 ? { code: 'LV' } : { code: 'EE' }),
+    placesLocalFile: async (cat, k) => { loaded.push(cat + '_' + k); return { rows: [[k]] }; } });
+  vm.runInContext(fn, c);
+  const rowsGot = await vm.runInContext('placesLocalNames', c)({ lat: 56.95, lng: 24.11 });
+  eq(loaded.join(','), 'names_226_95,names_227_96,names_227_97,names_228_96', 'tikai esošās šūnas 3 × 3 ap 227_96');
+  eq(rowsGot.length, 4);
+  eq(await vm.runInContext('placesLocalNames', c)({ lat: 59.44, lng: 24.75 }), null, 'Tallinā — nav (dati tikai Latvijai)');
+  eq(await vm.runInContext('placesLocalNames', c)(null), null);
+  const app = czAppSrc(), rs = app.slice(app.indexOf('async function runSearch('), app.indexOf('function showResults('));
+  ok(rs.indexOf("const localP = typeof placesLocalNames === 'function' ? placesLocalNames(searchOrigin()).catch(() => null) : Promise.resolve(null);") < rs.indexOf('if (enter) {'), 'ielāde sākas pirms serveru pieprasījumiem');
+  ok(rs.includes('if (!down) {') && rs.includes('const rows = await searchLocalWait(localP);') && rs.includes('if (rows && rows.length) items = searchMerge(items, searchLocal(q, rows, searchOrigin()));')
+    && rs.indexOf('searchLocal(q') < rs.indexOf('items = searchRank('), 'pievieno pirms kārtības; serveriem neatbildot — kā agrāk (norāde)');
+  eq(S.SEARCH_LOCAL_WAIT_MS, 400);
+  const t0 = Date.now(); eq(await S.searchLocalWait(new Promise(() => {})), null); ok(Date.now() - t0 < 1000, 'negaida ilgāk');
+  eq(await S.searchLocalWait(Promise.resolve([1])).then(x => x.length), 1);
+});
+test('Meklēšana 3: 156 saglabāti vaicājumi ar nakts datiem — rakstot ≥ 107, „Meklēt” ≥ 112 / 134; neviens nepasliktinās', () => {
+  const r = require('./search-eval.js').evaluate();
+  const a = r.after;
+  ok((a.lv.typing.first || 0) >= 107, 'rakstot ' + (a.lv.typing.first || 0)); ok((a.lv.enter.first || 0) >= 112, '„Meklēt” ' + (a.lv.enter.first || 0));
+  for (const q of ['3 pavāri', 'Origo stāvvieta', 'Promenade Hotel', 'Hotel Bergs']) eq(a.rows.find(x => x.q === q).typing.st, 'first', q + ' (rakstot)');
 });
 
 // ---------- F5: pēc „Atcelt” meklēšanas lauks tukšs ----------
