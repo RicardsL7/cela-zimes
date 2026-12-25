@@ -681,7 +681,7 @@ function camOpts(center, bearing) {
     padding: { top: driving && tilt ? h * 0.42 : 0, bottom: 0, left: typeof czSideInset === 'function' ? czSideInset() : 0, right: 0 } };   // V4: ainavā — pa labi no kolonnas
 }
 function followCamera(dur = 900) {
-  if (!state.follow || !state.me || navGuideOwnsCamera()) return;   // navigācijā uz maršruta kameru vada nav-guide.js katrā kadrā
+  if (!state.follow || !state.me || navGuideOwnsCamera() || czGestureBusy()) return;   // navigācijā — nav-guide.js; pirksts uz kartes — neaiztiek
   map.easeTo(Object.assign(camOpts([state.me.lng, state.me.lat], state.heading), { duration: dur, easing: t => t, essential: true }));
 }
 
@@ -1444,6 +1444,8 @@ function syncRecenter() {
   if (!btn) return;
   const nav = !!(state.nav && state.nav.active), moved = nav && !state.follow;
   btn.hidden = !moved;
+  const ov = document.getElementById('overviewBtn');
+  if (ov) ov.hidden = !moved;
   $('streetBox').hidden = !nav || moved;
   $('etaBox').hidden = !nav || moved;
   // v123: bez navigācijas — poga „Centrēt” apakšā, kad karte aizvilkta prom (poga „Es” vairs nav)
@@ -1805,8 +1807,9 @@ function wireUi() {
     if (state.me) followCamera(800);
     else { setStatus(gpsProblem || 'Meklē atrašanās vietu…'); startGps(); }
   });
-  $('recenterBtn').addEventListener('click', () => { state.follow = true; if (state.me) followCamera(800); });   // v122
-  $('recenterPill').addEventListener('click', () => { state.follow = true; if (state.me) followCamera(800); });  // v123
+  $('recenterBtn').addEventListener('click', () => czRecenter(800));   // v122; 3. posms — maiga pāreja (nav-gesture.js)
+  $('recenterPill').addEventListener('click', () => czRecenter(800));  // v123
+  $('overviewBtn').addEventListener('click', czOverview);              // 3. posms: visa atlikusī maršruta daļa, atpakaļ pēc 20 s
   $('gpsHelpBtn').addEventListener('click', openGpsHelp);       // F2
   $('closeGpsHelp').addEventListener('click', () => { $('gpsSheet').hidden = true; });
   $('gpsRetry').addEventListener('click', gpsRetry);
@@ -2004,10 +2007,10 @@ async function init() {
   };
   if (typeof map.setMissingStyleImageResolver === 'function') map.setMissingStyleImageResolver(resolveImage);
   else map.on('styleimagemissing', e => { resolveImage(e.id); });
-  map.on('moveend', () => { signs.refresh(); clearTimeout(init._t); init._t = setTimeout(loadAllForView, 150); loadReportsSoon(); });
-  for (const ev of ['dragstart', 'rotatestart', 'pitchstart']) {
-    map.on(ev, e => { if (e.originalEvent) state.follow = false; });
-  }
+  // 3. posms (pārskats): braucot kamera kustas katrā kadrā → „gaidīt klusumu” (150 ms) zīmes neielādēja nekad; tagad — ne retāk kā ik 2 s
+  map.on('moveend', () => { signs.refresh(); clearTimeout(init._t); const now = Date.now(); init._t0 = init._t0 || now;
+    init._t = setTimeout(() => { init._t0 = 0; loadAllForView(); }, now - init._t0 >= 2000 ? 0 : 150); loadReportsSoon(); });
+  czGestureWire(map);   // 3. posms (nav-gesture.js): sekošana apstājas pie 1. pieskāriena; tālummaiņa arī; atgriešanās 10 s / 20 s
   map.on('click', 'signs', e => {
     const f = e.features && e.features[0];
     if (!f) return;

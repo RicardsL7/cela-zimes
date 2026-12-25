@@ -196,7 +196,10 @@ function navGuideCamera(p, dt, cfg) {
   const target = cam.autoZoom !== false && near && navG.prof ? Math.max(opts.zoom, cfg.profiles[navG.prof].zoomTurn) : opts.zoom;
   navG.zoom = navG.zoom == null ? target : navG.zoom + (target - navG.zoom) * Math.min(1, dt / cfg.zoomEaseS);
   opts.zoom = navG.zoom;
-  map.jumpTo(opts);
+  // 3. posms (nav-gesture.js): pirksts uz kartes — kameru neaiztiek (jumpTo atiestatītu žestu); pēc atgriešanās — maiga pāreja;
+  // niecīgas izmaiņas (stāvot) — bez jumpTo
+  const o = typeof czGestureCam === 'function' ? czGestureCam(opts) : opts;
+  if (o) map.jumpTo(o);
 }
 // Kartītes sistēmas variants: lietotnē — default; preview — ?cards=A|B|C vai demo pārslēdzējs (localStorage)
 function navCardSys(cards) {

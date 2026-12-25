@@ -424,6 +424,7 @@
   "Cena pēc tarifa: {*}": "Price by the tariff: {*}",
   "Cena: {*} monētas. Pēc pirkuma paliks {*}.": "Price: {*} coins. After buying you'll have {*} left.",
   "Centrēt": "Centre",
+  "Pārskats": "Overview",
   "Cenu ieraksti skaitļos, piem. 4,50": "Enter the price as a number, e.g. 4.50",
   "Cenu pēc piedāvājuma nosūtīšanas mainīt nevar": "The price can't be changed after the offer is sent",
   "Cik cilvēku": "How many people",

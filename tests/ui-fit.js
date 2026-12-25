@@ -94,6 +94,16 @@ const STYLE = { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background'
       const fabs = document.querySelector('.fab-stack');
       out.banner = { lines: Math.round(rect(instr).height / lh), distClipped: $('navDist').scrollWidth > $('navDist').clientWidth + 1, thenOut: outside($('navThen'), ban), lanesOut: outside($('navLanes'), ban),
         lanesClipped: clipped($('navLanes')), fabOver: !!(fabs && getComputedStyle(fabs).display !== 'none' && over(ban, fabs)), fabBar: !!(fabs && getComputedStyle(fabs).display !== 'none' && over(fabs, $('bottombar'))), fabR: fabs && [Math.round(rect(fabs).top), Math.round(rect(fabs).bottom)], banB: getComputedStyle(document.documentElement).getPropertyValue('--nav-ban-b'), banR: Math.round(rect(ban).bottom), h: Math.round(rect(ban).height), then: $('navThen').textContent };
+      // 3. posms (25.12.2026): karte pabīdīta — „Centrēt · laiks · attālums”, „Pārskats”, „Beigt” vienā joslā; nekas nepārklājas
+      $('streetBox').hidden = true; $('etaBox').hidden = true; $('recenterBtn').hidden = false; $('overviewBtn').hidden = false;
+      $('recenterMeta').textContent = $('etaMeta').textContent;
+      await new Promise(r => setTimeout(r, 400));   // tulkojums + parādīšanās (.26 s)
+      const rb = $('recenterBtn'), ob = $('overviewBtn'), eb = $('endNav'), bar = $('bottombar');
+      out.moved = { overlap: over(rb, ob) || over(ob, eb) || over($('recenterMeta'), ob), recClipped: clipped(rb.querySelector('b')) || clipped($('recenterMeta')),
+        ovClipped: clipped(ob) || ob.scrollWidth > ob.clientWidth + 1, outBar: outside(eb, bar) || over(ob, bar) || rect(ob).left < 0 || rect(ob).right > innerWidth,
+        ovFab: !!(document.querySelector('.fab-stack') && getComputedStyle(document.querySelector('.fab-stack')).display !== 'none' && over(ob, document.querySelector('.fab-stack'))), ovSpeedo: !$('limitBadge').hidden && over(ob, $('limitBadge')), ov: ob.textContent.trim(), ovH: Math.round(rect(ob).height), ovW: Math.round(rect(ob).width),
+        metaLines: Math.round(rect($('recenterMeta')).height / (parseFloat(getComputedStyle($('recenterMeta')).lineHeight) || 17)) };
+      $('streetBox').hidden = false; $('etaBox').hidden = false; $('recenterBtn').hidden = true; $('overviewBtn').hidden = true;
       // Visas redzamās pogas apakšējā joslā — teksts nav nogriezts
       out.bottom = [...document.querySelectorAll('.bottombar button, footer button')].filter(b => !b.hidden && b.offsetParent).map(b => ({ id: b.id || b.className, t: b.textContent.trim().slice(0, 30), clipped: clipped(b) })).filter(b => b.clipped);
       return out;
@@ -110,6 +120,9 @@ const STYLE = { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background'
     if (r.nav.etaClipped) p.push(`„${r.nav.meta}” nogriezts`);
     if (!(r.nav.metaRoom >= 1.2)) p.push(`„${r.nav.meta}” bez rezerves citiem fontiem (${r.nav.metaRoom} < 1,2)`);
     for (const b of r.bottom) p.push(`poga „${b.t}” nogriezta`);
+    if (r.moved.overlap || r.moved.recClipped || r.moved.ovClipped || r.moved.outBar || r.moved.ovFab || r.moved.ovSpeedo) p.push(`pabīdītas kartes josla pārplīst (${JSON.stringify(r.moved)})`);
+    if (r.moved.ovH < 48 || r.moved.ovW < 48) p.push(`„${r.moved.ov}” pieskāriena laukums < 48 px (${r.moved.ovW}×${r.moved.ovH})`);
+    if (r.moved.metaLines > 3) p.push(`„Centrēt” laiks/attālums ${r.moved.metaLines} rindās`);
     if (r.banner.lines > 2) p.push(`manevra kartītē iela ${r.banner.lines} rindās`);
     if (r.banner.distClipped || r.banner.thenOut || r.banner.lanesOut || r.banner.lanesClipped) p.push(`manevra kartīte pārplīst (${JSON.stringify(r.banner)})`);
     if (r.banner.fabOver && H > 600) p.push(`manevra kartīte pārklāj sānu pogas (augstums ${r.banner.h} px)`);

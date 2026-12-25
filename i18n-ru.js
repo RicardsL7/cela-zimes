@@ -424,6 +424,7 @@
   "Cena pēc tarifa: {*}": "Цена по тарифу: {*}",
   "Cena: {*} monētas. Pēc pirkuma paliks {*}.": "Цена: {*} монет. После покупки останется {*}.",
   "Centrēt": "Центрировать",
+  "Pārskats": "Обзор",
   "Cenu ieraksti skaitļos, piem. 4,50": "Введите цену числом, напр. 4,50",
   "Cenu pēc piedāvājuma nosūtīšanas mainīt nevar": "Цену нельзя изменить после отправки предложения",
   "Cik cilvēku": "Сколько человек",

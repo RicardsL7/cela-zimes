@@ -10,8 +10,8 @@
   <script src="guard.js?v=151"></script>
   <script src="errlog.js?v=167"></script>
   <!-- B20: valodas — i18n.js ielādē vajadzīgo vārdnīcu (šie tagi netiek izpildīti, tikai norāda failu un versiju) -->
-  <script type="text/x-cz-i18n" data-lang="en" src="i18n-en.js?v=31"></script>
-  <script type="text/x-cz-i18n" data-lang="ru" src="i18n-ru.js?v=31"></script>
+  <script type="text/x-cz-i18n" data-lang="en" src="i18n-en.js?v=32"></script>
+  <script type="text/x-cz-i18n" data-lang="ru" src="i18n-ru.js?v=32"></script>
   <script src="i18n.js?v=3"></script>
   <!-- Gaišs / tumšs pēc saules (theme.js) — pirms CSS, lai naktī lapa uzreiz ir tumša -->
   <script src="theme.js?v=1"></script>
@@ -23,7 +23,7 @@
   <link rel="icon" href="icons/icon-192.png" sizes="192x192">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="vendor/maplibre-gl-6.15.0/maplibre-gl.css">
-  <link rel="stylesheet" href="style-gl.css?v=193">
+  <link rel="stylesheet" href="style-gl.css?v=194">
 </head>
 <body>
   <div id="map" aria-label="Karte"></div>
@@ -217,6 +217,11 @@
     <button id="recenterBtn" class="recenter" type="button" hidden>
       <span class="recenter-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 7.5 15.5 16 12 14.2 8.5 16Z" fill="currentColor"/></svg></span>
       <span class="recenter-txt"><b>Centrēt</b><span id="recenterMeta">—</span></span>
+    </button>
+    <!-- 3. posms: karte pabīdīta — visa atlikusī maršruta daļa (pēc 20 s atpakaļ) -->
+    <button id="overviewBtn" class="overview-btn" type="button" aria-label="Pārskats" hidden>
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 19c0-4 4-4 6-7s1-6 6-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="6" cy="19" r="2.2" fill="currentColor"/><circle cx="18" cy="5" r="2.2" fill="currentColor"/></svg>
+      <span>Pārskats</span>
     </button>
     <div class="status" id="statusBox">
       <p id="statusText" class="status-text" role="status">Meklē GPS…</p>
@@ -715,7 +720,8 @@
   <script defer src="speedlimit.js?v=129"></script>
   <script defer src="signs-gl.js?v=152"></script>
   <script defer src="nav.js?v=165"></script>
-  <script defer src="nav-guide.js?v=8"></script>
+  <script defer src="nav-gesture.js?v=2"></script>
+  <script defer src="nav-guide.js?v=9"></script>
   <script defer src="nav-banner.js?v=4"></script>
   <script defer src="nav-arrow.js?v=8"></script>
   <script defer src="me-puck.js?v=4"></script>
@@ -745,7 +751,7 @@
   <script defer src="drive-lock.js?v=2"></script>
   <script defer src="osm-local.js?v=1"></script>
   <script defer src="search-keys.js?v=1"></script>
-  <script defer src="app-gl.js?v=195"></script>
+  <script defer src="app-gl.js?v=196"></script>
   <!-- B16: app-gl.js daļas (tas pats globālais tvērums) un palaišana — tieši šajā secībā -->
   <script defer src="app-osm-gl.js?v=173"></script>
   <script defer src="app-alerts-gl.js?v=170"></script>

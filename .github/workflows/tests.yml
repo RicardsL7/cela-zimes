@@ -5,7 +5,7 @@
 #   js   — node tests/run.js uz Linux UN Windows (rindu beigas / ceļi nedrīkst ietekmēt rezultātu)
 #   sql  — visa datubāzes shēma (supabase/*.sql) tīrā PostgreSQL 16 + drošības scenāriji A01–A04 (tests/run-sql.sh)
 #   map  — kartes dūmu tests ar MapLibre no vendor/ (tests/map-smoke.js, Chromium); A10: arī lapu drošības politika (CSP);
-#          navigācijas aizkave (tests/nav-lag.js), galamērķa meklēšana (tests/search-smoke.js), „Atrast tuvumā” (tests/places-smoke.js),
+#          navigācijas aizkave (tests/nav-lag.js), kartes bīdīšana braucot (tests/gesture-smoke.js), galamērķa meklēšana (tests/search-smoke.js), „Atrast tuvumā” (tests/places-smoke.js),
 #          ārējie serveri nestrādā / „karājas” (tests/outage-smoke.js)
 #          Mapillary neatbild (tests/mly-smoke.js)
 #          teksti mazos ekrānos (tests/ui-fit.js, Z2)
@@ -183,6 +183,8 @@ jobs:
           bash tools/ci-browser.sh          # 21.12 Nr. 25: tikai Chromium atkarības no Ubuntu krātuvēm
       - name: Navigācijas aizkave (02.12.2026) — bulta pret patieso vietu 50 / 90 km/h
         run: node tests/nav-lag.js . "$RUNNER_TEMP/nav-lag" --max-mean-m=15
+      - name: Kartes bīdīšana braucot (3. posms, 25.12.2026) — 20/20 vilcieni ar 1. mēģinājumu, tālummaiņa, atgriešanās 10 s / „Pārskats” 20 s
+        run: node tests/gesture-smoke.js . "$RUNNER_TEMP/gesture"
       - name: Serveri nestrādā / „karājas” (Z11, 10.12.2026) — karte, izvēlne un GPS strādā katrā scenārijā (zināmās kļūmes — KNOWN)
         run: node tests/outage-smoke.js . "$RUNNER_TEMP/outage"
       - name: Mapillary neatbild (A3, 10.12.2026) — zīmju ielāde un stāvēšanas pārbaude neiestrēgst (≤ 8 s)
