@@ -1703,3 +1703,5 @@ html.navigating .demo-btn, html.previewing .demo-btn { display: none; }
   font: 700 14px/1 var(--font-body, system-ui); box-shadow: 0 4px 14px rgba(0, 0, 0, .3); text-align: left; }
 .demo-panel button.on { background: #b45309; }
 html:not(.navigating) .demo-panel { display: none; }
+/* 5. posms: klasiskajā kartē saules režīms un 3D ēkas nav pieejami (mapstyle-gl.js czMapPrefsSync) */
+.set-row.set-off { opacity: .45; }

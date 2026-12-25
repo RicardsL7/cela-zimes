@@ -6,6 +6,8 @@
 const BASEMAP_STYLES = {
   dark:     { label: 'Tumša', url: 'https://tiles.openfreemap.org/styles/dark' },
   light:    { label: 'Vienkārša gaiša', url: 'https://tiles.openfreemap.org/styles/positron' },
+  // 5. posms (25.12.2026): jaunā karte A „Naktszils” / C „saules režīms” — viena bāze abām tēmām (mapstyle-gl.js pārkrāso)
+  liberty:  { label: 'Naktszils', url: 'https://tiles.openfreemap.org/styles/liberty' },
 };
 function normBasemap(choice, prefersDark) {
   if (choice === 'dark' || choice === 'light') return choice;
@@ -96,7 +98,7 @@ async function cachedBasemapStyle(theme, store = (typeof caches !== 'undefined' 
   if (!store) return null;
   try {
     const c = await store.open('cz-tiles-v1');
-    const r = c && await c.match(BASEMAP_STYLES[theme].url);
+    const r = c && await c.match(BASEMAP_STYLES[theme].url);   // theme: dark | light | liberty
     return r && r.ok ? await r.json() : null;
   } catch { return null; }
 }
@@ -115,10 +117,28 @@ async function fetchBasemapStyle(theme, timeoutMs) {
 // Audits 21.12 Nr. 32: tēma mainās pēc saules (theme.js). Bezsaistē pēc saulrieta tumšās tēmas stils nebija saglabāts (dienā
 // skatīta gaišā) → klasiskā OSM karte, kuras flīzes arī nav saglabātas → tumšs ekrāns ar vienu punktu. Abu tēmu flīzes ir tās pašas
 // (/planet), atšķiras tikai stils. Tāpēc: izvēlētā tēma → otra tēma (ja tā ir ierīcē) → tikai tad klasiskā karte.
-async function loadBasemapStyle(choice, timeoutMs = BASEMAP_STYLE_MS) {
+async function loadBasemapStyle(choice, timeoutMs = BASEMAP_STYLE_MS, prefs = (typeof czMapPrefs === 'function' ? czMapPrefs() : { classic: true })) {
+  prefs = prefs || { classic: true };
   const theme = normBasemap(choice);
+  // 5. posms: viens termiņš visai ķēdei. Liberty un vecie stili ir vienā serverī — ja tas neatbild, otrreiz gaidīt pilnu
+  // termiņu nozīmētu 2× ilgāk tukšu ekrānu (outage-smoke „style hang”). Atlikušais laiks → vecais stils; nekā → kešs.
+  const deadline = Date.now() + timeoutMs;
+  // 5. posms: jaunā karte (ja nav izvēlēta „Klasiskā karte”). Bāze — liberty (tā pati abām tēmām: tēmas maiņa un bezsaiste —
+  // no ierīces). Neizdodas — vecais stils (zemāk), tad klasiskā OSM karte.
+  let triedNew = false;
+  if (!prefs.classic && typeof czMapStyle === 'function') {
+    triedNew = true;
+    const opts = { variant: prefs.sun ? 'c' : 'a', mode: theme === 'dark' ? 'night' : 'day', buildings3d: prefs.b3d && !prefs.b3dAuto };
+    let base = null;
+    try { base = await fetchBasemapStyle('liberty', timeoutMs); } catch (err) { console.error('Jaunās kartes stils neielādējās', err); base = await cachedBasemapStyle('liberty'); }
+    let style = null;
+    if (base) try { style = czMapStyle(base, opts); } catch (err) { console.error('Jaunās kartes stils neielādējās', err); }   // pārskats: liberty formāts mainījies → vecais stils
+    if (style) return { theme, style, vector: true, kind: 'new', variant: opts.variant, b3d: opts.buildings3d };
+  }
+  const left = triedNew ? deadline - Date.now() : timeoutMs;
   try {
-    return { theme, style: tuneStyle(await fetchBasemapStyle(theme, timeoutMs), theme), vector: true };
+    if (left < 50) { const own = await cachedBasemapStyle(theme); if (own) return { theme, style: tuneStyle(own, theme), vector: true }; throw new Error('timeout'); }
+    return { theme, style: tuneStyle(await fetchBasemapStyle(theme, left), theme), vector: true };
   } catch (err) {
     console.error('Kartes stils neielādējās', err);
   }
@@ -130,8 +150,13 @@ async function loadBasemapStyle(choice, timeoutMs = BASEMAP_STYLE_MS) {
 // Audits 21.12 Nr. 32: ar internetu otras tēmas stilu, tā ikonas (sprite) un burtus ielādē vienreiz fonā — sw.js tos saglabā
 // (cz-tiles-v1), un bezsaistē pēc tēmas maiņas karte paliek. Flīzes kopīgas — tās neielādē.
 const CZ_BASEMAP_WARM = { done: new Set() };
-async function basemapWarm(theme, net = (typeof fetch === 'function' ? fetch : null)) {
-  const alt = theme === 'dark' ? 'light' : theme === 'light' ? 'dark' : null;
+// 5. posms: jaunajai kartei (kind 'new') abas tēmas zīmē viens stils (liberty — jau saglabāts), bet abus vecos stilus
+// saglabā kā rezervi: bezsaistē bez liberty (vai ar „Klasiskā karte”) karte paliek vektoru, nevis tukša rezerves karte.
+async function basemapWarm(theme, net = (typeof fetch === 'function' ? fetch : null), kind = null) {
+  if (kind === 'new') { const got = []; for (const t of ['dark', 'light']) got.push(...await basemapWarmOne(t, net)); return got; }
+  return basemapWarmOne(theme === 'dark' ? 'light' : theme === 'light' ? 'dark' : null, net);
+}
+async function basemapWarmOne(alt, net) {
   if (!alt || !net || CZ_BASEMAP_WARM.done.has(alt)) return [];
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return [];
   CZ_BASEMAP_WARM.done.add(alt);
@@ -166,7 +191,7 @@ function basemapDownNotice(bm, n = 0) {
 function basemapWarmLater(bm) {
   if (!bm || !bm.vector || typeof basemapWarm !== 'function') return;
   if (!(navigator.serviceWorker && navigator.serviceWorker.controller)) return;   // bez sw.js (Android, pirmā atvēršana) nav kur saglabāt
-  setTimeout(() => { basemapWarm(bm.theme).catch(() => {}); }, 15000);
+  setTimeout(() => { basemapWarm(bm.theme, undefined, bm.kind).catch(() => {}); }, 15000);
 }
 // Audits 21.12 Nr. 32: cik pamatkartes flīžu šim stilam ielādētas. Bez interneta un bez nevienas flīzes — paziņojums saka godīgi,
 // ka karte šai vietai nav saglabāta (pwa.js), nevis „rāda saglabāto karti”.

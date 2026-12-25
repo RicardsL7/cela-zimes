@@ -468,6 +468,11 @@ function czTurnArrowLayers(map, emptyFc) {
       paint: { 'line-color': c.arrowCase, 'line-width': c.arrowCaseW, 'line-opacity': 1 } });
     map.addLayer({ id: id + '-fill', type: 'fill-extrusion', source: id, minzoom: 13,
       paint: { 'fill-extrusion-color': '#ffffff', 'fill-extrusion-height': CZ_ARROW_H, 'fill-extrusion-base': 0, 'fill-extrusion-opacity': 1, 'fill-extrusion-vertical-gradient': true } });
+    // 5. posms (neatkarīgais pārskats): visi fill-extrusion slāņi dala vienu dziļuma buferi — 3D ēka starp kameru un bultu
+    // izgrieza bultas balto ķermeni (palika tikai apmale). Plakana balta kopija ZEM ēku slāņa: ēka (puscaurspīdīga) to
+    // pārklāj, bulta „spīd cauri”; kur ēkas nav, 3D bulta zīmējas pāri — izskats nemainās. Bez 3D ēkām slāņa nav.
+    if (map.getLayer('building-3d')) map.addLayer({ id: id + '-xray', type: 'fill', source: id, minzoom: 13,
+      paint: { 'fill-color': '#ffffff', 'fill-opacity': 1 } }, 'building-3d');
   }
   czArrow.key = null; czArrow.shape = null; czArrow.ring = null; czArrow.finished = new Set();
   if (czArrow.fadeRaf) cancelAnimationFrame(czArrow.fadeRaf);
@@ -491,6 +496,7 @@ function czArrowFade(map) {
     map.setPaintProperty('turn-arrow-ghost-fill', 'fill-extrusion-opacity', k);
     map.setPaintProperty('turn-arrow-ghost-casing', 'line-opacity', k);
     map.setPaintProperty('turn-arrow-ghost-shadow', 'fill-opacity', CZ_ARROW_SHADOW * k);
+    if (map.getLayer('turn-arrow-ghost-xray')) map.setPaintProperty('turn-arrow-ghost-xray', 'fill-opacity', k);
   };
   const step = () => {
     const k = 1 - Math.min(1, (performance.now() - t0) / CZ_ARROW_FADE_MS);
@@ -566,5 +572,5 @@ function czTurnArrowSet(map, geo, route, o) {
   return shape;
 }
 
-if (typeof module !== 'undefined') module.exports = { arrowShape, arrowSpan, arrowMpp, routeCasingPx, arrowProj, arrowResample, arrowDP, arrowFillet,
+if (typeof module !== 'undefined') module.exports = { czTurnArrowLayers, arrowShape, arrowSpan, arrowMpp, routeCasingPx, arrowProj, arrowResample, arrowDP, arrowFillet,
   arrowPolygon, arrowSelfIntersects, arrowUnloop, arrowTurnTotal, arrowUturnAxis, arrowCover, arrowStraightTail, arrowMerge, arrowInside, ROUTE_CASING_STOPS, arrowKeep, arrowStepShows, arrowTrim, arrowTrimS, czRouteZoomWatch, routeSliceM, routeRestMinusSpan, czRouteColors, CZ_ROUTE_THEMES, CZ_ROUTE_WIDTHS };

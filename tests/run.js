@@ -4091,7 +4091,7 @@ test('F18: kartes stila nosaukumi — name:lv / name, ceļu un māju numuri nesk
 // ---------- v121: kartes stili — tikai tumšā (T1) un gaišā (G1); spraudas zīmes ----------
 test('v121: divi kartes stili, zīmes pēc stila, spraudas smaile notikuma vietā', () => {
   const b = require(path.join(__dirname, '..', 'basemap-gl.js'));
-  eq(Object.keys(b.BASEMAP_STYLES).join(), 'dark,light', 'tikai Tumša un Vienkārša gaiša');
+  eq(Object.keys(b.BASEMAP_STYLES).join(), 'dark,light,liberty', 'Tumša un Vienkārša gaiša (klasiskā karte) + liberty — jaunās kartes bāze (5. posms)');
   eq(b.BASEMAP_STYLES.dark.label, 'Tumša'); eq(b.BASEMAP_STYLES.light.label, 'Vienkārša gaiša');
   for (const old of ['auto', 'colorful', 'classic', undefined, 'xyz']) {
     eq(b.normBasemap(old, true), 'dark', String(old) + ' → tumšā (tumšs sistēmas režīms)');
@@ -5341,6 +5341,156 @@ test('25.12: tablete klusumā (tikai iela, bez skaitļiem), sagatavošanās kart
   const dd = fs.readFileSync(path.join(__dirname, '..', 'demo-drive.js'), 'utf8'), ng = fs.readFileSync(path.join(__dirname, '..', 'nav-guide.js'), 'utf8');
   ok(dd.includes("localStorage.setItem('cz.cardSys', next)") && dd.includes('if (czDemo.jam) target = Math.min(target, (4 + Math.random() * 4) / 3.6);'), 'demo: kartīšu sistēmu pārslēdzējs un sastrēgums');
   ok(ng.includes("if (typeof czIsPreview === 'function' && czIsPreview()) {\n      if (!navCardSys.urlRead) {"), 'variantus var mainīt tikai preview (lietotnē — default); ?cards= nolasa vienreiz (demo pārslēdzējs strādā)');
+});
+// ---------- Vizuālā pārveide, 5. posms (25.12.2026): karte A „Naktszils”, saules režīms, 3D ēkas, klasiskā karte ----------
+test('5. posms: jaunā karte — A naktī / dienā, C saules režīms, POI, nosaukumi lietotāja valodā, 3D ēkas zemas un caurspīdīgas', () => {
+  const M = require('../mapstyle-gl.js');
+  // Mazs liberty fragments (tie paši slāņu nosaukumi un avots „openmaptiles”)
+  const base = { version: 8, sources: { openmaptiles: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' }, ne2_shaded: { type: 'raster', tiles: ['x'] } }, layers: [
+    { id: 'background', type: 'background', paint: { 'background-color': '#f8f4f0' } },
+    { id: 'ne2-shaded', type: 'raster', source: 'ne2_shaded' },
+    { id: 'park', type: 'fill', source: 'openmaptiles', 'source-layer': 'park', paint: {} },
+    { id: 'water', type: 'fill', source: 'openmaptiles', 'source-layer': 'water', paint: {} },
+    { id: 'building', type: 'fill', source: 'openmaptiles', 'source-layer': 'building', maxzoom: 14, paint: {} },
+    { id: 'building-3d', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 14, paint: { 'fill-extrusion-height': ['get', 'render_height'], 'fill-extrusion-opacity': 0.8 } },
+    { id: 'road_trunk_primary', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', paint: { 'line-width': ['interpolate', ['exponential', 1.2], ['zoom'], 5, 0.4, 20, 18] } },
+    { id: 'road_trunk_primary_casing', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', paint: { 'line-width': 2 } },
+    { id: 'road_motorway', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', paint: { 'line-width': 4 } },
+    { id: 'highway-name-major', type: 'symbol', source: 'openmaptiles', 'source-layer': 'transportation_name', layout: { 'text-field': '{name:latin}' }, paint: {} },
+    { id: 'poi_r1', type: 'symbol', source: 'openmaptiles', 'source-layer': 'poi', layout: { 'text-field': ['get', 'name_en'] }, filter: ['==', ['get', 'rank'], 1], paint: {} },
+    { id: 'label_city', type: 'symbol', source: 'openmaptiles', 'source-layer': 'place', layout: { 'text-field': '{name_en}' }, paint: {} },
+    { id: 'road_area_pattern', type: 'fill', source: 'openmaptiles', 'source-layer': 'transportation', paint: { 'fill-pattern': 'pedestrian_polygon' } },
+    { id: 'landcover_wetland', type: 'fill', source: 'openmaptiles', 'source-layer': 'landcover', paint: { 'fill-pattern': 'wetland_bg_11' } },
+  ] };
+  const lbl = ['coalesce', ['get', 'name:lv'], ['get', 'name']];
+  const n = M.czMapStyle(base, { variant: 'a', mode: 'night', buildings3d: true, label: lbl }), d = M.czMapStyle(base, { variant: 'a', mode: 'day', buildings3d: false, label: lbl });
+  const L = (st, id) => st.layers.find(l => l.id === id);
+  eq(L(n, 'background').paint['background-color'], M.CZ_MAP_PALETTES.a.night.bg, 'A naktī — tumši zils');
+  eq(L(d, 'background').paint['background-color'], M.CZ_MAP_PALETTES.a.day.bg, 'A dienā — vēss, tīrs');
+  ok(!n.layers.some(l => l.type === 'raster') && !n.sources.ne2_shaded && n.sources.openmaptiles, 'bez reljefa ēnojuma; avots openmaptiles (roads-gl.js u. c. kā līdz šim)');
+  ok(!L(n, 'building').maxzoom, 'plakanās mājas — arī pietuvinot');
+  const b3 = L(n, 'building-3d');
+  ok(b3 && b3.minzoom >= 15 && b3.paint['fill-extrusion-opacity'] <= 0.6 && JSON.stringify(b3.paint['fill-extrusion-height']).includes('"min",28'), '3D ēkas: zemas (≤ 28 m, × 0,45), daļēji caurspīdīgas, tikai tuvu');
+  ok(!L(d, 'building-3d'), 'izslēgtas — slāņa nav (ātrāk)');
+  ok(JSON.stringify(L(n, 'highway-name-major').layout['text-field']) === JSON.stringify(lbl) && JSON.stringify(L(n, 'label_city').layout['text-field']) === JSON.stringify(lbl), 'nosaukumi lietotāja valodā (nevis angliski)');
+  ok(JSON.stringify(L(n, 'poi_r1').filter).includes('"fuel"') && L(n, 'poi_r1').minzoom >= 15, 'POI — tikai noderīgie (degviela, stāvvietas, veikali…), pietuvinot');
+  ok(L(n, 'road_trunk_primary').paint['line-width'][4] > 0.4 && L(n, 'road_trunk_primary').paint['line-width'][6] > 18, 'ceļi platāki (karte nav „tukša”)');
+  ok(!L(n, 'road_area_pattern').paint['fill-pattern'] && !L(n, 'landcover_wetland').paint['fill-pattern'], 'gājēju laukumi un purvi — bez gaišās svītrotās faktūras (naktī žilbina)');
+  const c = M.czMapStyle(base, { variant: 'c', mode: 'day', label: lbl });
+  eq(L(c, 'background').paint['background-color'], '#ffffff', 'C saules režīms — balts, maksimāls kontrasts');
+  // Kontrasti: nosaukumi pret fonu; maršruta līnija (tonis 1) pret galvenajiem ceļiem naktī (pārskats: agrāk 1,2 : 1)
+  const lum = h => { const q = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(x => (x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4))); return 0.2126 * q[0] + 0.7152 * q[1] + 0.0722 * q[2]; };
+  const R = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+  for (const v of ['a', 'c']) for (const mode of ['night', 'day']) {
+    const P = M.CZ_MAP_PALETTES[v][mode];
+    ok(R(P.label, P.bg) >= 7 && R(P.road, P.bg) >= 7, v + ' ' + mode + ': nosaukumi ≥ 7 : 1');
+    ok(R(P.poi, P.bg) >= 4.5, v + ' ' + mode + ': POI ≥ 4,5 : 1');
+  }
+  const A = require('../nav-arrow.js'), line = A.CZ_ROUTE_THEMES[1].night.line, PN = M.CZ_MAP_PALETTES.a.night;
+  ok(R(line, PN.pri) >= 1.8 && R(line, PN.sec) >= 1.8 && R(line, PN.bg) >= 4.5, 'naktī maršruts skaidri atšķiras no galvenajiem ceļiem (' + R(line, PN.pri).toFixed(2) + ' : 1)');
+  ok(R(M.CZ_MAP_PALETTES.c.day.minCase, '#ffffff') >= 3 && R(M.CZ_MAP_PALETTES.a.day.secCase, M.CZ_MAP_PALETTES.a.day.bg) >= 2.5, 'dienā ceļu malas redzamas saulē');
+  // Neatkarīgais pārskats: saules režīmā naktī maršruts saplūda ar galvenajiem ceļiem (1,40 : 1)
+  const PC = M.CZ_MAP_PALETTES.c.night;
+  ok(['pri', 'sec', 'mw'].every(k => R(line, PC[k]) >= 1.8), 'saules režīms naktī: maršruts atšķiras no galvenajiem ceļiem (' + ['pri', 'sec', 'mw'].map(k => R(line, PC[k]).toFixed(2)).join(' / ') + ')');
+  ok(R(M.CZ_MAP_PALETTES.a.night.water, M.CZ_MAP_PALETTES.a.night.res) >= 1.25, 'naktī Daugava redzama (' + R(M.CZ_MAP_PALETTES.a.night.water, M.CZ_MAP_PALETTES.a.night.res).toFixed(2) + ')');
+  // Īstais liberty stils (tests/fixtures/map/liberty-layers.json): katrs slānis pārkrāsots (izņ. ceļu numuru vairogi) —
+  // pārskats atrada spilgti dzeltenas smiltis (Jūrmala), gaišu ledu un baltu pieturu oreolu nakts kartē
+  const FX = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'map', 'liberty-layers.json'), 'utf8')).layers;
+  const lib = { version: 8, sources: { openmaptiles: { type: 'vector' }, ne2_shaded: { type: 'raster' } }, layers: FX.map(([id, type, sl, paint, tf]) => Object.assign({ id, type, paint: JSON.parse(JSON.stringify(paint)) }, sl ? { 'source-layer': sl } : {}, tf ? { layout: { 'text-field': ['get', 'name'] } } : {})) };
+  for (const [v, mode] of [['a', 'night'], ['a', 'day'], ['c', 'night'], ['c', 'day']]) {
+    const st = M.czMapStyle(lib, { variant: v, mode, buildings3d: true, label: lbl }), byId = Object.fromEntries(FX.map(x => [x[0], x[3]]));
+    const same = st.layers.filter(l => Object.keys(byId[l.id]).length && Object.keys(byId[l.id]).every(k => JSON.stringify(l.paint[k]) === JSON.stringify(byId[l.id][k])) && !/pattern/.test(Object.keys(byId[l.id]).join()) && l.paint['line-opacity'] !== 0).map(l => l.id);
+    eq(same.join(','), '', v + ' ' + mode + ': visi liberty slāņi pārkrāsoti');
+    ok(!st.layers.some(l => l.paint && l.paint['fill-pattern']) && !st.layers.some(l => l.type === 'raster'), v + ' ' + mode + ': bez faktūrām un reljefa');
+    const P = M.CZ_MAP_PALETTES[v][mode];
+    eq(L(st, 'landcover_sand').paint['fill-color'], P.res, v + ' ' + mode + ': smiltis kā apbūve');
+    eq(L(st, 'poi_transit').paint['text-halo-color'], P.poiHalo, v + ' ' + mode + ': pieturu oreols pēc paletes');
+  }
+});
+testLate('5. posms: iestatījumi — saules režīms, 3D ēkas (noklusējums: ieslēgtas; lēnā telefonā izslēdzas pašas), klasiskā karte; ielāde', async () => {
+  const M = require('../mapstyle-gl.js');
+  const ls = o => ({ getItem: k => (k in o ? o[k] : null) });
+  eq(JSON.stringify(M.czMapPrefs(ls({}))), JSON.stringify({ classic: false, sun: false, b3d: true, b3dAuto: false }), 'noklusējums: jaunā karte A, 3D ēkas ieslēgtas');
+  eq(M.czMapPrefs(ls({ 'cz.mapSun': 'true', 'cz.map3d': 'false', 'cz.mapClassic': 'true' })).classic, true, 'klasiskā karte');
+  // Lēns telefons: mediāna > 40 ms (< 25 kadri/s); iPhone taupīšanas režīms (33 ms) — nav lēns
+  ok(M.czB3dSlow(Array(100).fill(55)) && !M.czB3dSlow(Array(100).fill(33.4)) && !M.czB3dSlow(Array(30).fill(80)), 'lēns tikai ilgstoši < 25 kadri/s');
+  // loadBasemapStyle: jaunā karte no liberty; klasiskā — vecais stils; liberty nav — vecais stils (nevis tukšs ekrāns)
+  const B = require('../basemap-gl.js'), f0 = global.fetch, e0 = console.error;
+  global.czMapStyle = M.czMapStyle; console.error = () => {};
+  const asked = [];
+  global.fetch = async u => { asked.push(u); return { ok: true, json: async () => ({ version: 8, sources: {}, layers: [{ id: 'background', type: 'background', paint: {} }, { id: 'building-3d', type: 'fill-extrusion', paint: {} }] }) }; };
+  try {
+    let bm = await B.loadBasemapStyle('dark', 1000, { classic: false, sun: false, b3d: true, b3dAuto: false });
+    ok(bm.kind === 'new' && bm.variant === 'a' && asked.pop().endsWith('/styles/liberty') && bm.style.layers.some(l => l.id === 'building-3d'), 'naktī — A no liberty, ar 3D ēkām');
+    eq(bm.style.layers[0].paint['background-color'], M.CZ_MAP_PALETTES.a.night.bg);
+    bm = await B.loadBasemapStyle('light', 1000, { classic: false, sun: true, b3d: true, b3dAuto: true });
+    ok(bm.variant === 'c' && !bm.style.layers.some(l => l.id === 'building-3d') && bm.style.layers[0].paint['background-color'] === '#ffffff', 'saules režīms dienā; automātiski izslēgtas 3D ēkas nav');
+    bm = await B.loadBasemapStyle('dark', 1000, { classic: true });
+    ok(bm.kind !== 'new' && asked.pop().endsWith('/styles/dark'), 'klasiskā karte — vecais tumšais stils');
+    global.fetch = async u => { asked.push(u); if (u.endsWith('/liberty')) throw new Error('x'); return { ok: true, json: async () => ({ version: 8, sources: {}, layers: [] }) }; };
+    bm = await B.loadBasemapStyle('dark', 1000, { classic: false, sun: false, b3d: true });
+    ok(bm.vector && bm.kind !== 'new', 'liberty neielādējas — vecais stils (karte nav tukša)');
+    // CI outage-smoke „style hang”: serveris neatbild → viens termiņš visai ķēdei (nevis liberty 8 s + vecais 8 s)
+    global.fetch = (u, o) => new Promise((_, rej) => { asked.push(u); if (o && o.signal) o.signal.addEventListener('abort', () => rej(new Error('abort'))); });
+    const t0 = Date.now();
+    bm = await B.loadBasemapStyle('dark', 300, { classic: false, sun: false, b3d: true });
+    const took = Date.now() - t0;
+    ok(took < 500 && bm.theme === 'classic', 'serveris neatbild — rezerves karte pēc viena termiņa (' + took + ' ms)');
+    // Offline-smoke Nr. 32: jaunajai kartei fonā saglabā abus vecos stilus (rezerve bezsaistē un „Klasiskā karte”)
+    asked.length = 0; B.CZ_BASEMAP_WARM.done.clear();
+    const nav0 = global.navigator;
+    global.fetch = async u => { asked.push(u); return { ok: true, json: async () => ({ version: 8, sources: {}, layers: [] }) }; };
+    try { Object.defineProperty(global, 'navigator', { value: { onLine: true }, configurable: true, writable: true }); } catch (e) {}
+    await B.basemapWarm('dark', global.fetch, 'new');
+    ok(asked.includes(B.BASEMAP_STYLES.dark.url) && asked.includes(B.BASEMAP_STYLES.light.url), 'jaunā karte: abi vecie stili saglabāti fonā');
+    try { Object.defineProperty(global, 'navigator', { value: nav0, configurable: true, writable: true }); } catch (e) {}
+    B.CZ_BASEMAP_WARM.done.clear();
+    // Pārskats: liberty formāts mainījies (czMapStyle met kļūdu) → vecais stils, nevis tukša karte
+    global.fetch = async u => { asked.push(u); return { ok: true, json: async () => (u.endsWith('/liberty') ? { version: 8, layers: null } : { version: 8, sources: {}, layers: [] }) }; };
+    bm = await B.loadBasemapStyle('dark', 1000, { classic: false, sun: false, b3d: true });
+    ok(bm.vector && bm.kind !== 'new', 'liberty bojāts — vecais stils');
+  } finally { global.fetch = f0; console.error = e0; delete global.czMapStyle; }
+  // Pārskats: bloķēta krātuve — jau `localStorage` nolasīšana met SecurityError; karte tomēr ielādējas (noklusējumi)
+  const lsDesc = Object.getOwnPropertyDescriptor(global, 'localStorage');
+  Object.defineProperty(global, 'localStorage', { configurable: true, get() { throw new Error('SecurityError'); } });
+  try {
+    eq(JSON.stringify(M.czMapPrefs()), JSON.stringify({ classic: false, sun: false, b3d: true, b3dAuto: false }), 'bloķēta krātuve — noklusējumi, nevis kļūda');
+  } finally { if (lsDesc) Object.defineProperty(global, 'localStorage', lsDesc); else delete global.localStorage; }
+  // Pārskats: automātiski izslēdzot, slēdzis „3D ēkas” rāda „izslēgts”; mērīšana nenotiek bez navigācijas (akumulators)
+  const g0 = { map: global.map, state: global.state, document: global.document, raf: global.requestAnimationFrame, si: global.setInterval, toast: global.czToast };
+  const sw = { checked: true }, store = {}, vis = {};
+  let rafN = 0, tickFn = null;
+  try {
+    global.document = { getElementById: id => (id === 'map3d' ? sw : null), hidden: false };
+    global.map = { getLayer: () => true, getLayoutProperty: () => vis.v || 'visible', setLayoutProperty: (l, k, v) => { vis.v = v; }, getZoom: () => 16.5 };
+    global.state = { nav: { active: false } };
+    global.requestAnimationFrame = () => { rafN++; return 1; };
+    global.setInterval = f => { tickFn = f; return 7; };
+    global.czToast = () => {};
+    const ls0 = Object.getOwnPropertyDescriptor(global, 'localStorage');
+    Object.defineProperty(global, 'localStorage', { configurable: true, value: { setItem: (k, v) => { store[k] = v; }, getItem: k => store[k] ?? null } });
+    try {
+      M.czB3d.tick = 0; M.czB3d.raf = 0;
+      M.czB3dWatch(); tickFn(); tickFn();
+      eq(rafN, 0, 'bez navigācijas — kadri netiek skaitīti');
+      global.state.nav.active = true; global.map.getZoom = () => 12; tickFn();
+      eq(rafN, 0, 'tālu (ēku nav) — netiek skaitīti');
+      global.map.getZoom = () => 16.5; tickFn();
+      eq(rafN, 1, 'navigācijā ar redzamām 3D ēkām — mēra');
+      M.czB3dOff();
+      ok(sw.checked === false && vis.v === 'none' && store['cz.map3dAuto'] === 'true', 'automātiski izslēgts: ēkas paslēptas, slēdzis rāda „izslēgts”');
+    } finally { if (ls0) Object.defineProperty(global, 'localStorage', ls0); else delete global.localStorage; M.czB3d.tick = 0; M.czB3d.raf = 0; }
+  } finally { global.map = g0.map; global.state = g0.state; global.document = g0.document; global.requestAnimationFrame = g0.raf; global.setInterval = g0.si; global.czToast = g0.toast; }
+  // Pārskats: 3D ēkas (kopējs dziļuma buferis) izgrieza 3D bultas balto ķermeni → plakana kopija ZEM ēku slāņa (spīd cauri)
+  const NA = require('../nav-arrow.js'), added = [];
+  const fakeMap = b3 => ({ _czZoomWatch: true, addSource() {}, addLayer(l, before) { added.push([l.id, before]); }, getLayer: id => (id === 'building-3d' ? b3 : false), getSource: () => null });
+  NA.czTurnArrowLayers(fakeMap(true), { type: 'FeatureCollection', features: [] });
+  ok(added.some(([id, b]) => id === 'turn-arrow-xray' && b === 'building-3d') && added.some(([id, b]) => id === 'turn-arrow-ghost-xray' && b === 'building-3d'), 'ar 3D ēkām — bultas plakanā kopija zem ēkām');
+  added.length = 0; NA.czTurnArrowLayers(fakeMap(false), { type: 'FeatureCollection', features: [] });
+  ok(!added.some(([id]) => /xray/.test(id)), 'bez 3D ēkām (klasiskā karte) — nekā jauna');
+  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  ok(html.includes('id="mapSun" class="switch">') && html.includes('id="map3d" class="switch" checked>') && html.includes('id="mapClassic" class="switch">'), 'iestatījumos — trīs slēdži (3D ēkas pēc noklusējuma ieslēgtas)');
+  ok(html.indexOf('mapstyle-gl.js') < html.indexOf('basemap-gl.js'), 'mapstyle-gl.js pirms basemap-gl.js');
 });
 // ---------- Vizuālā pārveide, 1. posms (24.12.2026): manevra bulta, maršruta līnija, braucēja bultiņa ----------
 test('1. posms: manevra bulta — viens daudzstūris; nekrusto sevi; nosedz maršrutu; nekad pāri nākamajam manevram (Rīgas OSRM fragmenti)', () => {

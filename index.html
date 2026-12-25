@@ -10,8 +10,8 @@
   <script src="guard.js?v=151"></script>
   <script src="errlog.js?v=167"></script>
   <!-- B20: valodas — i18n.js ielādē vajadzīgo vārdnīcu (šie tagi netiek izpildīti, tikai norāda failu un versiju) -->
-  <script type="text/x-cz-i18n" data-lang="en" src="i18n-en.js?v=30"></script>
-  <script type="text/x-cz-i18n" data-lang="ru" src="i18n-ru.js?v=30"></script>
+  <script type="text/x-cz-i18n" data-lang="en" src="i18n-en.js?v=31"></script>
+  <script type="text/x-cz-i18n" data-lang="ru" src="i18n-ru.js?v=31"></script>
   <script src="i18n.js?v=3"></script>
   <!-- Gaišs / tumšs pēc saules (theme.js) — pirms CSS, lai naktī lapa uzreiz ir tumša -->
   <script src="theme.js?v=1"></script>
@@ -23,7 +23,7 @@
   <link rel="icon" href="icons/icon-192.png" sizes="192x192">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="vendor/maplibre-gl-6.15.0/maplibre-gl.css">
-  <link rel="stylesheet" href="style-gl.css?v=192">
+  <link rel="stylesheet" href="style-gl.css?v=193">
 </head>
 <body>
   <div id="map" aria-label="Karte"></div>
@@ -498,6 +498,24 @@
           <input type="checkbox" id="autoZoom" class="switch" checked>
         </label>
       </div>
+      <!-- 5. posms (25.12.2026): jaunā karte — saules režīms, 3D ēkas, klasiskā karte (mapstyle-gl.js) -->
+      <div class="set-group">
+        <label class="set-row">
+          <svg class="set-ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span class="set-txt"><b>Saules režīms</b><small>Lielāks kontrasts — karte labi redzama spilgtā saulē</small></span>
+          <input type="checkbox" id="mapSun" class="switch">
+        </label>
+        <label class="set-row">
+          <svg class="set-ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M4 20V9l5-3 5 3v11M14 20v-7l3-2 3 2v7M3 20h18M7 12h4M7 15.5h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+          <span class="set-txt"><b>3D ēkas</b><small>Zemas un daļēji caurspīdīgas; lēnā telefonā izslēdzas pašas</small></span>
+          <input type="checkbox" id="map3d" class="switch" checked>
+        </label>
+        <label class="set-row">
+          <svg class="set-ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5Z M9 4v13.5M15 6.5V20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+          <span class="set-txt"><b>Klasiskā karte</b><small>Iepriekšējais kartes izskats (pagaidām — nākamajā versijā tiks noņemts)</small></span>
+          <input type="checkbox" id="mapClassic" class="switch">
+        </label>
+      </div>
       <div class="set-group">
       <div class="set-row set-stack arrow-row">
         <div class="set-line"><svg class="set-ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3 19 20l-7-4-7 4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="set-txt"><b>Bultas krāsa</b></span></div>
@@ -692,13 +710,14 @@
   <script defer src="signs.js?v=94"></script>
   <script defer src="mapillary.js?v=164"></script>
   <script defer src="roads-gl.js?v=94"></script>
-  <script defer src="basemap-gl.js?v=123"></script>
+  <script defer src="mapstyle-gl.js?v=2"></script>
+  <script defer src="basemap-gl.js?v=125"></script>
   <script defer src="speedlimit.js?v=129"></script>
   <script defer src="signs-gl.js?v=152"></script>
   <script defer src="nav.js?v=165"></script>
   <script defer src="nav-guide.js?v=8"></script>
   <script defer src="nav-banner.js?v=4"></script>
-  <script defer src="nav-arrow.js?v=7"></script>
+  <script defer src="nav-arrow.js?v=8"></script>
   <script defer src="me-puck.js?v=4"></script>
   <script defer src="demo-drive.js?v=4"></script>
   <script defer src="nav-alerts.js?v=1"></script>
