@@ -134,52 +134,90 @@ h2[tabindex="-1"]:focus, .gr-dlg-t[tabindex="-1"]:focus { outline: none; }
 .results span.r-sub { color: var(--muted); font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .results .empty { color: var(--muted); font-size: 14px; padding: 10px 12px; }
 
-/* ---- Pagrieziena josla ---- */
+/* ---- Pagrieziena josla — 2. posms (25.12.2026): kartīte C (īpašnieka izvēle) ----
+   Gaiša dienā / tumša naktī (data-theme), ikona zaļā kvadrātā; attālums ≥ 32 px, iela ≥ 24 px, „Pēc tam” 17 px; ~100 px augsta.
+   Kontrasts (tests/run.js): galvenais teksts ≥ 7 : 1, pārējais ≥ 4,5 : 1, ikona baltā uz zaļā ≥ 4,5 : 1 (saulē). */
+:root { --nb-bg: #ffffff; --nb-fg: #111827; --nb-fg2: #374151; --nb-line: rgba(17, 24, 39, .12); --nb-ico: #15803d;
+  --nb-lane-bg: #eef2f6; --nb-lane-on: #111827; --nb-lane-off: rgba(17, 24, 39, .3); }
+:root[data-theme="dark"] { --nb-bg: rgba(17, 22, 30, .96); --nb-fg: #ffffff; --nb-fg2: rgba(255, 255, 255, .78); --nb-line: rgba(255, 255, 255, .1);
+  --nb-ico: #15803d; --nb-lane-bg: #0b0f15; --nb-lane-on: #ffffff; --nb-lane-off: rgba(255, 255, 255, .3); }
 .nav-banner {
   position: fixed; z-index: 11;
-  top: calc(env(safe-area-inset-top, 0px) + 10px);
-  left: 10px; right: 10px; max-width: 540px; margin-inline: auto;
-  display: flex; align-items: center; gap: 14px;
-  padding: 12px 16px 12px 12px; border-radius: 20px;
-  background: var(--nav-bg); color: var(--nav-fg);
-  box-shadow: 0 10px 28px rgba(10, 25, 50, .35);
-  animation: slide-down .35s cubic-bezier(.2, .9, .3, 1.2);
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  left: 8px; right: 8px; max-width: 540px; margin-inline: auto;
+  display: flex; flex-direction: column;
+  border-radius: 22px; overflow: hidden;
+  background: var(--nb-bg); color: var(--nb-fg);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, .28);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  animation: slide-down .38s cubic-bezier(.2, .8, .2, 1);
+  transition: opacity .26s ease, transform .38s cubic-bezier(.2, .8, .2, 1);
 }
 @keyframes slide-down { from { transform: translateY(-120%); opacity: 0; } }
+.nav-main { display: flex; align-items: center; gap: 14px; padding: 12px 16px 12px 12px; min-width: 0; }
 .nav-icon {
-  flex: none; width: 64px; height: 64px; border-radius: 16px;
-  background: rgba(255, 255, 255, .12); display: grid; place-items: center; color: #fff;
+  flex: none; width: 60px; height: 60px; border-radius: 16px; padding: 8px;
+  background: var(--nb-ico); color: #fff; display: grid; place-items: center;
+  transition: width .3s cubic-bezier(.2, .8, .2, 1), height .3s cubic-bezier(.2, .8, .2, 1), border-radius .3s;
 }
-.nav-icon svg { width: 46px; height: 46px; }
-.nav-text { min-width: 0; }
-.nav-dist { font: 700 34px/1 var(--font-sign); letter-spacing: .01em; font-variant-numeric: tabular-nums; }
-.nav-instr { font: 600 17px/1.25 var(--font-body); margin-top: 4px; overflow-wrap: anywhere; opacity: .95; }
-/* 02.12.2026: posmi — tālu (mierīgi, mazāk), 1. brīdinājums (parasti), 2. (lielāks), „Tagad” (izcelts) */
-.nav-banner { transition: padding .25s, background-color .25s, box-shadow .25s; }
-.nav-banner.nav-far { padding: 8px 14px 8px 10px; background: color-mix(in srgb, var(--nav-bg) 82%, #000); box-shadow: 0 6px 16px rgba(10, 25, 50, .25); }
-.nav-banner.nav-far .nav-icon { width: 48px; height: 48px; border-radius: 12px; }
-.nav-banner.nav-far .nav-icon svg { width: 34px; height: 34px; }
-.nav-banner.nav-far .nav-dist { font-size: 24px; }
-.nav-banner.nav-far .nav-instr { font-size: 15px; opacity: .85; }
-.nav-then { margin-top: 3px; font: 500 13px/1.25 var(--font-body); opacity: .75; overflow-wrap: anywhere; }
-.nav-then-l { font-weight: 700; }
-.nav-banner.nav-turnIn .nav-icon, .nav-banner.nav-now .nav-icon { width: 72px; height: 72px; }
-.nav-banner.nav-turnIn .nav-icon svg, .nav-banner.nav-now .nav-icon svg { width: 54px; height: 54px; }
-.nav-banner.nav-turnIn .nav-dist { font-size: 40px; }
-.nav-banner.nav-turnIn .nav-instr, .nav-banner.nav-now .nav-instr { font-size: 19px; font-weight: 700; }
-.nav-banner.nav-now { background: #1f8a3b; box-shadow: 0 10px 30px rgba(31, 138, 59, .45); }
-.nav-banner.nav-now .nav-dist { font-size: 40px; }
+.nav-icon svg { width: 44px; height: 44px; display: block; transition: width .3s, height .3s; }
+/* 25.12.2026: sagatavošanās — maza kartīte (ikona + iela, bez skaitļa); darbība — pilna */
+.nav-banner.nb-prep .nav-main { padding-block: 8px; }
+.nav-banner.nb-prep .nav-icon { width: 48px; height: 48px; border-radius: 13px; padding: 6px; }
+.nav-banner.nb-prep .nav-icon svg { width: 36px; height: 36px; }
+.nav-text { min-width: 0; flex: 1; }
+.nav-dist { font: 800 34px/1 var(--font-sign); letter-spacing: .01em; font-variant-numeric: tabular-nums;
+  max-height: 40px; overflow: hidden; transition: max-height .3s cubic-bezier(.2, .8, .2, 1), opacity .26s ease; }
+.nav-banner.nb-nodist .nav-dist { max-height: 0; opacity: 0; }
+.nav-instr { font: 700 24px/1.15 var(--font-body); margin-top: 3px; overflow: hidden; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.nav-banner.nb-nodist .nav-instr { margin-top: 0; }
+/* „Tagad” (fāze now): skaitlis paliek, ikona īsi pulsē (balss lietotnē nav) */
+.nav-banner.nav-pulse .nav-icon { animation: nb-pulse .9s cubic-bezier(.2, .8, .2, 1) 2; }
+@keyframes nb-pulse { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.12); box-shadow: 0 0 0 8px color-mix(in srgb, var(--nb-ico) 30%, transparent); } }
+/* Joslas (OSRM intersections[].lanes): derīgās — pilnā krāsā, pārējās blāvas */
+.nav-lanes { display: flex; justify-content: center; gap: 2px; padding: 6px 10px; background: var(--nb-lane-bg); }
+.nav-lanes .lane { width: 40px; height: 36px; display: grid; place-items: center; color: var(--nb-lane-off); }
+.nav-lanes .lane + .lane { border-left: 2px dashed var(--nb-line); }
+.nav-lanes .lane.ok { color: var(--nb-lane-on); }
+.nav-lanes .lane svg { width: 30px; height: 30px; }
+/* „Pēc tam ↱ …” — nākamais manevrs tuvu */
+.nav-then { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-top: 1px solid var(--nb-line);
+  font: 600 17px/1.2 var(--font-body); color: var(--nb-fg2); min-width: 0; }
+.nav-then-l { font-weight: 700; flex: none; }
+.nav-then-i { flex: none; width: 24px; height: 24px; color: var(--nb-fg); }
+.nav-then-i svg { width: 24px; height: 24px; display: block; }
+.nav-then-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 05.12.2026: ikdienā logs nav redzams — izgaist / parādās maigi (nav-guide.js navBannerVisible) */
-.nav-banner { transition: padding .25s, background-color .25s, box-shadow .25s, opacity .6s ease, transform .6s ease; }
-.nav-banner.nav-gone { opacity: 0; transform: translateY(-16px); pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .nav-banner { transition: none; } }
+/* 25.12.2026: kartīte „izplešas” no tabletes (augšā vidū) un saraujas atpakaļ tajā */
+.nav-banner { transform-origin: 50% 0; }
+.nav-banner.nav-gone { opacity: 0; transform: translateY(-4px) scale(.55, .45); pointer-events: none; }
+/* Tablete klusumā: pašreizējās ielas nosaukums — mazs, smalks, nekas nemainās */
+.nav-pill { position: fixed; z-index: 10; top: calc(env(safe-area-inset-top, 0px) + 10px); left: 50%; max-width: min(78vw, 420px);
+  padding: 7px 16px; border-radius: 999px; background: var(--nb-bg); color: var(--nb-fg); box-shadow: 0 4px 14px rgba(0, 0, 0, .22);
+  font: 700 16px/1.25 var(--font-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  opacity: 0; transform: translate(-50%, -6px) scale(.92); pointer-events: none;
+  transition: opacity .26s ease, transform .38s cubic-bezier(.2, .8, .2, 1); }
+.nav-pill.on { opacity: .96; transform: translate(-50%, 0) scale(1); }
+html:not(.navigating) .nav-pill { display: none; }
+html.navigating.nav-ban-off.nav-pill-on .next-sign { top: calc(env(safe-area-inset-top, 0px) + 56px); }   /* brīdinājums zem tabletes */
+html.navigating.nav-pill-sys .street-box { visibility: hidden; }   /* ar tableti iela ir augšā — apakšā nedublē (visu braucienu, nemirgo) */
+@media (prefers-reduced-motion: reduce) {
+  .nav-banner { animation: none; transition: opacity .12s linear; }
+  .nav-banner.nav-gone { transform: none; }
+  .nav-pill, .nav-icon, .nav-icon svg, .nav-dist { transition: opacity .12s linear; }
+  .nav-pill.on { transform: translate(-50%, 0); }
+  .nav-banner.nav-pulse .nav-icon { animation: none; }
+}
+/* Iela apakšējā joslā: nav nosaukuma — lauks tukšs, bet vieta paliek (josla nelēkā) */
+.street-box.street-empty { visibility: hidden; }
 /* GPS aizkaves rādītājs (tikai preview) */
 .nav-lag { position: fixed; z-index: 40; left: 8px; bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); padding: 3px 8px; border-radius: 8px;
   background: rgba(0, 0, 0, .7); color: #9ff59f; font: 600 12px/1.3 ui-monospace, monospace; pointer-events: none; }
 
 /* ---- Nākamā zīme / brīdinājuma logs ---- */
 html.navigating.nav-ban-off .next-sign { top: calc(env(safe-area-inset-top, 0px) + 10px); }   /* pagrieziena loga nav — logs augšā */
-html.navigating.nav-then-on:not(.nav-ban-off) .next-sign { top: calc(env(safe-area-inset-top, 0px) + 130px); }
+html.navigating:not(.nav-ban-off) .next-sign { top: max(calc(env(safe-area-inset-top, 0px) + 108px), calc(var(--nav-ban-b, 100px) + 10px)); }   /* 2. posms: zem kartītes (augstums mainās — joslas, „Pēc tam”) */
 .next-sign { transition: top .4s ease, opacity .6s ease, background-color .3s, color .3s; }
 .next-sign.ns-gone { opacity: 0; pointer-events: none; }
 .next-sign.ns-over { background: #c62828; color: #fff; box-shadow: 0 10px 28px rgba(198, 40, 40, .45); }
@@ -298,7 +336,8 @@ html.navigating.nav-then-on:not(.nav-ban-off) .next-sign { top: calc(env(safe-ar
   transition: top .3s ease;
 }
 .fab svg { width: 21px; height: 21px; }
-.navigating .fab-stack { top: calc(env(safe-area-inset-top, 0px) + 112px); }
+.navigating .fab-stack { top: calc(env(safe-area-inset-top, 0px) + 112px); transition: top .3s ease; }
+html.navigating:not(.nav-ban-off) .fab-stack { top: max(calc(env(safe-area-inset-top, 0px) + 112px), calc(var(--nav-ban-b, 100px) + 10px)); }   /* 2. posms: sānu pogas zem kartītes */
 .fab {
   width: 52px; padding: 7px 0 5px; border: 0; border-radius: 15px;
   background: var(--panel); box-shadow: var(--shadow); color: var(--accent);
@@ -1582,6 +1621,13 @@ html:has(#results:not([hidden])) #limitBadge, html:has(#results:not([hidden])) .
   .topbar { left: var(--side-l); right: auto; width: var(--side-w); max-width: none; margin: 0; top: calc(env(safe-area-inset-top, 0px) + 8px); }
   .nav-banner { left: var(--side-l); right: auto; width: var(--side-w); max-width: none; margin: 0; top: calc(env(safe-area-inset-top, 0px) + 8px); }
   .next-sign { left: calc(var(--side-l) + var(--side-w) + 12px); top: calc(env(safe-area-inset-top, 0px) + 8px); max-width: min(300px, calc(100vw - var(--side-w) - 120px)); }
+  /* 2. posms: ainavā kartīte kreisajā kolonnā — brīdinājums un sānu pogas blakus, nevis zem tās */
+  html.navigating:not(.nav-ban-off) .next-sign { top: calc(env(safe-area-inset-top, 0px) + 8px); }
+  /* tablete ainavā — kreisās kolonnas augšā (kur kartīte); brīdinājums blakus, ne zem */
+  .nav-pill { left: calc(var(--side-l) + var(--side-w) / 2); max-width: var(--side-w); }
+  html.navigating.nav-ban-off.nav-pill-on .next-sign { top: calc(env(safe-area-inset-top, 0px) + 8px); }
+  .demo-panel { left: calc(var(--side-l) + var(--side-w) + 12px); top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 90px); flex-direction: row; }   /* ainavā — ne virs kartītes */
+  html.navigating:not(.nav-ban-off) .fab-stack { top: calc(env(safe-area-inset-top, 0px) + 112px); }
   .bottombar { left: var(--side-l); right: auto; width: var(--side-w); max-width: none; margin: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); }
   .route-card { left: var(--side-l); right: auto; width: var(--side-w); max-width: none; margin: 0;
     bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); max-height: calc(100dvh - 16px); }
@@ -1652,3 +1698,8 @@ html:has(#results:not([hidden])) #limitBadge, html:has(#results:not([hidden])) .
 .demo-btn { position: fixed; z-index: 6; left: 10px; top: calc(env(safe-area-inset-top, 0px) + 46%); height: 40px; padding: 0 14px; border: 0; border-radius: 999px;
   background: #7c3aed; color: #fff; font: 700 14px/1 var(--font-body, system-ui); box-shadow: 0 4px 14px rgba(0, 0, 0, .3); }
 html.navigating .demo-btn, html.previewing .demo-btn { display: none; }
+.demo-panel { position: fixed; z-index: 6; left: 10px; top: calc(env(safe-area-inset-top, 0px) + 44%); display: flex; flex-direction: column; gap: 8px; }
+.demo-panel button { height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: rgba(124, 58, 237, .92); color: #fff;
+  font: 700 14px/1 var(--font-body, system-ui); box-shadow: 0 4px 14px rgba(0, 0, 0, .3); text-align: left; }
+.demo-panel button.on { background: #b45309; }
+html:not(.navigating) .demo-panel { display: none; }

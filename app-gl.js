@@ -983,16 +983,14 @@ function installRouteLayers() {
   czPuckLayers(map, EMPTY_FC);   // GPS precizitātes aplis — zem maršruta
   map.addSource('route-alt', { type: 'geojson', data: EMPTY_FC });
   map.addSource('route', { type: 'geojson', data: EMPTY_FC });
-  // 1. posms (24.12.2026): biezāka līnija ar apmali un gaišu ārmalu, nobrauktā daļa pelēka, alternatīvie — pelēkzili (nav-arrow.js)
-  const c = czRouteColors(), W = CZ_ROUTE_W, L = { 'line-join': 'round', 'line-cap': 'round' };
+  // 1. posms (24.12.2026) / 25.12.2026: gaiši zila līnija ar smalku apmali (CZ_ROUTE_THEMES), nobrauktā daļa pelēka, alternatīvie — pelēkzili (nav-arrow.js)
+  const c = czRouteColors(), W = CZ_ROUTE_W, RW = CZ_ROUTE_WIDTHS, L = { 'line-join': 'round', 'line-cap': 'round' };
   map.addLayer({ id: 'route-alt-casing', type: 'line', source: 'route-alt', layout: L, paint: { 'line-color': c.altCasing, 'line-opacity': 0.9, 'line-width': W(5, 11, 26) } });
   map.addLayer({ id: 'route-alt-line', type: 'line', source: 'route-alt', layout: L, paint: { 'line-color': c.alt, 'line-opacity': 0.95, 'line-width': W(3, 7, 18) } });
   map.addLayer({ id: 'route-alt-hit', type: 'line', source: 'route-alt', layout: L, paint: { 'line-color': '#000', 'line-opacity': 0, 'line-width': 28 } });   // plats, neredzams — vieglāk uzspiest
-  map.addSource('route-done', { type: 'geojson', data: EMPTY_FC });
-  map.addLayer({ id: 'route-done-line', type: 'line', source: 'route-done', layout: L, paint: { 'line-color': c.done, 'line-opacity': 0.85, 'line-width': W(3, 7, 17) } });   // nobrauktā daļa — pelēka, zem galvenā
-  map.addLayer({ id: 'route-halo', type: 'line', source: 'route', layout: L, paint: { 'line-color': c.halo, 'line-width': W(8, 16, 38) } });
-  map.addLayer({ id: 'route-casing', type: 'line', source: 'route', layout: L, paint: { 'line-color': c.casing, 'line-width': W(6, 13, 31) } });   // = nav-arrow.js ROUTE_CASING_STOPS
-  map.addLayer({ id: 'route-line', type: 'line', source: 'route', layout: L, paint: { 'line-color': c.line, 'line-width': W(4, 9.5, 23) } });
+  // 25.12.2026 (īpašnieks): nobraukto daļu NERĀDA vispār — līnija sākas pie braucēja bultiņas (kā Waze / Google Maps)
+  map.addLayer({ id: 'route-casing', type: 'line', source: 'route', layout: L, paint: { 'line-color': c.casing, 'line-width': W(...RW.casing) } });   // = nav-arrow.js ROUTE_CASING_STOPS
+  map.addLayer({ id: 'route-line', type: 'line', source: 'route', layout: L, paint: { 'line-color': c.line, 'line-width': W(...RW.line) } });
   czTurnArrowLayers(map, EMPTY_FC);   // manevra bulta — viens daudzstūris virs maršruta (nav-arrow.js)
 }
 // Manevra bulta (nav-arrow.js): no nav.js turnArrowGeom (kad rādīt) → daudzstūris; maršruta līniju zem tās nerāda
@@ -1011,8 +1009,6 @@ function drawRoute(route, along = null) {
   const src = map.getSource('route');
   const span = route && map.getZoom() >= 13 && state.nav.arrowSpan;   // zem manevra bultas — nerāda (bulta nosedz pilnībā; < 13 bultas nav)
   if (src) src.setData(route ? { type: 'Feature', geometry: span ? { type: 'MultiLineString', coordinates: routeRestMinusSpan(route, along, span) } : { type: 'LineString', coordinates: routeRemaining(route, along) }, properties: {} } : EMPTY_FC);
-  const done = map.getSource('route-done'), dc = route ? (span ? routeDoneMinusSpan(route, along, span) : routeDone(route, along)) : [];
-  if (done) done.setData(dc.length ? { type: 'Feature', geometry: { type: 'LineString', coordinates: dc }, properties: {} } : EMPTY_FC);
 }
 
 // ---------- Bulta uz maršruta; nobrauktā daļa pazūd aiz tās ----------
@@ -1025,6 +1021,7 @@ function resetNavProgress() {
   navGuideReset();
   state.nav.arrowSpan = null;   // jauns maršruts — vecā bultas posma vairs nav
   if (typeof czTurnArrowClear === 'function') czTurnArrowClear(map);   // un vecā bulta uzreiz prom
+  state.nav.arrived = false;
   state.nav.target = null;
   state.nav.shown = null;
 }
@@ -1404,6 +1401,7 @@ function endNav() {
   setBusy('prep', null);
   signs.setRoute(null);
   $('nextSign').hidden = true;
+  $('streetBox').classList.remove('street-empty');
   setCrossingAhead(null);
   state.nav = { dest: null, route: null, active: false, offCount: 0, lastReroute: 0, along: null };
   drawRoute(null);
@@ -1424,10 +1422,11 @@ function endNav() {
   map.easeTo({ pitch: 0, bearing: 0, padding: { top: 0, bottom: 0, left: typeof czSideInset === 'function' ? czSideInset() : 0, right: 0 }, duration: 800 });
 }
 
-// v122: iela, pa kuru brauc (maršruta pašreizējais posms); bez nosaukuma — ceļa numurs vai „Ceļš bez nosaukuma”
+// v122: iela, pa kuru brauc (maršruta pašreizējais posms); bez nosaukuma — ceļa numurs, iela no kartes vai nekas
+// (2. posms, 25.12.2026: „Ceļš bez nosaukuma” / „Unnamed road” — nekad; tukšs lauks paslēpts, josla nelēkā)
 function navStreetName(st) {
   const n = st && (st.name || st.ref) || (typeof roadNameAt === 'function' ? roadNameAt() : '');
-  return n ? String(n).split(';')[0].trim() : 'Ceļš bez nosaukuma';
+  return n ? String(n).split(';')[0].trim() : '';
 }
 // Maršruta posmam nav nosaukuma (pievedceļš) — iela no kartes zem manis (OpenMapTiles transportation_name)
 function roadNameAt() {
@@ -1465,10 +1464,10 @@ function updateNav() {
   if (!route || !state.me) return;
   const p = routeProgress(route, state.me.lat, state.me.lng);
   if (p.arrived) {
+    if (state.nav.arrived) return;   // 2. posms: vienreiz — kartīte nemirgo; „Beigt” pēc 6 s, arī ja GPS turpina ziņot
+    state.nav.arrived = true;
     setTurnArrow(null);
-    $('navIcon').innerHTML = maneuverIcon({ maneuver: { type: 'arrive' } });
-    $('navDist').textContent = 'Esi klāt!';
-    $('navInstr').textContent = state.nav.dest ? state.nav.dest.name : 'Galamērķis sasniegts';
+    nbArrive($('navBanner'), 'Esi klāt!', state.nav.dest ? state.nav.dest.name : 'Galamērķis sasniegts');   // nav-banner.js
     stopSimulation();
     if (typeof reportNavArrived === 'function') reportNavArrived();   // A4: jautājums pēc brauciena
     clearTimeout(updateNav._end);
@@ -1481,7 +1480,9 @@ function updateNav() {
   const nbT = x => (typeof czT === 'function' ? czT(x) : x).replace(/ /g, '\u00a0');
   $('etaMeta').textContent = `${nbT(navTime(p.timeLeft))}\u00a0· ${nbT(navDist(p.remaining))}`;
   $('recenterMeta').textContent = $('etaMeta').textContent;
-  $('streetName').textContent = navStreetName(p.cur);
+  const street = navStreetName(p.cur);
+  state.nav.street = street;   // tablete klusumā (nav-guide.js navRenderCard → nbPill)
+  $('streetName').textContent = street; $('streetBox').classList.toggle('street-empty', !street);
   const goodFix = state.gpsQuality !== 'poor';    // vājš GPS — progresu un nobraukšanu nevērtē
   if (goodFix && p.loc.off < 50) {
     state.nav.along = p.loc.along;

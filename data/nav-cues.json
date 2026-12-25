@@ -85,14 +85,6 @@
     "ft": 800
    }
   },
-  "banner": {
-   "minM": {
-    "ft": 500
-   },
-   "maxM": {
-    "mi": 0.6
-   }
-  },
   "alerts": {
    "minM": {
     "ft": 800
@@ -118,16 +110,46 @@
   "fineStepM": 10
  },
  "zoomEaseS": 1.2,
- "banner": {
-  "note": "Augšējais pagrieziena logs (05.12.2026): ikdienā nav redzams. Parādās showS sekundes pirms pagrieziena pēc pašreizējā ātruma, bet ne tuvāk par minM un ne tālāk par maxM (pilsētā ~400 m). Parādījies paliek līdz pagriezienam (nemirgo). Pazūd (izgaist fadeS) afterTurnM pēc pagrieziena. Ja nākamais pagrieziens ir tuvāk par thenM — logā uzreiz „Pēc tam”. Brauciena sākumā startFlashS, pēc pārrēķināšanas rerouteFlashS — virziens īsi redzams.",
-  "showS": 30,
-  "minM": 150,
-  "maxM": 1000,
-  "afterTurnM": 25,
-  "thenM": 300,
+ "cards": {
+  "note": "Manevra kartīte pēc LAIKA līdz manevram (īpašnieks 25.12.2026). Klusums — tikai maza tablete ar pašreizējās ielas nosaukumu (bez skaitļiem). Sagatavošanās (prepS pirms pēc izlīdzināta īstā ātruma; šosejā un nobrauktuvēs hwPrepS) — maza kartīte: ikona + iela, BEZ skaitļa; joslas, ja jāmaina josla. Darbība (actS; šosejā hwActS) — pilna kartīte: attālums skaitās līdz 10 m, joslas, pēdējos metros ikona pulsē; baltā 3D bulta uz ceļa parādās tikai tagad. Pēc pagrieziena (afterTurnM) — saraujas atpakaļ tabletē. Robežas metros: ne tuvāk par *MinM (stāvot sastrēgumā / pie luksofora), ne tālāk par *MaxM. Līmenis vienam manevram tikai pieaug (nemirgo, ja ātrums svārstās). Divi manevri tuvu (thenS × ātrums, ≥ thenMinM) — otrs jau pirmajā kartītē kā „Pēc tam”. Brauciena sākumā startFlashS, pēc pārrēķināšanas rerouteFlashS — virziens īsi redzams (sagatavošanās kartīte). Varianti A/B/C — īpašnieka izvēlei demo braucienā (tikai preview: ?cards=A|B|C); lietotnē — default.",
+  "default": "A",
+  "variants": {
+   "A": {
+    "name": "35 / 12 s + tablete",
+    "prepS": 35,
+    "actS": 12,
+    "hwPrepS": 60,
+    "hwActS": 15,
+    "pill": true
+   },
+   "B": {
+    "name": "45 / 15 s + tablete",
+    "prepS": 45,
+    "actS": 15,
+    "hwPrepS": 75,
+    "hwActS": 20,
+    "pill": true
+   },
+   "C": {
+    "name": "30 / 10 s bez tabletes",
+    "prepS": 30,
+    "actS": 10,
+    "hwPrepS": 55,
+    "hwActS": 14,
+    "pill": false
+   }
+  },
+  "prepMinM": 60,
+  "prepMaxM": 2500,
+  "actMinM": 25,
+  "actMaxM": 700,
+  "nowS": 3,
+  "thenS": 10,
+  "thenMinM": 60,
+  "afterTurnM": 15,
+  "speedTauS": 3,
   "startFlashS": 5,
-  "rerouteFlashS": 4,
-  "fadeS": 0.6
+  "rerouteFlashS": 4
  },
  "alerts": {
   "note": "Baltais brīdinājuma logs (05.12.2026): TIKAI ātruma radari / kameras un dzelzceļa pārbrauktuves (types). Parādās showS sekundes pirms objekta pēc ātruma (minM…maxM: pilsētā ~280 m, ārpus ~500 m, šosejā ~800 m), tikai uz mana ceļa un manā virzienā. Paliek līdz objektam, izgaist afterM aiz tā; nogriežoties — pazūd uzreiz. Divi objekti tuvāk par groupM — tuvākais ar „+1”. Pārsniedzot ātrumu par vairāk nekā overKmh — sarkans + viens signāls. Vidējā ātruma posmi — ja OSM ir dati.",

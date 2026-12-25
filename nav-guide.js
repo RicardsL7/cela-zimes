@@ -1,10 +1,11 @@
 // Ceļa Zīmes — navigācijas vadība (02.12.2026): pakāpeniski manevru brīdinājumi, pozīcijas paredzēšana, plūstoša bulta,
 // auto-zoom pie pagrieziena, GPS aizkaves rādītājs (tikai preview).
 //
-// 1) Pagrieziena logs (05.12.2026): ikdienā NAV redzams (nav „Turpini taisni X km”). Parādās ~30 s pirms pagrieziena pēc
-//    ātruma (150…1000 m), paliek līdz pagriezienam, izgaist ~25 m pēc tā (navBannerUpdate). Kad redzams — 1. brīdinājums
-//    (prepare), 2. (turnIn), „Tagad” (now); tuvs nākamais pagrieziens — „Pēc tam”. Sākumā / pēc pārrēķināšanas — īsi.
-//    Robežas — data/nav-cues.json (attālums UN laiks × ātrums; pilsēta / ārpus pilsētas / šoseja; jūdzēm — savas vērtības).
+// 1) Manevra kartīte pēc LAIKA līdz manevram (īpašnieks 25.12.2026; navCardLevel, data/nav-cues.json „cards”):
+//    klusums — maza tablete ar pašreizējās ielas nosaukumu; sagatavošanās (~35 s, šosejā ~60 s) — maza kartīte bez skaitļa
+//    (+ joslas); darbība (~12 s) — pilna kartīte ar attālumu līdz 10 m un baltā 3D bulta; pēc pagrieziena — atpakaļ tabletē.
+//    Ātrums — izlīdzināts īstais (sastrēgumā laiks pēc īstā ātruma), robežas metros ne tuvāk / ne tālāk par Min/Max.
+//    Līmenis manevram tikai pieaug (nemirgo). Profili (pilsēta / ārpus / šoseja) — tuvināšanai un šosejas noteikšanai.
 // 2) Aizkave: agrāk katrs GPS punkts tika animēts 0,9 s no vecās vietas (bulta atpalika par GPS vecumu + ~1 s). Tagad:
 //    vieta uz maršruta = pēdējais piesaistītais punkts + ātrums × (tagad − punkta laiks), ≤ 2,5 s uz priekšu; bulta, līnija un
 //    kamera kustas katrā kadrā; jauns punkts tikai izlabo (~0,3 s). Attālums līdz pagriezienam — no paredzētās vietas, 4× s.
@@ -21,7 +22,7 @@ function navCuesPrepare(cfg, imperial) {
     out[name] = Object.assign({}, p, { prepare: cue('prepare'), turnIn: cue('turnIn'), now: cue('now') });
   }
   const res = Object.assign({}, cfg, { profiles: out });
-  for (const k of ['banner', 'alerts']) {             // jūdzēm — robežas „apaļos” pēdās / jūdzēs
+  for (const k of ['alerts']) {             // jūdzēm — robežas „apaļos” pēdās / jūdzēs
     const imp = imperial && cfg.imperial && cfg.imperial[k];
     if (!cfg[k] || !imp) continue;
     res[k] = Object.assign({}, cfg[k]);
@@ -66,24 +67,48 @@ function navPredictAlong(fix, nowMs, cfg) {
   return fix.along + (fix.v >= p.minSpeedMs ? fix.v * dt : 0);
 }
 
-// Pagrieziena loga redzamība. mem — { step, at, flashUntil } (saglabājas starp kadriem). Atgriež
-// { show, step, toNext, then, passed, flash }. Loga attālums: showS × ātrums, robežās minM…maxM. Parādījies — piesaistās
-// manevram (nemirgo, ja ātrums mainās vai stāvu pie luksofora), pēc pagrieziena vēl afterTurnM, tad pazūd.
-function navBannerShowM(b, speedMs) { return Math.min(b.maxM, Math.max(b.minM, (speedMs || 0) * b.showS)); }
-function navBannerUpdate(b, mem, n, along, speedMs, now) {
-  const showM = navBannerShowM(b, speedMs);
-  const near = n.toNext <= showM;
-  if (mem.step && mem.step !== n.step) {
-    // Pagrieziens izbraukts: vecais manevrs vēl afterTurnM (ja nākamais nav jau tuvu — tad uzreiz nākamais)
-    if (!near && along < mem.at + b.afterTurnM) return { show: true, step: mem.step, toNext: 0, then: null, passed: true };
-    mem.step = null;
-  }
-  if (!mem.step && near) { mem.step = n.step; mem.at = n.at; }
-  const then = n.then && n.thenAt != null && n.thenAt - n.at < b.thenM ? n.then : null;
-  if (mem.step === n.step) return { show: true, step: n.step, toNext: n.toNext, then };
-  if (now < (mem.flashUntil || 0)) return { show: true, step: n.step, toNext: n.toNext, then, flash: true };
-  return { show: false, step: n.step, toNext: n.toNext, then: null };
+// ---------- Manevra kartīte pēc laika (25.12.2026) ----------
+// Šosejas nobrauktuve / atzarojums uz šosejas — sagatavošanās agrāk (hwPrepS)
+function navIsHighwayStep(step) {
+  const t = step && step.maneuver && step.maneuver.type, x = step && step.intersections && step.intersections[0], cls = (x && x.classes) || [];
+  if (t === 'on ramp') return false;   // uzbrauktuve uz šosejas no pilsētas — vēl pilsēta
+  return t === 'off ramp' || cls.includes('motorway') || (t === 'fork' && (step.ref || '').length > 0 && /^[AE]\d/.test(step.ref));
 }
+// Robežas metros: laiks × izlīdzināts ātrums, robežās Min…Max. sys — variants (A/B/C), profile — navCueProfile.
+function navCardThresholds(cards, sys, profile, step, vEff) {
+  const v = cards.variants[sys] || cards.variants[cards.default], hw = profile === 'highway' || navIsHighwayStep(step), sp = Math.max(0, vEff || 0);
+  const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+  const act = clamp((hw ? v.hwActS : v.actS) * sp, cards.actMinM, cards.actMaxM);
+  return { prep: Math.max(act + 20, clamp((hw ? v.hwPrepS : v.prepS) * sp, cards.prepMinM, cards.prepMaxM)), act, now: Math.max(10, Math.min(act * 0.5, cards.nowS * sp)), hw, pill: v.pill !== false };
+}
+const NAV_LEVELS = ['quiet', 'prep', 'act'];
+// Līmenis. mem — { step, at, level, flashUntil } starp kadriem. n — navNextSignificant. Atgriež
+// { level: quiet | prep | act, step, toNext, then, passed, flash, now }. Vienam manevram līmenis tikai pieaug (nemirgo);
+// pēc pagrieziena vēl afterTurnM (ja nākamais nav jau tuvu), tad klusums.
+function navCardLevel(cards, mem, n, th, along, vEff, now) {
+  const raw = n.toNext <= th.act ? 'act' : n.toNext <= th.prep ? 'prep' : 'quiet';
+  if (mem.step && mem.step !== n.step) {
+    if (raw === 'quiet' && along < mem.at + cards.afterTurnM) return { level: mem.level, step: mem.step, toNext: 0, then: null, passed: true };
+    mem.step = null; mem.level = 'quiet';
+  }
+  let level = raw;
+  if (mem.step === n.step && NAV_LEVELS.indexOf(mem.level) > NAV_LEVELS.indexOf(raw)) level = mem.level;   // tikai pieaug
+  if (level !== 'quiet') { mem.step = n.step; mem.at = n.at; mem.level = level; }
+  const thenGap = Math.max(cards.thenMinM, Math.max(0, vEff || 0) * cards.thenS);
+  let then = level !== 'quiet' && n.then && n.thenAt != null && n.thenAt - n.at <= thenGap ? n.then : null;
+  // parādījies „Pēc tam” paliek līdz manevram (bremzējot vEff krītas — tas nedrīkst pazust tieši tad, kad vajag)
+  if (level !== 'quiet') { if (mem.thenFor === n.step && mem.then && mem.then === n.then) then = mem.then; else if (then) { mem.then = then; mem.thenFor = n.step; } }
+  if (level === 'quiet' && now < (mem.flashUntil || 0)) return { level: 'prep', step: n.step, toNext: n.toNext, then: null, flash: true };
+  return { level, step: n.step, toNext: n.toNext, then, now: level === 'act' && n.toNext <= th.now };
+}
+// Izlīdzināts ātrums: pieaug uzreiz (pēc luksofora brīdinājumi nenokavējas), krītas lēni (sastrēgumā laiks pēc īstā ātruma, bez lēcieniem)
+function navSmoothSpeed(prev, speedMs, dtS, tauS) {
+  const v = Math.max(0, speedMs || 0);
+  if (prev == null || v >= prev) return v;
+  return prev + (v - prev) * Math.min(1, dtS / tauS);
+}
+// Vecie posmu nosaukumi (kamera, GPS rādītājs, testi): quiet → far, prep → prepare, act → turnIn / now
+function navLevelPhase(c) { return c.passed ? 'now' : c.level === 'act' ? (c.now ? 'now' : 'turnIn') : c.level === 'prep' ? 'prepare' : 'far'; }
 
 // ---------- Pārlūkā ----------
 let NAV_CUES_RAW = null;
@@ -92,26 +117,30 @@ const NAV_CUES_FALLBACK = { profiles: { urban: { maxLimitKmh: 60, prepare: { m: 
   highway: { prepare: { m: 800, s: 40 }, turnIn: { m: 250, s: 15 }, now: { m: 50, s: 5 }, zoomTurn: 16.4 } },
   highwaySpeedKmh: 95, ruralSpeedKmh: 65, hysteresis: 0.1, minNowM: 12, afterTurnM: 30,
   predict: { maxAheadS: 2.5, minSpeedMs: 0.8, correctS: 0.3, maxBackM: 30 }, zoomEaseS: 1.2,
-  banner: { showS: 30, minM: 150, maxM: 1000, afterTurnM: 25, thenM: 300, startFlashS: 5, rerouteFlashS: 4, fadeS: 0.6 } };   // ja konfigurāciju neizdodas ielādēt
+  cards: { default: 'A', variants: { A: { prepS: 35, actS: 12, hwPrepS: 60, hwActS: 15, pill: true } }, prepMinM: 60, prepMaxM: 2500, actMinM: 25, actMaxM: 700,
+    nowS: 3, thenS: 10, thenMinM: 60, afterTurnM: 15, speedTauS: 3, startFlashS: 5, rerouteFlashS: 4 } };   // ja konfigurāciju neizdodas ielādēt
 function navCuesLoad() {
   if (navCuesLoad._p) return navCuesLoad._p;
   return (navCuesLoad._p = fetch('data/nav-cues.json').then(r => r.json()).then(j => { NAV_CUES_RAW = j; }).catch(() => { NAV_CUES_RAW = null; }));
 }
 function navCues() {
   const imp = typeof czDistUnit === 'function' && czDistUnit() === 'mph';
-  return navCuesPrepare(NAV_CUES_RAW || NAV_CUES_FALLBACK, imp);
+  const c = navCuesPrepare(NAV_CUES_RAW || NAV_CUES_FALLBACK, imp);
+  if (!c.cards) c.cards = NAV_CUES_FALLBACK.cards;   // vecs nav-cues.json kešatmiņā (pirms 25.12.2026) — kartītes tik un tā strādā
+  return c;
 }
 
-const navG = { fix: null, shown: null, raf: 0, lastT: 0, lastCard: 0, lastDraw: 0, phase: 'far', stepRef: null, zoom: null, bearing: null,
-  turnAt: null, lag: null, ban: { step: null, at: 0, flashUntil: 0 } };
+const navG = { fix: null, shown: null, raf: 0, lastT: 0, lastCard: 0, lastDist: 0, cardAt: null, lastDraw: 0, phase: 'far', stepRef: null, zoom: null, bearing: null,
+  turnAt: null, lag: null, vEff: null, vT: 0, ban: { step: null, at: 0, level: 'quiet', flashUntil: 0 } };
 function navGuideReset() {
   cancelAnimationFrame(navG.raf);
-  Object.assign(navG, { fix: null, shown: null, raf: 0, lastT: 0, phase: 'far', stepRef: null, zoom: null, bearing: null, turnAt: null,
-    ban: { step: null, at: 0, flashUntil: 0 } });
+  if (typeof nbReset === 'function') nbReset();
+  Object.assign(navG, { fix: null, shown: null, raf: 0, lastT: 0, cardAt: null, phase: 'far', stepRef: null, zoom: null, bearing: null, turnAt: null,
+    vEff: null, vT: 0, ban: { step: null, at: 0, level: 'quiet', flashUntil: 0 } });
 }
 // Brauciena sākumā / pēc pārrēķināšanas — pirmais virziens īsi redzams (app-gl.js startNav, reroute)
 function navBannerFlash(kind) {
-  const b = navCues().banner;
+  const b = navCues().cards;
   navG.ban.flashUntil = Date.now() + (kind === 'reroute' ? b.rerouteFlashS : b.startFlashS) * 1000;
 }
 // Kamera pieder navigācijas kadriem (bulta uz maršruta, svaigs GPS punkts)
@@ -152,6 +181,8 @@ function navGuideFrame(ts) {
     if (meMarker) { meMarker.setRotation(navG.bearing); if (typeof czPuckRotationNow === 'function') czPuckRotationNow(navG.bearing); }
     if (ts - navG.lastDraw > 200) { navG.lastDraw = ts; drawRoute(route, s); }
     if (ts - navG.lastCard > 250) { navG.lastCard = ts; navRenderCard(s); }
+    // 2. posms: tuvu pagriezienam attālums kartītē ik 100 ms (skaitlis skaitās līdz 10 m — nedrīkst atpalikt); viss pārējais — ik 250 ms
+    else if (navG.cardAt != null && ts - navG.lastDist > 100 && typeof nbDist === 'function') { navG.lastDist = ts; nbDist(navDist(Math.max(0, navG.cardAt - s))); }
     if (state.follow) navGuideCamera(p, dt, cfg);
     navLagShow(pred);
   }
@@ -167,35 +198,51 @@ function navGuideCamera(p, dt, cfg) {
   opts.zoom = navG.zoom;
   map.jumpTo(opts);
 }
-// Kartīte: posms, bulta, attālums, teksts; pagrieziena bulta kartē no 2. brīdinājuma
+// Kartītes sistēmas variants: lietotnē — default; preview — ?cards=A|B|C vai demo pārslēdzējs (localStorage)
+function navCardSys(cards) {
+  try {
+    if (typeof czIsPreview === 'function' && czIsPreview()) {
+      if (!navCardSys.urlRead) {   // adreses ?cards= — tikai vienreiz (pēc tam demo pārslēdzējs var mainīt)
+        navCardSys.urlRead = true;
+        const q = /[?&]cards=([ABC])(&|$)/.exec(location.search);
+        if (q) localStorage.setItem('cz.cardSys', q[1]);
+      }
+      const v = localStorage.getItem('cz.cardSys');
+      if (v && cards.variants[v]) return v;
+    }
+  } catch { /* privātais režīms */ }
+  return cards.default;
+}
+// Kartīte (25.12.2026): līmenis pēc laika līdz manevram, tablete / maza kartīte / pilna kartīte; baltā bulta — tikai darbībā
 function navRenderCard(along) {
   const route = state.nav.route;
-  if (!route) return;
-  const cfg = navCues(), n = navNextSignificant(route, along);
+  if (!route || state.nav.arrived) return;   // ieradies — kartītē „Esi klāt!” (app-gl.js updateNav), to nepārraksta
+  const cfg = navCues(), cards = cfg.cards, n = navNextSignificant(route, along), now = Date.now();
   const me = state.me || {}, speedMs = me.speedKmh != null ? me.speedKmh / 3.6 : navG.fix ? navG.fix.v : 0;
+  // izlīdzināts īstais ātrums (laiks līdz manevram sastrēgumā — pēc īstā ātruma, bet bez lēcieniem)
+  const dt = navG.vT ? Math.min(2, (now - navG.vT) / 1000) : 0;
+  navG.vEff = navSmoothSpeed(navG.vEff, speedMs, dt, cards.speedTauS);
+  navG.vT = now;
   const prof = navCueProfile(cfg, { limitKmh: state.limitKmh, speedKmh: me.speedKmh, classes: (n.step.intersections && n.step.intersections[0] && n.step.intersections[0].classes) || [] });
-  if (n.step !== navG.stepRef) { navG.stepRef = n.step; navG.phase = 'far'; }
-  const phase = navCuePhase(n.toNext, navCueThresholds(cfg, prof, speedMs), navG.phase, cfg.hysteresis);
-  navG.phase = phase; navG.prof = prof;
-  if (phase === 'turnIn' || phase === 'now') navG.turnAt = n.at;
-  const ban = navBannerUpdate(cfg.banner, navG.ban, n, along, speedMs, Date.now());
-  const banner = $('navBanner');
-  navBannerVisible(banner, ban.show);
-  if (ban.show) {
-    const st = ban.step, arrive = navManeuverKind(st) === 'arrive';
-    const shownPhase = ban.passed ? 'now' : phase === 'far' ? 'prepare' : phase;    // redzams logs — vismaz 1. brīdinājums
-    for (const ph of NAV_PHASES) banner.classList.toggle('nav-' + ph, ph === shownPhase);
-    $('navIcon').innerHTML = maneuverIcon(st);
-    $('navDist').textContent = shownPhase === 'now' && !arrive ? 'Tagad' : navDist(ban.toNext);
-    $('navInstr').textContent = maneuverText(st);
-    const then = $('navThen');
-    if (then) {
-      then.hidden = !ban.then;
-      if (ban.then) then.querySelector('.nav-then-t').textContent = maneuverText(ban.then);
-    }
+  const sys = navCardSys(cards), th = navCardThresholds(cards, sys, prof, n.step, navG.vEff);
+  const c = navCardLevel(cards, navG.ban, n, th, along, navG.vEff, now);
+  const phase = navLevelPhase(c);
+  navG.phase = phase; navG.prof = prof; navG.sys = sys;
+  if (c.level === 'act' && !c.passed) navG.turnAt = n.at;
+  const banner = $('navBanner'), show = c.level !== 'quiet';
+  navBannerVisible(banner, show);
+  if (show) {
+    for (const ph of NAV_PHASES) banner.classList.toggle('nav-' + ph, ph === phase);
+    banner.classList.toggle('nb-prep', c.level === 'prep' && !c.passed);
+    banner.classList.toggle('nb-act', c.level === 'act' || !!c.passed);
+    nbRender(banner, Object.assign({}, c, { prep: c.level === 'prep' && !c.passed }), phase);   // nav-banner.js
   }
-  document.documentElement.classList.toggle('nav-then-on', !!(ban.show && ban.then));
-  setTurnArrow(phase === 'turnIn' || phase === 'now' ? turnArrowGeom(route, n.step, Math.min(n.toNext, TURN_ARROW_SHOW_M), along) : null);
+  // Tablete klusumā: pašreizējās ielas nosaukums (app-gl.js updateNav → state.nav.street); C variantā — nav
+  if (typeof nbPill === 'function') nbPill(!show && th.pill ? state.nav.street || '' : '');
+  document.documentElement.classList.toggle('nav-pill-sys', th.pill);   // ar tableti iela ir augšā — apakšā nedublē (visu braucienu, nemirgo)
+  navG.cardAt = show && !c.passed && c.level === 'act' && c.step === n.step ? n.at : null;
+  document.documentElement.classList.toggle('nav-then-on', !!(show && c.then));
+  setTurnArrow(c.level === 'act' && !c.passed ? turnArrowGeom(route, n.step, Math.min(n.toNext, TURN_ARROW_SHOW_M), along) : null);
   state.nav.toNext = n.toNext;
   state.nav.phase = phase;
 }
@@ -217,4 +264,4 @@ function navLagShow(pred) {
   if (el.textContent !== txt) el.textContent = txt;
 }
 
-if (typeof module !== 'undefined') module.exports = { navCuesPrepare, navCueProfile, navCueThresholds, navCuePhase, navNextSignificant, navPredictAlong, navBannerShowM, navBannerUpdate, NAV_PHASES };
+if (typeof module !== 'undefined') module.exports = { navCuesPrepare, navCueProfile, navCueThresholds, navCuePhase, navNextSignificant, navPredictAlong, navIsHighwayStep, navCardThresholds, navCardLevel, navLevelPhase, navSmoothSpeed, NAV_LEVELS, NAV_PHASES };

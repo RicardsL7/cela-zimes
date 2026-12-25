@@ -14,8 +14,10 @@ const STYLE = { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background'
   const authSrc = fs.readFileSync(path.join(ROOT, 'auth.js'), 'utf8');
   const v = { terms: (authSrc.match(/CZ_TERMS_VERSION = '([^']+)'/) || [])[1], privacy: (authSrc.match(/CZ_PRIVACY_VERSION = '([^']+)'/) || [])[1] };
   const all = {}, bad = [];
-  for (const lang of ['lv', 'en', 'ru']) for (const w of [320, 360, 375, 390]) {
-    const ctx = await browser.newContext({ viewport: { width: w, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: 'Europe/Riga',
+  // 2. posms: + zems ekrāns 320 × 568 (sānu pogas nedrīkst nobraukt uz apakšējās joslas)
+  for (const lang of ['lv', 'en', 'ru']) for (const w0 of [320, 360, 375, 390, 'short']) {
+    const w = w0 === 'short' ? 320 : w0, H = w0 === 'short' ? 568 : 780, tag = w0 === 'short' ? '320x568' : String(w);
+    const ctx = await browser.newContext({ viewport: { width: w, height: H }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, timezoneId: 'Europe/Riga',
       locale: { lv: 'lv-LV', en: 'en-US', ru: 'ru-RU' }[lang],   // CI vidē bez tā pārlūka valoda ir „en-US@posix” (Intl to nepieņem)
       serviceWorkers: 'block', geolocation: { latitude: 56.95, longitude: 24.11 }, permissions: ['geolocation'] });
     await ctx.addInitScript(a => { try { localStorage.setItem('cz.consent', JSON.stringify({ terms: a.v.terms, privacy: a.v.privacy, at: 'x' })); localStorage.setItem('cz.lang', a.lang); localStorage.setItem('cz.traffic.share', 'no'); localStorage.setItem('cz.traffic.shareVer', '9999'); } catch (e) {} }, { v, lang });
@@ -79,12 +81,25 @@ const STYLE = { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background'
           const widest = Math.max(...m.textContent.split(' ').map(x => cx.measureText(x).width));
           return Math.round(m.clientWidth / widest * 100) / 100; })(),
         statusOverlap: !$('statusBox').hidden && rect($('statusBox')).width > 0 && over($('statusBox'), $('endNav')) };
+      // 2. posms (25.12.2026): manevra kartīte — garš nosaukums, „Pēc tam”, joslas; nekas nepārplīst un nepārklāj sānu pogas
+      const longSt = { _start: 1, maneuver: { type: 'turn', modifier: 'right' }, name: 'Ādolfa Alunāna un Rūdolfa Blaumaņa krastmalas iela',
+        intersections: [{ lanes: [{ valid: false, indications: ['left'] }, { valid: false, indications: ['straight'] }, { valid: false, indications: ['straight'] }, { valid: true, indications: ['straight', 'right'] }, { valid: true, indications: ['right'] }] }] };
+      const thenSt = { _start: 2, maneuver: { type: 'end of road', modifier: 'left' }, name: '' };
+      nbRender($('navBanner'), { step: longSt, toNext: 950, then: thenSt }, 'turnIn');
+      document.documentElement.classList.remove('nav-ban-off');
+      await new Promise(r => setTimeout(r, 400));   // tulkojums + pāreja (top .3s)
+      nbHeight($('navBanner'));
+      await new Promise(r => setTimeout(r, 400));
+      const ban = $('navBanner'), instr = $('navInstr'), lh = parseFloat(getComputedStyle(instr).lineHeight) || 28;
+      const fabs = document.querySelector('.fab-stack');
+      out.banner = { lines: Math.round(rect(instr).height / lh), distClipped: $('navDist').scrollWidth > $('navDist').clientWidth + 1, thenOut: outside($('navThen'), ban), lanesOut: outside($('navLanes'), ban),
+        lanesClipped: clipped($('navLanes')), fabOver: !!(fabs && getComputedStyle(fabs).display !== 'none' && over(ban, fabs)), fabBar: !!(fabs && getComputedStyle(fabs).display !== 'none' && over(fabs, $('bottombar'))), fabR: fabs && [Math.round(rect(fabs).top), Math.round(rect(fabs).bottom)], banB: getComputedStyle(document.documentElement).getPropertyValue('--nav-ban-b'), banR: Math.round(rect(ban).bottom), h: Math.round(rect(ban).height), then: $('navThen').textContent };
       // Visas redzamās pogas apakšējā joslā — teksts nav nogriezts
       out.bottom = [...document.querySelectorAll('.bottombar button, footer button')].filter(b => !b.hidden && b.offsetParent).map(b => ({ id: b.id || b.className, t: b.textContent.trim().slice(0, 30), clipped: clipped(b) })).filter(b => b.clipped);
       return out;
     });
-    await page.screenshot({ path: `${OUT}-${lang}-${w}.png` });
-    all[lang + w] = r;
+    await page.screenshot({ path: `${OUT}-${lang}-${tag}.png` });
+    all[lang + tag] = r;
     const p = [];
     if (lang === 'ru' && r.unit !== 'км/ч') p.push('spidometra vienība ' + r.unit);
     if (r.placeholder.need > r.placeholder.room) p.push(`vietturis nogriezts (${r.placeholder.need} > ${r.placeholder.room}): ${r.placeholder.text}`);
@@ -95,11 +110,15 @@ const STYLE = { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background'
     if (r.nav.etaClipped) p.push(`„${r.nav.meta}” nogriezts`);
     if (!(r.nav.metaRoom >= 1.2)) p.push(`„${r.nav.meta}” bez rezerves citiem fontiem (${r.nav.metaRoom} < 1,2)`);
     for (const b of r.bottom) p.push(`poga „${b.t}” nogriezta`);
-    if (p.length) bad.push(`${lang} ${w}px: ` + p.join('; '));
+    if (r.banner.lines > 2) p.push(`manevra kartītē iela ${r.banner.lines} rindās`);
+    if (r.banner.distClipped || r.banner.thenOut || r.banner.lanesOut || r.banner.lanesClipped) p.push(`manevra kartīte pārplīst (${JSON.stringify(r.banner)})`);
+    if (r.banner.fabOver && H > 600) p.push(`manevra kartīte pārklāj sānu pogas (augstums ${r.banner.h} px)`);
+    if (r.banner.fabBar) p.push(`sānu pogas pārklāj apakšējo joslu (${w}×${H})`);
+    if (p.length) bad.push(`${lang} ${tag}px: ` + p.join('; '));
     await ctx.close();
   }
   fs.writeFileSync(OUT + '.json', JSON.stringify(all, null, 1));
   await browser.close();
   if (bad.length) { console.log('NEIETILPST:\n  ' + bad.join('\n  ')); process.exit(1); }
-  console.log('Viss ietilpst (LV / EN / RU, 320 / 360 / 375 / 390 px)');
+  console.log('Viss ietilpst (LV / EN / RU, 320 / 360 / 375 / 390 px, 320 × 568)');
 })().catch(e => { console.error(e); process.exit(1); });

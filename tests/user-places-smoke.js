@@ -37,6 +37,8 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, apikey, content-type, x-client-info, prefer, accept-profile, content-profile', 'access-control-allow-methods': 'GET, POST, PATCH, DELETE, OPTIONS', 'content-type': 'application/json' };
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     if (u.hostname === 'app.test') {
+      // Overture vietas (#109) šeit neattiecas: tajās ir īsts „Vincents” Rīgā — bez tā tests atkarīgs no ielādes ātruma (CI krita)
+      if (u.pathname.startsWith('/data/overture-places/')) return route.fulfill({ status: 404, body: 'nf' });
       const f = path.join(path.resolve(ROOT), decodeURIComponent(u.pathname));
       if (f.startsWith(path.resolve(ROOT)) && fs.existsSync(f) && fs.statSync(f).isFile()) return route.fulfill({ status: 200, body: fs.readFileSync(f), headers: { 'content-type': mime(f) } });
       return route.fulfill({ status: 404, body: 'nf' });

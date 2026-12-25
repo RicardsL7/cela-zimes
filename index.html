@@ -10,8 +10,8 @@
   <script src="guard.js?v=151"></script>
   <script src="errlog.js?v=167"></script>
   <!-- B20: valodas — i18n.js ielādē vajadzīgo vārdnīcu (šie tagi netiek izpildīti, tikai norāda failu un versiju) -->
-  <script type="text/x-cz-i18n" data-lang="en" src="i18n-en.js?v=28"></script>
-  <script type="text/x-cz-i18n" data-lang="ru" src="i18n-ru.js?v=28"></script>
+  <script type="text/x-cz-i18n" data-lang="en" src="i18n-en.js?v=30"></script>
+  <script type="text/x-cz-i18n" data-lang="ru" src="i18n-ru.js?v=30"></script>
   <script src="i18n.js?v=3"></script>
   <!-- Gaišs / tumšs pēc saules (theme.js) — pirms CSS, lai naktī lapa uzreiz ir tumša -->
   <script src="theme.js?v=1"></script>
@@ -23,7 +23,7 @@
   <link rel="icon" href="icons/icon-192.png" sizes="192x192">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="vendor/maplibre-gl-6.15.0/maplibre-gl.css">
-  <link rel="stylesheet" href="style-gl.css?v=189">
+  <link rel="stylesheet" href="style-gl.css?v=192">
 </head>
 <body>
   <div id="map" aria-label="Karte"></div>
@@ -100,14 +100,20 @@
   </div>
 
   <!-- Nākamais pagrieziens (navigācijas laikā) -->
-  <section id="navBanner" class="nav-banner" hidden aria-live="polite">
-    <div class="nav-icon" id="navIcon"></div>
-    <div class="nav-text">
-      <div class="nav-dist" id="navDist">300 m</div>
-      <div class="nav-instr" id="navInstr">Pagriezies pa labi</div>
-      <div class="nav-then" id="navThen" hidden><span class="nav-then-l">Pēc tam</span> <span class="nav-then-t"></span></div>
+  <!-- 2. posms (25.12.2026): kartīte C — attālums + iela; joslas (ja OSRM dod); „Pēc tam ↱ …”. Ekrāna lasītājam — #navSr (nav-banner.js) -->
+  <section id="navBanner" class="nav-banner" hidden>
+    <div class="nav-main">
+      <div class="nav-icon" id="navIcon" aria-hidden="true"></div>
+      <div class="nav-text">
+        <div class="nav-dist" id="navDist">300 m</div>
+        <div class="nav-instr" id="navInstr">Pagriezies pa labi</div>
+      </div>
     </div>
+    <div class="nav-lanes" id="navLanes" hidden></div>
+    <div class="nav-then" id="navThen" hidden><span class="nav-then-l">Pēc tam</span><span class="nav-then-i" aria-hidden="true"></span><span class="nav-then-t"></span></div>
   </section>
+  <!-- 25.12.2026: klusumā — tikai tablete ar pašreizējās ielas nosaukumu (nav-banner.js nbPill) -->
+  <div id="navPill" class="nav-pill" aria-hidden="true"></div>
 
   <!-- Nākamā zīme uz maršruta (navigācijas laikā) -->
   <!-- 05.12.2026: navigācijā — tikai radari / kameras un dzelzceļa pārbrauktuves (nav-alerts.js) -->
@@ -690,10 +696,11 @@
   <script defer src="speedlimit.js?v=129"></script>
   <script defer src="signs-gl.js?v=152"></script>
   <script defer src="nav.js?v=165"></script>
-  <script defer src="nav-guide.js?v=4"></script>
-  <script defer src="nav-arrow.js?v=5"></script>
+  <script defer src="nav-guide.js?v=8"></script>
+  <script defer src="nav-banner.js?v=4"></script>
+  <script defer src="nav-arrow.js?v=7"></script>
   <script defer src="me-puck.js?v=4"></script>
-  <script defer src="demo-drive.js?v=3"></script>
+  <script defer src="demo-drive.js?v=4"></script>
   <script defer src="nav-alerts.js?v=1"></script>
   <script defer src="vendor/tz-lookup-11.8.0.js"></script>
   <script defer src="data/countries.js?v=6"></script>
@@ -719,7 +726,7 @@
   <script defer src="drive-lock.js?v=2"></script>
   <script defer src="osm-local.js?v=1"></script>
   <script defer src="search-keys.js?v=1"></script>
-  <script defer src="app-gl.js?v=190"></script>
+  <script defer src="app-gl.js?v=195"></script>
   <!-- B16: app-gl.js daļas (tas pats globālais tvērums) un palaišana — tieši šajā secībā -->
   <script defer src="app-osm-gl.js?v=173"></script>
   <script defer src="app-alerts-gl.js?v=170"></script>

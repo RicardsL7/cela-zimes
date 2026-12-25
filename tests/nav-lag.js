@@ -96,7 +96,8 @@ async function drive(browser, kmh) {
         errs.push(Math.hypot(dx, dy));
       }
       const toTurn = E - a;
-      ban.push({ t: (Date.now() - t0) / 1000, toTurn: Math.round(toTurn), vis: banVis() });
+      const bs = navG.ban.step;   // kuru manevru kartīte rāda (pēc pagrieziena var jau rādīt nākamo — ierašanos)
+      ban.push({ t: (Date.now() - t0) / 1000, toTurn: Math.round(toTurn), vis: banVis(), turn: !!bs && Math.abs(r.cum[bs._start] - E) < 5 });
       cam.push({ toCam: Math.round(CAM - a), vis: cardVis(), text: (document.getElementById('nextSignDist') || {}).textContent || '' });
       if (toTurn > 15 && toTurn < 260) cards.push({ truth: Math.round(toTurn), card: parseCard(), phase: (state.nav && state.nav.phase) || null });
       await T(50);
@@ -106,12 +107,13 @@ async function drive(browser, kmh) {
     const num = cards.filter(c => typeof c.card === 'number');
     const cardErr = num.map(c => Math.abs(c.card - c.truth)).sort((x, y) => x - y);
     const at = d => cards.reduce((b, c) => (Math.abs(c.truth - d) < Math.abs(b.truth - d) ? c : b), cards[0] || { truth: 1e9 });
-    // Pagrieziena logs: ~30 s pirms (150…1000 m), paliek līdz pagriezienam, pazūd ~25 m pēc; brīdinājuma logs: ~20 s pirms radara
-    const showM = Math.min(1000, Math.max(150, ms * 30)), showA = Math.min(900, Math.max(250, ms * 20)), bad = [];
+    // Manevra kartīte (25.12.2026): sagatavošanās ~35 s pirms (60…2500 m), paliek līdz pagriezienam, ~15 m pēc — atpakaļ tabletē;
+    // brīdinājuma logs: ~20 s pirms radara
+    const showM = Math.min(2500, Math.max(60, ms * 35)), showA = Math.min(900, Math.max(250, ms * 20)), bad = [];
     if (!flashSeen) bad.push('sākumā virziens nav redzams');
     if (ban.some(b => b.t > 7 && b.toTurn > showM + 2 * ms + 20 && b.vis)) bad.push('pagrieziena logs redzams par agru (> ' + Math.round(showM) + ' m)');
     if (ban.some(b => b.toTurn < showM - 2 * ms - 20 && b.toTurn > 0 && !b.vis)) bad.push('pagrieziena logs nav redzams pirms pagrieziena');
-    if (ban.some(b => b.toTurn < -(25 + 3 * ms) && b.vis)) bad.push('pagrieziena logs nepazūd pēc pagrieziena');
+    if (ban.some(b => b.toTurn < -(25 + 3 * ms) && b.vis && b.turn)) bad.push('pagrieziena logs nepazūd pēc pagrieziena');
     if (cam.some(c => c.toCam > showA + 2 * ms + 20 && c.vis)) bad.push('radara logs par agru');
     if (cam.some(c => c.toCam < showA - 2 * ms - 20 && c.toCam > 0 && !c.vis)) bad.push('radara logs nav redzams pirms radara');
     if (cam.some(c => c.toCam < -(30 + 3 * ms) && c.vis)) bad.push('radara logs nepazūd aiz radara');

@@ -15,8 +15,9 @@
 
 const ARROW_TILE_M = 40075016.686 / 512;     // metri pikselī pie z0 ekvatorā (MapLibre 512 px flīzes)
 function arrowMpp(lat, zoom) { return ARROW_TILE_M * Math.cos(lat * Math.PI / 180) / Math.pow(2, zoom); }
-// Maršruta apmales platums pikseļos (tā pati izteiksme kā app-gl.js route-casing: exponential 1.5; 10 → 6, 15 → 13, 18 → 31)
-const ROUTE_CASING_STOPS = [[10, 6], [15, 13], [18, 31]];
+// Maršruta apmales platums pikseļos (tā pati izteiksme kā app-gl.js route-casing: exponential 1.5; CZ_ROUTE_WIDTHS.casing).
+// 25.12.2026 (īpašnieks: „līnija tumša un smagnēja”): apmale tikai ~1 px katrā pusē ap gaišo līniju.
+const ROUTE_CASING_STOPS = [[10, 5.5], [15, 12], [18, 27]];
 function routeCasingPx(z) {
   const s = ROUTE_CASING_STOPS;
   if (z <= s[0][0]) return s[0][1];
@@ -284,7 +285,10 @@ function arrowShape(route, step, o = {}) {
   // stylized: 1 — pusloks ar atpakaļceļu uz maršruta punktu; 2 — ar taisnu atpakaļceļu
   const styl = [[1, 1], [1, 0.82], [2, 1], [2, 0.82], [1, 0.67], [2, 0.67]];
   // Matadatai — vienkāršs „U” (taisns atpakaļceļš; maršruta līnija pievienojas no bultas gala), nevis „R”
-  const tries = uturn ? [[false, 1], [false, 0.82], ...styl] : [[false, 1], [false, 0.82], [false, 0.67], [false, 0.55], ...(hairpin ? [[2, 1], [2, 0.82], [2, 0.67]] : [])];
+  // (matadatā: ja pa īsto ceļu neiznāk platā bulta — „U”, nevis ļoti šaura bulta pa ceļu)
+  const tries = uturn ? [[false, 1], [false, 0.82], ...styl]
+    : hairpin ? [[false, 1], [false, 0.82], [2, 1], [2, 0.82], [2, 0.67], [false, 0.67], [false, 0.55]]
+    : [[false, 1], [false, 0.82], [false, 0.67], [false, 0.55]];
   for (const [stylized, k] of tries) {
     const w = shaftW * k, ring = build(stylized, w);
     if (!ring) continue;
@@ -419,30 +423,47 @@ function routeRestMinusSpan(route, along, span) {
   out.push(rest);
   return out.filter(l => l.length >= 2);
 }
-// Nobrauktā daļa — līdz braucējam (bulta aiz braucēja „apēsta”, tur nekā cita nav; pirms bultas — līdz tās astei)
-function routeDoneMinusSpan(route, along, span) {
-  if (along == null || along <= 0) return [];
-  const l = routeSliceM(route, 0, along);
-  return l.length >= 2 ? l : [];
-}
 
 // ---------- Pārlūkā (app-gl.js installRouteLayers / setTurnArrow / drawRoute) ----------
-// Maršruta līnija (1. posms): biezāka, ar tumšāku apmali un gaišu ārmalu; nobrauktā daļa pelēka; alternatīvie — pelēkzili
+// Maršruta līnija (25.12.2026, īpašnieka pārbaude telefonā: „tumša un smagnēja — vajag gaiši zilu ar smalku, nedaudz tumšāku
+// maliņu”): bez gaišās ārmalas, apmale ~1 px katrā pusē. Toņi — CZ_ROUTE_THEMES (3 varianti izvēlei; preview: ?line=1|2|3).
+// Nobrauktā daļa — pelēka, alternatīvie — pelēkzili (kā līdz šim).
 const CZ_ROUTE_W = (a, b, c) => ['interpolate', ['exponential', 1.5], ['zoom'], 10, a, 15, b, 18, c];
-function czRouteColors() {
-  const dark = typeof ALERT_THEME === 'undefined' || ALERT_THEME !== 'light';
-  return dark ? { halo: 'rgba(255,255,255,0.16)', casing: '#0b5bd3', line: '#4db3ff', done: '#4a5363', altCasing: '#3b5a86', alt: '#8fb2dd', arrowCase: '#173252', arrowCaseW: 3 }
-    : { halo: '#ffffff', casing: '#0a56c2', line: '#1a7cff', done: '#a3acb9', altCasing: '#7d93b3', alt: '#c3d5ee', arrowCase: '#0b2a4a', arrowCaseW: 4 };
+const CZ_ROUTE_WIDTHS = { line: [4, 9.5, 23], casing: ROUTE_CASING_STOPS.map(x => x[1]), done: [3, 7, 17] };
+const CZ_ROUTE_THEMES = {   // 1 — gaišzils (Waze), 2 — debeszils, 3 — klasiskais zils
+  1: { night: { line: '#5ab8ff', casing: '#2a7fd8' }, day: { line: '#2f9bff', casing: '#1667c8' } },
+  2: { night: { line: '#4fd0ff', casing: '#1b98d0' }, day: { line: '#12a6ec', casing: '#0a7bb4' } },
+  3: { night: { line: '#6aa8ff', casing: '#3a6fd8' }, day: { line: '#4a8ef7', casing: '#1d56c4' } },
+};
+const CZ_ROUTE_THEME_DEFAULT = 1;
+function czRouteThemeId() {
+  try {
+    if (typeof czIsPreview === 'function' && czIsPreview()) {   // tikai preview — īpašnieks salīdzina toņus
+      const q = /[?&]line=([123])(&|$)/.exec(location.search);
+      if (q) { localStorage.setItem('cz.routeTheme', q[1]); return +q[1]; }
+      const v = +localStorage.getItem('cz.routeTheme');
+      if (CZ_ROUTE_THEMES[v]) return v;
+    }
+  } catch { /* privātais režīms */ }
+  return CZ_ROUTE_THEME_DEFAULT;
 }
-// Bulta: maiga ēna (2 px), plāna tumša apmale, balta ar 0,3 m biezumu (fill-extrusion — smalks 3D, „uzzīmēta uz ceļa”).
-// Otrs avots (turn-arrow-ghost) — izgaistošajai bultai (izbraukts manevrs), lai nākamā var parādīties uzreiz.
-const CZ_ARROW_H = 0.3, CZ_ARROW_SHADOW = 0.22;
+function czRouteColors(themeId) {
+  const dark = typeof ALERT_THEME === 'undefined' || ALERT_THEME !== 'light', t = CZ_ROUTE_THEMES[themeId || czRouteThemeId()] || CZ_ROUTE_THEMES[1];
+  const tone = dark ? t.night : t.day;
+  return dark ? { halo: 'rgba(0,0,0,0)', casing: tone.casing, line: tone.line, done: '#4a5363', altCasing: '#3b5a86', alt: '#8fb2dd', arrowCase: '#173252', arrowCaseW: 3 }
+    : { halo: 'rgba(0,0,0,0)', casing: tone.casing, line: tone.line, done: '#a3acb9', altCasing: '#7d93b3', alt: '#c3d5ee', arrowCase: '#0b2a4a', arrowCaseW: 4 };
+}
+// Bulta TIEŠI kā /design/ paraugā „3D” (īpašnieks 25.12.2026: „lietotnē kļuva plāna, plakana, malas robainas”): balta ar
+// 1,1 m biezumu (fill-extrusion, vertikāls gradients — redzams pelēks sāns), ēna 5 px (0,32), tumša apmale 3 px (dienā 4).
+// Cēlonis robainām malām: 0,3 m biezumam sāni bija 0–1 px šķēlītes (bez izlīdzināšanas) — 1,1 m sāns ir vienmērīgs gradients.
+// Platums — maršruta platumā (arrowShape). Otrs avots (turn-arrow-ghost) — izgaistošajai bultai.
+const CZ_ARROW_H = 1.1, CZ_ARROW_SHADOW = 0.32;
 function czTurnArrowLayers(map, emptyFc) {
   const c = czRouteColors();
   for (const id of ['turn-arrow-ghost', 'turn-arrow']) {
     map.addSource(id, { type: 'geojson', data: emptyFc });
     map.addLayer({ id: id + '-shadow', type: 'fill', source: id, minzoom: 13,
-      paint: { 'fill-color': '#000', 'fill-opacity': CZ_ARROW_SHADOW, 'fill-translate': [0, 2], 'fill-translate-anchor': 'viewport' } });
+      paint: { 'fill-color': '#000', 'fill-opacity': CZ_ARROW_SHADOW, 'fill-translate': [0, 5], 'fill-translate-anchor': 'viewport' } });
     map.addLayer({ id: id + '-casing', type: 'line', source: id, minzoom: 13, layout: { 'line-join': 'round' },
       paint: { 'line-color': c.arrowCase, 'line-width': c.arrowCaseW, 'line-opacity': 1 } });
     map.addLayer({ id: id + '-fill', type: 'fill-extrusion', source: id, minzoom: 13,
@@ -546,4 +567,4 @@ function czTurnArrowSet(map, geo, route, o) {
 }
 
 if (typeof module !== 'undefined') module.exports = { arrowShape, arrowSpan, arrowMpp, routeCasingPx, arrowProj, arrowResample, arrowDP, arrowFillet,
-  arrowPolygon, arrowSelfIntersects, arrowUnloop, arrowTurnTotal, arrowUturnAxis, arrowCover, arrowStraightTail, arrowMerge, arrowInside, ROUTE_CASING_STOPS, arrowKeep, arrowStepShows, arrowTrim, arrowTrimS, czRouteZoomWatch, routeSliceM, routeRestMinusSpan, routeDoneMinusSpan, czRouteColors };
+  arrowPolygon, arrowSelfIntersects, arrowUnloop, arrowTurnTotal, arrowUturnAxis, arrowCover, arrowStraightTail, arrowMerge, arrowInside, ROUTE_CASING_STOPS, arrowKeep, arrowStepShows, arrowTrim, arrowTrimS, czRouteZoomWatch, routeSliceM, routeRestMinusSpan, czRouteColors, CZ_ROUTE_THEMES, CZ_ROUTE_WIDTHS };
