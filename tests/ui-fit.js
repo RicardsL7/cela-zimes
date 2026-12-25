@@ -99,10 +99,32 @@ const STYLE = { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background'
       $('recenterMeta').textContent = $('etaMeta').textContent;
       await new Promise(r => setTimeout(r, 400));   // tulkojums + parādīšanās (.26 s)
       const rb = $('recenterBtn'), ob = $('overviewBtn'), eb = $('endNav'), bar = $('bottombar');
-      out.moved = { overlap: over(rb, ob) || over(ob, eb) || over($('recenterMeta'), ob), recClipped: clipped(rb.querySelector('b')) || clipped($('recenterMeta')),
+      const txtR = el => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().right; };
+      out.moved = { overlap: over(rb, ob) || over(ob, eb) || over($('recenterMeta'), ob) || txtR(rb.querySelector('b')) > rect(eb).left - 4 || txtR($('recenterMeta')) > rect(eb).left - 4, recClipped: clipped(rb.querySelector('b')) || clipped($('recenterMeta')),
         ovClipped: clipped(ob) || ob.scrollWidth > ob.clientWidth + 1, outBar: outside(eb, bar) || over(ob, bar) || rect(ob).left < 0 || rect(ob).right > innerWidth,
         ovFab: !!(document.querySelector('.fab-stack') && getComputedStyle(document.querySelector('.fab-stack')).display !== 'none' && over(ob, document.querySelector('.fab-stack'))), ovSpeedo: !$('limitBadge').hidden && over(ob, $('limitBadge')), ov: ob.textContent.trim(), ovH: Math.round(rect(ob).height), ovW: Math.round(rect(ob).width),
         metaLines: Math.round(rect($('recenterMeta')).height / (parseFloat(getComputedStyle($('recenterMeta')).lineHeight) || 17)) };
+      // 4. posms (25.12.2026): brīdinājuma josla apakšā (garākais teksts, ierobežojums, „+1”) — ne pāri apakšējai joslai, spidometram,
+      // sānu pogām, „Pārskats”; nepārplīst; burti ≥ 15 px. Mēra arī ar pabīdītu karti („Centrēt” + „Pārskats”).
+      const ns = $('nextSign'), spd = $('limitBadge');
+      spd.hidden = false; document.documentElement.classList.add('has-limit');
+      $('nextSignTitle').textContent = czT('Dzelzceļa pārbrauktuve'); $('nextSignDist').textContent = czT('Pēc') + ' 950 m'; $('nextSignSub').textContent = czT('Bez barjeras');
+      $('nextSignLimit').hidden = true; $('nextSignMore').hidden = false; $('nextSignMore').textContent = '+1';   // dzelzceļam ierobežojuma nav (navAlertsRender)
+      ns.hidden = false; ns.style.animation = 'none';
+      const nsMeasure = async () => { navAlertsPlace(); await new Promise(r => setTimeout(r, 450));
+        const f = document.querySelector('.fab-stack'), fs2 = [...ns.querySelectorAll('.ns-title, .ns-dist, .ns-sub, .ns-more')].map(e => parseFloat(getComputedStyle(e).fontSize));
+        return { bar: over(ns, $('bottombar')), speedo: over(ns, spd), fab: !!(f && getComputedStyle(f).display !== 'none' && over(ns, f)), ov: !$('overviewBtn').hidden && over(ns, $('overviewBtn')),
+          ovSpeedo: !$('overviewBtn').hidden && over($('overviewBtn'), spd), out: rect(ns).left < 0 || rect(ns).right > innerWidth || rect(ns).top < 0, clipped: [...ns.querySelectorAll('.ns-title, .ns-dist, .ns-sub')].some(clipped),
+          speedoBan: !spd.hidden && !$('navBanner').hidden && rect(spd).top < rect($('navBanner')).bottom - 0.5 && rect(spd).left < rect($('navBanner')).right,
+          minFont: Math.min(...fs2), h: Math.round(rect(ns).height), r: [rect(ns).top, rect(ns).bottom].map(Math.round) }; };
+      out.alert = await nsMeasure();
+      // radars ar ierobežojumu: „Vidējā ātruma kontrole” (garākais radara nosaukums) + 130
+      $('nextSignTitle').textContent = czT('Vidējā ātruma kontrole'); $('nextSignSub').textContent = ''; $('nextSignLimit').hidden = false; $('nextSignLimit').textContent = '130';
+      out.alertCam = await nsMeasure();
+      $('nextSignTitle').textContent = czT('Dzelzceļa pārbrauktuve'); $('nextSignSub').textContent = czT('Bez barjeras'); $('nextSignLimit').hidden = true;
+      $('streetBox').hidden = true; $('etaBox').hidden = true; $('recenterBtn').hidden = false; $('overviewBtn').hidden = false;
+      out.alertMoved = await nsMeasure();
+      ns.hidden = true; navAlertsPlace();
       $('streetBox').hidden = false; $('etaBox').hidden = false; $('recenterBtn').hidden = true; $('overviewBtn').hidden = true;
       // Visas redzamās pogas apakšējā joslā — teksts nav nogriezts
       out.bottom = [...document.querySelectorAll('.bottombar button, footer button')].filter(b => !b.hidden && b.offsetParent).map(b => ({ id: b.id || b.className, t: b.textContent.trim().slice(0, 30), clipped: clipped(b) })).filter(b => b.clipped);
@@ -121,6 +143,11 @@ const STYLE = { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background'
     if (!(r.nav.metaRoom >= 1.2)) p.push(`„${r.nav.meta}” bez rezerves citiem fontiem (${r.nav.metaRoom} < 1,2)`);
     for (const b of r.bottom) p.push(`poga „${b.t}” nogriezta`);
     if (r.moved.overlap || r.moved.recClipped || r.moved.ovClipped || r.moved.outBar || r.moved.ovFab || r.moved.ovSpeedo) p.push(`pabīdītas kartes josla pārplīst (${JSON.stringify(r.moved)})`);
+    for (const [k, al] of [['', r.alert], [' (radars)', r.alertCam], [' (karte pabīdīta)', r.alertMoved]]) {
+      const bad2 = ['bar', 'speedo', 'fab', 'ov', 'ovSpeedo', 'out', 'clipped', 'speedoBan'].filter(x => al[x]);
+      if (bad2.length) p.push(`brīdinājuma josla${k} pārklājas / pārplīst: ${bad2.join(', ')} ${JSON.stringify(al)}`);
+      if (al.minFont < 15) p.push(`brīdinājuma joslā burti < 15 px (${al.minFont})`);
+    }
     if (r.moved.ovH < 48 || r.moved.ovW < 48) p.push(`„${r.moved.ov}” pieskāriena laukums < 48 px (${r.moved.ovW}×${r.moved.ovH})`);
     if (r.moved.metaLines > 3) p.push(`„Centrēt” laiks/attālums ${r.moved.metaLines} rindās`);
     if (r.banner.lines > 2) p.push(`manevra kartītē iela ${r.banner.lines} rindās`);

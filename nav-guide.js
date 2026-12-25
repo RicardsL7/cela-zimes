@@ -196,6 +196,12 @@ function navGuideCamera(p, dt, cfg) {
   const target = cam.autoZoom !== false && near && navG.prof ? Math.max(opts.zoom, cfg.profiles[navG.prof].zoomTurn) : opts.zoom;
   navG.zoom = navG.zoom == null ? target : navG.zoom + (target - navG.zoom) * Math.min(1, dt / cfg.zoomEaseS);
   opts.zoom = navG.zoom;
+  // 4. posms (pārskats): bultiņa (≈ 0,71 ekrāna augstuma) nedrīkst palikt zem brīdinājuma joslas apakšā — zemos ekrānos kameras
+  // apakšējā atkāpe tik, lai bultiņa ir ≥ 8 px virs joslas; maiga (0,5 s), nevis lēciens
+  const H = map.getContainer().clientHeight, pl = typeof navA !== 'undefined' && navA.place;
+  const needB = pl && pl.on ? Math.max(0, (opts.padding.top || 0) + 2 * 22 + 16 + 2 * (pl.b + pl.h) - H) : 0;
+  navG.padB = navG.padB == null ? needB : navG.padB + (needB - navG.padB) * Math.min(1, dt / 0.5);
+  if (navG.padB > 0.5) opts.padding = Object.assign({}, opts.padding, { bottom: navG.padB });
   // 3. posms (nav-gesture.js): pirksts uz kartes — kameru neaiztiek (jumpTo atiestatītu žestu); pēc atgriešanās — maiga pāreja;
   // niecīgas izmaiņas (stāvot) — bez jumpTo
   const o = typeof czGestureCam === 'function' ? czGestureCam(opts) : opts;

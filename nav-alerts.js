@@ -1,6 +1,7 @@
-// Ceļa Zīmes — baltais brīdinājuma logs (#nextSign) navigācijā un braucot (05.12.2026).
+// Ceļa Zīmes — brīdinājuma josla (#nextSign) navigācijā un braucot (05.12.2026; 4. posms 25.12.2026 — melna josla apakšā, A „Josla”).
 //
-// TIKAI ātruma radari / kameras un dzelzceļa pārbrauktuves (luksofori, gājēju pārejas u.c. — tikai kartē, logā vairs ne).
+// Ātruma radari / kameras, dzelzceļa pārbrauktuves un (4. posms) lietotāju ziņojumi — policija, avārija, sastrēgums, bedre u. c.
+// (luksofori, gājēju pārejas u.c. — tikai kartē, joslā ne).
 //   • Parādās ~20 s pirms objekta pēc pašreizējā ātruma (pilsētā ~280 m, ārpus ~500 m, šosejā ~800 m; data/nav-cues.json „alerts”).
 //   • Tikai uz mana ceļa un manā virzienā: maršrutā — signs.routeSignsAhead (pretējā virziena zīmes / kameras atmestas),
 //     bez maršruta — signs.signsAheadOnRoad (līdz krustojumam). Ja nogriežos prom — logs pazūd uzreiz.
@@ -55,7 +56,7 @@ function navSectionState(sec, along, nowMs, mem) {
 
 // ---------- Pārlūkā ----------
 const navA = { mem: { key: null, lastDist: null, beeped: false }, sec: {}, fadeT: 0, audio: null };
-const NAV_ALERTS_FALLBACK = { types: ['camera', 'rail'], showS: 20, minM: 250, maxM: 900, afterM: 30, passedM: 40, groupM: 300, overKmh: 3, fadeS: 0.6,
+const NAV_ALERTS_FALLBACK = { types: ['camera', 'rail', 'report'], showS: 20, minM: 250, maxM: 900, afterM: 30, passedM: 40, groupM: 300, overKmh: 3, fadeS: 0.6,
   sound: { on: true, appearHz: 880, overHz: 1320, ms: 180, gain: 0.18 }, section: { startM: 400, matchM: 40 } };
 function navAlertsCfg() {
   const c = typeof navCues === 'function' ? navCues().alerts : null;
@@ -65,7 +66,7 @@ function navAlertsReset() {
   Object.assign(navA.mem, { key: null, lastDist: null, beeped: false });
   navA.sec = {};
   const card = typeof $ === 'function' && $('nextSign');
-  if (card) { card.hidden = true; card.classList.remove('ns-gone', 'ns-over'); }
+  if (card) { card.hidden = true; card.classList.remove('ns-gone', 'ns-over'); navAlertsPlace(); }
 }
 // Skaņa: iOS / Chrome atļauj tikai pēc pieskāriena — atbloķē, sākot navigāciju (app-gl.js startNav)
 function navAlertsUnlock() {
@@ -130,6 +131,15 @@ function navAlertCands(a) {
     const r = radars.length ? nextAlertAhead(radars) : null;
     if (r) out.push({ key: 'alert:' + r.it.id, kind: 'camera', dist: r.dist, s: r.it, alertType: r.it.type, ...navAlertLimitFields(navAlertLimitAt(r.it, nav ? state.nav.along + r.dist : null)) });
   }
+  // 4. posms (īpašnieks 25.12.2026): arī lietotāju ziņojumi — policija, avārija, sastrēgums, bedre, šķērslis u. c. (manējie un citu).
+  // Tie paši noteikumi kā līdz šim (nextAlertAhead: uz mana ceļa / maršruta, manā virzienā; citu — līdz 500 m, ±45°) un tie paši
+  // joslas attālumi (navAlertsShowM). Ziņošanas plūsma („Ziņot”, „Vai vēl ir?”) nemainās.
+  if (a.types.includes('report') && typeof nextAlertAhead === 'function' && typeof alerts !== 'undefined' && alerts) {
+    const reps = alerts.list().filter(it => (it.source === 'user' || it.source === 'shared') && ALERT_TYPES[it.type] && ALERT_TYPES[it.type].report &&
+      !RADAR_TYPES.includes(it.type) && alertLegal(it.type, it.lat, it.lng));
+    const r = reps.length ? nextAlertAhead(reps) : null;
+    if (r) out.push({ key: 'alert:' + r.it.id, kind: 'report', dist: r.dist, s: r.it, alertType: r.it.type, limit: null, limitApprox: false });
+  }
   return out;
 }
 // Galvenā: atjauno logu (app-gl.js updateNextSign)
@@ -144,15 +154,16 @@ function navAlertsUpdate() {
       if (!card.classList.contains('ns-gone')) {
         card.classList.add('ns-gone');
         clearTimeout(navA.fadeT);
-        navA.fadeT = setTimeout(() => { if (card.classList.contains('ns-gone')) { card.hidden = true; card.classList.remove('ns-gone', 'ns-over'); } }, a.fadeS * 1000);
+        navA.fadeT = setTimeout(() => { if (card.classList.contains('ns-gone')) { card.hidden = true; card.classList.remove('ns-gone', 'ns-over'); navAlertsPlace(); } }, a.fadeS * 1000);
       }
-    } else { card.hidden = true; card.classList.remove('ns-gone', 'ns-over'); }
+    } else { card.hidden = true; card.classList.remove('ns-gone', 'ns-over'); navAlertsPlace(); }
     return;
   }
   clearTimeout(navA.fadeT);
   card.classList.remove('ns-gone');
   navAlertsRender(card, d);
   card.hidden = false;
+  navAlertsPlace();   // katrā atjauninājumā (≈ 1 s): teksta augstums, atvērti paneļi, apakšējā josla — vienmēr izmērīts
   if (d.sound) navAlertsBeep(d.sound, a);
 }
 function navAlertsRender(card, d) {
@@ -173,18 +184,46 @@ function navAlertsRender(card, d) {
     title = it.kind === 'rail' ? 'Dzelzceļa pārbrauktuve' : ALERT_TYPES[type].label;
     if (it.kind === 'rail') sub = it.barrier === true ? 'Ar barjeru' : it.barrier === false ? 'Bez barjeras' : '';
   }
-  $('nextSignDist').textContent = dist;
-  $('nextSignTitle').textContent = title;
-  $('nextSignSub').textContent = sub;
+  // 4. posms: DOM tikai, ja teksts mainās (ekrāna lasītājs nesaņem to pašu katrā kadrā; mazāk darba)
+  // (pārskats: salīdzina ar LV avotu, nevis ar tulkoto tekstu — citādi EN/RU rakstīja katru reizi)
+  const put = (id, t) => { const el = $(id); if (el.dataset.raw !== t) { el.dataset.raw = t; el.textContent = t; } };
+  put('nextSignDist', dist); put('nextSignTitle', title); put('nextSignSub', sub);
   const lim = $('nextSignLimit');
   lim.hidden = !(it.limit && it.kind !== 'rail');
-  if (!lim.hidden) lim.textContent = String(sv(it.limit));
+  if (!lim.hidden && lim.textContent !== String(sv(it.limit))) lim.textContent = String(sv(it.limit));
   lim.classList.toggle('approx', !lim.hidden && !!it.limitApprox);   // B4: pelēks ar „≈”, kā spidometra ierobežojums
   const more = $('nextSignMore');
   more.hidden = !d.more;
   if (d.more) more.textContent = '+' + d.more;
   card.classList.toggle('ns-over', !!d.over);
 }
+
+// 4. posms: josla apakšā — virs tā, kas apakšā redzams (apakšējā josla ar „Beigt” / „Centrēt”, „Centrēt” tablete bez navigācijas).
+// --ns-b — atkāpe no apakšas, --ns-h — joslas augstums (spidometrs un „Pārskats” paceļas virs tās; style-gl.css html.ns-on).
+// Ainavā josla ir kartes laukuma augšā (CSS) — mainīgos nevajag.
+// Neatkarīgais pārskats: virs arī maršruta kartītes, „Vai policija vēl bija tur?”, laikapstākļu, „braucot slēgts” un atvērta paneļa
+// („Ziņot” u. c.) — citādi tie josla aizsedza. Panelis, kas aizņem gandrīz visu ekrānu (augša < 35 %), netiek ņemts vērā.
+// navA.place — skaitļi kamerai (nav-guide.js: bultiņa nekad zem joslas).
+const NS_ANCHORS = '#bottombar, #recenterPill, #routeCard, .rep-prompt.show, #wxBar, .drive-lock, .sheet';
+function navAlertsPlace() {
+  const card = $('nextSign'), root = document.documentElement;
+  if (!card) return;
+  const on = !card.hidden && !(typeof czLandscape === 'function' && czLandscape());
+  root.classList.toggle('ns-on', on);
+  navA.place = { on: false, b: 0, h: 0 };
+  if (!on) return;
+  let top = innerHeight;
+  for (const el of document.querySelectorAll(NS_ANCHORS)) {
+    if (el.hidden || !el.getClientRects().length) continue;   // fixed — offsetParent ir null
+    const r = el.getBoundingClientRect();
+    if (r.height && r.top >= innerHeight * 0.35 && r.top < innerHeight) top = Math.min(top, r.top);
+  }
+  const b = top < innerHeight ? Math.round(innerHeight - top + 12) : null;
+  if (b != null) root.style.setProperty('--ns-b', b + 'px'); else root.style.removeProperty('--ns-b');
+  root.style.setProperty('--ns-h', card.offsetHeight + 'px');
+  navA.place = { on: true, b: b != null ? b : 28, h: card.offsetHeight };
+}
+if (typeof window !== 'undefined') window.addEventListener('resize', () => { if (typeof $ === 'function') navAlertsPlace(); });
 
 // ---------- Vidējā ātruma posmi (OSM relation type=enforcement, enforcement=average_speed) ----------
 // Relācija → { key, from: [lat, lng], to: [lat, lng], limit } (app-osm-gl.js); maršrutam — a0 / a1 pēc projekcijas.

@@ -157,7 +157,9 @@ const W = 400, H = 860, SHOTS = process.env.SHOTS || '';   // SHOTS=<mape> — e
   await page.waitForTimeout(1000);
   const padOv = await page.evaluate(() => { map.off('move', __ph); return { pad0: Math.round(__pad0), first: Math.round(__pads[0] ?? -1), frames: __pads.length }; });
   res.overviewPad = padOv;
-  const jumpOv = padOv.pad0 > 100 && !(padOv.first > padOv.pad0 * 0.6) ? padOv.pad0 - padOv.first : 0;
+  // Vecais kods atkāpi nometa uz 0 PIRMS animācijas (lēciens). Lēnā CI pirmais kadrs var būt vēlu (lineāra 800 ms animācija jau
+  // pusceļā) — tāpēc nevis „≥ 60 %”, bet „nav nomesta uz 0” (CI 25.12: 361 → 207 bija normāla animācija, ne lēciens)
+  const jumpOv = padOv.pad0 > 100 && !(padOv.first > 20) ? padOv.pad0 - padOv.first : 0;
   if (jumpOv) fails.push('„Pārskats” — atkāpe vienā kadrā ' + padOv.pad0 + ' → ' + padOv.first + ' px (karte lec)');
   const tOv = Date.now();
   if (SHOTS) { await page.waitForTimeout(1500); await page.screenshot({ path: SHOTS + '/overview.png' }); }

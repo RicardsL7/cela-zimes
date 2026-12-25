@@ -1451,6 +1451,7 @@ function syncRecenter() {
   // v123: bez navigācijas — poga „Centrēt” apakšā, kad karte aizvilkta prom (poga „Es” vairs nav)
   const pill = document.getElementById('recenterPill');
   if (pill) pill.hidden = nav || state.follow || !state.me || document.documentElement.classList.contains('previewing');
+  if (typeof navAlertsPlace === 'function') navAlertsPlace();   // 4. posms: brīdinājuma josla virs tā, kas apakšā
 }
 // v123: apakšējā josla bez navigācijas — tikai, ja ar atrašanās vietu ir problēma (ar „Kā ieslēgt?”); ziņu par strādājošu GPS vairs nerāda
 function syncBottombar() {

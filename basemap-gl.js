@@ -97,6 +97,8 @@ const BASEMAP_STYLE_MS = 8000;
 async function cachedBasemapStyle(theme, store = (typeof caches !== 'undefined' ? caches : null)) {
   if (!store) return null;
   try {
+    // CI sw-kill: caches.open izveido tukšu kešu, ja tā nav — pēc avārijas izslēgšanas (tools/sw-kill.js) lapa to atjaunoja
+    if (typeof store.has === 'function' && !(await store.has('cz-tiles-v1'))) return null;
     const c = await store.open('cz-tiles-v1');
     const r = c && await c.match(BASEMAP_STYLES[theme].url);   // theme: dark | light | liberty
     return r && r.ok ? await r.json() : null;

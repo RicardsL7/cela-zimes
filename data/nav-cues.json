@@ -152,10 +152,11 @@
   "rerouteFlashS": 4
  },
  "alerts": {
-  "note": "Baltais brīdinājuma logs (05.12.2026): TIKAI ātruma radari / kameras un dzelzceļa pārbrauktuves (types). Parādās showS sekundes pirms objekta pēc ātruma (minM…maxM: pilsētā ~280 m, ārpus ~500 m, šosejā ~800 m), tikai uz mana ceļa un manā virzienā. Paliek līdz objektam, izgaist afterM aiz tā; nogriežoties — pazūd uzreiz. Divi objekti tuvāk par groupM — tuvākais ar „+1”. Pārsniedzot ātrumu par vairāk nekā overKmh — sarkans + viens signāls. Vidējā ātruma posmi — ja OSM ir dati.",
+  "note": "Brīdinājuma josla (05.12.2026; 4. posms 25.12.2026 — josla apakšā, arī lietotāju ziņojumi „report”): ātruma radari / kameras, dzelzceļa pārbrauktuves un lietotāju ziņojumi (types). Parādās showS sekundes pirms objekta pēc ātruma (minM…maxM: pilsētā ~280 m, ārpus ~500 m, šosejā ~800 m), tikai uz mana ceļa un manā virzienā. Paliek līdz objektam, izgaist afterM aiz tā; nogriežoties — pazūd uzreiz. Divi objekti tuvāk par groupM — tuvākais ar „+1”. Pārsniedzot ātrumu par vairāk nekā overKmh — sarkans + viens signāls. Vidējā ātruma posmi — ja OSM ir dati.",
   "types": [
    "camera",
-   "rail"
+   "rail",
+   "report"
   ],
   "showS": 20,
   "minM": 250,
