@@ -84,6 +84,7 @@ const toEnd = page => page.evaluate(() => { const s = document.querySelector('#c
     if (!r.p1.needScroll && !r.p1.read) p.push('teksts ietilpst, bet poga neiedegas');
     if ((theme === 'light') !== (r.p1.theme === 'light')) p.push('tēma neseko iestatījumam: ' + r.p1.theme);
     if (r.p1.needScroll) {   // nospiests pirms beigām — noritina, paliek 1. lapā
+      await page.waitForTimeout(700);   // jaunā lapā pirmās 600 ms pogas nereaģē — lēnā CI 500 ms + mērīšana nepietika
       await page.click('#consentGate [data-act="accept"]');
       await page.waitForTimeout(900);
       const m = await measure(page);
