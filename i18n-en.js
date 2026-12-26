@@ -1789,4 +1789,5 @@
   "Tava bultiņa kartē": "Your arrow on the map",
   "Tumšais režīms, 3D / 2D, saules režīms, bulta": "Dark mode, 3D / 2D, sun mode, arrow",
   "Valoda, mērvienības (km/h vai mph)": "Language, units (km/h or mph)",
+  "Beigt navigāciju?": "End navigation?",
 };

@@ -1844,7 +1844,7 @@ function wireUi() {
   });
   $('startNav').addEventListener('click', startNav);
   $('cancelRoute').addEventListener('click', cancelPreview);
-  $('endNav').addEventListener('click', endNav);
+  $('endNav').addEventListener('click', () => (typeof czEndAsk === 'function' ? czEndAsk() : endNav()));   // 8. posms: ar apstiprinājumu
 
   // Kartes stils seko tumšajam režīmam (theme.js: pēc saules / gaišs / tumšs / kā telefonā; izvēle — menu.js)
   window.addEventListener('cz-theme', e => {

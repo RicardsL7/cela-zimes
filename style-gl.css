@@ -1790,3 +1790,14 @@ html:not(.navigating) .demo-panel { display: none; }
 @keyframes set-hit { 0%, 60% { background-color: color-mix(in srgb, var(--accent) 22%, transparent); } 100% { background-color: transparent; } }
 .set-row.set-hit { animation: set-hit 1.6s var(--m-ease); }
 @media (prefers-reduced-motion: reduce) { .set-row.set-hit { animation: none; outline: 2px solid var(--accent); outline-offset: -2px; } }
+
+/* 8. posms (26.12.2026): „Beigt navigāciju?” — kartīte virs apakšējās joslas (end-confirm.js) */
+.end-confirm { position: fixed; z-index: 15; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 126px);   /* zem paneļiem (20), virs joslām (10–11); vieta — end-confirm.js */
+  box-sizing: border-box; padding: 16px; border-radius: var(--r-l); background: var(--panel); color: var(--fg); box-shadow: var(--shadow);
+  animation: end-in var(--m-enter) var(--m-ease); }
+@keyframes end-in { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+.end-confirm-t { margin: 0 0 12px; font: 700 19px/1.25 var(--font-body); text-align: center; }
+.end-confirm-btns { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
+.end-confirm-btns .btn { min-height: 56px; font-size: 17px; }
+.end-keep { background: var(--bg); color: var(--fg); border: 1px solid var(--line); }
+@media (prefers-reduced-motion: reduce) { .end-confirm { animation: none; } }

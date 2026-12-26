@@ -1789,4 +1789,5 @@
   "Tava bultiņa kartē": "Ваша стрелка на карте",
   "Tumšais režīms, 3D / 2D, saules režīms, bulta": "Тёмный режим, 3D / 2D, солнечный режим, стрелка",
   "Valoda, mērvienības (km/h vai mph)": "Язык, единицы (км/ч или mph)",
+  "Beigt navigāciju?": "Завершить навигацию?",
 };

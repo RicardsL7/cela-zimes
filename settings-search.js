@@ -93,13 +93,14 @@ function czSetSearchGo(it) {
   if (inp) { inp.value = ''; czSetSearchRender(''); }
   const row = it.row;
   if (row.matches('summary') && row.parentElement && row.parentElement.tagName === 'DETAILS') row.parentElement.open = true;
-  requestAnimationFrame(() => {
+  // Uzreiz (ne nākamajā kadrā: lēnā telefonā ar karti kadrs var ilgt > 0,5 s) — scrollIntoView pats aprēķina jauno lapu
+  (() => {
     try { row.scrollIntoView({ block: 'center', behavior: 'instant' }); } catch { row.scrollIntoView(); }
     row.classList.remove('set-hit'); void row.offsetWidth; row.classList.add('set-hit');
     setTimeout(() => row.classList.remove('set-hit'), 1800);
     const ctl = czSetFocusTarget(row);
     if (ctl) try { ctl.focus({ preventScroll: true }); } catch { /* */ }
-  });
+  })();
 }
 function czSetSearchInit() {
   const inp = document.getElementById('setSearch'), sh = document.getElementById('settings');

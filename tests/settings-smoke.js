@@ -46,7 +46,8 @@ async function run(browser, W, H, mode, lang, reduced) {
     out.none = (await type('zzzqqq')).length === 0 && !document.getElementById('setNoResults').hidden;
     out.q2 = await type(Q.q2);
     // Atver pirmo rezultātu
-    document.querySelector('#setResults .set-result').click(); await T(500);
+    document.querySelector('#setResults .set-result').click();
+    for (let i = 0; i < 30 && !document.querySelector('.set-row.set-hit'); i++) await T(100);   // lēnā CI
     out.page = sh.dataset.page;
     const tgt = document.getElementById(Q.id), row = tgt.closest('.set-row'), b = row.getBoundingClientRect();
     out.inView = b.top >= 0 && b.bottom <= innerHeight;
