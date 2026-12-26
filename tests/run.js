@@ -8340,6 +8340,40 @@ exit 0
   // Nakts un saules režīms — nemainās
   ok(M.CZ_MAP_PALETTES.a.night.bg === '#1b2638' && M.CZ_MAP_PALETTES.a.night.mw === '#8c7a4c' && M.CZ_MAP_PALETTES.c.day.pri === '#ffe98f' && M.CZ_MAP_PALETTES.c.night.pri === '#eef2f7', 'nakts karte un saules režīms — kā bija');
 });
+test('7. posms: iestatījumi — meklēšana (LV/EN/RU), grupas pēc tā, ko meklē, īsi paskaidrojumi; neviens iestatījums un id nepazūd', () => {
+  const H = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), i = H.indexOf('<section id="settings"'), set = H.slice(i, H.indexOf('</section>', i));
+  // Visi iestatījumu id (stāvoklis pirms 7. posma, a844440) — savās vietās
+  const IDS = 'settings,setBack,settingsTitle,closeSettings,accountBtn,devBox,testSwitch,testSpeedRow,testSpeed,testSpeedVal,mlyToken,mlySave,mlyNote,netStats,devOff,langSelect,unitsSelect,themeNote,themeSelect,viewSelect,northUp,autoZoom,mapSun,map3d,mapClassic,arrowColors,markerAnimTest,markerAnim,masterSwitch,warnSwitch,catList,trafficRows,trafficShow,trafficShare,trHelpersSet,presenceShow,featConsents,featConsentsNone,policyChanges'.split(',');
+  for (const id of IDS) ok(set.includes(' id="' + id + '"'), 'id paliek: ' + id);
+  const pageOf = id => { const k = set.indexOf(' id="' + id + '"'), p = set.lastIndexOf('<div class="set-page" data-page="', k); return set.slice(p + 33, set.indexOf('"', p + 33)); };
+  ok(pageOf('langSelect') === 'general' && pageOf('map3d') === 'map' && pageOf('warnSwitch') === 'alerts' && pageOf('trafficShare') === 'traffic' && pageOf('featConsents') === 'privacy', 'iestatījumi savās lapās (nekas nepārvietots)');
+  for (const p of ['general', 'map', 'alerts', 'traffic', 'privacy', 'about']) ok(set.includes('data-set-page="' + p + '"'), 'saite uz lapu: ' + p);
+  // Grupas un virsraksti
+  const caps = [...set.matchAll(/<h3 class="set-cap">([^<]+)<\/h3>/g)].map(m => m[1]);
+  ok(JSON.stringify(caps) === JSON.stringify(['Braucot', 'Karte un valoda', 'Konts, privātums un palīdzība']), 'grupas: ' + caps.join(' / '));
+  ok(set.indexOf('data-set-page="alerts"') < set.indexOf('data-set-page="map"') && set.indexOf('data-set-page="map"') < set.indexOf('id="accountBtn"'), 'braucot — pirmā grupa');
+  // Īsi paskaidrojumi: katrai rindai ar nosaukumu ir paskaidrojums (izņemot lapu „Par lietotni” saites)
+  for (const x of ['<b>Rādīt brīdinājumus kartē</b><small>', '<b>Rādīt sastrēgumus kartē</b><small>', '<b>Bultas krāsa</b><small>', '<b>Marķieru animācija</b><small>']) ok(set.includes(x), 'paskaidrojums: ' + x);
+  // Meklēšana — tīrās funkcijas
+  const S = require('../settings-search.js');
+  ok(S.czSetNorm('Ātrums  ĻOTI') === 'atrums loti' && S.czSetNorm('Ещё') === 'еще', 'bez garumzīmēm, mazie burti (LV / RU)');
+  ok(S.czSetMatch('Mērvienības km/h mph', 'MPH') && S.czSetMatch('Tumšais režīms', 'rezims tums') && !S.czSetMatch('Valoda', 'karte'), 'visi vārdi, jebkurā secībā');
+  ok(!S.czSetMatch('Valoda', '   '), 'tukšs vaicājums — nekas');
+  const items = [{ title: 'Kartes skats', sub: 'Auto — braucot 3D', extra: '', pageTitle: 'Kartes attēlojums' }, { title: '3D ēkas', sub: '', extra: '', pageTitle: 'Kartes attēlojums' }, { title: 'Valoda', sub: '', extra: '', pageTitle: 'Vispārīgi' }];
+  ok(S.czSetRank(items, '3d').map(x => x.title).join('|') === '3D ēkas|Kartes skats', 'nosaukumā atrastais — pirmais');
+  // Pārskats: fokuss — redzamajai vadīklai (ne paslēptajam <select>), slēdzis pirms pogas „Parādīt”
+  const el = (tag, o = {}) => ({ tagName: tag, cls: new Set((o.cls || '').split(' ').filter(Boolean)), attrs: o.attrs || {}, kids: o.kids || [], sel: o.sel || [],
+    closest(q) { return q === '[aria-hidden="true"]' && this.attrs['aria-hidden'] === 'true' ? this : null; }, getAttribute(k) { return this.attrs[k] == null ? null : this.attrs[k]; },
+    classList: { contains(c) { return this.o.cls.has(c); } }, matches(q) { return false; }, querySelectorAll(q) { return this.kids.filter(k => k.sel.includes(q)); } });
+  const fix = e => { e.classList.o = e; e.kids.forEach(fix); return e; };
+  const hidSel = el('SELECT', { cls: 'seg-hidden', attrs: { 'aria-hidden': 'true', tabindex: '-1' }, sel: ['select, input, textarea'] }), on = el('BUTTON', { sel: ['.set-seg button.on, [role="radiogroup"] [aria-checked="true"]', 'button, a'] });
+  ok(S.czSetFocusTarget(fix(el('DIV', { kids: [hidSel, on] }))) === on, 'segmentētā vadīkla — redzamā poga, ne paslēptais <select>');
+  const test = el('BUTTON', { sel: ['button, a'] }), sw = el('INPUT', { sel: ['input.switch, input[type="checkbox"]', 'select, input, textarea'] });
+  ok(S.czSetFocusTarget(fix(el('DIV', { kids: [test, sw] }))) === sw, 'slēdzis pirms pogas');
+  const ss = fs.readFileSync(path.join(__dirname, '..', 'settings-search.js'), 'utf8');
+  ok(ss.includes("page.querySelectorAll('.row.cat')") && ss.includes("'.set-groups .set-row'") && ss.includes("li.setAttribute('role', 'listitem')") && !ss.includes("btn.setAttribute('role'"), 'atrod kategorijas un „Konts un dati”; rezultāti — pogas saraksta vienumos');
+  ok(set.includes('<input id="setSearch" type="search"') && set.includes('aria-label="Meklēt iestatījumos"') && set.includes('id="setNoResults"') && H.includes('<script defer src="settings-search.js?v='), 'meklēšanas lauks, „nekas neatrasts”, skripts');
+});
 test('6. posms: kustība un dizaina sistēma — tikai transform/opacity, viens ritms (laiki no :root), sānu pogas 48 px, motion.js (FLIP)', () => {
   const rd = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   const css = rd('style-gl.css'), html = rd('index.html'), mo = rd('motion.js');

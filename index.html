@@ -10,8 +10,8 @@
   <script src="guard.js?v=151"></script>
   <script src="errlog.js?v=167"></script>
   <!-- B20: valodas — i18n.js ielādē vajadzīgo vārdnīcu (šie tagi netiek izpildīti, tikai norāda failu un versiju) -->
-  <script type="text/x-cz-i18n" data-lang="en" src="i18n-en.js?v=34"></script>
-  <script type="text/x-cz-i18n" data-lang="ru" src="i18n-ru.js?v=34"></script>
+  <script type="text/x-cz-i18n" data-lang="en" src="i18n-en.js?v=35"></script>
+  <script type="text/x-cz-i18n" data-lang="ru" src="i18n-ru.js?v=35"></script>
   <script src="i18n.js?v=3"></script>
   <!-- Gaišs / tumšs pēc saules (theme.js) — pirms CSS, lai naktī lapa uzreiz ir tumša -->
   <script src="theme.js?v=1"></script>
@@ -23,7 +23,7 @@
   <link rel="icon" href="icons/icon-192.png" sizes="192x192">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="vendor/maplibre-gl-6.15.0/maplibre-gl.css">
-  <link rel="stylesheet" href="style-gl.css?v=201">
+  <link rel="stylesheet" href="style-gl.css?v=202">
 </head>
 <body>
   <div id="map" aria-label="Karte"></div>
@@ -382,17 +382,16 @@
 
     <!-- Iestatījumi pa sadaļām (menu.js): galvenā lapa → apakšlapa ar „‹ Iestatījumi” atpakaļ. Elementu id nemainās. -->
     <div class="set-page" data-page="main">
+      <!-- 7. posms (26.12.2026): meklēšana iestatījumos (settings-search.js) un grupas pēc tā, ko cilvēks meklē -->
+      <div class="set-search" role="search">
+        <svg class="set-search-ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="setSearch" type="search" class="set-search-in" placeholder="Meklēt iestatījumos" aria-label="Meklēt iestatījumos" autocomplete="off" enterkeyhint="search" spellcheck="false">
+      </div>
+      <div id="setResults" class="set-group set-results" role="list" aria-label="Atrastie iestatījumi" hidden></div>
+      <p id="setNoResults" class="set-note set-none" role="status" hidden>Nekas neatrasts. Pamēģini citu vārdu.</p>
+      <div class="set-groups">
+      <h3 class="set-cap">Braucot</h3>
       <div class="set-group">
-      <button type="button" class="set-row set-link" data-set-page="general">
-        <svg class="set-ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3 5.5 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        <span class="set-txt"><b>Vispārīgi</b><small>Valoda</small></span>
-        <svg class="set-chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>
-      <button type="button" class="set-row set-link" data-set-page="map">
-        <svg class="set-ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3.5 6.5 9 4.5l6 2 5.5-2v13l-5.5 2-6-2-5.5 2Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 4.5v13M15 6.5v13" stroke="currentColor" stroke-width="2"/></svg>
-        <span class="set-txt"><b>Kartes attēlojums</b><small>Tumšais režīms, 3D / 2D, bulta</small></span>
-        <svg class="set-chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>
       <button type="button" class="set-row set-link" data-set-page="alerts">
         <svg class="set-ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3.5 21.5 20h-19Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.2" fill="currentColor"/></svg>
         <span class="set-txt"><b>Brīdinājumi un ātrums</b><small>Zīmes, radari, ātruma brīdinājums</small></span>
@@ -404,6 +403,20 @@
         <svg class="set-chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
       </div>
+      <h3 class="set-cap">Karte un valoda</h3>
+      <div class="set-group">
+      <button type="button" class="set-row set-link" data-set-page="map">
+        <svg class="set-ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3.5 6.5 9 4.5l6 2 5.5-2v13l-5.5 2-6-2-5.5 2Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 4.5v13M15 6.5v13" stroke="currentColor" stroke-width="2"/></svg>
+        <span class="set-txt"><b>Kartes attēlojums</b><small>Tumšais režīms, 3D / 2D, saules režīms, bulta</small></span>
+        <svg class="set-chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button type="button" class="set-row set-link" data-set-page="general">
+        <svg class="set-ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3 5.5 5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span class="set-txt"><b>Vispārīgi</b><small>Valoda, mērvienības (km/h vai mph)</small></span>
+        <svg class="set-chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      </div>
+      <h3 class="set-cap">Konts, privātums un palīdzība</h3>
       <div class="set-group">
       <button id="accountBtn" type="button" class="set-row set-link">
         <svg class="set-ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.8 20c.6-4 3.6-6.2 7.2-6.2s6.6 2.2 7.2 6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -420,6 +433,7 @@
         <span class="set-txt"><b>Par lietotni</b><small>Noteikumi, privātums, datu avoti, palīdzība</small></span>
         <svg class="set-chev" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
+      </div>
       </div>
     <!-- F6: izstrādātāja iestatījumi (?dev=1 vai 7 pieskārieni virsrakstam) -->
     <div id="devBox" class="dev-box" hidden>
@@ -523,11 +537,11 @@
       </div>
       <div class="set-group">
       <div class="set-row set-stack arrow-row">
-        <div class="set-line"><svg class="set-ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3 19 20l-7-4-7 4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="set-txt"><b>Bultas krāsa</b></span></div>
+        <div class="set-line"><svg class="set-ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3 19 20l-7-4-7 4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span class="set-txt"><b>Bultas krāsa</b><small>Tava bultiņa kartē</small></span></div>
         <div id="arrowColors" class="arrow-colors" role="group" aria-label="Bultas krāsa"></div>
       </div>
       <div class="set-row set-stack anim-row">
-        <div class="set-line"><svg class="set-ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><label class="set-txt" for="markerAnim"><b>Marķieru animācija</b></label>
+        <div class="set-line"><svg class="set-ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><label class="set-txt" for="markerAnim"><b>Marķieru animācija</b><small>Kā zīmes un ziņojumi parādās kartē</small></label>
           <button id="markerAnimTest" type="button" class="link-btn set-small">Parādīt</button></div>
         <select id="markerAnim" class="select set-seg-src">
           <option value="pop">Uzlēciens</option>
@@ -541,7 +555,7 @@
     <div class="set-group">
       <label class="set-row master">
         <svg class="set-ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3.5 21.5 20h-19Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.2" fill="currentColor"/></svg>
-        <span class="set-txt"><b>Rādīt brīdinājumus kartē</b></span>
+        <span class="set-txt"><b>Rādīt brīdinājumus kartē</b><small>Ceļa zīmes, radari un ziņojumi uz kartes</small></span>
         <input type="checkbox" id="masterSwitch" class="switch" checked>
       </label>
       <label class="set-row">
@@ -558,7 +572,7 @@
     <div id="trafficRows" class="set-group">
       <label class="set-row">
         <svg class="set-ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="8" y="2.5" width="8" height="19" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="7.5" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="16.5" r="1.6" fill="currentColor"/></svg>
-        <span class="set-txt"><b>Rādīt sastrēgumus kartē</b></span>
+        <span class="set-txt"><b>Rādīt sastrēgumus kartē</b><small>Ceļi iekrāsojas pēc citu braucēju ātruma</small></span>
         <input type="checkbox" id="trafficShow" class="switch" checked>
       </label>
       <label class="set-row">
@@ -822,6 +836,7 @@
   <script defer src="traffic.js?v=93"></script>
   <script defer src="lazy.js?v=168"></script>
   <script defer src="menu.js?v=1"></script>
+  <script defer src="settings-search.js?v=2"></script>
   <script defer src="drive-lock.js?v=2"></script>
   <script defer src="osm-local.js?v=1"></script>
   <script defer src="search-keys.js?v=1"></script>

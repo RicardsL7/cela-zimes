@@ -5,7 +5,7 @@
 #   js   — node tests/run.js uz Linux UN Windows (rindu beigas / ceļi nedrīkst ietekmēt rezultātu)
 #   sql  — visa datubāzes shēma (supabase/*.sql) tīrā PostgreSQL 16 + drošības scenāriji A01–A04 (tests/run-sql.sh)
 #   map  — kartes dūmu tests ar MapLibre no vendor/ (tests/map-smoke.js, Chromium); A10: arī lapu drošības politika (CSP);
-#          navigācijas aizkave (tests/nav-lag.js), kartes bīdīšana braucot (tests/gesture-smoke.js), brīdinājuma josla (tests/alert-smoke.js), kustība (tests/motion-smoke.js), spidometrs (tests/speedo-smoke.js), galamērķa meklēšana (tests/search-smoke.js), „Atrast tuvumā” (tests/places-smoke.js),
+#          navigācijas aizkave (tests/nav-lag.js), kartes bīdīšana braucot (tests/gesture-smoke.js), brīdinājuma josla (tests/alert-smoke.js), kustība (tests/motion-smoke.js), spidometrs (tests/speedo-smoke.js), iestatījumi (tests/settings-smoke.js), galamērķa meklēšana (tests/search-smoke.js), „Atrast tuvumā” (tests/places-smoke.js),
 #          ārējie serveri nestrādā / „karājas” (tests/outage-smoke.js)
 #          Mapillary neatbild (tests/mly-smoke.js)
 #          teksti mazos ekrānos (tests/ui-fit.js, Z2)
@@ -132,6 +132,8 @@ jobs:
         run: node tests/motion-smoke.js . "$RUNNER_TEMP/motion"
       - name: Spidometrs kā Waze (26.12.2026) — stāvot paslēpts, braucot / navigācijā parādās, pazūd pēc stāvēšanas
         run: node tests/speedo-smoke.js . "$RUNNER_TEMP/speedo"
+      - name: Iestatījumi (7. posms, 26.12.2026) — meklēšana LV / EN / RU, grupas, rezultāts atver rindu, 320 px
+        run: node tests/settings-smoke.js . "$RUNNER_TEMP/settings"
       - name: Vietnes būvēšana (B15)
         run: |
           mkdir -p "$RUNNER_TEMP/site"
@@ -168,6 +170,7 @@ jobs:
             ${{ runner.temp }}/ui-fit*
             ${{ runner.temp }}/motion*
             ${{ runner.temp }}/speedo*
+            ${{ runner.temp }}/settings*
           if-no-files-found: ignore
 
   # B17 (audits 2): kopbrauciena plūsma caur īsto lietotni pret īstiem Supabase servisiem (Auth = GoTrue, PostgREST) un
