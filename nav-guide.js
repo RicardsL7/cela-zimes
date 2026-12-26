@@ -225,7 +225,7 @@ function navCardSys(cards) {
 // Kartīte (25.12.2026): līmenis pēc laika līdz manevram, tablete / maza kartīte / pilna kartīte; baltā bulta — tikai darbībā
 function navRenderCard(along) {
   const route = state.nav.route;
-  if (!route || state.nav.arrived) return;   // ieradies — kartītē „Esi klāt!” (app-gl.js updateNav), to nepārraksta
+  if (!route || state.nav.arrived) { navG.cardAt = null; return; }   // ieradies — „Esi klāt!” (app-gl.js updateNav); gala pārskats: kadros attālumu vairs nerāda
   const cfg = navCues(), cards = cfg.cards, n = navNextSignificant(route, along), now = Date.now();
   const me = state.me || {}, speedMs = me.speedKmh != null ? me.speedKmh / 3.6 : navG.fix ? navG.fix.v : 0;
   // izlīdzināts īstais ātrums (laiks līdz manevram sastrēgumā — pēc īstā ātruma, bet bez lēcieniem)

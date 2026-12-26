@@ -4,9 +4,11 @@
 
 function navDist(m) {
   if (typeof czDistUnit === 'function' && czDistUnit() === 'mph') return czDist(m, 'mph');   // A2: ASV, Lielbritānija — ft / mi
-  if (m >= 975) return (m / 1000).toLocaleString((typeof czLocale === 'function' ? czLocale() : 'lv-LV'), { maximumFractionDigits: m >= 10000 ? 0 : 1 }) + ' km';
-  if (m >= 200) return Math.round(m / 50) * 50 + ' m';   // tuvu pagriezienam — 10 m soļi (data/nav-cues.json display.fineBelowM)
-  return Math.max(10, Math.round(m / 10) * 10) + ' m';
+  // Gala pārskats: krieviski — „м / км” (spidometrs jau „км/ч”), citās valodās „m / km”
+  const ru = typeof document !== 'undefined' && document.documentElement && document.documentElement.lang === 'ru', KM = ru ? ' км' : ' km', M = ru ? ' м' : ' m';
+  if (m >= 975) return (m / 1000).toLocaleString((typeof czLocale === 'function' ? czLocale() : 'lv-LV'), { maximumFractionDigits: m >= 10000 ? 0 : 1 }) + KM;
+  if (m >= 200) return Math.round(m / 50) * 50 + M;   // tuvu pagriezienam — 10 m soļi (data/nav-cues.json display.fineBelowM)
+  return Math.max(10, Math.round(m / 10) * 10) + M;
 }
 function navTime(sec) {
   const min = Math.round(sec / 60);
