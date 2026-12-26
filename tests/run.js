@@ -5406,7 +5406,8 @@ test('5. posms: jaunā karte — A naktī / dienā, C saules režīms, POI, nosa
   const lib = { version: 8, sources: { openmaptiles: { type: 'vector' }, ne2_shaded: { type: 'raster' } }, layers: FX.map(([id, type, sl, paint, tf]) => Object.assign({ id, type, paint: JSON.parse(JSON.stringify(paint)) }, sl ? { 'source-layer': sl } : {}, tf ? { layout: { 'text-field': ['get', 'name'] } } : {})) };
   for (const [v, mode] of [['a', 'night'], ['a', 'day'], ['c', 'night'], ['c', 'day']]) {
     const st = M.czMapStyle(lib, { variant: v, mode, buildings3d: true, label: lbl }), byId = Object.fromEntries(FX.map(x => [x[0], x[3]]));
-    const same = st.layers.filter(l => Object.keys(byId[l.id]).length && Object.keys(byId[l.id]).every(k => JSON.stringify(l.paint[k]) === JSON.stringify(byId[l.id][k])) && !/pattern/.test(Object.keys(byId[l.id]).join()) && l.paint['line-opacity'] !== 0).map(l => l.id);
+    const same = st.layers.filter(l => byId[l.id] && Object.keys(byId[l.id]).length &&   // byId — liberty slāņi (cz_poi_nav — mūsu, 26.12.2026)
+ Object.keys(byId[l.id]).every(k => JSON.stringify(l.paint[k]) === JSON.stringify(byId[l.id][k])) && !/pattern/.test(Object.keys(byId[l.id]).join()) && l.paint['line-opacity'] !== 0).map(l => l.id);
     eq(same.join(','), '', v + ' ' + mode + ': visi liberty slāņi pārkrāsoti');
     ok(!st.layers.some(l => l.paint && l.paint['fill-pattern']) && !st.layers.some(l => l.type === 'raster'), v + ' ' + mode + ': bez faktūrām un reljefa');
     const P = M.CZ_MAP_PALETTES[v][mode];
@@ -5638,12 +5639,25 @@ test('1. posms: manevra bulta — viens daudzstūris; nekrusto sevi; nosedz mar�
   const left = r.steps.find(x => x.maneuver.modifier === 'left'), s1 = A.arrowShape(r, left, { zoom: 17 });
   ok(s1.a1 <= r.cum[st._start] - 6, 'kreisā bulta nebeidzas aiz nākamā (labā) manevra');
   ok(A.arrowShape(r, st, { zoom: 17 }).a0 >= r.cum[left._start] + 4, 'labā bulta nesākas pirms iepriekšējā manevra');
-  // Divi manevri < 40 m: viena bulta caur abiem
+  // Divi manevri < 40 m: 26.12.2026 īpašnieks — skaidra bulta pirmajam (agrāk viena bulta caur abiem izskatījās kā „S”), otrais — „Pēc tam"
   const close = { coords: [[24, 56.95], [24, 56.9509], [24.0006, 56.9509], [24.0006, 56.9512], [24.0006, 56.952]], steps: [] };
   close.cum = [0]; for (let i = 1; i < close.coords.length; i++) close.cum.push(close.cum[i - 1] + N.metersBetween(close.coords[i - 1][1], close.coords[i - 1][0], close.coords[i][1], close.coords[i][0]));
   close.steps = [{ maneuver: { type: 'depart' }, _start: 0 }, { maneuver: { type: 'turn', modifier: 'right' }, _start: 1 }, { maneuver: { type: 'turn', modifier: 'left' }, _start: 2 }, { maneuver: { type: 'arrive' }, _start: 4 }];
   const sc = A.arrowShape(close, close.steps[1], { zoom: 17 });
-  ok(sc && sc.a1 > close.cum[2] + 15, 'pagriezieni ' + Math.round(close.cum[2] - close.cum[1]) + ' m attālumā — viena bulta caur abiem');
+  ok(sc && sc.a1 <= close.cum[2] - 5 && sc.a1 >= close.cum[1] + 12, 'pagriezieni ' + Math.round(close.cum[2] - close.cum[1]) + ' m attālumā — bulta tikai pirmajam, beidzas pirms otrā');
+  const sc2 = A.arrowShape(close, close.steps[2], { zoom: 17 });
+  ok(sc2 && sc2.a0 >= close.cum[1] + 4 && sc2.a1 > close.cum[2] + 12, 'otrajam pagriezienam — sava bulta (pēc pirmā)');
+  // Pārbaude ar dažādiem attālumiem (12…60 m): pirmā bulta nekad nepārsniedz otro manevru, nav paškrustošanās (S)
+  for (const dLat of [0.00002, 0.00005, 0.00008, 0.0001, 0.0002, 0.0003, 0.0005]) {
+    const c = { coords: [[24, 56.95], [24, 56.9509], [24 - dLat * 1.8, 56.9509], [24 - dLat * 1.8, 56.9512], [24 - dLat * 1.8, 56.952]], steps: [] };
+    c.cum = [0]; for (let i = 1; i < c.coords.length; i++) c.cum.push(c.cum[i - 1] + N.metersBetween(c.coords[i - 1][1], c.coords[i - 1][0], c.coords[i][1], c.coords[i][0]));
+    c.steps = [{ maneuver: { type: 'depart' }, _start: 0 }, { maneuver: { type: 'turn', modifier: 'left' }, _start: 1 }, { maneuver: { type: 'turn', modifier: 'right' }, _start: 2 }, { maneuver: { type: 'arrive' }, _start: 4 }];
+    const q = A.arrowShape(c, c.steps[1], { zoom: 17 });
+    const gap = c.cum[2] - c.cum[1], sp = A.arrowSpan(c, c.steps[1], { zoom: 17, headL: 4 });
+    ok(q && q.ring && q.ring.length > 6 && q.a1 >= c.cum[1] + 6, Math.round(gap) + ' m starp pagriezieniem — bulta ir, gals aiz pirmā pagrieziena');
+    if (gap >= 12) ok(q.a1 <= c.cum[2] - 2.5, Math.round(gap) + ' m — pirmā bulta beidzas pirms otrā');
+    else ok(q.a1 > c.cum[2] + 10 && sp.doneAt > c.cum[2], Math.round(gap) + ' m (ļoti tuvi) — viena bulta caur abiem, nav „strupuļa”');
+  }
   // Aplis — līdz izbrauktuvei + 15 m
   const ro = R('rotary'), rs = ro.steps.find(x => x.maneuver.type === 'rotary'), ex = ro.steps.find(x => x.maneuver.type === 'exit rotary');
   ok(Math.abs(A.arrowShape(ro, rs, { zoom: 17 }).a1 - (ro.cum[ex._start] + 15)) < 0.5, 'aplī — līdz izbrauktuvei + 15 m');
@@ -8339,6 +8353,33 @@ exit 0
   ok(R(T.line, D.pri) >= 2.8 && R(T.casing, D.bg) >= 4.5, 'gaišzilā maršruta līnija kontrastaina pret baltajiem ceļiem (' + R(T.line, D.pri).toFixed(2) + ' : 1) un fonu');
   // Nakts un saules režīms — nemainās
   ok(M.CZ_MAP_PALETTES.a.night.bg === '#1b2638' && M.CZ_MAP_PALETTES.a.night.mw === '#8c7a4c' && M.CZ_MAP_PALETTES.c.day.pri === '#ffe98f' && M.CZ_MAP_PALETTES.c.night.pri === '#eef2f7', 'nakts karte un saules režīms — kā bija');
+});
+test('26.12.2026: vietas kartē kā Waze — ikonas nekad (arī pārlūkojot), tikai daži maigi teksta nosaukumi; viens nosaukums vienai vietai', () => {
+  const M = require('../mapstyle-gl.js'), src = fs.readFileSync(path.join(__dirname, '..', 'mapstyle-gl.js'), 'utf8');
+  const FX = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'map', 'liberty-layers.json'), 'utf8')).layers;
+  const lib = { version: 8, sources: { openmaptiles: { type: 'vector' } }, layers: FX.map(([id, type, sl, paint, tf]) => Object.assign({ id, type, source: 'openmaptiles', paint: JSON.parse(JSON.stringify(paint)) }, sl ? { 'source-layer': sl } : {}, tf ? { layout: { 'text-field': tf } } : {})) };
+  for (const mode of ['night', 'day']) {
+    const st = M.czMapStyle(lib, { variant: 'a', mode, label: ['get', 'name'] }), L = id => st.layers.find(l => l.id === id);
+    const nav = L('cz_poi_nav');
+    ok(nav && nav.type === 'symbol' && nav['source-layer'] === 'poi' && !nav.layout['icon-image'] && nav.layout.visibility === 'visible', mode + ': vietu slānis — tikai teksts, vienmēr redzams');
+    const f = JSON.stringify(nav.filter);
+    ok(['supermarket', 'mall', 'hospital', 'fuel'].every(x => f.includes('"' + x + '"')) && !['pharmacy', 'bus', 'lodging', 'school', 'cafe'].some(x => f.includes('"' + x + '"')), mode + ': navigācijā — lielveikali, degviela, slimnīcas (ne aptiekas, pieturas, viesnīcas, skolas)');
+    ok(JSON.stringify(nav.paint['text-opacity']).includes('0.75') && nav.layout['text-size'] <= 12, mode + ': maigs, neuzkrītošs');
+    for (const id of ['poi_r1', 'poi_r7', 'poi_r20', 'poi_transit']) {
+      const l = L(id); if (!l) continue;
+      ok(l.layout && l.layout.visibility === 'none', mode + ' ' + id + ': ikonas kartes fonā — nekad (arī pārlūkojot)');
+      ok(l.minzoom >= M.CZ_POI_SOFT.minzoom[id] && JSON.stringify(l.paint['icon-opacity']).includes('"dup"') && JSON.stringify(l.paint['icon-opacity']).includes(String(M.CZ_POI_SOFT.icon[mode])), mode + ' ' + id + ': retāk (z' + l.minzoom + '), maigāk, dublikāti paslēpti');
+    }
+    ok(L('poi_r20').minzoom >= 17 && L('poi_r1').minzoom >= 15, mode + ': mazāk svarīgās — tikai ļoti pietuvinot');
+  }
+  // Viens nosaukums vienai vietai (Rīgas Mākslas un mediju tehnikums — 4 OSM objekti ~60 m rādiusā)
+  const T = 'Rīgas Mākslas un mediju tehnikums', it = (id, rank, lng, lat, name = T) => ({ id, rank, lng, lat, name });
+  const hide = M.czPoiDupIds([it(7726967192, 2, 24.00211, 56.95264), it(12659466402, 3, 24.00231, 56.95207), it(12659466432, 4, 24.00182, 56.95206), it(33340283951, 5, 24.00213, 56.95239), it(1, 1, 24.0, 56.95, 'Rimi')]);
+  ok(hide.size === 3 && !hide.has(7726967192) && !hide.has(1), 'tehnikums — rāda vienu (svarīgāko), citi nosaukumi neskarti');
+  ok(M.czPoiDupIds([it(1, 1, 24.0, 56.95, 'Circle K'), it(2, 1, 24.04, 56.95, 'Circle K')]).size === 0, 'tas pats nosaukums 2 km tālāk — abi (dažādas vietas)');
+  ok(M.czPoiDupIds([it(5, 2, 24, 56.95), it(5, 2, 24, 56.95)]).size === 0, 'tas pats objekts divās flīzēs — nav dublikāts');
+  // Lapā: navigācijā poi_ slāņi paslēpti, cz_poi_nav redzams; dublikāti — feature-state pēc kartes „idle”
+  ok(src.includes("const want = id === 'cz_poi_nav' ? 'visible' : 'none';") && !src.includes("classList.contains('navigating')") && src.includes("map.on('idle'") && src.includes("{ dup: true }"), 'ikonas nekad (neatkarīgi no navigācijas), dublikātu slēpšana pieslēgta');
 });
 test('7. posms: iestatījumi — meklēšana (LV/EN/RU), grupas pēc tā, ko meklē, īsi paskaidrojumi; neviens iestatījums un id nepazūd', () => {
   const H = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), i = H.indexOf('<section id="settings"'), set = H.slice(i, H.indexOf('</section>', i));

@@ -3,7 +3,7 @@
 // Krustojumā OSRM ģeometrijā ir 1–3 m „drupačas”, tāpēc līnija lūza „Z” formā, gals nesakrita ar līniju, un platums bija
 // pikseļos (3D slīpumā neizskatījās kā priekšmets uz ceļa). Tagad bulta ir VIENS daudzstūris uz kartes plaknes:
 //   1) maršruta posms ap manevru (pirms: max(40 m, 3 s × ātrums), pēc: ~2 gala garumi; nekad pāri iepriekšējam / nākamajam
-//      manevram; divi manevri < 40 m — viena bulta caur abiem; aplī — līdz izbrauktuvei + 15 m);
+//      manevram; divi manevri tuvu — bulta tikai pirmajam (26.12.2026), otrais — „Pēc tam”; aplī — līdz izbrauktuvei + 15 m);
 //   2) ass: vienmērīgi punkti ik 1 m → Duglasa–Peikera vienkāršošana (0,4 m) → katrs stūris noapaļots ar fiksētu rādiusu
 //      (1,6 × pusplatums, 4…10 m; ne vairāk kā 0,45 no īsākā posma);
 //   3) U-pagrieziens — pusloks (labās puses satiksmē pa kreisi, kreisās — pa labi);
@@ -230,10 +230,14 @@ function arrowSpan(route, step, o) {
     // aplī — līdz izbrauktuvei (nākamais posms 'exit rotary' / 'exit roundabout') + 15 m
     after = next && /exit/.test(next.maneuver.type) ? nextAt - at + 15 : 40;
     doneAt = next && /exit/.test(next.maneuver.type) ? nextAt + 5 : at + 20;
-  } else if (next && nextAt - at < 40 && !/arrive/.test(next.maneuver.type)) {
-    after = nextAt - at + Math.max(20, o.headL * 2);           // divi manevri tuvu — viena bulta caur abiem
+  } else if (next && nextAt - at < Math.max(12, o.headL + 6) && !/arrive/.test(next.maneuver.type)) {
+    // Pārskats: tik tuvi (< ~12 m), ka pirmajam pagriezienam nepietiek vietas bultas galam (piem., U-pagrieziens kā divi kreisie
+    // šaurā sadalošajā joslā) — viena bulta caur abiem (veido „U”, ne „S”)
+    after = nextAt - at + Math.max(20, o.headL * 2);
     doneAt = nextAt + 10;
-  } else if (next) after = Math.min(after, Math.max(12, nextAt - at - 6));
+  } else if (next) after = Math.min(after, Math.max(Math.min(o.headL + 2, nextAt - at - 3), nextAt - at - 6));
+  // 26.12.2026 (īpašnieks, kā Waze): divi manevri tuvu — vairs NE viena „savērpta” bulta caur abiem (izskatījās kā S); skaidra bulta
+  // pirmajam (gals vienmēr aiz pagrieziena), otrais — kartītē „Pēc tam”; pabraucot pirmo, uzreiz otrā bulta (arrowPick)
   const a1 = Math.min(total, at + after);
   return { a0: Math.max(0, at - before), a1, at, doneAt: Math.min(doneAt, a1) };
 }
