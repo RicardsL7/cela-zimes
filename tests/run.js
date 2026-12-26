@@ -5276,7 +5276,7 @@ test('2. posms (pārskats): ierašanās vienreiz, joslas notīrās jaunā brauci
   t.ctx.nbArrive(t.banner, 'Esi klāt!', 'Jūrmalas gatve 96');
   eq(JSON.stringify(t.writes), wa, 'ierašanās — vienreiz (kartīte nemirgo, ekrāna lasītājs nelasa atkārtoti)');
   const app = czAppSrc(), ng = fs.readFileSync(path.join(__dirname, '..', 'nav-guide.js'), 'utf8');
-  ok(app.includes('if (state.nav.arrived) return;') && ng.includes('if (!route || state.nav.arrived) return;'), 'pēc ierašanās kadri kartīti nepārraksta; „Beigt” taimeris — vienreiz');
+  ok(app.includes('if (state.nav.arrived) return;') && ng.includes('if (!route || state.nav.arrived) { navG.cardAt = null; return; }'), 'pēc ierašanās kadri kartīti nepārraksta; „Beigt” taimeris — vienreiz');
   // Joslas: jauns brauciens (nbReset) → nākamajam manevram bez joslām tās nepaliek
   t = make(undefined);
   t.ctx.nbRender(t.banner, { step: right, toNext: 90, then: null }, 'turnIn');
@@ -8380,6 +8380,28 @@ test('26.12.2026: vietas kartē kā Waze — ikonas nekad (arī pārlūkojot), t
   ok(M.czPoiDupIds([it(5, 2, 24, 56.95), it(5, 2, 24, 56.95)]).size === 0, 'tas pats objekts divās flīzēs — nav dublikāts');
   // Lapā: navigācijā poi_ slāņi paslēpti, cz_poi_nav redzams; dublikāti — feature-state pēc kartes „idle”
   ok(src.includes("const want = id === 'cz_poi_nav' ? 'visible' : 'none';") && !src.includes("classList.contains('navigating')") && src.includes("map.on('idle'") && src.includes("{ dup: true }"), 'ikonas nekad (neatkarīgi no navigācijas), dublikātu slēpšana pieslēgta');
+});
+test('Gala pārskats (26.12.2026), PR 1: ainavas josla, „Esi klāt!”, paziņojumi zem kartītes, „Beigt?” vieta, bez blur, RU „м/км”, spidometrs neslīd', () => {
+  const rd = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), css = rd('style-gl.css');
+  ok(css.includes('@media (max-width: 380px), (max-height: 620px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px) {\n  .ns-text { grid-template-columns: minmax(0, 1fr); }'), 'ainavā uz zema ekrāna — attālums zem nosaukuma');
+  const nb = css.slice(css.indexOf('.nav-banner {'), css.indexOf('}', css.indexOf('.nav-banner {')));
+  ok(!nb.includes('backdrop-filter') && !css.includes('blur(8px)'), 'manevra kartītei nav backdrop-filter (pārrēķins katrā kadrā)');
+  ok(css.includes('html.navigating .pk-toast { top: calc(var(--nav-ban-b, 74px) + 8px); }'), 'navigācijā paziņojums zem kartītes');
+  ok(rd('nav-banner.js').includes("  if (nbMem.key === 'arrive') return;   // gala pārskats"), '„Esi klāt!” nepārraksta ar attālumu');
+  ok(rd('motion.js').includes("getComputedStyle(el).visibility === 'hidden') return null;"), 'paslēpts spidometrs neslīd');
+  // RU attālumi
+  const navSrc = rd('nav.js'), i = navSrc.indexOf('function navDist('), j = navSrc.indexOf('function navTime(');
+  const mk = lang => { const c = vm.createContext({ document: { documentElement: { lang } }, Math }); vm.runInContext(navSrc.slice(i, j) + ';globalThis.D = navDist;', c); return c.D; };
+  ok(mk('ru')(300) === '300 м' && mk('ru')(2500).endsWith(' км') && mk('lv')(300) === '300 m' && mk('en')(40) === '40 m', 'RU — „м / км”, LV / EN — „m / km”');
+  // „Beigt navigāciju?” — nekad virs manevra kartītes, ne pāri sānu pogām
+  const E = require('../end-confirm.js'), bar = { l: 12, r: 308, t: 454, b: 544 };
+  const p1 = E.czEndPlace(bar, [{ l: 14, r: 94, t: 275, b: 355 }, { l: 12, r: 236, t: 365, b: 442 }], 568, { banB: 205, boxH: 124, boxHc: 88, fab: { l: 260, r: 308, t: 112, b: 330 } });
+  ok(568 - p1.bottom - (p1.compact ? 88 : 124) >= 213 || p1.bottom <= 568 - 454, '320×568: kartīte nav virs manevra kartītes (' + JSON.stringify(p1) + ')');
+  const top1 = 568 - p1.bottom - (p1.compact ? 88 : 124);
+  ok(!(p1.left + p1.width > 260 && top1 < 330), 'nepārklāj sānu pogas');
+  const p2 = E.czEndPlace({ l: 12, r: 378, t: 730, b: 820 }, [], 844, { banB: 200, boxH: 124 });
+  ok(!p2.compact && p2.bottom === 124, 'vietas pietiek — parastā kartīte, kā līdz šim');
+  ok(rd('end-confirm.js').includes("attributeFilter: ['class', 'style'] });"), 'atvērtai kartītei — jaunā vieta, kad parādās brīdinājums');
 });
 test('8. posms: „Beigt” ar apstiprinājumu — nejaušs pieskāriens braucot navigāciju neizbeidz; pēc ierašanās — bez jautājuma', () => {
   const E = require('../end-confirm.js'), H = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), app = fs.readFileSync(path.join(__dirname, '..', 'app-gl.js'), 'utf8');

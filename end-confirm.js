@@ -7,17 +7,32 @@ const czEndAskSt = { t: 0 };
 function czEndNeedsAsk(nav) { return !!(nav && nav.active && !nav.arrived); }
 // Pure: kur novietot kartīti — virs apakšējās joslas un virs visa, kas ir tās kolonnā (spidometrs, brīdinājuma josla), lai tie
 // paliek redzami; tikpat plata kā josla (ainavā — joslas kolonnā kreisajā pusē, pie „Beigt” pogas). r: { l, r, t, b }
-function czEndPlace(bar, obstacles, vh) {
+// Gala pārskats: nekad virs manevra kartītes (o.banB — tās apakšmala) un ne pāri sānu pogām (o.fab); ja vietas nav — kompakta
+// (bez virsraksta), ja arī tad nav — pāri apakšējai joslai (tās „Beigt” jau nospiests). o.boxH — kartītes augstums.
+function czEndPlace(bar, obstacles, vh, o = {}) {
   if (!bar) return null;
   let top = bar.t;
-  for (const o of obstacles) if (o && o.r > bar.l + 4 && o.l < bar.r - 4 && o.b > top - 140 && o.t < top) top = Math.min(top, o.t);
-  return { left: Math.round(bar.l), width: Math.round(bar.r - bar.l), bottom: Math.max(12, Math.round(vh - top + 10)) };
+  for (const ob of obstacles) if (ob && ob.r > bar.l + 4 && ob.l < bar.r - 4 && ob.b > top - 140 && ob.t < top) top = Math.min(top, ob.t);
+  let bottom = Math.max(12, Math.round(vh - top + 10)), left = Math.round(bar.l), width = Math.round(bar.r - bar.l), compact = false;
+  const boxH = o.boxH || 124, minTop = (o.banB || 0) + 8, H = k => (k ? (o.boxHc || 88) : boxH);
+  if (vh - bottom - H(false) < minTop) {
+    compact = true;
+    if (vh - bottom - H(true) < minTop) bottom = Math.max(4, Math.round(vh - bar.b));   // pāri apakšējai joslai
+  }
+  const cardT = vh - bottom - H(compact), cardB = vh - bottom, f = o.fab;
+  if (f && f.l < left + width && f.r > left && f.t < cardB && f.b > cardT) width = Math.max(200, Math.round(f.l - 8 - left));
+  return { left, width, bottom, compact };
 }
 function czEndPlaceBox(box) {
   const R = id => { const el = typeof id === 'string' ? document.getElementById(id) : id; if (!el || el.hidden || !el.getClientRects().length) return null;
     if (getComputedStyle(el).visibility === 'hidden') return null; const b = el.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; };
-  const p = czEndPlace(R(document.querySelector('.bottombar')), [R('limitBadge'), R('nextSign')], innerHeight);
+  const ban = R('navBanner'), fab = R(document.querySelector('.fab-stack'));
+  box.classList.remove('end-compact');
+  const boxH = box.getBoundingClientRect().height || 124;
+  box.classList.add('end-compact'); const boxHc = box.getBoundingClientRect().height || 88; box.classList.remove('end-compact');
+  const p = czEndPlace(R(document.querySelector('.bottombar')), [R('limitBadge'), R('nextSign')], innerHeight, { banB: ban ? ban.b : 0, fab, boxH, boxHc });
   if (!p) { box.style.left = box.style.width = box.style.bottom = box.style.right = ''; return; }
+  box.classList.toggle('end-compact', p.compact);
   box.style.left = p.left + 'px'; box.style.right = 'auto'; box.style.width = p.width + 'px'; box.style.bottom = p.bottom + 'px';
 }
 function czEndAskClose(back) {
@@ -48,6 +63,8 @@ function czEndAskInit() {
   document.getElementById('endKeep').addEventListener('click', () => czEndAskClose(true));
   document.getElementById('endYes').addEventListener('click', () => { czEndAskClose(false); if (typeof endNav === 'function') endNav(); });
   addEventListener('resize', () => { if (!box.hidden) czEndPlaceBox(box); });   // pagriešana — jaunā vieta
+  // Gala pārskats: kamēr atvērta — brīdinājums parādās / spidometrs paceļas (html klase un --ns-b) → jaunā vieta
+  new MutationObserver(() => { if (!box.hidden) czEndPlaceBox(box); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
   box.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); czEndAskClose(true); } });
   // Navigācija beigusies citādi (ierašanās, Braucieni, demo) — jautājums pazūd
   new MutationObserver(() => { if (!document.documentElement.classList.contains('navigating')) czEndAskClose(false); })
