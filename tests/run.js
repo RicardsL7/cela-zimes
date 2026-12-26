@@ -2019,7 +2019,7 @@ test('15.12 Z2: krieviski mazos ekrānos — km/h → км/ч, „{*} h {*} min�
   ok(osm.includes("czT('1 km/h').replace(/^1\\s*/, '')"), 'spidometra vienība pēc valodas (км/ч)');
   ok(czAppSrc().includes("$('etaMeta').textContent = `${nbT(navTime(p.timeLeft))}\\u00a0· ${nbT(navDist(p.remaining))}`;"), 'ierašanās: daļas tulkotas, nedalāmas atstarpes');
   const css = fs.readFileSync(path.join(__dirname, '..', 'style-gl.css'), 'utf8');
-  ok(css.includes('.bottombar #endNav.btn { flex: none; white-space: nowrap; }') && css.includes('html:lang(ru) .fab { width: 60px; }'), 'CSS: „Beigt” nesaspiežas; RU pogas platākas');
+  ok(css.includes('.bottombar #endNav.btn { flex: none; white-space: nowrap; }') && css.includes('html:lang(ru) .fab { width: 56px; }') && css.includes('  width: 48px; min-height: 48px;'), 'CSS: „Beigt” nesaspiežas; RU pogas platākas (6. posms: 48 → 56 px)');
   const wf = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'tests.yml'), 'utf8');
   ok(wf.includes('node tests/ui-fit.js . "$RUNNER_TEMP/ui-fit"') && fs.existsSync(path.join(__dirname, 'ui-fit.js')), 'CI: tests/ui-fit.js');
   const i18 = fs.readFileSync(path.join(__dirname, '..', 'i18n.js'), 'utf8');
@@ -5343,7 +5343,7 @@ test('25.12: tablete klusumā (tikai iela, bez skaitļiem), sagatavošanās kart
   const css = fs.readFileSync(path.join(__dirname, '..', 'style-gl.css'), 'utf8'), html2 = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   ok(html2.includes('<div id="navPill" class="nav-pill" aria-hidden="true"></div>') && css.includes('.nav-pill.on { opacity: .96;') && css.includes('white-space: nowrap; overflow: hidden; text-overflow: ellipsis;'), 'tablete: maza, viena rinda, garš nosaukums — …');
   ok(css.includes('.nav-banner.nav-gone { opacity: 0; transform: translateY(-4px) scale(.55, .45);') && css.includes('.nav-banner.nb-nodist .nav-dist { max-height: 0; opacity: 0; }') && css.includes('.nav-banner.nb-prep .nav-icon { width: 48px;'), 'kartīte izplešas no tabletes; skaitļa rinda un ikona mainās maigi (nevis lēcienā)');
-  ok(css.includes('.nav-pill, .nav-icon, .nav-icon svg, .nav-dist { transition: opacity .12s linear; }'), 'samazināta kustība — tikai caurspīdīgums');
+  ok(css.includes('.nav-pill, .nav-icon, .nav-icon svg, .nav-dist { transition: opacity var(--m-fast) linear; }') && css.includes('  --m-fast: 120ms;'), 'samazināta kustība — tikai caurspīdīgums (6. posms: --m-fast = 120 ms)');
   ok(!/\.next-sign \{ top: calc\(env\(safe-area-inset-top/.test(css.split('@media (orientation: landscape)')[0]) && css.includes('bottom: var(--ns-b,'), 'brīdinājums — apakšā (4. posms), tableti augšā nepārklāj');
   const dd = fs.readFileSync(path.join(__dirname, '..', 'demo-drive.js'), 'utf8'), ng = fs.readFileSync(path.join(__dirname, '..', 'nav-guide.js'), 'utf8');
   ok(dd.includes("localStorage.setItem('cz.cardSys', next)") && dd.includes('if (czDemo.jam) target = Math.min(target, (4 + Math.random() * 4) / 3.6);'), 'demo: kartīšu sistēmu pārslēdzējs un sastrēgums');
@@ -5533,9 +5533,9 @@ test('4. posms: brīdinājums — melna josla apakšā virs apakšējās joslas 
   sb.land = true; sb.place(); ok(!cls.has('ns-on'), 'ainavā — augšā (CSS), spidometrs nepaceļas');
   sb.land = false; els.nextSign.hidden = true; sb.place(); ok(!cls.has('ns-on'), 'paslēpts — spidometrs atpakaļ');
   const css = fs.readFileSync(path.join(__dirname, '..', 'style-gl.css'), 'utf8'), na = fs.readFileSync(path.join(__dirname, '..', 'nav-alerts.js'), 'utf8');
-  ok(css.includes('background: #0b0d10; color: #fff;') && css.includes('@keyframes ns-in { from { opacity: 0; transform: translate(-50%, 140%); }') && css.includes('animation: ns-in .38s cubic-bezier(.2, .8, .2, 1);'), 'melna josla, iebrauc no apakšas 380 ms');
+  ok(css.includes('background: #0b0d10; color: #fff;') && css.includes('@keyframes ns-in { from { opacity: 0; transform: translate(-50%, 140%); }') && css.includes('animation: ns-in var(--m-enter) var(--m-ease);') && css.includes('  --m-enter: 380ms;') && css.includes('  --m-ease: cubic-bezier(.2, .8, .2, 1);'), 'melna josla, iebrauc no apakšas 380 ms (6. posms: dizaina sistēmas laiki)');
   ok(css.includes('html.ns-on.navigating .limit-badge { bottom: calc(var(--ns-b, 120px) + var(--ns-h, 56px) + 10px); }') && css.includes('html.ns-on .overview-btn {'), 'spidometrs un „Pārskats” paceļas — nekas nepārklājas');
-  ok(css.includes('.next-sign { animation: ns-fade .12s linear;') && css.includes('pointer-events: none;'), 'samazināta kustība — tikai caurspīdīgums; nekādu pieskārienu');
+  ok(css.includes('.next-sign { animation: ns-fade var(--m-fast) linear;') && css.includes('pointer-events: none;'), 'samazināta kustība — tikai caurspīdīgums; nekādu pieskārienu');
   ok(na.includes("const put = (id, t) => { const el = $(id); if (el.dataset.raw !== t) { el.dataset.raw = t; el.textContent = t; } };"), 'DOM tikai, ja LV teksts mainās (EN/RU — arī pēc tulkojuma)');
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), ng = fs.readFileSync(path.join(__dirname, '..', 'nav-guide.js'), 'utf8');
   ok(html.includes('<div class="ns-dist" id="nextSignDist" aria-live="off">'), 'ekrāna lasītājs: attālumu nelasa katrās 10 m (nosaukums — jā)');
@@ -8283,7 +8283,53 @@ exit 0
   });
   // 25.12.2026 (īpašnieks): viens ekrāns ar slēdžiem → divas lapas. Tās pašas prasības: valoda, īss teksts, nekas nav ieslēgts pirms
   // izvēles, funkcijas ieslēdz tikai pēc piekrišanas noteikumiem; plus „Nē, paldies” tikpat redzams, „Pielāgot”, „Gatavs”.
-  test('26.12.2026: piekrišanas teksti — 4 precizējumi un 3 labojumi (īpašnieks apstiprināja)', () => {
+  test('6. posms: kustība un dizaina sistēma — tikai transform/opacity, viens ritms (laiki no :root), sānu pogas 48 px, motion.js (FLIP)', () => {
+  const rd = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+  const css = rd('style-gl.css'), html = rd('index.html'), mo = rd('motion.js');
+  // Dizaina sistēma — viena vieta
+  for (const x of ['--m-fast: 120ms;', '--m-in: 260ms;', '--m-enter: 380ms;', '--m-ease: cubic-bezier(.2, .8, .2, 1);', '--press: .96;', '--r-s: 10px; --r-m: 16px; --r-l: 22px;', '--shadow-map: 0 6px 22px rgba(0, 0, 0, .28);'])
+    ok(css.includes(x), 'tokens: ' + x);
+  ok(css.includes('@media (prefers-reduced-motion: reduce) { :root { --m-in: 120ms; --m-enter: 120ms; } }'), 'samazināt kustību — visas pārejas 120 ms');
+  // Pārejas: nevienas pārejas uz izkārtojuma īpašībām (top / bottom / width / height / margin …) — tikai transform / opacity / krāsa
+  const decl = [...css.matchAll(/(?<![\w-])transition:\s*([^;{}]+)/g)].map(m => m[1]);
+  const layout = /(?<![\w-])(top|bottom|left|right|inset|width|height|min-height|max-height|min-width|max-width|margin(-\w+)?|padding(-\w+)?|flex-basis|gap|font-size|line-height|all)\b(?=\s+(?!0s\b)[\d.v])/;   // „0s” — tikai lēciens pēc aiztures
+  const badT = decl.filter(v => layout.test(v));
+  ok(!badT.length, 'pārejas bez izkārtojuma īpašībām: ' + badT.join(' | '));
+  const kf = [...css.matchAll(/@keyframes\s+([\w-]+)\s*\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g)];
+  ok(kf.length > 20, 'keyframes atrasti');
+  const okProps = new Set(['opacity', 'transform', 'scale', 'translate', 'rotate', 'color', 'background', 'background-color', 'box-shadow', 'stroke-dasharray', 'filter']);
+  for (const [, name, body] of kf) for (const [, p] of body.matchAll(/([\w-]+)\s*:/g)) ok(okProps.has(p), '@keyframes ' + name + ': ' + p);
+  // Viens ritms: īsās pārejas un animācijas (< 0,5 s) — tikai ar laikiem no :root, līkne — --m-ease (bezgalīgas pulsācijas — savs ritms)
+  const timed = [...css.matchAll(/(?<![\w-])(transition|animation|animation-duration):\s*([^;{}]+)/g)].map(m => m[2]).filter(v => !v.includes('infinite'));
+  const raw = timed.filter(v => [...v.matchAll(/(?<![\w.-])(\d*\.\d+|\d+)(m?s)\b/g)].some(([, n, u]) => { const ms = u === 's' ? +n * 1000 : +n; return ms > 0 && ms < 500; }));   // 0s — lēciens bez kustības
+  ok(!raw.length, 'īsie laiki tikai no :root (--m-fast / --m-in / --m-enter): ' + raw.join(' | '));
+  ok(!timed.some(v => v.includes('cubic-bezier(')), 'viena līkne (--m-ease)');
+  ok(!timed.some(v => v.split(/[\s,]+/).some(w => ['ease', 'ease-in', 'ease-out'].includes(w))), 'bez „ease” — tikai --m-ease');
+  // Sānu pogas: kompaktākas, bet ≥ 48 × 48 px; viens stils
+  ok(css.includes('  width: 48px; min-height: 48px; padding: 6px 0 4px; border: 0; border-radius: var(--r-m); box-sizing: border-box;') && css.includes('.fab:active { transform: scale(var(--press)); }') && css.includes('.btn:active { transform: scale(var(--press)); }'), 'sānu pogas 48 px, nospiežot — viens mērogs');
+  ok(css.includes('.limit-badge {') && css.includes('box-shadow: var(--shadow-map), inset 0 0 0 1px rgba(255, 255, 255, .06);') && css.includes('background: #0b0d10; color: #fff; box-shadow: var(--shadow-map),'), 'spidometrs un brīdinājuma josla — viena ēna');
+  ok(css.includes('background: var(--panel); border-radius: var(--r-l); box-shadow: var(--shadow);\n  padding: 10px 14px 10px 10px;'), 'apakšējā josla — tas pats noapaļojums kā kartītēm');
+  // Progresa josla — transform, nevis width
+  ok(rd('park-dest-gl.js').includes("b.style.transform = 'scaleX('") && !rd('park-dest-gl.js').includes("b.style.width ="), 'stāvēšanas progress — scaleX');
+  // motion.js: ielādēts; FLIP ar translate; samazināt kustību — nekustas; izmēra maiņa — bez kustības
+  ok(html.includes('<script defer src="motion.js?v=') && html.indexOf('motion.js') > html.indexOf('nav-alerts.js'), 'motion.js ielādēts');
+  const M = require('../motion.js');
+  ok(M.CZ_MOTION.enterMs === 380 && M.CZ_MOTION.inMs === 260 && M.CZ_MOTION.fastMs === 120 && M.CZ_MOTION.ease === 'cubic-bezier(.2, .8, .2, 1)', 'motion.js laiki = CSS laiki');
+  ok(['#limitBadge', '.fab-stack', '#nextSign', '#overviewBtn'].every(x => M.CZ_MOTION_SEL.includes(x)), 'kustas: spidometrs, sānu pogas, josla, „Pārskats”');
+  ok(JSON.stringify(M.czMotionDelta({ x: 10, y: 300 }, { x: 10, y: 200 }, 600)) === '{"dx":0,"dy":100}', 'delta — no vecās vietas');
+  ok(M.czMotionDelta({ x: 10, y: 200 }, { x: 10.2, y: 200.3 }, 600) === null, 'niecīga — bez kustības');
+  ok(M.czMotionDelta(null, { x: 0, y: 0 }, 600) === null && M.czMotionDelta({ x: 0, y: 0 }, null, 600) === null, 'parādās / pazūd — bez kustības (savas animācijas)');
+  ok(M.czMotionDelta({ x: 0, y: 0 }, { x: 0, y: 900 }, 600) === null, 'liels lēciens (pagriešana) — bez kustības');
+  // Neatkarīgā pārskata labojumi (26.12): josla, kurai mainās tikai izmērs (garāks teksts), nekustas; kamēr iet sava CSS animācija — vietu nemēra
+  const fake = (l, t, w, h, anims) => ({ hidden: false, getClientRects: () => [1], getAnimations: () => anims || [], getBoundingClientRect: () => ({ left: l, top: t, width: w, height: h, right: l + w, bottom: t + h }) });
+  ok(M.czMotionDelta(M.czMotionRect(fake(27, 662, 335, 56)), M.czMotionRect(fake(11.5, 594, 366, 124)), 600) === null, 'josla kļūst augstāka un platāka (centrēta, piesieta apakšai) — bez kustības');
+  ok(M.czMotionRect(fake(0, 0, 10, 10, [{ animationName: 'ns-in', playState: 'running' }])) === null && M.czMotionRect(fake(0, 0, 10, 10, [{ playState: 'running' }])) !== null, 'sava CSS animācija — vieta netiek pierakstīta; motion.js kustība — tiek');
+  ok(css.includes('.nav-banner.nav-pulse .nav-icon { animation: nb-pulse .9s var(--m-ease) 2, nb-big var(--m-in) var(--m-ease); }'), 'manevra ikona: pulsam beidzoties mēroga animācija neatkārtojas');
+  ok(css.includes('  .nav-icon, .nav-banner.nb-prep .nav-icon { animation: none; }'), 'samazināt kustību — arī ikonas mērogs izslēgts');
+  ok(css.includes('.cg-read .cg-hint { opacity: 0; min-height: 0; height: 0; margin: 0; transition: opacity var(--m-in), min-height 0s var(--m-in)') && css.includes('max-height 0s var(--m-in); }'), 'mājiens / attālums — vispirms izgaist, tad sakļaujas');
+  ok(mo.includes("const d = reduced ? null : czMotionDelta(") && mo.includes("{ translate: 'none' }") && mo.includes("attributeFilter: ['class', 'style']") && mo.includes("addEventListener('resize'"), 'reduced → nekustas; translate (ne transform); html klases/stils; resize');
+});
+test('26.12.2026: piekrišanas teksti — 4 precizējumi un 3 labojumi (īpašnieks apstiprināja)', () => {
   const rd = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   const H = rd('index.html'), EN = rd('i18n-en.js'), RU = rd('i18n-ru.js'), PR = rd('privacy-ru.html');
   for (const x of ['Laipni lūdzam Ceļa Zīmēs', 'serverim to sūta tikai politikā aprakstītajos gadījumos', 'ierīce ziņo par atrastu radaru', 'bez konta ID, vārda vai maršruta', 'Visu vari mainīt iestatījumos „Privātums”']) ok(H.includes(x), 'LV: ' + x);

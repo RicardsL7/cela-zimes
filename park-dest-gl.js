@@ -70,7 +70,7 @@ async function pdOpen() {
   $('parkBody').innerHTML = `<div class="pk-loading"><div class="pk-spin" aria-hidden="true"></div><p class="pk-lt"></p>
     <div class="pd-prog"><span></span></div></div>`;
   $('parkBody').querySelector('.pk-lt').textContent = `Pārbaudu ielas ap „${dest.name}” ierašanās laikam ${pkWhen(eta, new Date())}…`;
-  const prog = k => { const b = document.querySelector('#parkBody .pd-prog span'); if (b) b.style.width = Math.round(k * 100) + '%'; };
+  const prog = k => { const b = document.querySelector('#parkBody .pd-prog span'); if (b) b.style.transform = 'scaleX(' + Math.max(0, Math.min(1, k)).toFixed(3) + ')'; };   // 6. posms: tikai transform
   // Karte: galamērķis redzams ar ~250 m apkārtni (ceļu indekss nāk no redzamās kartes).
   state.follow = false;
   map.easeTo({ center: [dest.lng, dest.lat], zoom: 16, pitch: 0, bearing: 0, duration: 700, offset: czSheetOffset($('parkSheet')), essential: true });   // V4

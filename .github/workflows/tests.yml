@@ -5,7 +5,7 @@
 #   js   — node tests/run.js uz Linux UN Windows (rindu beigas / ceļi nedrīkst ietekmēt rezultātu)
 #   sql  — visa datubāzes shēma (supabase/*.sql) tīrā PostgreSQL 16 + drošības scenāriji A01–A04 (tests/run-sql.sh)
 #   map  — kartes dūmu tests ar MapLibre no vendor/ (tests/map-smoke.js, Chromium); A10: arī lapu drošības politika (CSP);
-#          navigācijas aizkave (tests/nav-lag.js), kartes bīdīšana braucot (tests/gesture-smoke.js), brīdinājuma josla (tests/alert-smoke.js), galamērķa meklēšana (tests/search-smoke.js), „Atrast tuvumā” (tests/places-smoke.js),
+#          navigācijas aizkave (tests/nav-lag.js), kartes bīdīšana braucot (tests/gesture-smoke.js), brīdinājuma josla (tests/alert-smoke.js), kustība (tests/motion-smoke.js), galamērķa meklēšana (tests/search-smoke.js), „Atrast tuvumā” (tests/places-smoke.js),
 #          ārējie serveri nestrādā / „karājas” (tests/outage-smoke.js)
 #          Mapillary neatbild (tests/mly-smoke.js)
 #          teksti mazos ekrānos (tests/ui-fit.js, Z2)
@@ -128,6 +128,8 @@ jobs:
         run: node tests/nav-arrow-smoke.js . "$RUNNER_TEMP/nav-arrow"
       - name: Lietotāju vietas (24.12.2026) — „Pievienot vietu” no meklēšanas, krustiņš → forma → user_place_add; „Vai šī vieta ir šeit?” → user_place_vote
         run: node tests/user-places-smoke.js . "$RUNNER_TEMP/user-places"
+      - name: Kustība un dizaina sistēma (6. posms, 26.12.2026) — tikai translate / transform / opacity, 380 ms; samazinātā kustībā — bez slīdēšanas
+        run: node tests/motion-smoke.js . "$RUNNER_TEMP/motion"
       - name: Vietnes būvēšana (B15)
         run: |
           mkdir -p "$RUNNER_TEMP/site"
@@ -162,6 +164,7 @@ jobs:
             ${{ runner.temp }}/sw-kill-site.json
             ${{ runner.temp }}/gate-fit*
             ${{ runner.temp }}/ui-fit*
+            ${{ runner.temp }}/motion*
           if-no-files-found: ignore
 
   # B17 (audits 2): kopbrauciena plūsma caur īsto lietotni pret īstiem Supabase servisiem (Auth = GoTrue, PostgREST) un

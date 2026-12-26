@@ -52,7 +52,8 @@ async function run(browser, W, H) {
       const near = arrow ? Math.hypot(Math.max(R.l - arrow.x, 0, arrow.x - R.r), Math.max(R.t - arrow.y, 0, arrow.y - R.b)) : null;
       const col = document.querySelector('.topbar').getBoundingClientRect(), cs = getComputedStyle(sp);
       speedo = { top: Math.round(R.t), bottom: Math.round(R.b), left: Math.round(R.l), lowerPart: R.t > H * 0.5, hits, arrowGap: near == null ? null : Math.round(near),
-        inColumn: R.l >= col.left - 1 && R.r <= col.right + 1, rightOfColumn: R.l > col.right, bottomGap: Math.round(H - R.b), trans: cs.transitionProperty + ' ' + cs.transitionDuration };
+        inColumn: R.l >= col.left - 1 && R.r <= col.right + 1, rightOfColumn: R.l > col.right, bottomGap: Math.round(H - R.b), trans: cs.transitionProperty + ' ' + cs.transitionDuration,
+        motion: typeof czMo !== 'undefined' && czMo.on && CZ_MOTION_SEL.includes('#limitBadge') && CZ_MOTION.enterMs === 380 };
     }
     return { mapPct: Math.round(vis / n * 100), arrow, speedo };
   });
@@ -109,9 +110,10 @@ async function run(browser, W, H) {
       }
       if (land && ['idle', 'nav'].includes(k) && !v.speedo) bad.push(`${W}x${H} ${k}: spidometrs nav redzams`);
       // 16.12.2026 (2): miera stāvoklī — pašā apakšējā kreisajā stūrī (kolonnā, zem kartītēm); navigācijā — blakus joslai; pāreja ~300 ms
+      // 6. posms (26.12.2026): pāreja — motion.js (translate 380 ms, tests/motion-smoke.js ainavā), nevis left / bottom pāreja
       if (land && k === 'idle' && v.speedo && !(v.speedo.inColumn && v.speedo.bottomGap <= 24)) bad.push(`${W}x${H} idle: spidometrs nav apakšējā kreisajā stūrī ${JSON.stringify(v.speedo)}`);
       if (land && k === 'nav' && v.speedo && !v.speedo.rightOfColumn) bad.push(`${W}x${H} nav: spidometrs nav blakus joslai ${JSON.stringify(v.speedo)}`);
-      if (land && v.speedo && !(/left/.test(v.speedo.trans) && /0\.3s/.test(v.speedo.trans))) bad.push(`${W}x${H} ${k}: nav plūstošas pārejas ${v.speedo.trans}`);
+      if (land && v.speedo && !(v.speedo.motion && !['left', 'bottom', 'top', 'right'].some(x => v.speedo.trans.split(/[\s,]+/).includes(x)))) bad.push(`${W}x${H} ${k}: nav plūstošas pārejas (motion.js) ${v.speedo.trans}`);
     }
   }
   // „Samazināt kustību” — spidometram bez pārejas
