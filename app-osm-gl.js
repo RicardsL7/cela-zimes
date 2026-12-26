@@ -359,6 +359,7 @@ function updateLimit() {
   badge.title = label;
   badge.setAttribute('aria-label', label);
   badge.classList.toggle('over', over);
+  if (typeof czSpeedoAuto === 'function') czSpeedoAuto();   // 26.12.2026: redzams tikai navigācijā vai braucot (speedo-auto.js)
   renderSpeedo(state.me.speedKmh, res, over);
   badge.classList.toggle('speed-approx', !!state.me.speedApprox && state.me.speedKmh != null);   // V13: aptuvens ātrums — pelēcīgs skaitlis
   // F8 sagatavošanai: notikumi tikai pie maiņas (balss vēl nav)
