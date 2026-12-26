@@ -9,7 +9,7 @@
 //     „sienas pulksteni” vietā un pārbaudām, ka tas ierīcē pastāv (vasaras laika maiņas nakts) — ja nē, null.
 //   • null = nedrošs → neko nerāda: komentārs ("…"), unknown, atvērtas beigas (18:00+), SH (skolu brīvdienas — dati nepilni),
 //     PH valstī bez svētku datiem vai reģionālu svētku valstī bez reģiona, kļūdains pieraksts, nakts daļa, ko „;” pārraksta.
-//   • Ierašanās laiks: hoursAt(oh, { at }) — jebkuram brīdim (2. posmā — pēc maršruta ETA).
+//   • Ierašanās laiks: hoursAt(oh, { at }) — jebkuram brīdim; hoursArrival — maršruta kartītei (2. posms, pēc ETA).
 // API: hoursAt(oh, {lat, lng, cc, state, at, checkDate}) → null | { state, until, next, allDay, stale, zone }
 //      hoursLabel(r, at) → { state, text } (latviski; i18n.js tulko)   hoursStatus(oh, place, at) → { state, text } | null
 const HOURS_CLOSING_MIN = 30, HOURS_OPENING_MIN = 60;      // „Slēdzas pēc …” ≤ 30 min, „Atver pēc …” ≤ 60 min
@@ -234,7 +234,59 @@ function hoursStatus(oh, p, at) {
   return l ? Object.assign(l, { stale: !!r.stale, checked: r.checked || '' }) : null;
 }
 
+// ---------- 2. posms (26.12.2026): ierašanās brīdis — maršruta kartītei pirms „Sākt” ----------
+// Brīdina tikai par to, kas ierodoties ir slikti; viss kārtībā vai nedrošs → null (neko nerāda).
+//   tight  — „var nepaspēt”: ierašanās no 15 min pirms līdz 5 min pēc slēgšanas (nesimetriski, lai nepārklājas ar „slēgts”)
+//   closed — ierodoties slēgts (slēdzas pirms ierašanās vai visu dienu slēgts); next — kad atvērs (ja zināms)
+//   opens  — ierodoties vēl slēgts, atver tajā pašā dienā (vietas laikā) vēlāk
+// Abi brīži vērtēti VIETAS laika joslā (hoursAt); now / eta — ms (eta = tagad + maršruta laiks ar sastrēgumiem).
+const HOURS_TIGHT_BEFORE_MIN = 15, HOURS_TIGHT_AFTER_MIN = 5, HOURS_REOPEN_SOON_MIN = 180;
+function hoursArrival(oh, p, nowMs, etaMs) {
+  if (!oh || !p || !Number.isFinite(+nowMs) || !Number.isFinite(+etaMs) || +etaMs < +nowMs) return null;
+  const c = typeof czCountryAt === 'function' ? czCountryAt(p.lat, p.lng) : null;
+  const opt = { lat: p.lat, lng: p.lng, cc: c && c.code, state: p.region, checkDate: p.chk };
+  const at = t => hoursAt(oh, Object.assign({ at: t }, opt)), isOpen = r => r && (r.state === 'open' || r.state === 'closing');
+  // Ierašanās — veselā minūtē (kā rāda): 21:05:30 un 21:05:00 ir viens un tas pats „ieradīsies 21:05”
+  const now = +nowMs, eta = Math.max(now, Math.floor(+etaMs / 60000) * 60000), rEta = at(eta);
+  if (!rEta || !rEta.zone) return null;                       // nedrošs vai 24/7 (zone null — vienmēr atvērts)
+  const base = { eta, now, zone: rEta.zone, stale: !!rEta.stale, checked: rEta.checked || '', atEta: rEta };
+  const day = t => hoursDayNo(hoursWall(t, rEta.zone));
+  if (isOpen(rEta)) {
+    if (rEta.until == null || rEta.until - eta > HOURS_TIGHT_BEFORE_MIN * 60000) return null;
+    return Object.assign({ kind: 'tight', close: rEta.until, next: null }, base);
+  }
+  // Slēgts ierodoties. Slēdza ≤ 5 min pirms ierašanās → „var nepaspēt” (arī ja brauciena sākumā vēl nebija atvērts)
+  // (vērtē minūti pirms robežas: slēgšanas brīdī pašā jau „slēgts”)
+  const lim = eta - HOURS_TIGHT_AFTER_MIN * 60000, probe = Math.max(now, lim - 60000), rT = probe < eta ? at(probe) : null;
+  if (isOpen(rT) && rT.until != null && rT.until >= lim && rT.until <= eta) return Object.assign({ kind: 'tight', close: rT.until, next: null }, base);
+  const opensSameDay = rEta.next != null && day(rEta.next) === day(eta);
+  // Drīz atkal atver (≤ 3 h, tā pati diena — piem. pusdienu pārtraukums) → „atver 13:00” noderīgāk nekā „slēdzas 12:00”
+  if (opensSameDay && rEta.next - eta <= HOURS_REOPEN_SOON_MIN * 60000) return Object.assign({ kind: 'opens', close: null, next: rEta.next }, base);
+  // Slēdzas brauciena laikā un līdz ierašanās brīdim vairs neatver (tas pats slēgtais posms, tā pati diena) → „bet slēdzas …”
+  const rNow = at(now);
+  if (isOpen(rNow) && rNow.until != null && rNow.until <= eta && day(rNow.until) === day(eta)) {
+    const rClose = at(rNow.until);
+    if (rClose && !isOpen(rClose) && rClose.next === rEta.next) return Object.assign({ kind: 'closed', close: rNow.until, next: rEta.next }, base);
+  }
+  if (opensSameDay) return Object.assign({ kind: 'opens', close: null, next: rEta.next }, base);
+  return Object.assign({ kind: 'closed', close: null, next: rEta.next }, base);
+}
+// → { kind, text, sub, local, stale, checked, close, next } (latviski; i18n.js tulko). Laiki vietas joslā; local — vietā pulkstenis rāda citu laiku nekā
+// telefonā (UI piebilst „vietējais laiks”; Helsinki no Rīgas — nē, Berlīne — jā).
+// sub — kad atvērs (tas pats teksts kā sarakstā, skatīts no tagad), tikai „slēgts” gadījumā.
+function hoursArrivalLabel(a) {
+  if (!a) return null;
+  const hm = (t, until) => hoursWhen(t, t, a.zone, until).hm, eta = hm(a.eta, false);
+  const dz = hoursDeviceZone() || a.zone, local = hoursHm(hoursWall(a.eta, dz)) !== hoursHm(hoursWall(a.eta, a.zone)), x = { stale: a.stale, checked: a.checked, close: a.close, next: a.next };
+  if (a.kind === 'tight') return Object.assign({ kind: 'tight', text: `Var nepaspēt: ieradīsies ${eta}, slēdzas ${hm(a.close, true)}`, sub: '', local }, x);
+  if (a.kind === 'opens') return Object.assign({ kind: 'opens', text: `Ieradīsies ${eta}, atver ${hm(a.next, false)}`, sub: '', local }, x);
+  // Kad atvērs — skatīts no TAGAD (cilvēks lasa tagad): „Slēgts · atver rīt 08:00”; bez „pēc N min”
+  const later = a.next != null ? hoursLabel({ state: 'closed', next: a.next, zone: a.zone }, a.now) : null;
+  return Object.assign({ kind: 'closed', text: a.close != null ? `Ieradīsies ${eta}, bet slēdzas ${hm(a.close, true)}` : `Ieradīsies ${eta} — slēgts`,
+    sub: later ? later.text : '', local }, x);
+}
+
 if (typeof module !== 'undefined') {
-  module.exports = { hoursAt, hoursLabel, hoursStatus, hoursNow, hoursNight, hoursIsPH, hoursWall, hoursFromWall, hoursToDevice, hoursZone, hoursCheckStale, czHoursLibReady, hoursOnReady,
+  module.exports = { hoursAt, hoursLabel, hoursStatus, hoursArrival, hoursArrivalLabel, HOURS_TIGHT_BEFORE_MIN, HOURS_TIGHT_AFTER_MIN, hoursNow, hoursNight, hoursIsPH, hoursWall, hoursFromWall, hoursToDevice, hoursZone, hoursCheckStale, czHoursLibReady, hoursOnReady,
     HOURS_PH_CC, HOURS_PH_REGIONAL, HOURS_CLOSING_MIN, HOURS_OPENING_MIN };
 }

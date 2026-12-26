@@ -901,8 +901,10 @@ function nominatimItem(it) {
   // 24.12.2026: nosaukumi citās valodās (namedetails) — krieviski / angliski rakstīts vaicājums atrod latvisko vietu (search.js)
   const nd = it.namedetails || {}, alt = [...new Set(['name', 'name:lv', 'name:ru', 'name:en', 'alt_name', 'short_name', 'official_name', 'old_name', 'brand']
     .map(k => nd[k]).filter(v => typeof v === 'string' && v && v !== name))];
+  // Darba laiki 2. posms (hours-dest.js): extratags — tas pats pieprasījums; oh '' = „meklēts, nav” (Overpass vairs nejautā)
+  const xt = it.extratags || {};
   return { name, sub, lat: +it.lat, lng: +it.lon, alt, osm: it.osm_type && it.osm_id ? String(it.osm_type)[0].toUpperCase() + it.osm_id : '',
-    kind: it.category && it.type ? it.category + '=' + it.type : '' };
+    kind: it.category && it.type ? it.category + '=' + it.type : '', oh: String(xt.opening_hours || ''), chk: String(xt['check_date:opening_hours'] || xt.check_date || '') };
 }
 // Audits 21.12 Nr. 9: meklēšanas apgabala centrs — 0,1° režģī (~10 km), nevis GPS / kartes centrs (~1 km): Nominatim saņem tikai
 // reģionu priekšrocībai (viewbox ±0,4° × ±0,25°, bounded=0 — rezultātus neierobežo), ne tavu vietu
@@ -910,8 +912,8 @@ async function searchNominatim(q, ms = 8000) {
   const p = state.me || (typeof map !== 'undefined' && map ? { lat: map.getCenter().lat, lng: map.getCenter().lng } : null);
   const c = p ? { lat: Math.round(p.lat * 10) / 10, lng: Math.round(p.lng * 10) / 10 } : null;
   const vb = c ? '&viewbox=' + [c.lng - 0.4, c.lat + 0.25, c.lng + 0.4, c.lat - 0.25].map(x => x.toFixed(2)).join(',') + '&bounded=0' : '';
-  const url = CZ_SERVICES.nominatim + '/search?format=jsonv2&addressdetails=1&namedetails=1&limit=6&accept-language=' + encodeURIComponent((typeof czLang === 'function' && czLang()) || 'lv') + vb + '&q=' + encodeURIComponent(q);   // V2
-  const json = await cachedJson('nominatim3', q.toLowerCase() + (c ? '@' + c.lat.toFixed(1) + ',' + c.lng.toFixed(1) : ''), 24 * 3600 * 1000, () => fetchJson(url, {}, ms));
+  const url = CZ_SERVICES.nominatim + '/search?format=jsonv2&addressdetails=1&namedetails=1&extratags=1&limit=6&accept-language=' + encodeURIComponent((typeof czLang === 'function' && czLang()) || 'lv') + vb + '&q=' + encodeURIComponent(q);   // V2
+  const json = await cachedJson('nominatim4', q.toLowerCase() + (c ? '@' + c.lat.toFixed(1) + ',' + c.lng.toFixed(1) : ''), 24 * 3600 * 1000, () => fetchJson(url, {}, ms));
   return json.map(nominatimItem);
 }
 // 08.12.2026 (Photon neatbildēja vispār): „Meklēt” gaida Photon ≤ PHOTON_ENTER_WAIT_MS, tad uzreiz Nominatim (saraksts).
@@ -945,8 +947,9 @@ async function runSearch(q, enter) {
     try { items = await photonTry(q, PHOTON_TYPE_WAIT_MS); } catch { down = 'typing'; }
   }
   if (seq !== searchSeq) return; // jau ir jaunāks meklējums
+  let rows = null;
   if (!down) {   // serveri atbildēja — pievieno vietas no mūsu nakts datiem (stingra atbilstība; kārtību nosaka searchRank)
-    const rows = await searchLocalWait(localP);
+    rows = await searchLocalWait(localP);
     if (seq !== searchSeq) return;
     if (rows) items = searchAddLocal(items, q, rows, searchOrigin());   // OSM nakts dati; Overture — tikai tukšumiem (2. slānis)
   }
@@ -954,7 +957,11 @@ async function runSearch(q, enter) {
   ({ items, down } = searchExtras(items, q, down, typeof czUserPlaceStart === 'function'));   // „Atrast tuvumā” augšā, „Pievienot vietu” beigās
   lastResults = items; lastQuery = q; lastEnter = enter;
   showResults(items, down);       // 08.12.2026: arī „Meklēt” — rezultātu saraksts (kā Google Maps / Waze); pieskāriens → maršruts
+  searchRows = rows;
+  // Darba laiki 2. posms (hours-dest.js): statuss no nakts datiem pēc OSM ID — fonā, sarakstu nepārzīmējot
+  if (rows && typeof czOhFillResults === 'function') czOhFillResults(items, rows).then(ch => { if (ch && lastResults === items) { czResultsHoursPaint(items); czResultsHoursLater(items); } }).catch(() => {});
 }
+let searchRows = null;   // pēdējās meklēšanas nakts datu rindas — galamērķa darba laikam (hours-dest.js czOhDest)
 function showResults(items, down = null) {
   const ul = $('results');
   ul.innerHTML = '';
@@ -967,11 +974,14 @@ function showResults(items, down = null) {
     btn.innerHTML = `<span class="r-ico">${PIN_ICON}</span><strong></strong><span class="r-sub"></span>`;
     btn.querySelector('strong').textContent = it.name;
     btn.querySelector('.r-sub').textContent = it.sub;
+    btn.dataset.ri = items.indexOf(it);
+    if (typeof czResultHours === 'function') czResultHours(btn, it);   // darba laiks tagad (hours-dest.js; nezināms — nekā)
     btn.addEventListener('click', () => selectDestination(it));
     li.appendChild(btn);
     ul.appendChild(li);
   }
   ul.hidden = false;
+  if (typeof czResultsHoursLater === 'function' && items.some(it => it && it.oh)) czResultsHoursLater(items);
 }
 
 // ---------- Maršruts un navigācija ----------
@@ -1106,6 +1116,7 @@ function fillRouteCard(route) {
   $('routeMeta').textContent = `${navDist(route.distance)} · ieradīsies ${clockIn(routeEta(route))}`;
   if (typeof trafficLine === 'function') trafficLine(route);
   showBarrierCard();                               // F4: barjeras brīdinājums šim maršrutam
+  if (typeof czRouteHours === 'function') czRouteHours(route);   // darba laiks ierodoties (hours-dest.js)
 }
 // Sastrēgumi visiem maršrutiem; ja cits maršruts ar sastrēgumiem ir ātrāks (≥1 min) — izvēlas to.
 async function trafficForPreview(routes) {
@@ -1270,6 +1281,7 @@ async function selectDestination(place) {
   const el = document.createElement('div');
   el.innerHTML = '<svg class="dest-pin" viewBox="0 0 36 46"><path d="M18 1C8.6 1 1 8.4 1 17.6 1 30.2 18 45 18 45s17-14.8 17-27.4C35 8.4 27.4 1 18 1Z" fill="#e5383b" stroke="#fff" stroke-width="2"/><circle cx="18" cy="17" r="6.5" fill="#fff"/></svg>';
   destMarker = new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat([place.lng, place.lat]).addTo(map);
+  if (typeof czOhDest === 'function') czOhDest(place, searchRows).catch(() => {});   // darba laiks, ja vēl nav (hours-dest.js)
   await previewRoute();
 }
 
@@ -1304,6 +1316,8 @@ async function previewRoute() {
     state.nav.barrierEls = null;
     clearBarriers();
     state.nav.route = route;
+    state.nav.routeFor = dest;   // darba laiki (hours-dest.js): kartīte vērtē tikai šī galamērķa maršrutu,
+    state.nav.routeFromMe = from === state.me;   // un tikai, ja tas sākas tavā vietā (no kartes centra ETA nav jēgas)
     drawRoute(route);
     signs.setRoute(route);     // rāda tikai maršruta zīmes manā virzienā
     prepareRoute(route);

@@ -13,7 +13,7 @@
 
 // Versija jākāpina katrā laidienā, kurā mainās kāds ?v= fails (tools/check-versions.mjs to pārbauda) — tad ierīce uzstāda
 // jauno service worker un izmet vecās failu versijas (citādi tās krājas atmiņā).
-const CZ_SW_VERSION = '172';
+const CZ_SW_VERSION = '173';
 const CZ_SW_SHELL = 'cz-shell-v1', CZ_SW_DATA = 'cz-data-v1', CZ_SW_TILES = 'cz-tiles-v1', CZ_SW_MAPRES = 'cz-mapres-v1';
 const CZ_SW_KEEP = [CZ_SW_SHELL, CZ_SW_DATA, CZ_SW_TILES, CZ_SW_MAPRES, 'cz-api-v1'];
 const CZ_SW_MAX = { [CZ_SW_DATA]: 600, [CZ_SW_TILES]: 4000 };

@@ -235,6 +235,7 @@
 "r-pay-card r-lic-card{*}",
 "rep-gps {*}",
 "rep-msg {*}",
+"rh-box st-{*}",
 "roundabout turn",
 "route-traffic {*}",
 "rp-btn {*}",

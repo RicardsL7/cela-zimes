@@ -5,7 +5,7 @@
 #   js   — node tests/run.js uz Linux UN Windows (rindu beigas / ceļi nedrīkst ietekmēt rezultātu)
 #   sql  — visa datubāzes shēma (supabase/*.sql) tīrā PostgreSQL 16 + drošības scenāriji A01–A04 (tests/run-sql.sh)
 #   map  — kartes dūmu tests ar MapLibre no vendor/ (tests/map-smoke.js, Chromium); A10: arī lapu drošības politika (CSP);
-#          navigācijas aizkave (tests/nav-lag.js), kartes bīdīšana braucot (tests/gesture-smoke.js), brīdinājuma josla (tests/alert-smoke.js), kustība (tests/motion-smoke.js), spidometrs (tests/speedo-smoke.js), iestatījumi (tests/settings-smoke.js), „Beigt” (tests/end-smoke.js), gala labojumi (tests/final-smoke.js), galamērķa meklēšana (tests/search-smoke.js), „Atrast tuvumā” (tests/places-smoke.js),
+#          navigācijas aizkave (tests/nav-lag.js), kartes bīdīšana braucot (tests/gesture-smoke.js), brīdinājuma josla (tests/alert-smoke.js), kustība (tests/motion-smoke.js), spidometrs (tests/speedo-smoke.js), iestatījumi (tests/settings-smoke.js), „Beigt” (tests/end-smoke.js), gala labojumi (tests/final-smoke.js), galamērķa meklēšana (tests/search-smoke.js), „Atrast tuvumā” (tests/places-smoke.js), darba laiki galamērķim (tests/hours-dest-smoke.js),
 #          ārējie serveri nestrādā / „karājas” (tests/outage-smoke.js)
 #          Mapillary neatbild (tests/mly-smoke.js)
 #          teksti mazos ekrānos (tests/ui-fit.js, Z2)
@@ -124,6 +124,8 @@ jobs:
         run: node tests/search-smoke.js . "$RUNNER_TEMP/search"
       - name: „Atrast tuvumā” (09.12.2026) — Latvijā nakts dati uzreiz; ārzemēs Photon → 2 s Overpass; neviens neatbild → paziņojums ≤ 6 s
         run: node tests/places-smoke.js . "$RUNNER_TEMP/places"
+      - name: Darba laiki, 2. posms (26.12.2026) — statuss meklēšanā; kartītē „var nepaspēt” / „ierodoties slēgts” / „vēl nav atvērts”; ārzemēs Overpass tikai pēc ID
+        run: node tests/hours-dest-smoke.js . "$RUNNER_TEMP/hours-dest"
       - name: Manevra bulta (24.12.2026) — viens daudzstūris; maršruts neizspraucas ap bultu (naktī un dienā; pagriezieni, U-pagriezieni, aplis)
         run: node tests/nav-arrow-smoke.js . "$RUNNER_TEMP/nav-arrow"
       - name: Lietotāju vietas (24.12.2026) — „Pievienot vietu” no meklēšanas, krustiņš → forma → user_place_add; „Vai šī vieta ir šeit?” → user_place_vote

@@ -12,7 +12,7 @@
 // cz.traffic.session tiek pārņemtas, nevis izmestas).
 
 const CZ_TERMS_VERSION = '2026-12-23';        // šofera konta dzēšana pēc atcelta samaksāta brauciena (4. p., Nr. 67) — paziņojums bez jaunas piekrišanas (iepr. 2026-12-22 — automātiskā atmaksa, 6. p.)
-const CZ_PRIVACY_VERSION = '2026-12-25';      // 2026-12-25 — brīvprātīgās funkcijas otrajā sākuma lapā „Kopienas funkcijas” (8. p.), paziņojums bez jaunas piekrišanas; 2026-12-24 — vietu pievienošana un apstiprināšana (8., 10., 11. p.; brīvprātīga, sava piekrišana), paziņojums bez jaunas piekrišanas; 2026-12-23 — šofera konta dzēšana (11. p., Nr. 67), paziņojums bez jaunas piekrišanas; iepr. 2026-12-17: pārrakstīta (docs/PRIVATUMS.md); paziņojums bez jaunas piekrišanas (iepr. 2026-11-29); 2026-12-18 — precizējums („Braucieni”); 2026-12-22 — precizējums (account_closures 90 d., 10. p.)
+const CZ_PRIVACY_VERSION = '2026-12-26';      // 2026-12-26 — darba laiks ārzemju galamērķim: Overpass saņem tikai vietas OpenStreetMap ID (2. p.), paziņojums bez jaunas piekrišanas; 2026-12-25 — brīvprātīgās funkcijas otrajā sākuma lapā „Kopienas funkcijas” (8. p.), paziņojums bez jaunas piekrišanas; 2026-12-24 — vietu pievienošana un apstiprināšana (8., 10., 11. p.; brīvprātīga, sava piekrišana), paziņojums bez jaunas piekrišanas; 2026-12-23 — šofera konta dzēšana (11. p., Nr. 67), paziņojums bez jaunas piekrišanas; iepr. 2026-12-17: pārrakstīta (docs/PRIVATUMS.md); paziņojums bez jaunas piekrišanas (iepr. 2026-11-29); 2026-12-18 — precizējums („Braucieni”); 2026-12-22 — precizējums (account_closures 90 d., 10. p.)
 // Piekrišanas modelis (05.12.2026; jurists apstiprināja 09.12.2026 ar labojumiem):
 //   • Pirmajā atvēršanā (25.12.2026) — divas lapas: „Noteikumi” (obligāti) un „Kopienas funkcijas” (brīvprātīgi, „Nē, paldies” /
 //     „Piekrītu” / „Pielāgot”, nekas nav ieslēgts pirms izvēles), tad „Gatavs” (czConsentGate zemāk).
@@ -30,6 +30,7 @@ const CZ_PRIVACY_VERSION = '2026-12-25';      // 2026-12-25 — brīvprātīgās
 // Saraksts = privacy.html / terms.html „Izmaiņas” (tests pārbauda; jaunākā augšā). Ierakstā lapā: material: true →
 // „(paziņojums, bez jaunas piekrišanas)”, material: false → „(precizējums, bez jaunas piekrišanas)”.
 const CZ_POLICY_CHANGES = [
+  { doc: 'privacy', v: '2026-12-26', consent: false, material: true, text: 'Izvēlētam galamērķim ārpus Latvijas bez zināma darba laika Overpass saņem tikai vietas OpenStreetMap ID (bez tavas atrašanās vietas).' },
   { doc: 'privacy', v: '2026-12-25', consent: false, material: true, text: 'Brīvprātīgās funkcijas var ieslēgt otrajā sākuma lapā „Kopienas funkcijas”; apstrāde nemainās.' },
   { doc: 'privacy', v: '2026-12-24', consent: false, material: true, text: 'Vietu pievienošana un apstiprināšana (brīvprātīga); atsaucot piekrišanu, neapstiprinātās vietas un atbildes tiek dzēstas.' },
   { doc: 'terms', v: '2026-12-23', consent: false, material: true, text: 'Šoferis nevar dzēst kontu, kamēr samaksāts atcelts brauciens nav atmaksāts vai izskatīts (ja ziņojuma nav — 30 dienas).' },

@@ -293,7 +293,9 @@ function goToPlace(p) {
   closePlaces();
   const label = placeLabelOne(p.cat);
   // F24: ja nosaukums jau ir kategorija („Elektroauto uzlāde · Elektrum”), to otrreiz nerāda
-  selectDestination({ name: p.name, sub: [p.addr, p.name.startsWith(label) ? '' : label].filter(Boolean).join(', '), lat: p.lat, lng: p.lng, ct: p.ct || null });
+  // Darba laiki 2. posms: darba laiks līdzi — maršruta kartīte vērtē ierašanās brīdi (hours-dest.js czRouteHours)
+  selectDestination({ name: p.name, sub: [p.addr, p.name.startsWith(label) ? '' : label].filter(Boolean).join(', '), lat: p.lat, lng: p.lng, ct: p.ct || null,
+    oh: p.oh ? p.oh : p.det ? '' : undefined, chk: p.chk || '', region: p.region, osm: p.osmType && p.osmId ? p.osmType[0].toUpperCase() + p.osmId : /^(node|way|relation)\d+$/.test(p.id || '') ? p.id[0].toUpperCase() + p.id.replace(/^\D+/, '') : '' });
 }
 function wirePlaces() {
   const icons = $('placesBtnIcons');

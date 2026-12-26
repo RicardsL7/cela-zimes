@@ -10,8 +10,8 @@
   <script src="guard.js?v=151"></script>
   <script src="errlog.js?v=167"></script>
   <!-- B20: valodas — i18n.js ielādē vajadzīgo vārdnīcu (šie tagi netiek izpildīti, tikai norāda failu un versiju) -->
-  <script type="text/x-cz-i18n" data-lang="en" src="i18n-en.js?v=37"></script>
-  <script type="text/x-cz-i18n" data-lang="ru" src="i18n-ru.js?v=37"></script>
+  <script type="text/x-cz-i18n" data-lang="en" src="i18n-en.js?v=38"></script>
+  <script type="text/x-cz-i18n" data-lang="ru" src="i18n-ru.js?v=38"></script>
   <script src="i18n.js?v=3"></script>
   <!-- Gaišs / tumšs pēc saules (theme.js) — pirms CSS, lai naktī lapa uzreiz ir tumša -->
   <script src="theme.js?v=1"></script>
@@ -23,7 +23,7 @@
   <link rel="icon" href="icons/icon-192.png" sizes="192x192">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="vendor/maplibre-gl-6.15.0/maplibre-gl.css">
-  <link rel="stylesheet" href="style-gl.css?v=205">
+  <link rel="stylesheet" href="style-gl.css?v=206">
 </head>
 <body>
   <div id="map" aria-label="Karte"></div>
@@ -192,6 +192,8 @@
       <span class="route-time" id="routeTime">12 min</span>
       <span class="route-meta" id="routeMeta">5,3 km · ieradīsies 17:42</span>
     </div>
+    <!-- Darba laiki 2. posms (26.12.2026): ierodoties slēgts / var nepaspēt / vēl nav atvērts (hours-dest.js); citādi — nekā -->
+    <div class="route-hours" id="routeHours" role="status"></div>
     <div class="route-traffic" id="routeTraffic" hidden></div>
     <div class="route-barrier" id="routeBarrier" hidden></div>
     <div class="route-helpers" id="routeHelpers" hidden></div>
@@ -201,7 +203,7 @@
       <button id="cancelRoute" class="btn ghost" type="button">Atcelt</button>
       <button id="startNav" class="btn primary" type="button">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3 19 20l-7-4-7 4Z" fill="currentColor"/></svg>
-        Sākt
+        <span class="sn-go">Sākt</span><span class="sn-any" hidden>Braukt tik un tā</span>
       </button>
     </div>
   </section>
@@ -831,7 +833,7 @@
   <script defer src="units.js?v=1"></script>
   <script defer src="geo.js?v=3"></script>
   <script defer src="times.js?v=93"></script>
-  <script defer src="hours.js?v=3"></script>
+  <script defer src="hours.js?v=5"></script>
   <script defer src="alerts.js?v=146"></script>
   <script defer src="reports.js?v=166"></script>
   <script defer src="places.js?v=167"></script>
@@ -840,7 +842,7 @@
   <script defer src="rides-config.js?v=164"></script>
   <script defer src="app-native.js?v=156"></script>
   <script defer src="captcha.js?v=163"></script>
-  <script defer src="auth.js?v=178"></script>
+  <script defer src="auth.js?v=179"></script>
   <script defer src="consents.js?v=5"></script>
   <script defer src="mly-config.js?v=93"></script>
   <script defer src="traffic.js?v=93"></script>
@@ -850,18 +852,19 @@
   <script defer src="drive-lock.js?v=2"></script>
   <script defer src="osm-local.js?v=1"></script>
   <script defer src="search-keys.js?v=1"></script>
-  <script defer src="app-gl.js?v=199"></script>
+  <script defer src="app-gl.js?v=200"></script>
   <!-- B16: app-gl.js daļas (tas pats globālais tvērums) un palaišana — tieši šajā secībā -->
   <script defer src="app-osm-gl.js?v=176"></script>
   <script defer src="speedo-auto.js?v=1"></script>
   <script defer src="app-alerts-gl.js?v=170"></script>
   <script defer src="app-reports-gl.js?v=174"></script>
   <script defer src="places-local.js?v=6"></script>
-  <script defer src="app-places-gl.js?v=174"></script>
+  <script defer src="app-places-gl.js?v=175"></script>
   <script defer src="app-start.js?v=169"></script>
   <script defer src="traffic-gl.js?v=167"></script>
   <script defer src="sign-check.js?v=4"></script>
   <script defer src="user-places.js?v=1"></script>
+  <script defer src="hours-dest.js?v=1"></script>
   <!-- B15: vēlā ielāde (lazy.js) — pēc kartes palaišanas, šajā secībā; data-init izsauc pēc faila -->
   <script type="text/x-cz-lazy" src="parking.js?v=94"></script>
   <script type="text/x-cz-lazy" src="park-gl.js?v=164"></script>

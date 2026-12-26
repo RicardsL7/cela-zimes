@@ -109,6 +109,7 @@ demo režīms tikai šajā pārlūkā).
 |---|---|---|
 | Supabase (mūsu) | ~280; ar „Palīdzēt citiem” ~580; aktīvā kopbraucienā vadītājam +~1400 | citi braucēji ik 20 s, ziņojumi ik 60 s, sastrēgumi ik 90 s, mērījumi ik 30 s, kopbrauciens ik 5 s |
 | Overpass (zīmes, vietas, stāvēšana) | Latvijā ~0 (A4: nakts dati `data/osm-signs`); ārzemēs 0 pazīstamā vietā, līdz ~60 braucot pa jaunām vietām | jaunas ~1 km šūnas ārpus Latvijas (kešs 3 d.; Overpass kļūmē — saglabātie līdz 14 d.) |
+| Overpass (galamērķa darba laiks, `hours-dest.js`) | Latvijā 0 (nakts dati pēc OSM ID); ārzemēs ≤ 1 par izvēlētu galamērķi bez darba laika | tikai OSM ID (bez lietotāja vietas); kešs 24 h, bez tīkla — līdz 14 d. |
 | Photon / Nominatim (meklēšana) | dažas | tikai meklējot; Nominatim — tikai ja Photon neatbild |
 | OSRM (maršruts) | dažas | maršruts un pārrēķins, nobraucot no tā |
 | Open-Meteo | ≤ 6 | ik 10 min vai pēc 15 km |

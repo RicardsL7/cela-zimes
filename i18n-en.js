@@ -1791,4 +1791,12 @@
   "Valoda, mērvienības (km/h vai mph)": "Language, units (km/h or mph)",
   "Beigt navigāciju?": "End navigation?",
   "Atrasti: {*}": "Found: {*}",
+  "Braukt tik un tā": "Go anyway",
+  "darba laiks pārbaudīts {*}": "opening hours checked {*}",
+  "Ieradīsies {*} — slēgts": "Arriving at {*} — closed",
+  "Ieradīsies {*}, atver {*}": "Arriving at {*}, opens at {*}",
+  "Ieradīsies {*}, bet slēdzas {*}": "Arriving at {*}, but it closes at {*}",
+  "Var nepaspēt: ieradīsies {*}, slēdzas {*}": "You may not make it: arriving at {*}, closes at {*}",
+  "vietējais laiks": "local time",
+  "Izvēlētam galamērķim ārpus Latvijas bez zināma darba laika Overpass saņem tikai vietas OpenStreetMap ID (bez tavas atrašanās vietas).": "For a chosen destination outside Latvia with unknown opening hours, Overpass receives only the place’s OpenStreetMap ID (without your location).",
 };
