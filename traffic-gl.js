@@ -42,7 +42,8 @@ function trShareChoice(yes, say = true) {
       // 08.12.2026: servera iestatījuma kļūda (piem. anonīmie konti izslēgti) ≠ „nav savienojuma” — saka patiesi un ieraksta žurnālā
       const cfgErr = e && /anonymous_provider_disabled|signup_disabled/.test(e.code || '');
       if (cfgErr && typeof czReportError === 'function') czReportError(e, 'auth speed_share');
-      if (yes && !a.hasSession()) trToast(e && /captcha|anonymous_provider_disabled/.test(e.code || '') ? czAuthErrorText(e.code) + ' Ātruma dalīšanu vari ieslēgt vēlreiz iestatījumos.'
+      // 25.12: no piekrišanas plūsmas (say = false) — bez kļūdas paziņojuma (bezsaistē pirmajā atvēršanā); konts tiks izveidots braucot
+      if (say && yes && !a.hasSession()) trToast(e && /captcha|anonymous_provider_disabled/.test(e.code || '') ? czAuthErrorText(e.code) + ' Ātruma dalīšanu vari ieslēgt vēlreiz iestatījumos.'
         : 'Pašlaik neizdevās pieslēgties serverim — mēģināšu vēlreiz, kad brauksi.', true);
     }
     trHelpersLoad(true);

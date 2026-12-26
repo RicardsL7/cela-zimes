@@ -4,7 +4,7 @@
 //   • ātruma dalīšana sastrēgumu kartei (speed_share, traffic-gl.js), „Rādīt mani citu kartē” (show_on_map, presence.js);
 //   • vēlāk — kopienas zīmju pārbaude (B3, sign_check) un stāvēšanas zīmju nolasīšana no foto (B1, parking_photo).
 // Kur var piekrist (tikai pats lietotājs, nekad noklusēti):
-//   1) pirmajā ekrānā — slēdži „Pēc izvēles”, noklusēti izslēgti (czGateFeaturesRender / czGateFeaturesApply);
+//   1) piekrišanas plūsmas 2. lapā „Kopienas funkcijas” (25.12.2026, auth.js czConsentGate — ātrums un tēls kartē; funkcijas choose);
 //   2) iestatījumos „Privātums” (un funkcijas paša slēdzī);
 //   3) izmantojot funkciju pirmo reizi — poga „Piekrītu un <darbība>” pie mērķa teksta (czFeatureUse).
 //   Funkcija ar gate: false (B3, 17.12.2026) pirmajā ekrānā nav — tikai 2) un 3) (lai mazie ekrāni neizjūk).
@@ -162,10 +162,12 @@ function czPolicyChangesRender() {
 }
 
 // Jau esošās brīvprātīgās funkcijas: to slēdži dzīvo iestatījumos „Sastrēgumi un braucēji”; šeit (un pirmajā ekrānā) — tie paši
-function czFeatureSwitch(id, name, desc, elId, short = desc) {
+// choose(v) — 25.12.2026 piekrišanas plūsmas 2. lapa: funkcijas pašas izvēle (saglabā „jā” / „nē”, bez paziņojuma), lai pēc
+// „Nē, paldies” funkcija vēlāk nejautā atkal (piem. trafficOffer braucot)
+function czFeatureSwitch(id, name, desc, elId, short = desc, choose = null) {
   const el = () => document.getElementById(elId);
   czFeatureRegister({
-    id, name, desc, short,
+    id, name, desc, short, choose,
     get: () => !!(el() && el().checked),
     set: v => { const e = el(); if (e && e.checked !== !!v) { e.checked = !!v; e.dispatchEvent(new Event('change', { bubbles: true })); } },
   });
@@ -173,11 +175,24 @@ function czFeatureSwitch(id, name, desc, elId, short = desc) {
   if (e) e.addEventListener('change', () => czPrivacyRender());
 }
 
+// Funkcija no vēlāk ielādējama faila (lazy.js) — izsauc, kad tā ir (līdz 20 s), citādi neko
+function czWhenFn(name, run, ms = 20000) {
+  const g = typeof window !== 'undefined' ? window : globalThis;
+  if (typeof g[name] === 'function') return Promise.resolve(run(g[name]));
+  return new Promise(ok => {
+    const t0 = Date.now(), iv = setInterval(() => {
+      if (typeof g[name] === 'function') { clearInterval(iv); ok(run(g[name])); }
+      else if (Date.now() - t0 > ms) { clearInterval(iv); ok(null); }
+    }, 200);
+  });
+}
 function czConsentsInit() {
   czFeatureSwitch('speed_share', 'Dalīties ar ātrumu anonīmi', 'Ātrums, aptuvenā vieta (~50 m) un virziens sastrēgumu kartei — bez vārda un maršruta, bez brauciena pirmajiem un pēdējiem 400 m. Glabājas 28 dienas. Tava vieta citiem netiek rādīta.', 'trafficShare',
-    'Ātrums, aptuvenā vieta un virziens sastrēgumu kartei — anonīmi, glabājas 28 dienas.');
+    'Ātrums, aptuvenā vieta un virziens sastrēgumu kartei — anonīmi, glabājas 28 dienas.',
+    v => czWhenFn('trShareChoice', fn => fn(!!v, false)));
   czFeatureSwitch('show_on_map', 'Rādīt mani citu kartē', 'Braucot citi braucēji kartē redz tavu Garāžas tēlu aptuveni (~150 m), bez vārda.', 'presenceShow',
-    'Braucot citi redz tavu tēlu aptuveni (~150 m), bez vārda.');
+    'Braucot citi redz tavu tēlu aptuveni (~150 m), bez vārda.',
+    v => czWhenFn('presenceShowChoice', fn => fn(!!v, false)));   // presence.js ielādējas vēlāk (lazy.js) — sagaida
   czPrivacyRender();
 }
 if (typeof document !== 'undefined') {

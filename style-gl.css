@@ -251,6 +251,7 @@ html.navigating.nav-pill-sys .street-box { visibility: hidden; }   /* ar tableti
 .ns-dist { font: 600 17px/1.2 var(--font-body); color: rgba(255, 255, 255, .85); white-space: nowrap; font-variant-numeric: tabular-nums; }
 html.ns-on.navigating .limit-badge { bottom: calc(var(--ns-b, 120px) + var(--ns-h, 56px) + 10px); }   /* spidometrs virs joslas */
 html.ns-on .overview-btn { bottom: calc(100% + 10px + var(--ns-h, 56px) + 10px); }                   /* „Pārskats” virs joslas */
+#nextSign.ns-covered { visibility: hidden; }   /* augsts panelis atvērts — joslai nav vietas (nav-alerts.js navAlertsPlace) */
 .navigating .limit-badge { transition: top .3s ease, bottom .3s ease; }
 /* šaurs vai zems ekrāns: attālums zem nosaukuma (krieviski „Через 950 m” blakus nosaukumam to saspieda līdz 6 rindām) */
 @media (max-width: 380px), (max-height: 620px) and (orientation: portrait) {
@@ -950,128 +951,140 @@ html.navigating .alt-bubble { display: none; }
 .fc-fine { margin: 0 0 10px; color: var(--muted); font-size: 13px; line-height: 1.4; }
 .fc-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .fc-btns .btn { min-height: 48px; }
-.consent-gate { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px;
-  background: color-mix(in srgb, #0b1220 62%, transparent); backdrop-filter: blur(3px); overflow-y: auto; }
+/* ---------- Piekrišanas plūsma (25.12.2026): A „Nakts kartīte” tumšajā tēmā, B „Gaišs un mierīgs” gaišajā (html[data-theme]) ----------
+   Vienotā dizaina sistēmā: Barlow, zaļš #1f9d55 galvenajai darbībai, noapaļojums 11/16/22, kustība 260/380 ms. */
+.consent-gate {
+  --cg-on: #fff; --cg-on2: rgba(255, 255, 255, .76); --cg-on3: rgba(255, 255, 255, .25); --cg-card: #1d2838; --cg-card-sh: none; --cg-chip: rgba(255, 255, 255, .08);
+  --cg-ill: #5ee39a; --cg-ill-bg: rgba(94, 227, 154, .12); --cg-bi: #5ee39a; --cg-bi-bg: rgba(94, 227, 154, .12); --cg-link: #7cc4ff; --cg-line: rgba(255, 255, 255, .1);
+  --cg-off: rgba(255, 255, 255, .22); --cg-bar: #121a26; --cg-fade: rgba(10, 14, 20, .6); --cg-go-off: #2a3446; --cg-go-off-t: rgba(255, 255, 255, .66);
+  --cg-no-bg: transparent; --cg-no-line: rgba(255, 255, 255, .32); --cg-bg: radial-gradient(120% 60% at 50% 0%, #1f3352 0%, #121a26 60%);
+  position: fixed; inset: 0; z-index: 1000; display: flex; justify-content: center; background: var(--cg-bg); color: var(--cg-on);
+  font-family: var(--font-body); transition: opacity .26s ease;
+}
+html[data-theme="light"] .consent-gate {
+  --cg-on: #111827; --cg-on2: #4b5563; --cg-on3: #d1d5db; --cg-card: #fff; --cg-card-sh: 0 6px 22px rgba(17, 24, 39, .08), 0 1px 3px rgba(17, 24, 39, .06); --cg-chip: #e8ecf1;
+  --cg-ill: #1f9d55; --cg-ill-bg: #fff; --cg-bi: #1f9d55; --cg-bi-bg: #e6f6ec; --cg-link: #0a66c2; --cg-line: #e5e7eb;
+  --cg-off: #cbd2db; --cg-bar: #f6f7f9; --cg-fade: rgba(246, 247, 249, .9); --cg-go-off: #e3e7ec; --cg-go-off-t: #4b5563;
+  --cg-no-bg: #fff; --cg-no-line: #cfd6de; --cg-bg: linear-gradient(180deg, #e9f7ef 0%, #f6f7f9 38%);
+}
+html[data-theme="light"] .consent-gate .cg-ill { border-radius: 50%; box-shadow: 0 10px 30px rgba(31, 157, 85, .18); }
 .consent-gate[hidden] { display: none; }
-.consent-card { width: 100%; max-width: 440px; background: var(--panel); color: var(--fg); border-radius: 22px;
-  padding: 22px 20px 18px; box-shadow: 0 20px 50px rgba(0,0,0,.35); }
-.consent-card[hidden] { display: none; }
-.consent-card h2 { margin: 0 0 10px; font: 800 22px/1.2 var(--font-head, var(--font-body)); }
-.consent-card p { margin: 0 0 10px; font: 500 15px/1.45 var(--font-body); }
-.consent-upd { padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, #f07800 14%, transparent); color: #b35600; font-weight: 700 !important; }
-.consent-changes { margin: -4px 0 12px; padding-left: 20px; font-size: 14px; line-height: 1.4; }   /* B23: kas mainījies */
+.consent-gate.cg-leaving { opacity: 0; }
+.cg-page { display: flex; flex-direction: column; width: 100%; max-width: 520px; height: 100%; animation: cg-in .38s cubic-bezier(.2, .8, .2, 1); }
+.cg-page[hidden] { display: none; }
+.consent-gate.cg-back-anim .cg-page { animation-name: cg-back; }
+@keyframes cg-in { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+@keyframes cg-back { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
+.cg-top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 60px; padding: calc(env(safe-area-inset-top, 0px) + 10px) 16px 6px; }
+.consent-lang { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--cg-chip); }
+.consent-lang-opt, .consent-lang-other { min-width: 44px; min-height: 44px; padding: 0 8px; border: 0; border-radius: 999px; background: transparent; color: var(--cg-on2);
+  font: 700 15px/1 var(--font-body); cursor: pointer; display: grid; place-items: center; }
+.consent-lang-opt[aria-pressed="true"] { background: var(--cg-card); color: var(--cg-on); box-shadow: 0 1px 4px rgba(0, 0, 0, .2); }
+.consent-lang-opt:focus-visible, .consent-lang-other:focus-visible, .cg-back:focus-visible, .cg-go:focus-visible, .cg-no:focus-visible, .cg-link:focus-visible,
+.cg-more a:focus-visible { outline: 3px solid #1f9d55; outline-offset: 2px; }
+.consent-lang-hint { margin: 0 0 10px; font: 500 15px/1.35 var(--font-body); color: var(--cg-on2); }
+.cg-back { flex: none; width: 48px; height: 48px; margin-left: -8px; border: 0; border-radius: 999px; background: transparent; color: var(--cg-on); cursor: pointer; display: grid; place-items: center; }
+.cg-dots, .cg-dot-row { display: flex; gap: 8px; align-items: center; }
+.cg-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.cg-dots i { width: 8px; height: 8px; border-radius: 999px; background: var(--cg-on3); }
+.cg-dots i.on { width: 26px; background: #1f9d55; }
+.cg-dots i.done { background: #1f9d55; opacity: .55; }
+.cg-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 20px 22px; outline: none; -webkit-overflow-scrolling: touch; }
+.cg-scroll:focus-visible { box-shadow: inset 0 0 0 3px #1f9d55; }
+.cg-hero { text-align: center; padding: 4px 0 14px; }
+.cg-ill { width: 84px; height: 84px; margin: 2px auto 14px; display: grid; place-items: center; border-radius: 26px; color: var(--cg-ill); background: var(--cg-ill-bg); }
+.cg-ill svg { width: 52px; height: 52px; }
+.cg-page h1 { margin: 0 0 6px; font: 700 28px/1.15 var(--font-body); letter-spacing: -.2px; outline: none; overflow-wrap: anywhere; }
+.cg-page h2 { margin: 0 0 8px; font: 700 18px/1.25 var(--font-body); }
+.cg-lead { margin: 0 auto; max-width: 34ch; font: 500 17px/1.4 var(--font-body); color: var(--cg-on2); }
+.consent-upd { margin: 0 0 8px; padding: 10px 12px; border-radius: 14px; background: rgba(240, 120, 0, .16); color: #ffb347; font: 700 15px/1.4 var(--font-body); }
+html[data-theme="light"] .consent-upd { color: #9a4a00; }
+.consent-changes { margin: 0 0 12px; padding-left: 20px; font: 500 15px/1.4 var(--font-body); color: var(--cg-on2); }
 .consent-changes li + li { margin-top: 4px; }
-.consent-lang { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }   /* A2: valoda tajā pašā logā */
-.consent-lang-opt, .consent-lang-other { min-height: 44px; padding: 0 12px; border-radius: 12px; border: 2px solid var(--line); background: var(--panel);
-  color: var(--fg); font: 700 14px/1 var(--font-body); cursor: pointer; }
-.consent-lang-other { border-style: dashed; color: var(--muted); font-weight: 600; }
-.consent-lang-opt[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel)); }
-.consent-lang-opt:focus-visible, .consent-lang-other:focus-visible, .consent-more summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.consent-lang-hint { font-size: 13px !important; color: var(--muted); }
-.consent-short { margin: 0 0 10px; padding-left: 20px; font: 500 15px/1.45 var(--font-body); }
-.consent-short li { margin: 0 0 4px; }
-.consent-more { margin: 0 0 10px; }
-.consent-more summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--accent); font: 700 14px/1.2 var(--font-body); }
-.consent-more[open] summary { margin-bottom: 6px; }
-.consent-list { margin: 0 0 12px; padding-left: 20px; font: 500 14px/1.45 var(--font-body); color: var(--muted); }
-.consent-list li { margin: 0 0 6px; }
-.consent-links { font-weight: 700 !important; }
-.consent-links a { color: var(--accent); }
-.consent-btns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 14px; flex-wrap: wrap; }
-.consent-btns .btn { flex: 1 1 140px; }
-.consent-go { min-height: 52px; font-size: 17px; }
-.consent-btns { align-items: center; }
-.consent-decline { flex: 0 0 auto; min-height: 44px; padding: 0 8px; border: 0; background: none;
-  color: var(--muted); font: 600 13px var(--font-body); text-decoration: underline; cursor: pointer; }
-/* 05.12.2026: „Pēc izvēles” pirmajā ekrānā — noklusēti izslēgti slēdži */
-.gate-opt { margin: 8px 0 0; padding: 8px 12px 2px; border-radius: 14px; background: var(--bg); }
-.gate-opt[hidden] { display: none; }
-.gate-opt-h { font: 800 14px var(--font-body); margin-bottom: 4px; }
-.gate-opt-h small { font-weight: 500; color: var(--muted); }
-.gf-row { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 4px 0; }
-.gf-row + .gf-row { border-top: 1px solid var(--line); }
-.gf-row .set-txt { flex: 1; min-width: 0; }
-.gf-row small { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.35; }
-/* 09.12.2026: pirmais ekrāns telefonā — kompakts (ietilpst 390×844 arī RU ar 3 slēdžiem); ja ekrāns mazāks (iPhone SE),
-   kartīte ritinās iekšā, bet pogas „Piekrītu un turpināt” rinda paliek redzama apakšā (sticky) */
-.consent-card[data-step="ask"] { max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; }
-.consent-card[data-step="ask"] .consent-btns { position: sticky; bottom: -18px; margin: 10px -20px -18px; padding: 10px 20px 18px;
-  background: var(--panel); box-shadow: 0 -10px 14px -10px rgba(0,0,0,.25); }
-@media (max-width: 440px) {
-  .consent-gate { padding: 12px; }
-  .consent-card { padding: 16px 16px 14px; }
-  .consent-card[data-step="ask"] .consent-btns { bottom: -14px; margin: 8px -16px -14px; padding: 8px 16px 14px; }
-  .consent-lang { gap: 5px; margin-bottom: 10px; }
-  .consent-lang-opt, .consent-lang-other { min-height: 44px; padding: 0 9px; font-size: 13px; }   /* pieskāriena mērķis ≥ 44 px */
-  .consent-card h2 { font-size: 19px; margin-bottom: 8px; }
-  .consent-short { font-size: 14px; line-height: 1.38; margin-bottom: 6px; }
-  .consent-short li { margin-bottom: 2px; }
-  .consent-more { margin-bottom: 4px; }
-  .consent-more summary { min-height: 44px; }
-  .consent-card p.consent-links { font-size: 14px; margin-bottom: 6px; }
-  .gf-row { min-height: 44px; padding: 3px 0; gap: 10px; }
-  /* Z4: „.set-txt b / small” (iestatījumi, vēlāk failā) pārrakstīja šos izmērus — tāpēc ar .set-txt (precīzāks selektors) */
-  .gf-row .set-txt b { font-size: 14.5px; line-height: 1.25; }
-  .gf-row .set-txt small { font-size: 12px; line-height: 1.3; }
+.cg-tldr { margin: 6px 0 18px; padding: 16px 16px 4px; border-radius: 22px; background: var(--cg-card); box-shadow: var(--cg-card-sh); }
+.cg-tldr ul { list-style: none; margin: 0; padding: 0; }
+.cg-tldr li { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; margin: 0 0 12px; font: 500 16.5px/1.38 var(--font-body); }
+.cg-bi { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; color: var(--cg-bi); background: var(--cg-bi-bg); }
+.cg-bi svg { width: 20px; height: 20px; }
+.cg-long { padding: 0 2px; }
+.cg-long h2 { margin-top: 4px; }
+.cg-long ul { margin: 0 0 6px; padding-left: 18px; font: 400 16px/1.45 var(--font-body); color: var(--cg-on2); }
+.cg-long li { margin-bottom: 6px; }
+.cg-long b { color: var(--cg-on); font-weight: 600; }
+.cg-more { margin: 4px 0 18px; }
+.cg-more a { color: var(--cg-link); font: 700 16px/1.4 var(--font-body); text-decoration: none; }
+.cg-more a::after { content: " →"; }
+.cg-ver { margin: 0; font: 500 15px/1.3 var(--font-body); color: var(--cg-on2); }
+.cg-feat { display: grid; grid-template-columns: 52px 1fr; gap: 14px; margin: 0 0 14px; padding: 16px; border-radius: 22px; background: var(--cg-card); box-shadow: var(--cg-card-sh); }
+.cg-fi { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; color: var(--cg-bi); background: var(--cg-bi-bg); }
+.cg-fi svg { width: 32px; height: 32px; }
+.cg-feat p { margin: 0; font: 400 16px/1.42 var(--font-body); color: var(--cg-on2); }
+.cg-note { margin: 4px 2px 14px; font: 500 15px/1.4 var(--font-body); color: var(--cg-on2); }
+.cg-custom { margin: 0 0 6px; padding: 4px 16px; border-radius: 22px; background: var(--cg-card); box-shadow: var(--cg-card-sh); animation: cg-in .26s cubic-bezier(.2, .8, .2, 1); }
+.cg-custom[hidden] { display: none; }
+.cg-sw { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; cursor: pointer; }
+.cg-sw + .cg-sw { border-top: 1px solid var(--cg-line); }
+.cg-sw span { display: flex; flex-direction: column; font: 600 16px/1.3 var(--font-body); min-width: 0; }
+.cg-sw small { font: 500 15px/1.3 var(--font-body); color: var(--cg-on2); }
+.cg-sw input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.cg-sw i { flex: none; position: relative; width: 52px; height: 32px; border-radius: 999px; background: var(--cg-off); transition: background .2s; }
+.cg-sw i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform .26s cubic-bezier(.2, .8, .2, 1); }
+.cg-sw input:checked + i { background: #1f9d55; }
+.cg-sw input:checked + i::after { transform: translateX(20px); }
+.cg-sw input:focus-visible + i { outline: 3px solid #1f9d55; outline-offset: 3px; }
+/* Apakšējā josla: „Piekrītu” iedegas, kad izlasīts līdz beigām (krāsa + vienreizējs spīdums) */
+.cg-bar { flex: none; padding: 10px 20px calc(env(safe-area-inset-bottom, 0px) + 14px); background: var(--cg-bar); box-shadow: 0 -10px 24px var(--cg-fade); }
+.cg-hint { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 20px; margin: 0 0 6px; font: 600 15px/1.2 var(--font-body); color: var(--cg-on2);
+  transition: opacity .26s, min-height .26s, margin .26s; overflow: hidden; }
+.cg-hint svg { flex: none; animation: cg-nudge 1.6s ease-in-out infinite; }
+@keyframes cg-nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
+.cg-read .cg-hint { opacity: 0; min-height: 0; height: 0; margin: 0; }
+.cg-go, .cg-no { width: 100%; min-height: 56px; padding: 8px 12px; border: 0; border-radius: 16px; font: 700 18px/1.15 var(--font-body); cursor: pointer; }
+.cg-go { position: relative; overflow: hidden; color: var(--cg-go-off-t); background: var(--cg-go-off); transition: background .45s cubic-bezier(.2, .8, .2, 1), color .45s, box-shadow .45s, transform .12s; }
+.cg-read .cg-go, .cg-go.cg-lit { color: #fff; background: #1f9d55; box-shadow: 0 8px 22px rgba(31, 157, 85, .38); }
+.cg-read .cg-go::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .35) 50%, transparent 70%);
+  transform: translateX(-100%); animation: cg-shine .9s .1s cubic-bezier(.2, .8, .2, 1) 1 forwards; }
+@keyframes cg-shine { to { transform: translateX(100%); } }
+.cg-go:active, .cg-no:active { transform: scale(.98); }
+.cg-no { color: var(--cg-on); background: var(--cg-no-bg); box-shadow: inset 0 0 0 2px var(--cg-no-line); }
+.cg-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cg-link { min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--cg-link); font: 700 16px/1 var(--font-body); cursor: pointer; }
+.cg-custom-btn { display: block; margin: 6px auto 0; }
+.cg-fine { margin: 8px 0 0; text-align: center; font: 500 15px/1.35 var(--font-body); color: var(--cg-on2); }
+.cg-fine .cg-link { min-height: 44px; padding: 0 6px; color: var(--cg-on2); font-weight: 600; font-size: 15px; text-decoration: underline; }
+.cg-done { justify-content: center; cursor: pointer; }
+.cg-done .cg-hero { padding: 0 24px 12vh; }
+.cg-declined .cg-hero { padding-top: 12vh; }
+.cg-declined p { font: 500 16px/1.45 var(--font-body); color: var(--cg-on2); }
+@media (prefers-reduced-motion: reduce) {
+  .cg-page, .cg-custom, .cg-hint svg { animation: none; }
+  .cg-read .cg-go::after { animation: none; display: none; }
+  .consent-gate { transition: none; }
 }
-/* Z4 (audits): zemi ekrāni (iPhone SE 375×667, 360×640) — vēl kompaktāk, lai „Pēc izvēles” slēdži redzami bez ritināšanas;
-   valodas — vienā rindā, teksts un saturs nemainās */
-@media (max-width: 440px) and (max-height: 720px) {
-  .consent-card { padding-top: 12px; }
-  .consent-lang { gap: 4px; margin-bottom: 8px; }
-  .consent-lang-opt, .consent-lang-other { padding: 0 7px; font-size: 12.5px; flex: 1 1 auto; white-space: nowrap; }
-  .consent-card[data-step="ask"] .consent-btns { padding-top: 6px; padding-bottom: 10px; bottom: -14px; }
-  .consent-go { min-height: 46px; font-size: 15.5px; line-height: 1.15; }
-  .consent-card h2 { font-size: 18px; margin-bottom: 6px; }
-  .consent-short { font-size: 13.5px; line-height: 1.32; padding-left: 18px; }
-  .consent-more summary, .consent-card p.consent-links { min-height: 40px; margin-bottom: 0; }
-  .consent-card p.consent-links { display: flex; align-items: center; flex-wrap: wrap; gap: 0 4px; font-size: 13.5px; }
-  .gate-opt { margin-top: 4px; padding: 6px 10px 0; }
-  .gate-opt-h { font-size: 13px; margin-bottom: 0; line-height: 1.25; }
-  .gate-opt-h small { font-size: 11.5px; }
-  .gf-row .set-txt b { font-size: 14px; }
-  .gf-row .set-txt small { font-size: 11.5px; line-height: 1.25; }
+@media (max-height: 640px) {
+  .cg-ill { width: 60px; height: 60px; border-radius: 19px; margin-bottom: 8px; }
+  .cg-ill svg { width: 38px; height: 38px; }
+  .cg-page h1 { font-size: 24px; }
+  .cg-lead { font-size: 16px; }
+  .cg-hero { padding-bottom: 10px; }
 }
-/* Z4 (17.12.2026): krieviski teksts ir garāks — zemos ekrānos vēl blīvākas rindstarpas un atstarpes, lai visas trīs
-   „По желанию” izvēles redzamas bez ritināšanas arī CI fontos (teksts un pieskāriena laukumi ≥ 40 px nemainās) */
-@media (max-width: 440px) and (max-height: 720px) {
-  html:lang(ru) .consent-card h2 { margin-bottom: 4px; }
-  html:lang(ru) .consent-short { line-height: 1.24; margin-bottom: 4px; }
-  html:lang(ru) .consent-short li + li { margin-top: 1px; }
-  html:lang(ru) .gate-opt { margin-top: 2px; }
-  html:lang(ru) .gf-row { padding: 1px 0; }
-  html:lang(ru) .gf-row .set-txt b { line-height: 1.18; }
-  html:lang(ru) .gf-row .set-txt small { line-height: 1.18; }
+@media (max-width: 340px) {
+  .cg-top { padding-left: 10px; padding-right: 10px; gap: 6px; }
+  .consent-lang-opt, .consent-lang-other { min-width: 42px; padding: 0 6px; }
+  .cg-scroll { padding-left: 14px; padding-right: 14px; }
+  .cg-bar { padding-left: 14px; padding-right: 14px; }
+  .cg-go, .cg-no { font-size: 17px; }
 }
-/* Audits 21.12 Nr. 14: ļoti mazi ekrāni (320×568 — iPhone SE 1. paaudze, mazi Android): valodas vienā rindā, blīvāks teksts un
-   atstarpes; teksts un pieskāriena laukumi (≥ 40–44 px) nemainās */
-@media (max-width: 340px) and (max-height: 600px) {
-  .consent-gate { padding: 6px; }
-  .consent-card { padding: 10px 12px 12px; border-radius: 18px; }
-  .consent-card[data-step="ask"] { max-height: calc(100dvh - 12px); }
-  .consent-card[data-step="ask"] .consent-btns { bottom: -12px; margin: 6px -12px -12px; padding: 6px 12px 10px; }
-  .consent-lang { flex-wrap: nowrap; gap: 3px; margin-bottom: 6px; }
-  .consent-lang-opt, .consent-lang-other { min-height: 38px; padding: 0 4px; font-size: 11.5px; flex: 1 1 auto; }
-  .consent-card h2 { font-size: 16px; line-height: 1.15; margin-bottom: 3px; }
-  .consent-short { font-size: 12px; line-height: 1.18; padding-left: 14px; margin-bottom: 0; }
-  .consent-short li { margin-bottom: 0; }
-  .consent-more summary, .consent-card p.consent-links { min-height: 34px; font-size: 12.5px; }
-  .consent-card p.consent-links { font-size: 12px; gap: 0 3px; }
-  html:lang(ru) .consent-short { line-height: 1.18; margin-bottom: 0; }
-  html:lang(ru) .consent-card h2 { margin-bottom: 3px; }
-  .gate-opt { margin-top: 2px; padding: 4px 8px 0; }
-  .gate-opt-h { font-size: 12px; }
-  .gate-opt-h small { font-size: 11px; }
-  .gf-row { min-height: 40px; padding: 0; gap: 8px; }
-  .gf-row .set-txt b { font-size: 13px; line-height: 1.15; }
-  .gf-row .set-txt small { font-size: 11px; line-height: 1.15; }
-  .consent-go { min-height: 44px; font-size: 14.5px; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .cg-page { max-width: 820px; }
+  .cg-hero { display: grid; grid-template-columns: auto 1fr; gap: 0 16px; text-align: left; align-items: center; padding-bottom: 8px; }
+  .cg-ill { grid-row: span 2; margin: 0; }
+  .cg-lead { margin: 0; max-width: none; }
+  .cg-bar { display: grid; grid-template-columns: 1fr minmax(240px, 320px); gap: 4px 14px; align-items: center; }
+  .cg-bar > .cg-hint, .cg-bar > .cg-fine, .cg-bar > .cg-custom-btn { grid-column: 1; margin: 0; justify-self: start; text-align: left; }
+  .cg-bar > .cg-go, .cg-bar > .cg-two { grid-column: 2; grid-row: 1 / span 2; }
+  .cg-done .cg-hero { padding-bottom: 0; }
 }
-/* Z4: ja zem pogām vēl ir saturs (ļoti mazs ekrāns) — bultiņa virs pogām; pieskaroties ritina uz leju (consents.js) */
-.consent-more-cue { display: none; }
-.consent-card.more-below .consent-more-cue { display: grid; place-items: center; position: absolute; left: 50%; top: -30px; transform: translateX(-50%);
-  width: 44px; height: 26px; border: 0; border-radius: 13px; background: var(--accent); color: #fff; box-shadow: var(--shadow); cursor: pointer; }
-.consent-card[data-step="ask"] .consent-btns { position: sticky; }
 /* Piekrišana kopā ar darbību („Piekrītu un …”) */
 .fc-use { position: fixed; inset: 0; z-index: 950; display: flex; align-items: flex-end; justify-content: center; padding: 12px;
   padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); background: color-mix(in srgb, #0b1220 45%, transparent); }

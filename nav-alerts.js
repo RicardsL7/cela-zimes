@@ -211,13 +211,19 @@ function navAlertsPlace() {
   const on = !card.hidden && !(typeof czLandscape === 'function' && czLandscape());
   root.classList.toggle('ns-on', on);
   navA.place = { on: false, b: 0, h: 0 };
-  if (!on) return;
-  let top = innerHeight;
+  if (!on) { if (card.classList) card.classList.remove('ns-covered'); return; }
+  let top = innerHeight, bySheet = false;
   for (const el of document.querySelectorAll(NS_ANCHORS)) {
     if (el.hidden || !el.getClientRects().length) continue;   // fixed — offsetParent ir null
     const r = el.getBoundingClientRect();
-    if (r.height && r.top >= innerHeight * 0.35 && r.top < innerHeight) top = Math.min(top, r.top);
+    if (r.height && r.top >= innerHeight * 0.35 && r.top < innerHeight && r.top <= top) { top = r.top; bySheet = !!(el.classList && el.classList.contains('sheet')); }
   }
+  // 26.12.2026: augsts atvērts panelis („Ziņot” ar garāku sarakstu / lielāku fontu) pacēla joslu līdz sānu pogām un bultiņai.
+  // Ja virs paneļa joslai nav vietas zem sānu pogām, josla paslēpjas, kamēr panelis atvērts (paneli aizverot — atkal redzama).
+  const fab = bySheet && document.querySelector('.fab-stack'), fr = fab && fab.getClientRects().length ? fab.getBoundingClientRect() : null;
+  const covered = !!(fr && top - 12 - card.offsetHeight < fr.bottom + 8);
+  if (card.classList) card.classList.toggle('ns-covered', covered);
+  if (covered) { root.classList.remove('ns-on'); return; }
   const b = top < innerHeight ? Math.round(innerHeight - top + 12) : null;
   if (b != null) root.style.setProperty('--ns-b', b + 'px'); else root.style.removeProperty('--ns-b');
   root.style.setProperty('--ns-h', card.offsetHeight + 'px');

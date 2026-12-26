@@ -199,8 +199,28 @@ jobs:
         run: node tests/ui-fit.js . "$RUNNER_TEMP/ui-fit"
       - name: Jautājums pēc brauciena (A4, 10.12.2026) — braucot nekā, stāvot ≥ 2 min / pēc navigācijas — kartīte, atbilde stāvot
         run: node tests/ask-smoke.js . "$RUNNER_TEMP/ask"
-      - name: Piekrišanas logs mazos ekrānos (Z4) — LV / EN / RU × 360 / 375 / 390, visas izvēles vai bultiņa „vēl izvēles”
+  consent:
+    name: Piekrišanas plūsma — 2 lapas un „Gatavs” (pārlūks, bez interneta)
+    runs-on: ubuntu-24.04
+    # 25.12.2026: atdalīts no „ui” (plūsmas tests — LV / EN / RU × 6 ekrāni, ~6 min; „ui” sasniedza 20 min robežu)
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Playwright + Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright@1.56.0 esbuild@0.25.5
+          bash tools/ci-browser.sh
+      - name: Piekrišanas plūsma (25.12.2026) — LV / EN / RU × 320–390 px + ainava, tumšā / gaišā tēma, valodas maiņa, esošie lietotāji, dubultskāriens, „Nepiekrītu”
         run: node tests/gate-fit.js . "$RUNNER_TEMP/gate-fit"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: piekrisana
+          path: ${{ runner.temp }}/gate-fit*
+          if-no-files-found: ignore
       # B15: vietne, kas tiks izvietota — tīra kopija, saspiesti faili, versijas pēc satura; tie paši testi būvētajai vietnei
   e2e:
     name: E2E — kopbrauciens caur lietotni (Auth + PostgREST + PostgreSQL 16)
@@ -244,7 +264,7 @@ jobs:
 
   deploy:
     name: Vietne (GitHub Pages) — tikai pēc zaļiem testiem (B11)
-    needs: [js, sql, authors, map, ui, e2e]
+    needs: [js, sql, authors, map, ui, consent, e2e]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 15

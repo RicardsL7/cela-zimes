@@ -259,9 +259,14 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
       active: document.activeElement && (document.activeElement.id || document.activeElement.tagName), mapInert: document.getElementById('map').inert }));
     const c = { start: await g() };
     await pg.keyboard.press('Escape'); await pg.waitForTimeout(200); c.esc = await g();
-    await pg.focus('#consentGate [data-act="decline"]'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(300); c.declined = await g();
-    await pg.click('#consentGate [data-act="back"]'); await pg.waitForTimeout(200);
-    await pg.click('#consentGate [data-act="accept"]'); await pg.waitForTimeout(300); c.accepted = await g(); c.errs = errs;
+    await pg.focus('#consentGate [data-act="decline"]'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(800); c.declined = await g();
+    // jaunā lapā (arī 1. lapa pēc „Atpakaļ”) pirmās 600 ms pogas nereaģē — lēnā CI 200 + 300 ms nepietika
+    await pg.click('#consentGate [data-act="back"]'); await pg.waitForTimeout(800);
+    c.afterBack = await g();
+    // 25.12.2026: 1. lapa (izlasīta līdz beigām) → 2. lapa (fokuss tajā) → „Nē, paldies” → „Gatavs” → pēc ~2 s karte
+    await pg.evaluate(() => { const s = document.querySelector('#consentGate [data-step="ask"] .cg-scroll'); s.scrollTop = s.scrollHeight; }); await pg.waitForTimeout(300);
+    await pg.click('#consentGate [data-act="accept"]'); await pg.waitForTimeout(800); c.page2 = await g();   // jaunā lapā pirmās 600 ms pogas nereaģē
+    await pg.click('#consentGate [data-act="no"]'); await pg.waitForTimeout(2800); c.accepted = await g(); c.errs = errs;
     res.a11y.consent = c; await ctx2.close(); }
   // B3: zīmes pārbaude — tikai stāvot ≥ 10 s; sakustoties pazūd; atbilde → serverim (aizvietots); kopienas „nav” → kartē nezīmē
   res.b3 = await page.evaluate(async () => {
@@ -523,14 +528,16 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
     await pg.goto('https://app.test/index.html');
     await pg.waitForSelector('#consentGate:not([hidden])', { timeout: 15000 }).catch(() => {});
     await pg.waitForTimeout(800);
-    res.a2 = await pg.evaluate(() => { const card = document.querySelector('#consentGate [data-step="ask"]'), d = card.querySelector('details.consent-more');
-      return { lang: !!document.getElementById('langGate'), h: Math.round(card.getBoundingClientRect().height), vh: window.innerHeight,
-        short: card.querySelectorAll('.consent-short li').length, closed: d ? !d.open : null, full: d ? d.querySelectorAll('.consent-list li').length : 0,
-        links: card.querySelectorAll('.consent-links a').length, pressed: (card.querySelector('.consent-lang-opt[aria-pressed="true"]') || {}).dataset?.lang || null }; });
-    await pg.click('#consentGate details.consent-more summary').catch(() => {});
-    res.a2.openFull = await pg.evaluate(() => document.querySelector('#consentGate details.consent-more').open);
-    await pg.click('#consentGate [data-act="accept"]').catch(() => {}); await pg.waitForTimeout(300);
-    res.a2.after = await pg.evaluate(() => ({ lang: localStorage.getItem('cz.lang'), langGate: !!document.getElementById('langGate'), consent: !!localStorage.getItem('cz.consent') }));
+    // 25.12.2026: piekrišanas plūsma — 1. lapa: „Īsumā” (4 rindas), saites, valoda; poga apakšā redzama; viens logs (nav atsevišķa valodas loga)
+    res.a2 = await pg.evaluate(() => { const card = document.querySelector('#consentGate [data-step="ask"]'), bar = card.querySelector('.cg-bar').getBoundingClientRect();
+      return { lang: !!document.getElementById('langGate'), barIn: bar.bottom <= innerHeight + 0.5 && bar.top >= 0, vh: window.innerHeight,
+        short: card.querySelectorAll('.cg-tldr li').length, links: card.querySelectorAll('.consent-links a').length,
+        pressed: (card.querySelector('.consent-lang-opt[aria-pressed="true"]') || {}).dataset?.lang || null }; });
+    await pg.evaluate(() => { const s = document.querySelector('#consentGate [data-step="ask"] .cg-scroll'); s.scrollTop = s.scrollHeight; }); await pg.waitForTimeout(300);
+    await pg.click('#consentGate [data-act="accept"]').catch(() => {}); await pg.waitForTimeout(800);
+    res.a2.p2 = await pg.evaluate(() => !document.querySelector('#consentGate [data-step="features"]').hidden);
+    await pg.click('#consentGate [data-act="no"]').catch(() => {}); await pg.waitForTimeout(2800);
+    res.a2.after = await pg.evaluate(() => ({ lang: localStorage.getItem('cz.lang'), langGate: !!document.getElementById('langGate'), consent: !!localStorage.getItem('cz.consent'), gate: !document.getElementById('consentGate').hidden }));
     await c.close(); }
   // A1: bojāts / svešs piekrišanas ieraksts (piem. cita lietotne tajā pašā adresē) un jauns lietotājs → parasts sveiciens
   res.a1 = {};
@@ -570,7 +577,10 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
     L.ru = await pg.evaluate(() => ({ gate: !!document.getElementById('langGate'), lang: document.documentElement.lang, saved: localStorage.getItem('cz.lang'),
       consentTitle: document.getElementById('consentTitle').textContent, privacy: document.querySelector('#consentGate a[href*="privacy"]').getAttribute('href'),
       sel: document.getElementById('langSelect').value }));
-    await pg.click('#consentGate [data-act="accept"]').catch(() => {}); await pg.waitForTimeout(400);
+    await pg.evaluate(() => { const s = document.querySelector('#consentGate [data-step="ask"] .cg-scroll'); s.scrollTop = s.scrollHeight; }); await pg.waitForTimeout(300);
+    await pg.click('#consentGate [data-act="accept"]').catch(() => {}); await pg.waitForTimeout(800);
+    L.p2 = await pg.evaluate(() => (document.querySelector('#consentGate [data-step="features"] h1') || {}).textContent);   // 2. lapa krieviski
+    await pg.click('#consentGate [data-act="no"]').catch(() => {}); await pg.waitForTimeout(2800);
     const lvLeft = () => pg.evaluate(() => {
       const LV = /[āčēģīķļņšūžĀČĒĢĪĶĻŅŠŪŽ]/, OK = /Ceļa Zīmes|Ričards Liepa|Brīvības iela|Latviešu/;
       const out = new Set();
@@ -661,7 +671,9 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
   if (!C.start || !C.start.open || !C.start.inside || !C.start.mapInert) bad.push('piekrišana: ' + JSON.stringify(C.start));
   if (!C.esc || !C.esc.open) bad.push('piekrišana aizvērās ar Esc');
   if (!C.declined || !C.declined.inside) bad.push('piekrišana „Nepiekrītu”: fokuss pazuda ' + JSON.stringify(C.declined));
-  if (!C.accepted || C.accepted.open || C.accepted.mapInert) bad.push('piekrišana pēc „Piekrītu”: ' + JSON.stringify(C.accepted));
+  if (!C.afterBack || !C.afterBack.inside) bad.push('piekrišana „Pārskatīt vēlreiz”: fokuss pazuda ' + JSON.stringify(C.afterBack));
+  if (!C.page2 || !C.page2.open || !C.page2.inside || !C.page2.mapInert) bad.push('piekrišana — 2. lapa: ' + JSON.stringify(C.page2));
+  if (!C.accepted || C.accepted.open || C.accepted.mapInert) bad.push('piekrišana pēc „Nē, paldies” un „Gatavs”: ' + JSON.stringify(C.accepted));
   if (C.errs && C.errs.length) bad.push('piekrišanas lapā kļūda: ' + C.errs[0]);
   for (const n of net) if (/^404 /.test(n) && !/favicon/.test(n)) bad.push('trūkst faila: ' + n.slice(4));
   // B16
@@ -684,7 +696,7 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
   // B23
   { const N = res.notice || {};
     const f = N.first || {}, a = N.afterOk || {}, r = N.reload || {};
-    if (f.gate || !f.bar || f.items !== 6 || !f.map || !N.moreOpen) bad.push('Piekrišana: piekrita noteikumiem 2026-12-17, politikai 2026-11-29 → bez loga, josla ar 6 izmaiņām (noteikumi 2026-12-18, 2026-12-22, 2026-12-23; politika 2026-12-17, 2026-12-23 (audits 21.12 Nr. 7), 2026-12-24 (lietotāju vietas)), karte strādā: ' + JSON.stringify(N));
+    if (f.gate || !f.bar || f.items !== 7 || !f.map || !N.moreOpen) bad.push('Piekrišana: piekrita noteikumiem 2026-12-17, politikai 2026-11-29 → bez loga, josla ar 7 izmaiņām (noteikumi 2026-12-18, 2026-12-22, 2026-12-23; politika 2026-12-17, 2026-12-23 (audits 21.12 Nr. 7), 2026-12-24 (lietotāju vietas), 2026-12-25 (piekrišanas plūsma)), karte strādā: ' + JSON.stringify(N));
     else if (!(N.reloadOpen || {}).bar) bad.push('Piekrišana: neaizvērta josla nākamajā atvēršanā jārāda vēlreiz: ' + JSON.stringify(N));
     else if (N.title !== 'Atjaunināti noteikumi un privātuma politika') bad.push('Piekrišana: joslas virsraksts (noteikumi un politika): ' + JSON.stringify(N));
     else if (a.bar || r.bar || r.gate) bad.push('Piekrišana: pēc „Sapratu” josla vairs nerādās: ' + JSON.stringify(N));
@@ -719,8 +731,8 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
       bad.push('A4 bez Overpass: ' + JSON.stringify(A)); }
   // A2
   { const A = res.a2 || {};
-    if (A.lang || A.h > A.vh - 32 || A.short !== 3 || A.closed !== true || A.full !== 3 || A.links !== 2 || A.pressed !== 'lv' || !A.openFull
-      || !A.after || A.after.lang !== 'lv' || A.after.langGate || !A.after.consent) bad.push('A2 īsā piekrišanas kartīte: ' + JSON.stringify(A)); }
+    if (A.lang || !A.barIn || A.short !== 4 || A.links !== 2 || A.pressed !== 'lv' || !A.p2
+      || !A.after || A.after.lang !== 'lv' || A.after.langGate || !A.after.consent || A.after.gate) bad.push('A2 piekrišanas plūsma (1. lapa „Īsumā”, 2. lapa, „Gatavs”): ' + JSON.stringify(A)); }
   // A1
   for (const [k, v] of Object.entries(res.a1 || {})) if (!v || !v.gate || v.upd || v.list) bad.push('A1 piekrišanas logs (' + k + '): jāredz parasts sveiciens ' + JSON.stringify(v));
   if (!res.a1 || Object.keys(res.a1).length !== 4) bad.push('A1: nav pārbaudīts');
@@ -731,6 +743,7 @@ const mime = f => f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 
   if (!I.reopen || I.reopen.inert !== false || !I.reopen.hit || I.reopen.h < 44) bad.push('valodas pogas piekrišanas logā nereaģē / par mazām: ' + JSON.stringify(I.reopen));
   if (!I.ru || I.ru.gate || I.ru.lang !== 'ru' || I.ru.saved !== 'ru' || I.ru.sel !== 'ru' || I.ru.consentTitle !== 'Добро пожаловать в Ceļa Zīmes' || I.ru.privacy !== 'privacy-ru.html')
     bad.push('„Русский”: ' + JSON.stringify(I.ru));
+  if (I.p2 !== 'Функции сообщества') bad.push('2. lapa krieviski: ' + JSON.stringify(I.p2));
   for (const [k, v] of Object.entries(I.left || {})) if (v.length) bad.push('krieviski, bet latviešu teksts (' + k + '): ' + v.slice(0, 6).join(' | '));
   if (!I.en || I.en.lang !== 'en' || I.en.saved !== 'en' || I.en.gate || I.en.title !== 'Settings' || I.en.ph !== 'Where to? Enter a destination') bad.push('?lang=en: ' + JSON.stringify(I.en));
   if (I.errs && I.errs.length) bad.push('valodas (B20) lapā kļūda: ' + I.errs[0]);

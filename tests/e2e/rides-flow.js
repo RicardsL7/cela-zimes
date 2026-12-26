@@ -99,8 +99,15 @@ function step(name, ok, detail = '') {
   // B20: pirmajā atvēršanā — valodas izvēle (pārlūks latviski → „Latviešu” jau atzīmēta)
   // A2: valoda ir piekrišanas logā — „Latviešu” jau atzīmēta; atsevišķa valodas loga nav
   const pickLv = async p => {
-    await p.locator('#consentGate .consent-lang-opt[data-lang="lv"][aria-pressed="true"]').click({ timeout: T });
+    await p.locator('#consentGate [data-step="ask"] .consent-lang-opt[data-lang="lv"][aria-pressed="true"]').click({ timeout: T });
     if (await p.locator('#langGate').count()) throw new Error('atsevišķs valodas logs joprojām atveras');
+  };
+  // 25.12.2026: piekrišanas plūsma — 1. lapa (pirmais „Piekrītu” noritina līdz beigām, otrais piekrīt) → 2. lapa „Nē, paldies” → „Gatavs” → karte
+  const consent = async p => {
+    const go = p.locator('#consentGate [data-step="ask"] button[data-act="accept"]');
+    for (let i = 0; i < 4 && await p.locator('#consentGate [data-step="ask"]').isVisible(); i++) { await go.click({ timeout: T }); await p.waitForTimeout(700); }
+    await p.locator('#consentGate button[data-act="no"]').click({ timeout: T });
+    await p.locator('#consentGate').waitFor({ state: 'hidden', timeout: T });
   };
   const q = s => st.sql(s).trim();
 
@@ -110,8 +117,7 @@ function step(name, ok, detail = '') {
     await ok('valodas izvēle piekrišanas logā → „Latviešu” → „Piekrītu”', async () => {
       await pickLv(P);
       await P.locator('#consentGate').waitFor({ state: 'visible', timeout: T });
-      await P.locator('#consentGate button[data-act="accept"]').click();
-      await P.locator('#consentGate').waitFor({ state: 'hidden', timeout: T });
+      await consent(P);
     });
     await ok('pasažieris: „Braucieni” → anonīms konts (Auth) → profila forma', async () => {
       await ready(P);
@@ -149,7 +155,7 @@ function step(name, ok, detail = '') {
     const D = await person('šoferis', 56.9560, 24.1250);
     await ok('šoferis: piekrišana, „Braucieni” → „Es braucu”, profils ar auto', async () => {
       await pickLv(D);
-      await D.locator('#consentGate button[data-act="accept"]').click({ timeout: T });
+      await consent(D);
       await ready(D);
       await D.locator('#ridesBtn').click();
       await D.locator('#rAdult').check({ timeout: T });                       // Nr. 24: 18+
@@ -241,7 +247,7 @@ function step(name, ok, detail = '') {
     // ---------- Svešs konts (RLS caur īsto REST API) ----------
     const I = await person('svešais', 57.10, 24.50);
     await pickLv(I);
-    await I.locator('#consentGate button[data-act="accept"]').click({ timeout: T });
+    await consent(I);
     await I.waitForFunction(() => typeof czAuthGet === 'function' && czAuthGet(), null, { timeout: T });
     const spy = await I.evaluate(async () => {
       const a = czAuthGet(); const tok = await a.token({ create: true });

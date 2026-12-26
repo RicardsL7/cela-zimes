@@ -52,11 +52,15 @@ async function run(browser, W, H, mode, lang) {
     if (mode === 'moved') { state.follow = false; if (typeof czGest !== 'undefined') czGest.mode = 'pan'; syncRecenter(); }
     if (mode === 'prompt') { const b = document.createElement('div'); b.id = 'repPrompt'; b.className = 'rep-prompt show'; b.style.height = '120px'; b.textContent = 'Vai policija vēl bija tur?'; document.body.appendChild(b); }
     if (mode === 'report') { document.getElementById('reportSheet').hidden = false; }
+    // 26.12.2026: augstāks panelis (citi fonti / garāks saraksts — CI tas bija ~20 px augstāks) — josla tik augstu, ka bultiņai kamera jāpaceļ
+    if (mode === 'report-tall') { const s = document.getElementById('reportSheet'); s.hidden = false; s.style.minHeight = Math.round(innerHeight * 0.56) + 'px'; }
     // Teksta pārrakstīšanas skaitītājs (EN/RU — i18n tulko; nedrīkst rakstīt LV no jauna katrā atjauninājumā)
     let writes = 0; const mo = new MutationObserver(l => { writes += l.length; }); mo.observe(document.getElementById('nextSignTitle'), { childList: true, characterData: true, subtree: true });
     for (let i = 0; i < 6; i++) { if (mode !== 'moved') { a += ms * 0.1; fix(); } else navAlertsUpdate(); await T(400); }
     mo.disconnect();
     await T(800);
+    // kamera (nav-guide.js) bultiņu paceļ maigi — gaida, līdz bultiņas vieta vairs nemainās (lēnā CI)
+    for (let i = 0, prev = ''; i < 25; i++) { const m = document.querySelector('.me-icon'), cur = m ? JSON.stringify(m.getBoundingClientRect()) : ''; if (cur === prev) break; prev = cur; await T(150); }
     const R = el => { if (!el || el.hidden || !el.getClientRects().length) return null; const b = el.getBoundingClientRect(); return b.width && b.height ? { l: b.left, t: b.top, r: b.right, b: b.bottom } : null; };
     const ns = R(document.getElementById('nextSign'));
     const me = document.querySelector('.me-icon');
@@ -64,9 +68,10 @@ async function run(browser, W, H, mode, lang) {
       overview: R(document.getElementById('overviewBtn')), fabs: R(document.querySelector('.fab-stack')), banner: R(document.getElementById('navBanner')), pill: R(document.querySelector('.nav-pill.on')),
       prompt: R(document.querySelector('.rep-prompt.show')), sheet: R(document.querySelector('.sheet:not([hidden])')) };
     const over = (x, y) => x && y && Math.min(x.r, y.r) - Math.max(x.l, y.l) > 0.5 && Math.min(x.b, y.b) - Math.max(x.t, y.t) > 0.5;
-    const hits = ns ? Object.entries(others).filter(([k, b]) => over(ns, b)).map(([k]) => k) : ['nav brīdinājuma'];
+    const card = document.getElementById('nextSign'), covered = !!(card && card.classList.contains('ns-covered') && getComputedStyle(card).visibility === 'hidden');
+    const hits = covered ? [] : ns ? Object.entries(others).filter(([k, b]) => over(ns, b)).map(([k]) => k) : ['nav brīdinājuma'];
     const sp = others.speedo, hitsSp = sp ? ['overview', 'banner', 'fabs'].filter(k => over(sp, others[k])) : [];
-    return { ns, hits, hitsSp, writes, text: (document.getElementById('nextSignTitle') || {}).textContent, out: ns && (ns.l < 0 || ns.r > innerWidth || ns.t < 0) };
+    return { covered, ns, hits, hitsSp, writes, text: (document.getElementById('nextSignTitle') || {}).textContent, out: ns && (ns.l < 0 || ns.r > innerWidth || ns.t < 0) };
   }, mode);
   await page.screenshot({ path: `${OUT}-${W}x${H}-${mode}-${lang}.png` });
   r.errs = errs;
@@ -78,10 +83,12 @@ async function run(browser, W, H, mode, lang) {
   const fails = [], all = {};
   const cases = [];
   for (const [W, H] of [[390, 844], [375, 667], [360, 640], [320, 568]]) for (const mode of ['camera', 'rail', 'moved', 'prompt']) cases.push([W, H, mode, 'lv']);
-  cases.push([390, 844, 'police', 'lv'], [360, 640, 'pothole', 'lv'], [390, 844, 'report', 'lv'], [390, 844, 'camera', 'ru'], [320, 568, 'rail', 'ru'], [375, 667, 'camera', 'en']);
+  cases.push([390, 844, 'police', 'lv'], [360, 640, 'pothole', 'lv'], [390, 844, 'report', 'lv'], [390, 844, 'report-tall', 'lv'], [390, 844, 'camera', 'ru'], [320, 568, 'rail', 'ru'], [375, 667, 'camera', 'en']);
   for (const [W, H, mode, lang] of cases) {
     const r = await run(browser, W, H, mode, lang), tag = `${W}×${H} ${mode} ${lang}`;
     all[tag] = r;
+    if (mode === 'report-tall' && W === 390 && !r.covered && r.hits.length) fails.push(`${tag}: augstam panelim josla jāpaslēpj (nav vietas)`);
+    if (mode === 'report' && r.covered) fails.push(`${tag}: parastam panelim josla redzama virs tā`);
     if (r.hits.length) fails.push(`${tag}: josla pārklājas ar ${r.hits.join(', ')} ${JSON.stringify(r.ns)}`);
     if (r.hitsSp.length) fails.push(`${tag}: spidometrs pārklājas ar ${r.hitsSp.join(', ')}`);
     if (r.out) fails.push(`${tag}: josla ārpus ekrāna`);

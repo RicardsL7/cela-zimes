@@ -111,7 +111,9 @@ const STYLE = { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background'
       $('nextSignTitle').textContent = czT('Dzelzceļa pārbrauktuve'); $('nextSignDist').textContent = czT('Pēc') + ' 950 m'; $('nextSignSub').textContent = czT('Bez barjeras');
       $('nextSignLimit').hidden = true; $('nextSignMore').hidden = false; $('nextSignMore').textContent = '+1';   // dzelzceļam ierobežojuma nav (navAlertsRender)
       ns.hidden = false; ns.style.animation = 'none';
+      // spidometrs paceļas ar pāreju (.3 s) — gaida, līdz tā vieta vairs nemainās (lēnā CI 450 ms nepietika)
       const nsMeasure = async () => { navAlertsPlace(); await new Promise(r => setTimeout(r, 450));
+        for (let i = 0, prev = ''; i < 20; i++) { const cur = JSON.stringify(rect(spd)); if (cur === prev) break; prev = cur; await new Promise(r => setTimeout(r, 120)); }
         const f = document.querySelector('.fab-stack'), fs2 = [...ns.querySelectorAll('.ns-title, .ns-dist, .ns-sub, .ns-more')].map(e => parseFloat(getComputedStyle(e).fontSize));
         return { bar: over(ns, $('bottombar')), speedo: over(ns, spd), fab: !!(f && getComputedStyle(f).display !== 'none' && over(ns, f)), ov: !$('overviewBtn').hidden && over(ns, $('overviewBtn')),
           ovSpeedo: !$('overviewBtn').hidden && over($('overviewBtn'), spd), out: rect(ns).left < 0 || rect(ns).right > innerWidth || rect(ns).top < 0, clipped: [...ns.querySelectorAll('.ns-title, .ns-dist, .ns-sub')].some(clipped),
