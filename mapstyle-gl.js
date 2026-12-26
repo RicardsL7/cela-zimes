@@ -148,9 +148,19 @@ function czPoiDupIds(items, maxM = CZ_POI_DUP_M) {
 // Iestatījumi (localStorage cz.map*): classic — iepriekšējais izskats; sun — saules režīms (C); b3d — 3D ēkas (noklusējums: jā);
 // b3dAuto — lēnā telefonā izslēgts automātiski (iestatījums paliek „ieslēgts”, bet ēkas nerāda, līdz lietotājs ieslēdz no jauna)
 // Pārskats: bloķētās krātuves režīmā jau `localStorage` nolasīšana met SecurityError — tikai try iekšā (citādi karte neielādējas)
-function czMapPrefs(ls) {
+// Gala pārskats (īpašnieks 26.12.2026): vājā telefonā 3D ēkas pēc noklusējuma izslēgtas (iestatījumos var ieslēgt).
+// Vājš: atmiņa ≤ 2 GB vai ≤ 4 kodoli. Apple ierīces (iPhone, iPad, Mac) — nekad: Safari nedod atmiņu un kodolu skaitu rāda
+// samazinātu (privātums), tāpēc jauns iPhone citādi izskatītos „vājš”. Pure — tests/run.js.
+function czWeakDevice(d) {
+  if (!d && typeof window === 'undefined') return false;   // ne pārlūks (testi, Node)
+  const nav = d || (typeof navigator !== 'undefined' ? navigator : {});
+  const ua = String(nav.userAgent || ''), mem = nav.deviceMemory, cores = nav.hardwareConcurrency;
+  if (/iPhone|iPad|iPod|Macintosh|Mac OS X/.test(ua) || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1)) return false;
+  return (typeof mem === 'number' && mem > 0 && mem <= 2) || (typeof cores === 'number' && cores > 0 && cores <= 4);
+}
+function czMapPrefs(ls, dev) {
   const g = (k, d) => { try { const st = ls !== undefined ? ls : (typeof localStorage !== 'undefined' ? localStorage : null); const v = st && st.getItem('cz.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } };
-  return { classic: g('mapClassic', false) === true, sun: g('mapSun', false) === true, b3d: g('map3d', true) !== false, b3dAuto: g('map3dAuto', false) === true };
+  return { classic: g('mapClassic', false) === true, sun: g('mapSun', false) === true, b3d: g('map3d', !czWeakDevice(dev)) !== false, b3dAuto: g('map3dAuto', false) === true };
 }
 function czMapPrefSet(k, v) { try { localStorage.setItem('cz.' + k, JSON.stringify(v)); } catch { /* privātais režīms */ } }
 
@@ -269,4 +279,4 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   else setTimeout(() => { try { czMapPrefsWire(); } catch (e) { console.warn('mapstyle', e); } }, 0);
 }
 
-if (typeof module !== 'undefined') module.exports = { CZ_POI_NAV, CZ_POI_SOFT, czPoiDupIds, czPoiSoft, CZ_MAP_PALETTES, CZ_POI_CLASSES, CZ_B3D, czMapStyle, czMapPrefs, czB3dSlow, czRoadClass, czScaleWidth, czB3dWatch, czB3dOff, czB3d };
+if (typeof module !== 'undefined') module.exports = { czWeakDevice, CZ_POI_NAV, CZ_POI_SOFT, czPoiDupIds, czPoiSoft, CZ_MAP_PALETTES, CZ_POI_CLASSES, CZ_B3D, czMapStyle, czMapPrefs, czB3dSlow, czRoadClass, czScaleWidth, czB3dWatch, czB3dOff, czB3d };

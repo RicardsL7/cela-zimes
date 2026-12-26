@@ -91,7 +91,7 @@ function serve(port) {
   await page.waitForTimeout(2500);
   // Nr. 32: otras tēmas stilu lietotne ielādē fonā ~15 s pēc kartes (basemapWarm) — gaida līdz 30 s
   for (let i = 0; i < 30; i++) {
-    if (await page.evaluate(async () => (await (await caches.open('cz-tiles-v1')).keys()).filter(k => /\/styles\//.test(k.url)).length >= 2)) break;
+    if (await page.evaluate(async () => (await (await caches.open('cz-mapres-v1')).keys()).filter(k => /\/styles\//.test(k.url)).length >= 2)) break;   // gala pārskats: stili — cz-mapres-v1 (bez limita)
     await page.waitForTimeout(1000);
   }
   res.caches = await page.evaluate(async () => {
@@ -110,7 +110,7 @@ function serve(port) {
   step('cached');
   // 2) Bez tīkla: serveris izslēgts, pārlūks offline
   res.tilesCached = (res.caches['cz-tiles-v1'] || []).filter(u => u.includes('/planet/test/')).length;
-  res.bothStyles = ['dark', 'positron'].every(s => (res.caches['cz-tiles-v1'] || []).includes('https://tiles.openfreemap.org/styles/' + s));
+  res.bothStyles = ['dark', 'positron'].every(s => (res.caches['cz-mapres-v1'] || []).includes('https://tiles.openfreemap.org/styles/' + s));
   await new Promise(r => srv.close(r));
   noNet = true;
   await ctx.setOffline(true);
@@ -131,10 +131,10 @@ function serve(port) {
   // 6) Nr. 32: uzzīmēts no saglabātajām flīzēm; otrs tēmas stils; flīžu nav → godīgs paziņojums
   const drawn = () => page.waitForFunction(() => typeof map !== 'undefined' && map && map.getLayer('fill') && map.queryRenderedFeatures({ layers: ['fill'] }).length > 0, null, { timeout: 15000 }).then(() => true, () => false);
   res.drawnOffline = await drawn();
-  const cacheDel = re => page.evaluate(async src => { const c = await caches.open('cz-tiles-v1'); const r = new RegExp(src); let n = 0;
-    for (const k of await c.keys()) if (r.test(k.url)) { await c.delete(k); n++; } return n; }, re);
+  const cacheDel = (re, name = 'cz-tiles-v1') => page.evaluate(async ([src, nm]) => { const c = await caches.open(nm); const r = new RegExp(src); let n = 0;
+    for (const k of await c.keys()) if (r.test(k.url)) { await c.delete(k); n++; } return n; }, [re, name]);
   res.curTheme = await page.evaluate(() => state.basemap);
-  res.delStyle = await cacheDel('/styles/' + (res.curTheme === 'dark' ? 'dark' : 'positron') + '$');
+  res.delStyle = await cacheDel('/styles/' + (res.curTheme === 'dark' ? 'dark' : 'positron') + '$', 'cz-mapres-v1');
   await page.reload({ waitUntil: 'load' }).catch(e => logs.push('RELOAD: ' + e.message));
   res.altVector = (await drawn()) && await page.evaluate(() => state.vector === true);
   res.delTiles = await cacheDel('/planet/test/');

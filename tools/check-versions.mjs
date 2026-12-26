@@ -25,6 +25,15 @@ export function czVersionCheck(changed, pages) {
   return bad;
 }
 
+// Gala pārskats (26.12.2026): ja kāda lapa mainījusi ?v= (jauns laidiens), jākāpina arī sw.js CZ_SW_VERSION — citādi ierīce
+// neuzstāda jauno service worker un vecās failu versijas krājas atmiņā. pages — kā czVersionCheck; sw — { base, head } teksts.
+export function czSwBumpCheck(pages, sw) {
+  const v = t => ((t || '').match(/CZ_SW_VERSION = '([^']+)'/) || [])[1] || null;
+  const changed = pages.some(p => p.base != null && JSON.stringify(czVersionRefs(p.base)) !== JSON.stringify(czVersionRefs(p.head)));
+  if (!changed || sw.base == null) return [];
+  return v(sw.base) === v(sw.head) ? [`sw.js: lapās mainītas ?v= versijas, bet CZ_SW_VERSION = '${v(sw.head)}' (bāzē tas pats) — kāpini`] : [];
+}
+
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8' });
 function czBase() {
   const arg = process.argv[2], ok = s => { try { git('cat-file', '-e', s + '^{commit}'); return true; } catch { return false; } };
@@ -43,7 +52,8 @@ if ((process.argv[1] || '').endsWith('check-versions.mjs')) {   // palaists tie�
     let b = null; try { b = git('show', `${base}:${name}`); } catch { /* jauna lapa */ }
     return { name, base: b, head: fs.readFileSync(name, 'utf8') };
   });
-  const bad = czVersionCheck(changed, pages);
+  let swBase = null; try { swBase = git('show', `${base}:sw.js`); } catch { /* */ }
+  const bad = czVersionCheck(changed, pages).concat(czSwBumpCheck(pages, { base: swBase, head: fs.readFileSync('sw.js', 'utf8') }));
   if (bad.length) { console.log('KĻŪDA — ?v= versijas:\n  ' + bad.join('\n  ')); process.exit(1); }
   console.log(`?v= versijas kārtībā (${changed.length} mainīti faili, bāze ${git('rev-parse', '--short', base).trim()}).`);
 }

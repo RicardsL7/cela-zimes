@@ -1764,7 +1764,9 @@ function wireSettingsSheet() {
 }
 
 async function applyBasemap(choice) {
+  const gen = applyBasemap.gen = (applyBasemap.gen || 0) + 1;   // gala pārskats: ātri pārslēdzot — pēdējā izvēle uzvar
   const bm = await loadBasemapStyle(choice);
+  if (gen !== applyBasemap.gen) return;
   state.vector = bm.vector;
   basemapDownNotice(bm);
   basemapWarmLater(bm);

@@ -10,8 +10,8 @@
   <script src="guard.js?v=151"></script>
   <script src="errlog.js?v=167"></script>
   <!-- B20: valodas — i18n.js ielādē vajadzīgo vārdnīcu (šie tagi netiek izpildīti, tikai norāda failu un versiju) -->
-  <script type="text/x-cz-i18n" data-lang="en" src="i18n-en.js?v=36"></script>
-  <script type="text/x-cz-i18n" data-lang="ru" src="i18n-ru.js?v=36"></script>
+  <script type="text/x-cz-i18n" data-lang="en" src="i18n-en.js?v=37"></script>
+  <script type="text/x-cz-i18n" data-lang="ru" src="i18n-ru.js?v=37"></script>
   <script src="i18n.js?v=3"></script>
   <!-- Gaišs / tumšs pēc saules (theme.js) — pirms CSS, lai naktī lapa uzreiz ir tumša -->
   <script src="theme.js?v=1"></script>
@@ -23,7 +23,7 @@
   <link rel="icon" href="icons/icon-192.png" sizes="192x192">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="vendor/maplibre-gl-6.15.0/maplibre-gl.css">
-  <link rel="stylesheet" href="style-gl.css?v=204">
+  <link rel="stylesheet" href="style-gl.css?v=205">
 </head>
 <body>
   <div id="map" aria-label="Karte"></div>
@@ -397,6 +397,7 @@
       </div>
       <div id="setResults" class="set-group set-results" role="list" aria-label="Atrastie iestatījumi" hidden></div>
       <p id="setNoResults" class="set-note set-none" role="status" hidden>Nekas neatrasts. Pamēģini citu vārdu.</p>
+      <p id="setCount" class="cg-sr" role="status" aria-live="polite"></p>
       <div class="set-groups">
       <h3 class="set-cap">Braucot</h3>
       <div class="set-group">
@@ -810,20 +811,20 @@
   <script defer src="signs.js?v=94"></script>
   <script defer src="mapillary.js?v=164"></script>
   <script defer src="roads-gl.js?v=94"></script>
-  <script defer src="mapstyle-gl.js?v=4"></script>
-  <script defer src="basemap-gl.js?v=126"></script>
+  <script defer src="mapstyle-gl.js?v=5"></script>
+  <script defer src="basemap-gl.js?v=127"></script>
   <script defer src="speedlimit.js?v=129"></script>
   <script defer src="signs-gl.js?v=152"></script>
   <script defer src="nav.js?v=166"></script>
   <script defer src="nav-gesture.js?v=2"></script>
   <script defer src="nav-guide.js?v=11"></script>
-  <script defer src="nav-banner.js?v=5"></script>
+  <script defer src="nav-banner.js?v=6"></script>
   <script defer src="nav-arrow.js?v=9"></script>
   <script defer src="me-puck.js?v=4"></script>
   <script defer src="demo-drive.js?v=4"></script>
-  <script defer src="nav-alerts.js?v=5"></script>
+  <script defer src="nav-alerts.js?v=6"></script>
   <script defer src="end-confirm.js?v=3"></script>
-  <script defer src="motion.js?v=3"></script>
+  <script defer src="motion.js?v=4"></script>
   <script defer src="vendor/tz-lookup-11.8.0.js"></script>
   <script defer src="data/countries.js?v=6"></script>
   <script defer src="country.js?v=5"></script>
@@ -844,12 +845,12 @@
   <script defer src="mly-config.js?v=93"></script>
   <script defer src="traffic.js?v=93"></script>
   <script defer src="lazy.js?v=168"></script>
-  <script defer src="menu.js?v=1"></script>
-  <script defer src="settings-search.js?v=3"></script>
+  <script defer src="menu.js?v=2"></script>
+  <script defer src="settings-search.js?v=4"></script>
   <script defer src="drive-lock.js?v=2"></script>
   <script defer src="osm-local.js?v=1"></script>
   <script defer src="search-keys.js?v=1"></script>
-  <script defer src="app-gl.js?v=198"></script>
+  <script defer src="app-gl.js?v=199"></script>
   <!-- B16: app-gl.js daļas (tas pats globālais tvērums) un palaišana — tieši šajā secībā -->
   <script defer src="app-osm-gl.js?v=176"></script>
   <script defer src="speedo-auto.js?v=1"></script>

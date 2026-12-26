@@ -7303,10 +7303,10 @@ test('A08: datubāzes testos ir VISI supabase/*.sql faili un visi SQL scenāriji
     eq(r('https://tiles.openfreemap.org/styles/liberty'), 'style', 'stils — vispirms tīkls');
     eq(r('https://tiles.openfreemap.org/planet'), 'style', 'TileJSON — vispirms tīkls');
     eq(r('https://tiles.openfreemap.org/planet/20251105_001001_pt/14/9300/5000.pbf'), 'tile', 'flīze');
-    eq(r('https://tiles.openfreemap.org/fonts/Noto%20Sans%20Regular/0-255.pbf'), 'tile', 'burti');
-    eq(r('https://tiles.openfreemap.org/sprites/ofm_f384/ofm.png'), 'tile', 'ikonas');
+    eq(r('https://tiles.openfreemap.org/fonts/Noto%20Sans%20Regular/0-255.pbf'), 'mapres', 'burti (gala pārskats: kešs bez limita)');
+    eq(r('https://tiles.openfreemap.org/sprites/ofm_f384/ofm.png'), 'mapres', 'ikonas (bez limita)');
     eq(r('https://tile.openstreetmap.org/14/9300/5000.png'), 'osm', 'OSM flīze (7 d.)');
-    eq(r('https://cdn.jsdelivr.net/gh/mapillary/mapillary_sprite_source@1465defa53e47e24b4cfb49e03288cc38652407b/package_signs/x.svg'), 'tile', 'zīmju ikonas');
+    eq(r('https://cdn.jsdelivr.net/gh/mapillary/mapillary_sprite_source@1465defa53e47e24b4cfb49e03288cc38652407b/package_signs/x.svg'), 'mapres', 'zīmju ikonas (bez limita)');
     eq(r('https://cdn.jsdelivr.net/npm/evil@1/x.js'), null, 'cits jsDelivr — ne');
     eq(r('https://challenges.cloudflare.com/turnstile/v0/api.js'), null, 'Turnstile — ne');
   });
@@ -7389,6 +7389,39 @@ test('A08: datubāzes testos ir VISI supabase/*.sql faili un visi SQL scenāriji
     await sw.czSwTrim('cz-tiles-v1', 5);
     eq([...c.store.get('cz-tiles-v1').keys()].join(','), [7, 8, 9, 10, 11].map(i => 'https://t/' + i).join(','), 'vecākās flīzes ārā');
   });
+  test('Gala pārskats: tools/check-versions.mjs — mainītas ?v= versijas → jākāpina arī sw.js CZ_SW_VERSION', async () => {
+    const { czSwBumpCheck } = await import('../tools/check-versions.mjs');
+    const pg = (b, h) => [{ name: 'index.html', base: b, head: h }];
+    const sw = v => "const CZ_SW_VERSION = '" + v + "';";
+    ok(czSwBumpCheck(pg('<script src="a.js?v=1"></script>', '<script src="a.js?v=2"></script>'), { base: sw('171'), head: sw('171') }).length === 1, 'nav kāpināts — kļūda');
+    ok(czSwBumpCheck(pg('<script src="a.js?v=1"></script>', '<script src="a.js?v=2"></script>'), { base: sw('171'), head: sw('172') }).length === 0, 'kāpināts — kārtībā');
+    ok(czSwBumpCheck(pg('<script src="a.js?v=1"></script>', '<script src="a.js?v=1"></script>'), { base: sw('171'), head: sw('171') }).length === 0, 'nekas nemainīts — nav jākāpina');
+  });
+  test('Gala pārskats (26.12.2026): daudz braucienu bezsaistē — burti, ikonas un stils paliek (cz-mapres-v1 bez limita); vecais kešs pārnests', async () => {
+    const sw = loadSw(), c = fakeCaches(); sw.czSw.caches = c;
+    let online = true;
+    sw.czSw.offline = () => !online;
+    sw.czSw.fetch = async req => { if (!online) throw new Error('offline'); return resp('ok:' + (req.url || req)); };
+    const H = u => sw.czSwHandle(new Request(u), O);
+    const FONT = 'https://tiles.openfreemap.org/fonts/Noto%20Sans%20Regular/0-255.pbf', SPR = 'https://tiles.openfreemap.org/sprites/ofm_f384/ofm@2x.png', STY = 'https://tiles.openfreemap.org/styles/liberty';
+    await H(STY); await H(FONT); await H(SPR);
+    await new Promise(r => setTimeout(r, 0));
+    // „daudz braucienu”: 5000 flīzes (> 4000 limits), periodiskā tīrīšana un aktivizācijas tīrīšana
+    for (let i = 0; i < 5000; i++) await H('https://tiles.openfreemap.org/planet/20251105_001001_pt/14/' + i + '/1.pbf');
+    await sw.czSwActivate();
+    ok(c.store.get('cz-tiles-v1').size <= sw.CZ_SW_MAX['cz-tiles-v1'], 'flīzes — ne vairāk par limitu (' + c.store.get('cz-tiles-v1').size + ')');
+    ok(!(sw.CZ_SW_MAPRES in sw.CZ_SW_MAX), 'cz-mapres-v1 — bez limita');
+    online = false;
+    for (const u of [STY, FONT, SPR]) { const r = await H(u); ok(r && r.ok && (await r.text()) === 'ok:' + u, 'bezsaistē pēc 5000 flīzēm — ir: ' + u.split('/').slice(-2).join('/')); }
+    // Vecā ierīce: burti vēl cz-tiles-v1 (pirms šī laidiena) — bezsaistē atrod un pārnes uz cz-mapres-v1
+    const c2 = fakeCaches(); sw.czSw.caches = c2;
+    await (await c2.open('cz-tiles-v1')).put('https://tiles.openfreemap.org/fonts/Noto%20Sans%20Bold/0-255.pbf', resp('vecs'));
+    const old = await H('https://tiles.openfreemap.org/fonts/Noto%20Sans%20Bold/0-255.pbf');
+    ok(old && (await old.text()) === 'vecs', 'vecais kešs — bezsaistē atrod');
+    await new Promise(r => setTimeout(r, 0));
+    ok(c2.store.get('cz-mapres-v1') && c2.store.get('cz-mapres-v1').has('https://tiles.openfreemap.org/fonts/Noto%20Sans%20Bold/0-255.pbf'), '…un pārnes uz cz-mapres-v1 (tur to neizspiež)');
+    ok(sw.czSwActivate.toString().includes('mapres') && rd('basemap-gl.js').includes("for (const name of ['cz-mapres-v1', 'cz-tiles-v1'])"), 'aktivizācija pazīst cz-mapres; otrās tēmas stils — no abiem kešiem');
+  });
   test('B14: pwa.js — reģistrē sw.js (ne Android lietotnē), paziņojums bez tīkla', async () => {
     const vm = require('vm');
     const mk = (native, proto = 'https:') => {
@@ -7450,7 +7483,7 @@ test('A08: datubāzes testos ir VISI supabase/*.sql faili un visi SQL scenāriji
     ok(/node tests\/offline-smoke\.js/.test(y), 'CI: bezsaistes tests');
     ok(/serviceWorkers: 'block'/.test(rd('tests/map-smoke.js')), 'kartes testā sw.js netraucē');
     const k = rd('tools/sw-kill.js').replace(/^\/\/.*$/gm, '');
-    ok(/registration\.unregister\(\)/.test(k) && !/'fetch'|navigate\(|reload/.test(k) && /\^cz-\(shell\|data\|tiles\)-v/.test(k), 'avārijas sw-kill.js: noņem sevi, bez fetch, bez pārlādes cilpas');
+    ok(/registration\.unregister\(\)/.test(k) && !/'fetch'|navigate\(|reload/.test(k) && k.includes('^cz-(shell|data|tiles|mapres)-v'), 'avārijas sw-kill.js: noņem sevi, bez fetch, bez pārlādes cilpas (arī cz-mapres-v1)');
     ok(/## Bezsaistes režīms \(B14\)/.test(rd('README.md')) && /tools\/sw-kill\.js/.test(rd('README.md')), 'README: bezsaistes režīms un izslēgšana');
   });
 }
@@ -8381,6 +8414,27 @@ test('26.12.2026: vietas kartē kā Waze — ikonas nekad (arī pārlūkojot), t
   // Lapā: navigācijā poi_ slāņi paslēpti, cz_poi_nav redzams; dublikāti — feature-state pēc kartes „idle”
   ok(src.includes("const want = id === 'cz_poi_nav' ? 'visible' : 'none';") && !src.includes("classList.contains('navigating')") && src.includes("map.on('idle'") && src.includes("{ dup: true }"), 'ikonas nekad (neatkarīgi no navigācijas), dublikātu slēpšana pieslēgta');
 });
+test('Gala pārskats (26.12.2026), PR 2: 3D ēkas vājā telefonā (ne iPhone), mazāk darba braucot, pēdējā kartes izvēle uzvar, apakšējā josla, teksti', () => {
+  const rd = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), M = require('../mapstyle-gl.js');
+  const IPH = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1';
+  const AND = 'Mozilla/5.0 (Linux; Android 12; SM-A125F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36';
+  ok(!M.czWeakDevice({ userAgent: IPH, hardwareConcurrency: 4 }) && !M.czWeakDevice({ userAgent: IPH, hardwareConcurrency: 2 }), 'jauns iPhone (Safari rāda ≤ 4 kodolus, atmiņu nerāda) — nav „vājš”');
+  ok(!M.czWeakDevice({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1.15', platform: 'MacIntel', maxTouchPoints: 5, hardwareConcurrency: 4 }), 'iPad (uzdodas par Mac) — nav „vājš”');
+  ok(M.czWeakDevice({ userAgent: AND, deviceMemory: 2, hardwareConcurrency: 8 }) && M.czWeakDevice({ userAgent: AND, deviceMemory: 4, hardwareConcurrency: 4 }), 'Android ar ≤ 2 GB vai ≤ 4 kodoliem — vājš');
+  ok(!M.czWeakDevice({ userAgent: AND, deviceMemory: 8, hardwareConcurrency: 8 }) && !M.czWeakDevice({ userAgent: AND }), 'jaudīgs Android / nezināms — nav „vājš”');
+  const ls = o => ({ getItem: k => (k in o ? o[k] : null) });
+  ok(M.czMapPrefs(ls({}), { userAgent: AND, deviceMemory: 2 }).b3d === false && M.czMapPrefs(ls({}), { userAgent: IPH, hardwareConcurrency: 4 }).b3d === true, 'noklusējums: vājā telefonā 3D izslēgtas, iPhone — ieslēgtas');
+  ok(M.czMapPrefs(ls({ 'cz.map3d': 'true' }), { userAgent: AND, deviceMemory: 2 }).b3d === true, 'lietotājs ieslēdzis iestatījumos — paliek ieslēgtas');
+  ok(rd('motion.js').includes("if (!document.hidden && document.documentElement.classList.contains('navigating')) czMotionSnap();"), 'kustības pārbaude ik 0,5 s — tikai navigācijā');
+  ok(rd('menu.js').includes('if (czCamCache && now - czCamCacheT < 1000) return czCamCache;') && rd('menu.js').includes('czCamCache = null;'), 'kameras iestatījumi — ne katrā kadrā no localStorage');
+  const na = rd('nav-alerts.js'), fn = na.slice(na.indexOf('function navAlertsPlace()'), na.indexOf('\n}\n', na.indexOf('function navAlertsPlace()')));
+  ok(!fn.includes("root.classList.toggle('ns-on', on);") && fn.includes("root.classList.toggle('ns-on', !covered);"), 'ns-on — viena maiņa (ne iesl. → izsl. ik sekundi)');
+  ok(rd('app-gl.js').includes('const gen = applyBasemap.gen = (applyBasemap.gen || 0) + 1;') && rd('app-gl.js').includes('if (gen !== applyBasemap.gen) return;'), 'ātri pārslēdzot karti — pēdējā izvēle uzvar');
+  ok(rd('style-gl.css').includes('html.navigating.nav-pill-sys .street-box { display: none; }') && rd('style-gl.css').includes('-webkit-box-orient: vertical; overflow-wrap: break-word; }'), 'apakšējā josla — bez tukšas vietas, iela nelauzta vārda vidū');
+  ok(rd('i18n-en.js').includes('"Dark mode, 3D / 2D, sunlight mode, arrow"') && !rd('i18n-en.js').includes('sun mode'), 'EN — vienmēr „Sunlight mode”');
+  ok(rd('nav-banner.js').includes("e.main.setAttribute('data-noi18n', '');") && rd('nav-banner.js').includes("e.main.removeAttribute('data-noi18n');"), 'galamērķa nosaukums „Esi klāt!” kartītē netiek tulkots');
+  ok(rd('index.html').includes('<p id="setCount" class="cg-sr" role="status" aria-live="polite"></p>') && rd('settings-search.js').includes('`Atrasti: ${found.length}`'), 'ekrāna lasītājs dzird, cik iestatījumu atrasts');
+});
 test('Gala pārskats (26.12.2026), PR 1: ainavas josla, „Esi klāt!”, paziņojumi zem kartītes, „Beigt?” vieta, bez blur, RU „м/км”, spidometrs neslīd', () => {
   const rd = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), css = rd('style-gl.css');
   ok(css.includes('@media (max-width: 380px), (max-height: 620px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px) {\n  .ns-text { grid-template-columns: minmax(0, 1fr); }'), 'ainavā uz zema ekrāna — attālums zem nosaukuma');
@@ -8732,13 +8786,15 @@ test('Piekrišanas plūsma (25.12.2026): 1. lapa — valoda, „Īsumā”, sait
     ok(fc.includes("const tilt = cam.view === '3d' || (cam.view === 'auto' && driving);") && fc.includes('pitch: tilt ? 55 : 0'), '3D vienmēr, Auto — braucot, 2D — nekad');
     ok(fc.includes('bearing: cam.northUp ? 0 :'), 'ziemeļi augšā');
     ok(fc.includes('zoom: driving && cam.autoZoom ?'), 'automātiska tālummaiņa izslēdzama');
-    const ctx = { localStorage: { s: {}, getItem(k) { return this.s[k] ?? null; }, setItem(k, v) { this.s[k] = v; } }, window: { dispatchEvent() {} }, CustomEvent: class {} };
+    let clock = 1e6;   // gala pārskats: czCamPrefs nolasa ≤ 1 reizi sekundē — pulkstenis testā
+    const ctx = { localStorage: { s: {}, getItem(k) { return this.s[k] ?? null; }, setItem(k, v) { this.s[k] = v; } }, window: { dispatchEvent() {} }, CustomEvent: class {}, Date: { now: () => clock } };
     const vm = require('vm'); vm.runInNewContext(rdM('menu.js') + '\n;this.out = czCamPrefs();', ctx);
     eq(JSON.stringify(ctx.out), '{"view":"auto","northUp":false,"autoZoom":true}', 'noklusējums kā līdz šim');
     ctx.localStorage.s['cz.mapView'] = '"2d"'; ctx.localStorage.s['cz.northUp'] = 'true'; ctx.localStorage.s['cz.autoZoom'] = 'false';
+    clock += 1001;
     vm.runInNewContext('this.out = czCamPrefs();', ctx);
     eq(JSON.stringify(ctx.out), '{"view":"2d","northUp":true,"autoZoom":false}', 'saglabātās izvēles');
-    ctx.localStorage.s['cz.mapView'] = '"xyz"'; vm.runInNewContext('this.out = czCamPrefs();', ctx); eq(ctx.out.view, 'auto', 'nederīgs → Auto');
+    ctx.localStorage.s['cz.mapView'] = '"xyz"'; clock += 1001; vm.runInNewContext('this.out = czCamPrefs();', ctx); eq(ctx.out.view, 'auto', 'nederīgs → Auto');
   });
   test('☰ izvēlne: tās pašas pogas kā kartē, aizveras pirms atvēršanas, sheets.js zina, punkts kad brīdinājumi izslēgti', () => {
     const m = rdM('menu.js'), sh = rdM('sheets.js');
@@ -9325,7 +9381,7 @@ testLate('10.12 A3: Mapillary neatbild → flīzei un foto termiņš (kļūda, n
     }
     eq(NG.navIsHighwayStep({ maneuver: { type: 'on ramp', modifier: 'right' }, intersections: [{ classes: ['motorway'] }] }), false, 'uzbrauktuve uz šosejas no pilsētas — pilsētas laiki');
     ok(rdN('nav-banner.js').includes("if (typeof navBannerVisible === 'function') navBannerVisible(banner, true);   // kartīte var būt bijusi paslēpta (tablete)"), 'ierašanās: kartīte redzama, tablete prom');
-    ok(rdN('style-gl.css').includes('html.navigating.nav-pill-sys .street-box { visibility: hidden; }') && !rdN('style-gl.css').includes('html.nav-pill-on .street-box'), 'apakšējā iela — nemirgo ar katru manevru');
+    ok(rdN('style-gl.css').includes('html.navigating.nav-pill-sys .street-box { display: none; }') && !rdN('style-gl.css').includes('html.nav-pill-on .street-box'), 'apakšējā iela — nemirgo ar katru manevru');
     const ngC = rdN('nav-guide.js');
     ok(ngC.includes("nbPill(!show && th.pill ? state.nav.street || '' : '')") && ngC.includes("setTurnArrow(c.level === 'act' && !c.passed ?"), 'klusumā — tablete ar ielu; baltā bulta — tikai darbības līmenī');
     // Jūdzēs — robežas pēdās / jūdzēs

@@ -98,10 +98,14 @@ async function cachedBasemapStyle(theme, store = (typeof caches !== 'undefined' 
   if (!store) return null;
   try {
     // CI sw-kill: caches.open izveido tukšu kešu, ja tā nav — pēc avārijas izslēgšanas (tools/sw-kill.js) lapa to atjaunoja
-    if (typeof store.has === 'function' && !(await store.has('cz-tiles-v1'))) return null;
-    const c = await store.open('cz-tiles-v1');
-    const r = c && await c.match(BASEMAP_STYLES[theme].url);   // theme: dark | light | liberty
-    return r && r.ok ? await r.json() : null;
+    // Gala pārskats: stils tagad cz-mapres-v1 (bez limita); vecākās ierīcēs vēl cz-tiles-v1
+    for (const name of ['cz-mapres-v1', 'cz-tiles-v1']) {
+      if (typeof store.has === 'function' && !(await store.has(name))) continue;
+      const c = await store.open(name);
+      const r = c && await c.match(BASEMAP_STYLES[theme].url);   // theme: dark | light | liberty
+      if (r && r.ok) return await r.json();
+    }
+    return null;
   } catch { return null; }
 }
 async function fetchBasemapStyle(theme, timeoutMs) {

@@ -12,13 +12,21 @@ const CZ_THEME_ORDER = ['auto', 'dark', 'light', 'system'];
 function czMenuEl(id) { return document.getElementById(id); }
 
 // Kartes skata izvēles (glabājas šajā ierīcē; app-gl.js followCamera)
+// Gala pārskats: kamera to sauc katrā kadrā — nolasa vienreiz (atmiņā), atjauno pie maiņas (czCamSet) vai citā cilnē (storage)
+let czCamCache = null, czCamCacheT = 0;
 function czCamPrefs() {
+  const now = Date.now();
+  if (czCamCache && now - czCamCacheT < 1000) return czCamCache;   // ≤ 1 nolasījums sekundē (agrāk ~60)
+  czCamCacheT = now;
   const g = (k, d) => { try { const v = localStorage.getItem('cz.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } };
   const view = g('mapView', 'auto');
-  return { view: ['3d', 'auto', '2d'].includes(view) ? view : 'auto', northUp: g('northUp', false) === true, autoZoom: g('autoZoom', true) !== false };
+  czCamCache = { view: ['3d', 'auto', '2d'].includes(view) ? view : 'auto', northUp: g('northUp', false) === true, autoZoom: g('autoZoom', true) !== false };
+  return czCamCache;
 }
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('storage', () => { czCamCache = null; });
 function czCamSet(k, v) {
   try { localStorage.setItem('cz.' + k, JSON.stringify(v)); } catch { /* privātais režīms */ }
+  czCamCache = null;
   window.dispatchEvent(new CustomEvent('cz-camera', { detail: czCamPrefs() }));
 }
 

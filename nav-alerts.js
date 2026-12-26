@@ -209,9 +209,9 @@ function navAlertsPlace() {
   const card = $('nextSign'), root = document.documentElement;
   if (!card) return;
   const on = !card.hidden && !(typeof czLandscape === 'function' && czLandscape());
-  root.classList.toggle('ns-on', on);
   navA.place = { on: false, b: 0, h: 0 };
-  if (!on) { if (card.classList) card.classList.remove('ns-covered'); return; }
+  // Gala pārskats: ns-on maina vienreiz (agrāk iesl. → izsl. tajā pašā izsaukumā — 2 stila pārrēķini un novērotāji ik sekundi)
+  if (!on) { root.classList.toggle('ns-on', false); if (card.classList) card.classList.remove('ns-covered'); return; }
   let top = innerHeight, bySheet = false;
   for (const el of document.querySelectorAll(NS_ANCHORS)) {
     if (el.hidden || !el.getClientRects().length) continue;   // fixed — offsetParent ir null
@@ -223,10 +223,11 @@ function navAlertsPlace() {
   const fab = bySheet && document.querySelector('.fab-stack'), fr = fab && fab.getClientRects().length ? fab.getBoundingClientRect() : null;
   const covered = !!(fr && top - 12 - card.offsetHeight < fr.bottom + 8);
   if (card.classList) card.classList.toggle('ns-covered', covered);
-  if (covered) { root.classList.remove('ns-on'); return; }
-  const b = top < innerHeight ? Math.round(innerHeight - top + 12) : null;
-  if (b != null) root.style.setProperty('--ns-b', b + 'px'); else root.style.removeProperty('--ns-b');
-  root.style.setProperty('--ns-h', card.offsetHeight + 'px');
+  root.classList.toggle('ns-on', !covered);
+  if (covered) return;
+  const b = top < innerHeight ? Math.round(innerHeight - top + 12) : null, set = (k, v) => { if (typeof root.style.getPropertyValue !== 'function' || root.style.getPropertyValue(k) !== v) { if (v) root.style.setProperty(k, v); else root.style.removeProperty(k); } };
+  set('--ns-b', b != null ? b + 'px' : '');
+  set('--ns-h', card.offsetHeight + 'px');
   navA.place = { on: true, b: b != null ? b : 28, h: card.offsetHeight };
 }
 if (typeof window !== 'undefined') window.addEventListener('resize', () => { if (typeof $ === 'function') navAlertsPlace(); });

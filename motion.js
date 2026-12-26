@@ -80,7 +80,8 @@ function czMotionInit() {
   addEventListener('resize', () => { for (const a of czMo.anims.values()) a.cancel(); czMo.anims.clear(); czMotionSnap(); });
   // Vieta var mainīties arī bez html izmaiņām (piem., apakšējā josla parādās) — mierā ik pēc 0,5 s pieraksta jaunās vietas,
   // lai nākamā kustība nesāktos no novecojušas vietas (4 mērījumi, bez izkārtojuma maiņas)
-  setInterval(() => { if (!document.hidden) czMotionSnap(); }, 500);
+  // Gala pārskats: tikai navigācijā (citādi 4 izkārtojuma mērījumi ik pēc 0,5 s visu laiku); ārpus tās vietas pieraksta html izmaiņas
+  setInterval(() => { if (!document.hidden && document.documentElement.classList.contains('navigating')) czMotionSnap(); }, 500);
 }
 if (typeof document !== 'undefined' && typeof window !== 'undefined') {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', czMotionInit); else czMotionInit();

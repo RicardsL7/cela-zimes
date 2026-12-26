@@ -61,11 +61,13 @@ function czSetSearchRender(q) {
   const query = String(q || '').trim();
   box.textContent = '';
   sh.classList.toggle('set-searching', !!query);                     // izstrādātāja rīki meklējot paslēpti
-  if (!query) { box.hidden = true; none.hidden = true; groups.hidden = false; return; }
+  const cnt = document.getElementById('setCount');   // gala pārskats: ekrāna lasītājs dzird, cik atrasts
+  if (!query) { box.hidden = true; none.hidden = true; groups.hidden = false; if (cnt) cnt.textContent = ''; return; }
   const seen = new Set();                                             // „Privātuma politika” divās lapās — vienreiz
   const found = czSetRank(czSetIndex(sh), query).filter(it => { const k = it.title + '|' + (it.row.getAttribute('href') || it.page); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 30);
   groups.hidden = true;
   box.hidden = !found.length; none.hidden = !!found.length;
+  if (cnt) cnt.textContent = found.length ? `Atrasti: ${found.length}` : '';
   for (const it of found) {
     const li = document.createElement('div'); li.setAttribute('role', 'listitem');   // poga paliek poga (ekrāna lasītājam)
     const btn = document.createElement('button');

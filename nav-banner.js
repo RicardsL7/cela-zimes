@@ -98,6 +98,7 @@ function nbRender(banner, ban, phase) {
   nbSet(e.dist, 'textContent', T(m.dist));
   // bez skaitļa (sagatavošanās / izbraukts) — rinda saraujas maigi (CSS .nb-nodist), nevis pazūd ar lēcienu
   banner.classList.toggle('nb-nodist', !m.dist);
+  if (e.main.hasAttribute && e.main.hasAttribute('data-noi18n')) e.main.removeAttribute('data-noi18n');   // pēc ierašanās (nbArrive) — atkal tulkojams
   nbSet(e.main, 'textContent', T(m.main));
   e.main.classList.toggle('nav-street', m.mainIsStreet);
   banner.classList.toggle('nav-pulse', m.pulse);
@@ -173,6 +174,7 @@ function nbArrive(banner, title, sub) {
   nbPill('');
   nbMem.icon = 'arrive:'; e.icon.innerHTML = nbIcon('arrive');
   banner.classList.remove('nb-nodist', 'nb-prep'); banner.classList.add('nb-act'); e.dist.textContent = title; e.main.textContent = sub; e.main.classList.add('nav-street');
+  e.main.setAttribute('data-noi18n', '');   // gala pārskats: galamērķa nosaukums netiek tulkots („Centrs” paliek „Centrs”)
   if (e.then) e.then.hidden = true;
   e.lanes.hidden = true; nbMem.lanes = '';
   banner.classList.remove('nav-pulse', 'nav-has-lanes');

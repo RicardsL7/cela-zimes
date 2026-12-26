@@ -3,15 +3,19 @@
 // Ko glabā ierīcē (Cache API, tikai šajā pārlūkā):
 //   cz-shell-v1 — lietotnes lapa (index.html), skripti, stili, MapLibre (vendor/), tēli; pēc versijas (?v=) — nemainīgi.
 //   cz-data-v1  — sagatavotie Latvijas dati (data/: kameras, stāvvietas) — vispirms tīkls, bez tīkla — saglabātais.
-//   cz-tiles-v1 — pamatkartes stils, flīzes, burti un zīmju ikonas, ko lietotājs jau ir apskatījis (≤ 4000; vecākās ārā).
+//   cz-tiles-v1 — kartes flīzes, ko lietotājs jau ir apskatījis (≤ 4000; vecākās ārā).
+//   cz-mapres-v1 — kartes stils, burti (glyphs) un ikonas (sprites) — BEZ limita (gala pārskats 26.12.2026: pēc daudziem
+//                  braucieniem flīzes tos izspieda, un bezsaistē karte palika bez nosaukumiem un ikonām). Maz failu, nemainīgi.
 // Ko NEKAD neglabā: Supabase (konti, braucieni, maksājumi), Mapillary (adresē ir atslēga), maršruti, meklēšana,
 // admin.html, POST pieprasījumi. API atbildes (zīmes, ceļi) kešo cache.js („cz-api-v1”) — to šis fails neaiztiek.
 // Android lietotnē (Capacitor) netiek reģistrēts — tur lapu ielādē pati lietotne (pwa.js).
 // Avārijas izslēgšana: README → „Bezsaistes režīms (B14)”.
 
-const CZ_SW_VERSION = '171';
-const CZ_SW_SHELL = 'cz-shell-v1', CZ_SW_DATA = 'cz-data-v1', CZ_SW_TILES = 'cz-tiles-v1';
-const CZ_SW_KEEP = [CZ_SW_SHELL, CZ_SW_DATA, CZ_SW_TILES, 'cz-api-v1'];
+// Versija jākāpina katrā laidienā, kurā mainās kāds ?v= fails (tools/check-versions.mjs to pārbauda) — tad ierīce uzstāda
+// jauno service worker un izmet vecās failu versijas (citādi tās krājas atmiņā).
+const CZ_SW_VERSION = '172';
+const CZ_SW_SHELL = 'cz-shell-v1', CZ_SW_DATA = 'cz-data-v1', CZ_SW_TILES = 'cz-tiles-v1', CZ_SW_MAPRES = 'cz-mapres-v1';
+const CZ_SW_KEEP = [CZ_SW_SHELL, CZ_SW_DATA, CZ_SW_TILES, CZ_SW_MAPRES, 'cz-api-v1'];
 const CZ_SW_MAX = { [CZ_SW_DATA]: 600, [CZ_SW_TILES]: 4000 };
 const CZ_SW_DAY = 24 * 3600 * 1000;
 // Lapas, kuras sagatavo uzreiz (pārējais — kad pirmo reizi ielādēts)
@@ -34,10 +38,11 @@ function czSwRoute(u, mode, method, origin) {
   if (u.hostname === 'tiles.openfreemap.org') {
     // Stils un TileJSON norāda uz flīžu versiju — vienmēr vispirms tīkls; flīzes, burti, ikonas — pēc adreses nemainīgas
     // (/styles/liberty, /planet — stils un TileJSON; /planet/20251105_…/14/9300/5000.pbf, /fonts/…, /sprites/ofm_f384/… — nemainīgi)
-    return /^\/(styles\/|[A-Za-z0-9_-]+\/?$)/.test(u.pathname) ? 'style' : 'tile';
+    if (/^\/(styles\/|[A-Za-z0-9_-]+\/?$)/.test(u.pathname)) return 'style';
+    return /^\/(fonts|sprites)\//.test(u.pathname) ? 'mapres' : 'tile';
   }
   if (u.hostname === 'tile.openstreetmap.org') return 'osm';
-  if (u.hostname === 'cdn.jsdelivr.net' && u.pathname.startsWith('/gh/mapillary/mapillary_sprite_source@')) return 'tile';
+  if (u.hostname === 'cdn.jsdelivr.net' && u.pathname.startsWith('/gh/mapillary/mapillary_sprite_source@')) return 'mapres';
   return null;
 }
 
@@ -118,23 +123,31 @@ async function czSwPage(req, u) {
     try { return await net; } catch { return czSwOfflinePage(); }
   }
 }
+// alt — vecais kešs (pirms cz-mapres-v1 stils / burti / ikonas bija cz-tiles-v1): atrastais tiek pārnests uz jauno
+async function czSwMatchAlt(name, alt, key) {
+  const c = await czSwMatch(name, key);
+  if (c || !alt) return c;
+  const old = await czSwMatch(alt, key);
+  if (old) czSwPut(name, key, old.clone());
+  return old;
+}
 // Dati: vispirms tīkls (līdz 6 s), tad saglabātais
-async function czSwNetFirst(name, req, ms) {
-  if (czSw.offline()) { const c = await czSwMatch(name, req.url); if (c) return c; }
+async function czSwNetFirst(name, req, ms, alt) {
+  if (czSw.offline()) { const c = await czSwMatchAlt(name, alt, req.url); if (c) return c; }
   const net = czSw.fetch(req);
   try {
     const res = await czSwTimeout(net, ms);
     if (res.ok) czSwPut(name, req.url, res.clone());
     return res;
   } catch (e) {
-    const cached = await czSwMatch(name, req.url);
+    const cached = await czSwMatchAlt(name, alt, req.url);
     if (cached) return cached;
     return net;
   }
 }
 // Nemainīgs pēc adreses: saglabātais (ja nav vecāks par maxAge), citādi tīkls; bez tīkla — arī vecs saglabātais
-async function czSwCacheFirst(name, req, maxAge) {
-  const cached = await czSwMatch(name, req.url);
+async function czSwCacheFirst(name, req, maxAge, alt) {
+  const cached = await czSwMatchAlt(name, alt, req.url);
   if (cached && czSwAge(cached) < maxAge) return cached;
   try {
     const res = await czSw.fetch(req);
@@ -163,7 +176,8 @@ function czSwHandle(req, origin) {
     case 'data':   return czSwNetFirst(CZ_SW_DATA, req, 6000);
     case 'static': return czSwCacheFirst(CZ_SW_SHELL, req, Infinity);
     case 'fresh':  return czSwFresh(req);
-    case 'style':  return czSwNetFirst(CZ_SW_TILES, req, 6000);
+    case 'style':  return czSwNetFirst(CZ_SW_MAPRES, req, 6000, CZ_SW_TILES);
+    case 'mapres': return czSwCacheFirst(CZ_SW_MAPRES, req, 30 * CZ_SW_DAY, CZ_SW_TILES);   // burti, ikonas — bez limita
     case 'tile':   return czSwCacheFirst(CZ_SW_TILES, req, 30 * CZ_SW_DAY);
     case 'osm':    return czSwCacheFirst(CZ_SW_TILES, req, 7 * CZ_SW_DAY);   // OSM flīžu politika: kešot, ievērot svaigumu
     default:       return null;
@@ -203,7 +217,7 @@ async function czSwInstall(base) {
 }
 async function czSwActivate() {
   // Tikai šī faila vecās versijas (cz-shell-v0 u.c.); citu failu kešus (cache.js cz-api-v1, mapillary.js cz-mly-tiles-v1) neaiztiek
-  for (const n of await czSw.caches.keys()) if (/^cz-(shell|data|tiles)-v\d+$/.test(n) && !CZ_SW_KEEP.includes(n)) await czSw.caches.delete(n);
+  for (const n of await czSw.caches.keys()) if (/^cz-(shell|data|tiles|mapres)-v\d+$/.test(n) && !CZ_SW_KEEP.includes(n)) await czSw.caches.delete(n);
   for (const [n, max] of Object.entries(CZ_SW_MAX)) await czSwTrim(n, max);
 }
 
@@ -218,4 +232,4 @@ if (typeof self !== 'undefined' && typeof self.addEventListener === 'function' &
     if (ev.data === 'cz-sw-version' && ev.ports && ev.ports[0]) ev.ports[0].postMessage(CZ_SW_VERSION);
   });
 }
-if (typeof module !== 'undefined') module.exports = { czSwRoute, czSwAssets, czSwPageKey, czSwHandle, czSwInstall, czSwActivate, czSwTrim, czSw, CZ_SW_VERSION, CZ_SW_KEEP };
+if (typeof module !== 'undefined') module.exports = { CZ_SW_MAPRES, CZ_SW_MAX, czSwRoute, czSwAssets, czSwPageKey, czSwHandle, czSwInstall, czSwActivate, czSwTrim, czSw, CZ_SW_VERSION, CZ_SW_KEEP };
