@@ -23,6 +23,7 @@ function czMotionOk() {
 function czMotionRect(el) {
   if (!el || el.hidden || !el.getClientRects().length) return null;
   if (el.getAnimations && el.getAnimations().some(a => (a.animationName || a.transitionProperty) && a.playState === 'running')) return null;
+  if (typeof getComputedStyle === 'function' && getComputedStyle(el).visibility === 'hidden') return null;   // gala pārskats: paslēpts spidometrs neslīd no vecās vietas
   const r = el.getBoundingClientRect();
   return r.width && r.height ? { x: r.left + r.width / 2, y: r.bottom } : null;
 }

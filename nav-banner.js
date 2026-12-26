@@ -134,6 +134,7 @@ function nbRender(banner, ban, phase) {
 function nbDist(text) {
   const el = document.getElementById('navDist');
   const b = document.getElementById('navBanner');
+  if (nbMem.key === 'arrive') return;   // gala pārskats: „Esi klāt!” nepārraksta ar attālumu
   if (el && !(b && b.classList && b.classList.contains('nb-nodist'))) nbSet(el, 'textContent', nbT(text));
 }
 function nbT(x) { return x && typeof czT === 'function' ? czT(x) : x; }
