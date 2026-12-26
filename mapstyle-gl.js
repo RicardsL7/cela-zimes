@@ -6,15 +6,18 @@
 // Tīrās funkcijas (czMapStyle, czMapPrefs, czB3dSlow) — tests/run.js; pārlūkā — basemap-gl.js loadBasemapStyle.
 
 // Paletes. A — pārskata labojumi (dizaina plāns): naktī maršruts (#5ab8ff) skaidri atšķiras no galvenajiem ceļiem (galvenie —
-// pelēkzili, šosejas — dzintara), dienā ceļu malas tumšākas (saulē redzamas).
+// pelēkzili, šosejas — dzintara), dienā ceļu malas tumšākas (saulē redzamas). Diena — kā Waze (26.12.2026, zemāk).
 const CZ_MAP_PALETTES = {
   a: {
     night: { bg: '#1b2638', res: '#202d42', park: '#1d4a3c', wood: '#1f4a38', water: '#0f3d6b', bld: '#27364d', bldLine: '#30425e', bld3d: '#2e3e58',
       path: '#33445e', svc: '#2f3f58', svcCase: '#1b2638', min: '#3b4e6c', minCase: '#1a2435', sec: '#4f6487', secCase: '#18212f', pri: '#5d6f92', priCase: '#151d2a', mw: '#8c7a4c', mwCase: '#121926',
       rail: '#3d4b63', label: '#d5e0f0', labelHalo: '#1b2638', road: '#c3d0e3', roadHalo: '#1b2638', poi: '#a9bddc', poiHalo: '#1b2638', waterLabel: '#6f9cc8', place: '#e7eef9' },
-    day: { bg: '#eef2f6', res: '#e7ecf2', park: '#c9e8bf', wood: '#bfe0b2', water: '#a8d2f3', bld: '#dde3ea', bldLine: '#ccd4de', bld3d: '#e4e9ef',
-      path: '#d7dde6', svc: '#ffffff', svcCase: '#b9c2ce', min: '#ffffff', minCase: '#a9b3c0', sec: '#ffffff', secCase: '#8e9aab', pri: '#fff3c4', priCase: '#c9a94a', mw: '#ffd88a', mwCase: '#c48f2c',
-      rail: '#c2c9d3', label: '#33445c', labelHalo: '#ffffff', road: '#3e4d62', roadHalo: '#ffffff', poi: '#56677f', poiHalo: '#ffffff', waterLabel: '#3f7fb5', place: '#1f2d40' },
+    // 26.12.2026 (īpašnieks, kā Waze — variants 1 „Balti pelēks”): maigi balts/pelēks fons, ceļi balti ar smalku pelēku malu,
+    // BEZ dzeltenajiem ceļiem (galvenie — tikai nedaudz tumšāka mala), parki / meži ļoti gaiši zaļgani, ūdens maigi zils.
+    // Galveno ceļu malas ≥ 2,5 : 1 pret fonu (saulē redzamas), nosaukumi ≥ 7 : 1.
+    day: { bg: '#f2f3f5', res: '#eceef1', park: '#dcefd5', wood: '#d3eacb', water: '#a9d4f5', bld: '#e3e5e9', bldLine: '#d3d6dc', bld3d: '#e8eaee',
+      path: '#dfe2e7', svc: '#ffffff', svcCase: '#d0d5dc', min: '#ffffff', minCase: '#c3c9d2', sec: '#ffffff', secCase: '#8e9aab', pri: '#ffffff', priCase: '#8592a3', mw: '#fbfcfd', mwCase: '#7c8899',
+      rail: '#cfd3d9', label: '#3a4556', labelHalo: '#ffffff', road: '#3e4859', roadHalo: '#ffffff', poi: '#56627a', poiHalo: '#ffffff', waterLabel: '#3f78ab', place: '#2a3442' },
   },
   // C — „saules režīms”: maksimāla salasāmība (saule dienā, tumsa naktī), mazāk krāsu
   c: {

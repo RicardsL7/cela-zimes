@@ -8324,6 +8324,22 @@ exit 0
   ok(osm.includes("attributeFilter: ['class']") && osm.includes('czSpeedoT = setTimeout(czSpeedoAuto') && osm.includes('now - czSpeedoMeAt <= CZ_SPEEDO_AUTO.staleMs ? me.speedKmh : null') && C.staleMs === 5000, 'navigācijas sākums uzreiz; 30 s — arī bez jauniem GPS punktiem; vecs punkts (> 5 s) = ātrums nav zināms');
   ok(css.includes('html.speedo-off .limit-badge { opacity: 0; transform: scale(.85); visibility: hidden; pointer-events: none;') && css.includes('visibility 0s var(--m-in); }'), 'CSS: izgaist (opacity/transform), tad visibility hidden');
 });
+  test('26.12.2026: gaišā karte kā Waze (variants 1 „Balti pelēks”) — bez dzeltenajiem ceļiem, maigs fons, maršruts kontrastains; nakts un saules režīms nemainās', () => {
+  const M = require('../mapstyle-gl.js'), A = require('../nav-arrow.js'), D = M.CZ_MAP_PALETTES.a.day;
+  const lum = h => { const q = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(x => (x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4))); return 0.2126 * q[0] + 0.7152 * q[1] + 0.0722 * q[2]; };
+  const R = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+  const sat = h => { const q = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); return Math.max(...q) - Math.min(...q); };   // 0 = pelēks
+  for (const k of ['svc', 'min', 'sec', 'pri', 'mw']) ok(sat(D[k]) <= 6 && lum(D[k]) > 0.9, 'ceļš ' + k + ' — balts (nav dzeltens): ' + D[k]);
+  for (const k of ['svcCase', 'minCase', 'secCase', 'priCase', 'mwCase']) ok(sat(D[k]) <= 40, 'mala ' + k + ' — pelēka: ' + D[k]);
+  ok(lum(D.priCase) < lum(D.secCase) && lum(D.mwCase) < lum(D.priCase) && lum(D.secCase) < lum(D.minCase), 'galvenie ceļi tikai nedaudz izceltāki (tumšāka mala)');
+  ok(sat(D.bg) <= 6 && lum(D.bg) > 0.85, 'fons maigi balts/pelēks');
+  ok(lum(D.park) > 0.75 && lum(D.wood) > 0.7 && D.park.slice(3, 5) > D.park.slice(1, 3), 'parki / meži ļoti gaiši zaļgani');
+  ok(lum(D.water) > 0.55 && parseInt(D.water.slice(5, 7), 16) > parseInt(D.water.slice(1, 3), 16), 'ūdens maigi zils');
+  const T = A.CZ_ROUTE_THEMES[1].day;
+  ok(R(T.line, D.pri) >= 2.8 && R(T.casing, D.bg) >= 4.5, 'gaišzilā maršruta līnija kontrastaina pret baltajiem ceļiem (' + R(T.line, D.pri).toFixed(2) + ' : 1) un fonu');
+  // Nakts un saules režīms — nemainās
+  ok(M.CZ_MAP_PALETTES.a.night.bg === '#1b2638' && M.CZ_MAP_PALETTES.a.night.mw === '#8c7a4c' && M.CZ_MAP_PALETTES.c.day.pri === '#ffe98f' && M.CZ_MAP_PALETTES.c.night.pri === '#eef2f7', 'nakts karte un saules režīms — kā bija');
+});
 test('6. posms: kustība un dizaina sistēma — tikai transform/opacity, viens ritms (laiki no :root), sānu pogas 48 px, motion.js (FLIP)', () => {
   const rd = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   const css = rd('style-gl.css'), html = rd('index.html'), mo = rd('motion.js');
