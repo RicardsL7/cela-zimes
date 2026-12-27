@@ -10,8 +10,8 @@
   <script src="guard.js?v=151"></script>
   <script src="errlog.js?v=167"></script>
   <!-- B20: valodas — i18n.js ielādē vajadzīgo vārdnīcu (šie tagi netiek izpildīti, tikai norāda failu un versiju) -->
-  <script type="text/x-cz-i18n" data-lang="en" src="i18n-en.js?v=38"></script>
-  <script type="text/x-cz-i18n" data-lang="ru" src="i18n-ru.js?v=38"></script>
+  <script type="text/x-cz-i18n" data-lang="en" src="i18n-en.js?v=39"></script>
+  <script type="text/x-cz-i18n" data-lang="ru" src="i18n-ru.js?v=39"></script>
   <script src="i18n.js?v=3"></script>
   <!-- Gaišs / tumšs pēc saules (theme.js) — pirms CSS, lai naktī lapa uzreiz ir tumša -->
   <script src="theme.js?v=1"></script>
@@ -23,7 +23,7 @@
   <link rel="icon" href="icons/icon-192.png" sizes="192x192">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="vendor/maplibre-gl-6.15.0/maplibre-gl.css">
-  <link rel="stylesheet" href="style-gl.css?v=206">
+  <link rel="stylesheet" href="style-gl.css?v=208">
 </head>
 <body>
   <div id="map" aria-label="Karte"></div>
@@ -234,7 +234,10 @@
       <div class="eta-meta" id="etaMeta">12 min · 5,3 km</div>
     </div>
     <button id="endNav" class="btn danger small" type="button" hidden aria-haspopup="dialog" aria-controls="endConfirm">Beigt</button>
+    <!-- Darba laiki 3. posms (26.12.2026): klusa rindiņa visā joslas platumā — ierodoties var nepaspēt / slēgts / vēl nav atvērts (hours-dest.js czNavHours) -->
+    <div class="eta-hours" id="etaHours" hidden></div>
   </footer>
+  <div id="etaHoursSr" class="sr-only" aria-live="polite" aria-atomic="true"></div>
   <!-- 8. posms (26.12.2026): „Beigt” ar apstiprinājumu (end-confirm.js) -->
   <div id="endConfirm" class="end-confirm" role="alertdialog" aria-modal="false" aria-labelledby="endConfirmT" hidden>
     <p id="endConfirmT" class="end-confirm-t">Beigt navigāciju?</p>
@@ -357,6 +360,8 @@
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6.6 3.5 9 3l1.6 4.2-2 1.5a11 11 0 0 0 6.7 6.7l1.5-2L21 15l-.5 2.4a2 2 0 0 1-2 1.6A15.5 15.5 0 0 1 5 5.5a2 2 0 0 1 1.6-2Z" fill="currentColor"/></svg>
         <span>Zvanīt 112</span>
       </a>
+      <!-- Darba laiki 4. posms (27.12.2026): „Tikai atvērtās” — izvēle atceras ierīcē (hours-alt.js) -->
+      <button id="placesOpenOnly" class="chip open-only" type="button" aria-pressed="false">Tikai atvērtās</button>
       <p id="placeStatus" class="fine place-status"></p>
       <ul id="placeList" class="place-list"></ul>
     </div>
@@ -820,12 +825,12 @@
   <script defer src="nav.js?v=166"></script>
   <script defer src="nav-gesture.js?v=2"></script>
   <script defer src="nav-guide.js?v=11"></script>
-  <script defer src="nav-banner.js?v=6"></script>
+  <script defer src="nav-banner.js?v=8"></script>
   <script defer src="nav-arrow.js?v=9"></script>
   <script defer src="me-puck.js?v=4"></script>
   <script defer src="demo-drive.js?v=4"></script>
   <script defer src="nav-alerts.js?v=6"></script>
-  <script defer src="end-confirm.js?v=3"></script>
+  <script defer src="end-confirm.js?v=4"></script>
   <script defer src="motion.js?v=4"></script>
   <script defer src="vendor/tz-lookup-11.8.0.js"></script>
   <script defer src="data/countries.js?v=6"></script>
@@ -833,7 +838,7 @@
   <script defer src="units.js?v=1"></script>
   <script defer src="geo.js?v=3"></script>
   <script defer src="times.js?v=93"></script>
-  <script defer src="hours.js?v=5"></script>
+  <script defer src="hours.js?v=6"></script>
   <script defer src="alerts.js?v=146"></script>
   <script defer src="reports.js?v=166"></script>
   <script defer src="places.js?v=167"></script>
@@ -852,19 +857,20 @@
   <script defer src="drive-lock.js?v=2"></script>
   <script defer src="osm-local.js?v=1"></script>
   <script defer src="search-keys.js?v=1"></script>
-  <script defer src="app-gl.js?v=200"></script>
+  <script defer src="app-gl.js?v=201"></script>
   <!-- B16: app-gl.js daļas (tas pats globālais tvērums) un palaišana — tieši šajā secībā -->
   <script defer src="app-osm-gl.js?v=176"></script>
   <script defer src="speedo-auto.js?v=1"></script>
   <script defer src="app-alerts-gl.js?v=170"></script>
   <script defer src="app-reports-gl.js?v=174"></script>
   <script defer src="places-local.js?v=6"></script>
-  <script defer src="app-places-gl.js?v=175"></script>
+  <script defer src="app-places-gl.js?v=176"></script>
   <script defer src="app-start.js?v=169"></script>
   <script defer src="traffic-gl.js?v=167"></script>
   <script defer src="sign-check.js?v=4"></script>
   <script defer src="user-places.js?v=1"></script>
-  <script defer src="hours-dest.js?v=1"></script>
+  <script defer src="hours-dest.js?v=2"></script>
+  <script defer src="hours-alt.js?v=1"></script>
   <!-- B15: vēlā ielāde (lazy.js) — pēc kartes palaišanas, šajā secībā; data-init izsauc pēc faila -->
   <script type="text/x-cz-lazy" src="parking.js?v=94"></script>
   <script type="text/x-cz-lazy" src="park-gl.js?v=164"></script>

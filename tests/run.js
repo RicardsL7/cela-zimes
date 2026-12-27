@@ -881,6 +881,112 @@ test('R. Darba laika statuss (hours.js): zaļš ● / oranžs ◐ / dzeltens ◔
       for (const k of ['Var nepaspēt: ieradīsies {*}, slēdzas {*}', 'Ieradīsies {*}, bet slēdzas {*}', 'Ieradīsies {*} — slēgts', 'Ieradīsies {*}, atver {*}', 'vietējais laiks', 'darba laiks pārbaudīts {*}', 'Braukt tik un tā'])
         ok(d[k] && (k.split('{*}').length === d[k].split('{*}').length || d[k].includes('{1}')), f + ': ' + k); }
   });
+  test('Darba laiki 3. posms: navigācijā — klusa rindiņa (bez ierašanās minūtes), histerēze 2 min / 5 min / pēc pārrēķina; ierodoties „Slēdzas pēc …”', () => {
+    const actx = HE.hoursEvalContext(); vm.runInContext("hoursDeviceZone = () => 'Europe/Riga';", actx);
+    const G3 = n => vm.runInContext(n, actx), arr = G3('hoursArrival'), nl = G3('hoursNavLabel'), step = G3('hoursNavStep'), note = G3('hoursArriveNote');
+    const RG = { lat: 56.95, lng: 24.1 }, T = s => Date.parse(s), D = '2027-01-13T', Z = '+02:00', W = 'Mo-Su 08:00-21:00', M = 60000;
+    const L = (oh, now, eta, p = RG) => { const l = nl(arr(oh, p, T(now), T(eta))); return l ? l.kind + ' | ' + l.text + (l.local ? ' | local' : '') : null; };
+    eq(L(W, D + '20:40' + Z, D + '20:55' + Z), 'tight | Var nepaspēt — slēdzas 21:00');
+    eq(L(W, D + '19:00' + Z, D + '21:40' + Z), 'closed | Slēgts no 21:00');
+    eq(L(W, D + '21:30' + Z, D + '21:50' + Z), 'closed | Ierodoties būs slēgts');
+    eq(L(W, D + '07:00' + Z, D + '07:40' + Z), 'opens | Vēl slēgts — atver 08:00');
+    eq(L(W, D + '12:00' + Z, D + '12:40' + Z), null);
+    eq(L('Mo-Sa 08:00-20:00', D + '20:40' + Z, D + '21:40' + Z, { lat: 52.52, lng: 13.405 }), 'closed | Slēgts no 20:00 | local', 'Berlīne — vietējais laiks');
+    eq(nl(arr(W, RG, T(D + '20:40' + Z), T(D + '20:52' + Z))).key, nl(arr(W, RG, T(D + '20:41' + Z), T(D + '20:56' + Z))).key, 'atslēgā nav ierašanās minūtes');
+    // Histerēze: navigācijas sākumā — uzreiz; ETA ±2 min — nepārrēķina; maiņa < 5 min pēc iepriekšējās — gaida; pēc pārrēķina 1 min — nekā
+    const t0 = T(D + '20:30' + Z), ev = eta => nl(arr(W, RG, t0, eta));
+    let r = step(null, ev, t0, T(D + '20:40' + Z), Infinity);
+    ok(r.changed && r.mem.shown === null, 'sākums: atvērts ierodoties — nekā (bet stāvoklis zināms)');
+    let calls = 0; const evc = eta => { calls++; return ev(eta); };
+    r = step(r.mem, evc, t0 + M, T(D + '20:41:30' + Z), Infinity);
+    ok(!r.changed && calls === 0, 'ETA pārbīdījās ≤ 2 min — nevērtē vispār');
+    r = step(r.mem, evc, t0 + 2 * M, T(D + '20:50' + Z), Infinity);
+    ok(!r.changed && r.mem.pending && calls === 1, 'kategorija mainītos (var nepaspēt), bet iepriekšējā turas < 5 min — gaida');
+    r = step(r.mem, evc, t0 + 3 * M, T(D + '20:50' + Z), Infinity);
+    ok(!r.changed && calls === 1, 'tas pats ETA, gaidīšana vēl nav beigusies — nevērtē');
+    r = step(r.mem, evc, t0 + 5 * M, T(D + '20:50' + Z), Infinity);
+    ok(r.changed && r.mem.shown.kind === 'tight' && calls === 2, 'pēc 5 min — maiņa uz „var nepaspēt”');
+    const before = r.mem;
+    r = step(r.mem, evc, t0 + 11 * M, T(D + '21:20' + Z), 0.5 * M);
+    ok(!r.changed && r.mem.key === before.key, 'tūlīt pēc pārrēķina (30 s) — nemaina');
+    r = step(r.mem, evc, t0 + 12 * M, T(D + '21:20' + Z), 1.5 * M);
+    ok(r.changed && r.mem.shown.kind === 'closed', 'pēc minūtes — slēgts');
+    r = step(r.mem, evc, t0 + 13 * M, T(D + '20:52' + Z), Infinity);
+    ok(!r.changed && r.mem.pending, 'svārstība atpakaļ < 5 min — rindiņa nelēkā');
+    r = step(r.mem, evc, t0 + 14 * M, T(D + '21:20' + Z), Infinity);
+    ok(!r.changed && !r.mem.pending, 'atpakaļ tajā pašā kategorijā — gaidīšana atcelta');
+    // Svārstības ar troksni: ETA ±3 min ap slēgšanu 60 min laikā — ne vairāk kā 60 / 5 = 12 maiņas, īstenībā daudz mazāk
+    let m = null, changes = 0; for (let i = 0; i <= 60; i++) { const now = t0 + i * M, rr = step(m, eta => nl(arr(W, RG, now, eta)), now, T(D + '20:58' + Z) + (i % 2 ? 3 : -3) * M, Infinity); m = rr.mem; if (rr.changed) changes++; }
+    ok(changes <= 13, 'trokšņains ETA — rindiņa nemirgo: ' + changes);
+    // Otrā pārskata kārta: „slēgts” paliek „slēgts” (pēc slēgšanas teksts mainītos — rindiņa ne), pārrēķina vecums ar to pašu pulksteni
+    let mc = step(null, eta => nl(arr(W, RG, T(D + '20:30' + Z), eta)), T(D + '20:30' + Z), T(D + '21:40' + Z), Infinity).mem;
+    eq(mc.shown.text, 'Slēgts no 21:00');
+    const rc = step(mc, eta => nl(arr(W, RG, T(D + '21:10' + Z), eta)), T(D + '21:10' + Z), T(D + '21:45' + Z), Infinity);
+    ok(!rc.changed && rc.mem.shown.text === 'Slēgts no 21:00', 'pēc 21:00 — „Ierodoties būs slēgts” tā pati kategorija, nemaina');
+    ok(step(mc, eta => nl(arr(W, RG, T(D + '20:40' + Z), eta)), T(D + '20:40' + Z), T(D + '20:55' + Z), -5).changed, 'negatīvs vecums (cits pulkstenis) netiek uzskatīts par „tikko pārrēķināts” — maiņa notiek');
+    // Ierodoties
+    const N = (oh, at, p = RG) => { const x = note(oh, p, T(at)); return x ? x.kind + ' | ' + x.text : null; };
+    eq(N(W, D + '20:45' + Z), 'closing | Slēdzas pēc 15 min (21:00)');
+    eq(N(W, D + '20:20' + Z), null, '40 min — nekā');
+    eq(N(W, D + '21:10' + Z), 'closed | Slēgts no 21:00', 'slēdza pirms 10 min (ceļā bija „var nepaspēt”)');
+    eq(N(W, D + '21:20' + Z), null, 'slēdza pirms 20 min — nekā (to rādīja ceļā)');
+    eq(N('Mo-Su 09:00-12:00,13:00-18:00', D + '12:10' + Z), 'opening | Atver pēc 50 min', 'pusdienu pārtraukums — nevis „Slēgts no 12:00”');
+    eq(N('Mo-Su 08:00-24:00', D + '23:50' + Z), 'closing | Slēdzas pēc 10 min (24:00)');
+    eq(N('unknown', D + '20:45' + Z), null);
+    eq(N(W, D + '20:45' + Z, Object.assign({ chk: '2020-01-01' }, RG)), null, 'veci dati — nekā');
+    const dict = f => new Function(fs.readFileSync(path.join(__dirname, '..', f), 'utf8').replace(/^[\s\S]*?=\s*\{/, 'return {').replace(/;\s*$/, ''))();
+    for (const f of ['i18n-en.js', 'i18n-ru.js']) { const d = dict(f);
+      for (const k of ['Var nepaspēt — slēdzas {*}', 'Slēgts no {*}', 'Ierodoties būs slēgts', 'Vēl slēgts — atver {*}', 'Slēdzas pēc {*} min ({*})', 'vietējais laiks', 'darba laiks pārbaudīts {*}']) ok(d[k] && k.split('{*}').length === d[k].split('{*}').length, f + ': ' + k); }
+    const app = fs.readFileSync(path.join(__dirname, '..', 'app-gl.js'), 'utf8'), html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    ok(app.includes("if (typeof czNavHours === 'function') czNavHours(p.timeLeft);") && app.includes("typeof czArriveHours === 'function' ? czArriveHours() : null") && app.includes("if (typeof czEtaHoursSync === 'function') czEtaHoursSync();"), 'navigācija, ierašanās un „Centrēt” saslēgti');
+    ok(html.indexOf('<div class="eta-hours" id="etaHours" hidden></div>') > html.indexOf('id="endNav"') && html.indexOf('<div class="eta-hours" id="etaHours" hidden></div>') < html.indexOf('</footer>') && html.includes('<div id="etaHoursSr" class="sr-only" aria-live="polite" aria-atomic="true"></div>'), 'rindiņa joslā (visā platumā); ekrāna lasītājam atsevišķi');
+  });
+  test('„Beigt?” vieta — pārrēķina arī pēc spidometra / brīdinājuma pārejas beigām (CI 27.12: mērīts pārejas vidū)', () => {
+    const src = fs.readFileSync(path.join(__dirname, '..', 'end-confirm.js'), 'utf8');
+    ok(src.includes("for (const id of ['limitBadge', 'nextSign'])") && src.includes("el.addEventListener('transitionend', () => { if (!box.hidden) czEndPlaceBox(box); })"), 'transitionend → czEndPlaceBox');
+  });
+  test('Darba laiki: EN 12 h lokālē — tas pats formāts kā ierašanās laikam (czClock), visos posmos; LV / RU / en-GB — 24 h', () => {
+    const mk = loc => { const c = HE.hoursEvalContext(); vm.runInContext(`hoursDeviceZone = () => 'Europe/Riga'; czLoc = () => ${JSON.stringify(loc)};`, c); return c; };
+    const clock = (loc, h, m) => new Date(Date.UTC(2000, 0, 1, h, m)).toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });   // = units.js czClock
+    const RG = { lat: 56.95, lng: 24.1 }, T = s => Date.parse(s), D = '2027-01-13T', Z = '+02:00', W = 'Mo-Su 08:00-21:00';
+    const us = mk('en-US'), G = n => vm.runInContext(n, us);
+    const p9 = clock('en-US', 21, 0), p940 = clock('en-US', 21, 40), a8 = clock('en-US', 8, 0);
+    ok(/PM/.test(p9), 'en-US — 12 h: ' + p9);
+    eq(G('hoursLabel')(G('hoursAt')(W, { lat: 56.95, lng: 24.1, cc: 'LV', at: T(D + '12:00' + Z) }), T(D + '12:00' + Z)).text, `Atvērts līdz ${p9}`, '1. posms — saraksts');
+    eq(G('hoursArrivalLabel')(G('hoursArrival')(W, RG, T(D + '19:00' + Z), T(D + '21:40' + Z))).text, `Ieradīsies ${p940}, bet slēdzas ${p9}`, '2. posms — kartīte');
+    eq(G('hoursNavLabel')(G('hoursArrival')(W, RG, T(D + '20:40' + Z), T(D + '20:55' + Z))).text, `Var nepaspēt — slēdzas ${p9}`, '3. posms — navigācija');
+    eq(G('hoursArriveNote')(W, RG, T(D + '20:45' + Z)).text, `Slēdzas pēc 15 min (${p9})`, '3. posms — ierodoties');
+    eq(G('hoursOpenAt')('Mo-Su 08:00-23:00', RG, T(D + '20:50' + Z)).text, `Atvērts līdz ${clock('en-US', 23, 0)}`, '4. posms — alternatīvas');
+    eq(G('hoursArrivalLabel')(G('hoursArrival')(W, RG, T(D + '07:00' + Z), T(D + '07:40' + Z))).text, `Ieradīsies ${clock('en-US', 7, 40)}, atver ${a8}`);
+    eq(G('hoursClockFmt')('24:00'), clock('en-US', 0, 0), 'pusnakts 12 h formātā');
+    for (const loc of ['lv-LV', 'ru-RU', 'en-GB']) eq(vm.runInContext('hoursClockFmt', mk(loc))('21:00'), '21:00', loc + ' — 24 h');
+    eq(vm.runInContext('hoursClockFmt', mk('en-GB'))('24:00'), '24:00', '24 h lokālē „līdz 24:00” paliek');
+  });
+  test('Darba laiki 4. posms: „Tikai atvērtās” filtrs un „Atrast atvērtu tuvumā” — atvērts ierodoties (≥ 15 min), līdz 5, tuvākās pēc laika', () => {
+    const actx = HE.hoursEvalContext(); vm.runInContext("hoursDeviceZone = () => 'Europe/Riga';", actx);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'hours-alt.js'), 'utf8').replace(/\nif \(typeof module[\s\S]*$/, '\n'), actx);
+    const G4 = n => vm.runInContext(n, actx), oa = G4('hoursOpenAt'), pick = G4('czAltPick'), filt = G4('czOpenFilter');
+    const RG = { lat: 56.95, lng: 24.1 }, T = s => Date.parse(s), D = '2027-01-13T', Z = '+02:00';
+    const O = (oh, at, p = RG) => { const r = oa(oh, p, T(at)); return r ? r.eta + ' | ' + r.text : null; };
+    eq(O('Mo-Su 08:00-23:00', D + '20:50' + Z), '20:50 | Atvērts līdz 23:00');
+    eq(O('Mo-Su 08:00-21:00', D + '20:50' + Z), null, '10 min līdz slēgšanai — nav „droši atvērts”');
+    eq(O('Mo-Su 08:00-21:00', D + '20:44' + Z), '20:44 | Atvērts līdz 21:00', 'tieši 16 min');
+    eq(O('24/7', D + '20:50:40' + Z), '20:50 | Atvērts visu diennakti');
+    eq(O('Mo-Su 08:00-23:00', D + '20:50' + Z, Object.assign({ chk: '2020-01-01' }, RG)), null, 'veci dati — nē');
+    for (const oh of ['unknown', 'Mo-Su 08:00-23:00 "x"', '']) eq(O(oh, D + '20:50' + Z), null, oh);
+    const now = T(D + '20:40' + Z), P = (name, oh) => ({ name, oh, lat: 56.95, lng: 24.1 });
+    const cands = [P('A', 'Mo-Su 08:00-23:00'), P('B', 'Mo-Su 08:00-21:00'), P('C', '24/7'), P('D', ''), P('E', 'Mo-Su 08:00-23:00'), P('F', '24/7'), P('G', '24/7'), P('H', '24/7')];
+    const got = pick(cands, [900, 300, 1200, 60, 120, null, 400, 500], now);
+    eq(got.map(p => p.name + ' ' + p.arrSt.eta).join(), 'E 20:42,G 20:46,H 20:48,A 20:55,C 21:00', 'B (var nepaspēt) un D (nezināms) prom, F bez ceļa prom, līdz 5, pēc laika');
+    eq(JSON.stringify(filt([{ state: 'open' }, null, { state: 'closed' }, { state: 'closing' }, { state: 'opening' }, null], false)), JSON.stringify({ show: [0, 3], unknown: 2 }));
+    eq(JSON.stringify(filt([{ state: 'open' }, null, { state: 'closed' }], true)), JSON.stringify({ show: [0, 1], unknown: 0 }), '„rādīt” — nezināmās beigās, slēgtās nekad');
+    eq(JSON.stringify(filt([{ state: 'open', stale: true }, { state: 'closed', stale: true }], false)), JSON.stringify({ show: [], unknown: 2 }), 'veci dati — kā nezināmi');
+    ok(['crisis', 'medical', 'parking', 'park'].every(k => G4('CZ_OPEN_NOFILTER').has(k)) && !G4('CZ_OPEN_NOFILTER').has('fuel'), 'palīdzībai, medicīnai, stāvvietām, parkiem — filtra nav');
+    const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), pl = fs.readFileSync(path.join(__dirname, '..', 'app-places-gl.js'), 'utf8');
+    ok(html.includes('<button id="placesOpenOnly" class="chip open-only" type="button" aria-pressed="false">Tikai atvērtās</button>') && html.indexOf('src="hours-alt.js') > html.indexOf('src="hours-dest.js'), 'filtra poga un ielāde');
+    ok(pl.includes('czOpenFilter(sts, czOpenShowUnknown)') && pl.includes('typeof hoursLib === \'function\' && hoursLib()'), 'filtrs tikai, kad bibliotēka ielādēta (citādi rāda visas)');
+    ok(fs.readFileSync(path.join(__dirname, '..', 'hours-dest.js'), 'utf8').includes("if (!a.stale && typeof czAltButton === 'function') czAltButton(card);"), 'poga kartītes brīdinājumā');
+  });
   test('Darba laiki 2. posms: galamērķa darba laiks — Nominatim extratags (tas pats pieprasījums), Overpass tikai pēc ID, kartīte un saraksts saslēgti', () => {
     const H = require(path.join(__dirname, '..', 'hours-dest.js'));
     const J = x => JSON.stringify(x);
@@ -8514,7 +8620,7 @@ test('Gala pārskats (26.12.2026), PR 1: ainavas josla, „Esi klāt!”, paziņ
   ok(css.includes('@media (max-width: 380px), (max-height: 620px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px) {\n  .ns-text { grid-template-columns: minmax(0, 1fr); }'), 'ainavā uz zema ekrāna — attālums zem nosaukuma');
   const nb = css.slice(css.indexOf('.nav-banner {'), css.indexOf('}', css.indexOf('.nav-banner {')));
   ok(!nb.includes('backdrop-filter') && !css.includes('blur(8px)'), 'manevra kartītei nav backdrop-filter (pārrēķins katrā kadrā)');
-  ok(css.includes('html.navigating .pk-toast { top: calc(var(--nav-ban-b, 74px) + 8px); }'), 'navigācijā paziņojums zem kartītes');
+  ok(css.includes('html.navigating .pk-toast { top: calc(var(--nav-ban-real, var(--nav-ban-b, 74px)) + 8px); }') && fs.readFileSync(path.join(__dirname, '..', 'nav-banner.js'), 'utf8').includes("setProperty('--nav-ban-real', b + 'px')"), 'navigācijā paziņojums zem kartītes (īstā apakšmala, ne sānu pogu ierobežotā)');
   ok(rd('nav-banner.js').includes("  if (nbMem.key === 'arrive') return;   // gala pārskats"), '„Esi klāt!” nepārraksta ar attālumu');
   ok(rd('motion.js').includes("getComputedStyle(el).visibility === 'hidden') return null;"), 'paslēpts spidometrs neslīd');
   // RU attālumi

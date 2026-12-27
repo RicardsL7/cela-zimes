@@ -1398,6 +1398,7 @@ function startNav() {
   syncRecenter();
   setBusy('prep', null);
   resetNavProgress();
+  if (typeof czNavHoursReset === 'function') czNavHoursReset();
   navAlertsUnlock();                 // skaņa (radars / pārbrauktuve) — atļauta tikai pēc pieskāriena
   navAlertsReset();
   navBannerFlash('start');           // 05.12.2026: pirmais virziens dažas sekundes, tad logs pazūd līdz ~30 s pirms pagrieziena
@@ -1428,6 +1429,7 @@ function endNav() {
   $('routeCard').hidden = true;
   $('statusBox').hidden = false;
   $('etaBox').hidden = true;
+  if (typeof czNavHoursReset === 'function') czNavHoursReset();
   $('endNav').hidden = true;
   syncBottombar();
   $('searchInput').value = '';
@@ -1462,6 +1464,7 @@ function syncRecenter() {
   if (ov) ov.hidden = !moved;
   $('streetBox').hidden = !nav || moved;
   $('etaBox').hidden = !nav || moved;
+  if (typeof czEtaHoursSync === 'function') czEtaHoursSync();   // darba laika rindiņa — kopā ar ierašanās laiku (hours-dest.js)
   // v123: bez navigācijas — poga „Centrēt” apakšā, kad karte aizvilkta prom (poga „Es” vairs nav)
   const pill = document.getElementById('recenterPill');
   if (pill) pill.hidden = nav || state.follow || !state.me || document.documentElement.classList.contains('previewing');
@@ -1484,7 +1487,8 @@ function updateNav() {
     if (state.nav.arrived) return;   // 2. posms: vienreiz — kartīte nemirgo; „Beigt” pēc 6 s, arī ja GPS turpina ziņot
     state.nav.arrived = true;
     setTurnArrow(null);
-    nbArrive($('navBanner'), 'Esi klāt!', state.nav.dest ? state.nav.dest.name : 'Galamērķis sasniegts');   // nav-banner.js
+    if (typeof czNavHoursReset === 'function') czNavHoursReset();   // ceļā rindiņa prom — ierodoties tikai „Slēdzas pēc …” (hours-dest.js)
+    nbArrive($('navBanner'), 'Esi klāt!', state.nav.dest ? state.nav.dest.name : 'Galamērķis sasniegts', typeof czArriveHours === 'function' ? czArriveHours() : null);   // nav-banner.js
     stopSimulation();
     if (typeof reportNavArrived === 'function') reportNavArrived();   // A4: jautājums pēc brauciena
     clearTimeout(updateNav._end);
@@ -1497,6 +1501,7 @@ function updateNav() {
   const nbT = x => (typeof czT === 'function' ? czT(x) : x).replace(/ /g, '\u00a0');
   $('etaMeta').textContent = `${nbT(navTime(p.timeLeft))}\u00a0· ${nbT(navDist(p.remaining))}`;
   $('recenterMeta').textContent = $('etaMeta').textContent;
+  if (typeof czNavHours === 'function') czNavHours(p.timeLeft);   // darba laiks ierodoties — klusa rindiņa, tikai kategorijas maiņā (hours-dest.js)
   const street = navStreetName(p.cur);
   state.nav.street = street;   // tablete klusumā (nav-guide.js navRenderCard → nbPill)
   $('streetName').textContent = street; $('streetBox').classList.toggle('street-empty', !street);

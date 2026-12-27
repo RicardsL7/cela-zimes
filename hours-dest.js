@@ -37,7 +37,7 @@ async function czOhLocal(it, rows) {
   if (!idx.sets[cat].has(key)) return null;
   const f = await placesLocalFile(cat, key);
   const el = f && (f.elements || []).find(e => e && String(e.type || '')[0] && String(e.type)[0].toUpperCase() + e.id === it.osm);
-  return el ? czOhFromTags(el.tags) : null;
+  return el ? Object.assign(czOhFromTags(el.tags), { cat }) : null;   // kategorija — „Atrast atvērtu tuvumā” (hours-alt.js)
 }
 // Pievieno darba laiku meklēšanas rezultātiem no nakts datiem (ne vairāk kā 7 vietām, paralēli; tas pats fails — vienreiz, places-local.js
 // placesLocalFile). Stāvvietas izlaiž: darba laiks tām gandrīz nekad nav (0,4 %), bet faili ir lielākie. → vai kaut kas mainījās
@@ -47,7 +47,7 @@ async function czOhFillResults(items, rows) {
   const cat = it => it.local ? it.cat : ((Array.isArray(rows) ? rows.find(x => x[4] === it.osm) : null) || [])[1];
   const got = await Promise.all(want.map(it => CZ_OH_SKIP_CAT.has(cat(it)) ? null : czOhLocal(it, rows).catch(() => null)));
   let changed = false;
-  want.forEach((it, i) => { if (got[i]) { it.oh = got[i].oh; it.chk = got[i].chk; changed = changed || !!got[i].oh; } });
+  want.forEach((it, i) => { if (got[i]) { it.oh = got[i].oh; it.chk = got[i].chk; if (!it.cat) it.cat = got[i].cat; changed = changed || !!got[i].oh; } });
   return changed;
 }
 
@@ -75,7 +75,7 @@ async function czOhDest(dest, rows) {
     got = await czOhOverpass(dest.osm);
   }
   if (!got || czOhKnown(dest)) return;
-  dest.oh = got.oh; dest.chk = got.chk;
+  dest.oh = got.oh; dest.chk = got.chk; if (!dest.cat && got.cat) dest.cat = got.cat;
   if (got.oh && typeof state !== 'undefined' && state.nav && state.nav.dest === dest && state.nav.routeFor === dest && !state.nav.active && state.nav.route) czRouteHours(state.nav.route);
 }
 
@@ -153,9 +153,66 @@ function czRouteHours(route, quiet) {
     extra.forEach((x, i) => { if (i) sub.append(' · '); const sp = document.createElement('span'); sp.textContent = x; sub.appendChild(sp); });
     card.appendChild(sub);
   }
+  if (!a.stale && typeof czAltButton === 'function') czAltButton(card);   // „Atrast atvērtu tuvumā” (hours-alt.js, 4. posms)
   box.appendChild(card);
 }
 
+// ---------- 3. posms (26.12.2026): navigācijas laikā (klusa rindiņa pie ierašanās laika) un ierodoties ----------
+// Braucot: nekādu logu, skaņu vai pieskārienu (V5). Rindiņa mainās tikai kategorijas maiņā (hours.js hoursNavStep — histerēze);
+// ekrāna lasītājam paziņo tikai stāvot (< 5 km/h), braucot — nē (tekstu var izlasīt joslā).
+let czOhNavMem = null, czOhNavSay = '';
+// Rindiņa redzama tikai kopā ar ierašanās laiku (karte pabīdīta → „Centrēt”, rindiņa paslēpta) — klase html.eta-hours-on paceļ spidometru
+function czEtaHoursSync() {
+  const el = typeof $ === 'function' ? $('etaHours') : null, box = el && $('etaBox');
+  const on = !!el && !el.hidden && !!box && !box.hidden;
+  if (typeof document !== 'undefined' && document.documentElement) document.documentElement.classList.toggle('eta-hours-on', on);
+}
+function czNavHoursReset() {
+  czOhNavMem = null; czOhNavSay = '';
+  const el = typeof $ === 'function' ? $('etaHours') : null, sr = typeof $ === 'function' ? $('etaHoursSr') : null;
+  if (el) { el.hidden = true; el.textContent = ''; }
+  if (sr) sr.textContent = '';
+  czEtaHoursSync();
+}
+// Ekrāna lasītājam — tikai stāvot (ātrums zināms un < 5 km/h); braucot sakrāj un pasaka, kad apstājas. Katra daļa tulkota atsevišķi.
+const czOhT = x => (typeof czT === 'function' ? czT(x) : x);
+function czNavHoursSay() {
+  const sr = $('etaHoursSr'), me = state.me;
+  if (!sr || !czOhNavSay || !me || !Number.isFinite(me.speedKmh) || me.speedKmh >= 5) return;
+  sr.textContent = czOhNavSay; czOhNavSay = '';
+}
+// timeLeftSec — atlikušais laiks (app-gl.js updateNav, ar sastrēgumiem kā kartītē)
+function czNavHours(timeLeftSec) {
+  const el = typeof $ === 'function' ? $('etaHours') : null, dest = typeof state !== 'undefined' && state.nav ? state.nav.dest : null;
+  if (!el || !dest || !dest.oh || !state.nav.active || state.nav.arrived || typeof hoursNavStep !== 'function' || !Number.isFinite(+timeLeftSec)) return;
+  if (typeof hoursLib === 'function' && !hoursLib()) return;          // bibliotēka vēl ielādējas — nākamajā punktā
+  const now = czOhNow(), rr = state.nav.lastReroute ? Date.now() - state.nav.lastReroute : Infinity;   // vecums — tas pats pulkstenis (arī ar ?cz_now=)
+  const evalAt = eta => hoursNavLabel(hoursArrival(dest.oh, dest, now, eta));
+  const step = hoursNavStep(czOhNavMem, evalAt, now, now + timeLeftSec * 1000, rr);
+  czOhNavMem = step.mem;
+  if (step.changed) {
+    const l = step.mem.shown, sr = $('etaHoursSr');
+    el.textContent = '';
+    el.hidden = !l;
+    if (!l) { czOhNavSay = ''; if (sr) sr.textContent = ''; }
+    else {
+      el.className = 'eta-hours st-' + (l.kind === 'tight' ? 'closing' : 'closed') + (l.stale ? ' st-stale' : '');
+      if (!l.stale) el.insertAdjacentHTML('beforeend', '<svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5"/>'
+        + (l.kind === 'tight' ? '<path d="M6 1a5 5 0 0 1 0 10Z"/>' : '') + '</svg>');
+      // Redzamajā rindā tikai galvenais (viena rinda, šaurā joslā); „vietējais laiks” un vecie dati — ekrāna lasītājam
+      const t = document.createElement('span'); t.textContent = l.text; el.appendChild(t);
+      czOhNavSay = [czOhT(l.text), l.local ? czOhT('vietējais laiks') : '', l.stale && l.checked ? czOhT(`darba laiks pārbaudīts ${l.checked}`) : ''].filter(Boolean).join(' · ');
+    }
+    czEtaHoursSync();
+  }
+  czNavHoursSay();
+}
+// Ierodoties: piezīme „Esi klāt!” kartītē (nav-banner.js nbArrive) — { kind, text } vai null
+function czArriveHours() {
+  const dest = typeof state !== 'undefined' && state.nav ? state.nav.dest : null;
+  return dest && dest.oh && typeof hoursArriveNote === 'function' ? hoursArriveNote(dest.oh, dest, czOhNow()) : null;
+}
+
 if (typeof module !== 'undefined') {
-  module.exports = { czOhId, czOhFromTags, czOhOverpassQuery, czOhKnown, czOhLocal, czOhFillResults, czOhOverpass, czOhDest, CZ_OH_DAY, CZ_OH_OLD };
+  module.exports = { czNavHours, czNavHoursReset, czEtaHoursSync, czArriveHours, czOhId, czOhFromTags, czOhOverpassQuery, czOhKnown, czOhLocal, czOhFillResults, czOhOverpass, czOhDest, CZ_OH_DAY, CZ_OH_OLD };
 }

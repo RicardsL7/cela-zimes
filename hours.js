@@ -198,10 +198,23 @@ const hoursDayNo = w => Math.round(Date.UTC(w.y, w.mo - 1, w.d) / 864e5);
 const hoursDm = w => String(w.d).padStart(2, '0') + '.' + String(w.mo).padStart(2, '0') + '.';
 // Kad (vietas laikā): { k: 'today' | 'tomorrow' | 'day' | 'date', hm, dow, dm }. „Līdz” pusnaktij — iepriekšējās dienas 24:00
 // („līdz 24:00”, „līdz piektdien 24:00”); atver pusnaktī — „rīt 00:00”. Nedēļas diena tikai 2–6 dienu attālumā, tālāk — datums.
+// Pulksteņa formāts kā ierašanās laikam (units.js czClock — lietotnes valoda + ierīces reģions): 12 h lokālē (en-US) „09:00 PM”,
+// citādi „21:00” / „24:00” bez izmaiņām. Laiks jau ir vietas joslā — formatē kā UTC sienas pulksteni.
+function hoursH12() {
+  const L = typeof czLoc === 'function' ? czLoc() : undefined;
+  if (!L) return false;
+  try { return new Intl.DateTimeFormat(L, { hour: 'numeric' }).resolvedOptions().hour12 === true; } catch { return false; }
+}
+function hoursClockFmt(hm) {
+  if (!hoursH12()) return hm;
+  const [h, m] = String(hm).split(':').map(Number);
+  try { return new Date(Date.UTC(2000, 0, 1, h % 24, m)).toLocaleTimeString(czLoc(), { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }); } catch { return hm; }
+}
 function hoursWhen(t, atMs, zone, until) {
   const a = hoursWall(atMs, zone);
   let b = hoursWall(t, zone), hm = hoursHm(b);
   if (until && b.h === 0 && b.mi === 0) { b = hoursWall(t - 36e5, zone); hm = '24:00'; }
+  hm = hoursClockFmt(hm);
   const dd = hoursDayNo(b) - hoursDayNo(a);
   if (dd <= 0) return { k: 'today', hm };
   if (dd === 1) return { k: 'tomorrow', hm };
@@ -286,7 +299,73 @@ function hoursArrivalLabel(a) {
     sub: later ? later.text : '', local }, x);
 }
 
+// ---------- 3. posms (26.12.2026): navigācijas laikā un ierodoties ----------
+// Klusa rindiņa pie ierašanās laika (apakšējā joslā). Teksti bez ierašanās minūtes (to jau rāda josla), lai rindiņa nemainās ik minūti.
+function hoursNavLabel(a) {
+  if (!a) return null;
+  const hm = (t, until) => hoursWhen(t, t, a.zone, until).hm;
+  const text = a.kind === 'tight' ? `Var nepaspēt — slēdzas ${hm(a.close, true)}`
+    : a.kind === 'opens' ? `Vēl slēgts — atver ${hm(a.next, false)}`
+    : a.close != null ? `Slēgts no ${hm(a.close, true)}` : 'Ierodoties būs slēgts';
+  const dz = hoursDeviceZone() || a.zone;
+  // Atslēga — tas, kas rādīts: „slēgts” paliek „slēgts” (arī ja pēc slēgšanas teksts „Slēgts no 21:00” kļūtu par „Ierodoties būs slēgts”)
+  return { kind: a.kind, text, stale: a.stale, checked: a.checked, local: hoursHm(hoursWall(a.eta, dz)) !== hoursHm(hoursWall(a.eta, a.zone)),
+    key: [a.kind, a.kind === 'tight' ? a.close : a.kind === 'opens' ? a.next : '', a.stale].join('|') };
+}
+// Histerēze (plāns, 23.12.): pārrēķina tikai, ja ierašanās brīdis pārbīdījies > 2 min; rindiņa mainās tikai kategorijas maiņā,
+// ne biežāk kā reizi 5 min un ne pirmo minūti pēc maršruta pārrēķina (tad ETA vēl lēkā). Pirmā vērtība (navigācijas sākumā) — uzreiz.
+// mem — iepriekšējais stāvoklis (null navigācijas sākumā); evalAt(etaMs) → hoursNavLabel | null; rerouteAgeMs — cik sen pārrēķināts
+// maršruts (Infinity — nav). → { mem, changed }
+const HOURS_NAV_ETA_MS = 2 * 60000, HOURS_NAV_HOLD_MS = 5 * 60000, HOURS_NAV_REROUTE_MS = 60000;
+function hoursNavStep(mem, evalAt, nowMs, etaMs, rerouteAgeMs) {
+  const now = +nowMs, eta = +etaMs;
+  if (!mem) { const l = evalAt(eta); return { mem: { shown: l, key: l ? l.key : '', since: now, etaAt: eta, pending: false }, changed: true }; }
+  const m = Object.assign({}, mem);
+  const moved = m.etaAt == null || Math.abs(eta - m.etaAt) > HOURS_NAV_ETA_MS;
+  const holdOver = now - m.since >= HOURS_NAV_HOLD_MS, afterReroute = +rerouteAgeMs >= 0 && +rerouteAgeMs < HOURS_NAV_REROUTE_MS;
+  if (!moved && !(m.pending && holdOver)) return { mem: m, changed: false };
+  if (afterReroute) return { mem: m, changed: false };          // ETA pēc pārrēķina vēl nostabilizējas — vēlāk
+  const l = evalAt(eta), key = l ? l.key : '';
+  m.etaAt = eta;
+  if (key === m.key) { m.pending = false; return { mem: m, changed: false }; }
+  if (!holdOver) { m.pending = true; return { mem: m, changed: false }; }   // turas vēl < 5 min — gaida
+  Object.assign(m, { shown: l, key, since: now, pending: false });
+  return { mem: m, changed: true };
+}
+// Ierodoties („Esi klāt!”): slēdzas ≤ 30 min — „Slēdzas pēc 15 min (21:00)”; slēdza pēdējās 15 min (ceļā bija „var nepaspēt”) —
+// „Slēgts no 21:00”; drīz atver (≤ 60 min) — „Atver pēc 50 min”; citādi nekā. → { kind: 'closing' | 'closed' | 'opening', text } | null
+const HOURS_ARRIVE_JUST_MIN = 15;
+function hoursArriveNote(oh, p, nowMs) {
+  if (!oh || !p) return null;
+  const c = typeof czCountryAt === 'function' ? czCountryAt(p.lat, p.lng) : null, now = +nowMs;
+  const at = t => hoursAt(oh, { lat: p.lat, lng: p.lng, cc: c && c.code, state: p.region, checkDate: p.chk, at: t });
+  const r = at(now);
+  if (!r || r.stale) return null;
+  if (r.state === 'closing' && r.until != null)
+    return { kind: 'closing', text: `Slēdzas pēc ${Math.max(1, Math.ceil((r.until - now) / 60000))} min (${hoursWhen(r.until, r.until, r.zone, true).hm})` };
+  // Drīz atver (≤ 60 min, piem. pusdienu pārtraukums) — „Atver pēc 50 min” noderīgāk nekā „Slēgts no 12:00”
+  if (r.state === 'opening' && r.next != null) return { kind: 'opening', text: `Atver pēc ${Math.max(1, Math.ceil((r.next - now) / 60000))} min` };
+  if (r.state !== 'closed') return null;
+  const b = at(now - HOURS_ARRIVE_JUST_MIN * 60000);
+  if (b && (b.state === 'open' || b.state === 'closing') && b.until != null && b.until <= now)
+    return { kind: 'closed', text: `Slēgts no ${hoursWhen(b.until, b.until, b.zone, true).hm}` };
+  return null;
+}
+
+// ---------- 4. posms (27.12.2026): alternatīvas — atvērts ierašanās brīdī ----------
+// Droši atvērts ierodoties un vēl vismaz 15 min pēc tam (nevis „var nepaspēt”). → { state, text, eta } | null (latviski; i18n.js tulko)
+function hoursOpenAt(oh, p, etaMs) {
+  if (!oh || !p || !Number.isFinite(+etaMs)) return null;
+  const c = typeof czCountryAt === 'function' ? czCountryAt(p.lat, p.lng) : null, eta = Math.floor(+etaMs / 60000) * 60000;
+  const r = hoursAt(oh, { lat: p.lat, lng: p.lng, cc: c && c.code, state: p.region, checkDate: p.chk, at: eta });
+  if (!r || r.stale || (r.state !== 'open' && r.state !== 'closing')) return null;
+  if (r.until != null && r.until - eta <= HOURS_TIGHT_BEFORE_MIN * 60000) return null;
+  const l = hoursLabel(Object.assign({}, r, { state: 'open' }), eta);   // „Atvērts līdz 21:00”, nevis „Slēdzas pēc 16 min” (skaitītu no ierašanās)
+  const z = r.zone || hoursZone(p.lat, p.lng, c && c.code);   // 24/7 — josla no vietas (tikai ierašanās laikam)
+  return { state: 'open', text: l.text, eta: z ? hoursWhen(eta, eta, z, false).hm : null };
+}
+
 if (typeof module !== 'undefined') {
-  module.exports = { hoursAt, hoursLabel, hoursStatus, hoursArrival, hoursArrivalLabel, HOURS_TIGHT_BEFORE_MIN, HOURS_TIGHT_AFTER_MIN, hoursNow, hoursNight, hoursIsPH, hoursWall, hoursFromWall, hoursToDevice, hoursZone, hoursCheckStale, czHoursLibReady, hoursOnReady,
+  module.exports = { hoursAt, hoursLabel, hoursStatus, hoursOpenAt, hoursClockFmt, hoursArrival, hoursArrivalLabel, hoursNavLabel, hoursNavStep, hoursArriveNote, HOURS_NAV_ETA_MS, HOURS_NAV_HOLD_MS, HOURS_NAV_REROUTE_MS, HOURS_TIGHT_BEFORE_MIN, HOURS_TIGHT_AFTER_MIN, hoursNow, hoursNight, hoursIsPH, hoursWall, hoursFromWall, hoursToDevice, hoursZone, hoursCheckStale, czHoursLibReady, hoursOnReady,
     HOURS_PH_CC, HOURS_PH_REGIONAL, HOURS_CLOSING_MIN, HOURS_OPENING_MIN };
 }

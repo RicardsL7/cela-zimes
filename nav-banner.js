@@ -89,9 +89,23 @@ function nbEnsure(banner) {
   banner._nb = { icon: q('navIcon'), dist: q('navDist'), main: q('navInstr'), then, thenIco: then && then.querySelector('.nav-then-i'), thenT: then && then.querySelector('.nav-then-t'), lanes, sr };
   return banner._nb;
 }
+// Ierašanās piezīmes rinda (darba laiks) — tikai „Esi klāt!” stāvoklī
+function nbNote(banner) {
+  if (banner && banner._nbNote) return banner._nbNote;
+  let n = document.getElementById('navNote');
+  if (!n) {
+    n = document.createElement('div'); n.id = 'navNote'; n.className = 'nav-note st-closing'; n.hidden = true;
+    const ins = document.getElementById('navInstr');
+    if (ins && typeof ins.after === 'function') ins.after(n); else if (banner && typeof banner.appendChild === 'function') banner.appendChild(n);
+  }
+  if (banner) banner._nbNote = n;
+  return n;
+}
 function nbRender(banner, ban, phase) {
   if (!banner) return;
   const e = nbEnsure(banner), m = nbModel(ban, phase), T = nbT;
+  const note = banner._nbNote;
+  if (note && !note.hidden) note.hidden = true;
   const ik = m.kind + ':' + (m.exit || '');
   if (nbMem.icon !== ik) { nbMem.icon = ik; e.icon.innerHTML = nbIcon(m.kind, m.exit); }
   // salīdzina ar jau tulkoto tekstu (i18n.js tulko DOM) — EN/RU nepārraksta ik kadru
@@ -144,6 +158,8 @@ function nbT(x) { return x && typeof czT === 'function' ? czT(x) : x; }
 function nbHeight(banner) {
   // offsetTop + offsetHeight — bez transform (kartīte var būt slīdēšanas / izgaišanas animācijā)
   let b = Math.round(banner.offsetHeight ? banner.offsetTop + banner.offsetHeight : banner.getBoundingClientRect().bottom);
+  // Īstā apakšmala (bez sānu pogu ierobežojuma) — paziņojumam (CI 27.12: ainavā 667 × 375 ierobežotā vērtība bija virs kartītes apakšas)
+  if (b > 0 && nbMem.real !== b) { nbMem.real = b; document.documentElement.style.setProperty('--nav-ban-real', b + 'px'); }
   const fab = document.querySelector && document.querySelector('.fab-stack'), bar = document.getElementById('bottombar');
   if (fab && bar && !bar.hidden) {
     const room = Math.round(bar.getBoundingClientRect().top - fab.getBoundingClientRect().height - 20);
@@ -165,9 +181,12 @@ function nbReset() {
   Object.assign(nbMem, { key: null, icon: null, lanes: null, then: null, shape: null, bottom: 0 });
   const l = typeof document !== 'undefined' && document.getElementById && document.getElementById('navLanes');
   if (l) { l.hidden = true; l.innerHTML = ''; }
+  const n = typeof document !== 'undefined' && document.getElementById && document.getElementById('navNote');
+  if (n) n.hidden = true;   // ierašanās piezīme — tikai „Esi klāt!” stāvoklī
 }
 // Ierašanās (app-gl.js updateNav): „Esi klāt!” + galamērķis; joslas un „Pēc tam” prom
-function nbArrive(banner, title, sub) {
+// note — darba laiks ierodoties ({ kind: 'closing' | 'closed', text }, hours-dest.js czArriveHours) vai null — atsevišķā rindā, tulkojama
+function nbArrive(banner, title, sub, note) {
   if (!banner || nbMem.key === 'arrive') return;   // vienreiz (ekrāna lasītājs nelasa atkal un atkal)
   const e = nbEnsure(banner);
   if (typeof navBannerVisible === 'function') navBannerVisible(banner, true);   // kartīte var būt bijusi paslēpta (tablete) — „Esi klāt!” redzams
@@ -178,7 +197,9 @@ function nbArrive(banner, title, sub) {
   if (e.then) e.then.hidden = true;
   e.lanes.hidden = true; nbMem.lanes = '';
   banner.classList.remove('nav-pulse', 'nav-has-lanes');
-  e.sr.textContent = nbT(title) + ' ' + nbT(sub);
+  const n = nbNote(banner), nt = note && note.text ? note.text : '';
+  n.textContent = nt; n.hidden = !nt; n.className = 'nav-note st-' + (note && (note.kind === 'closed' || note.kind === 'opening') ? note.kind : 'closing');
+  e.sr.textContent = nbT(title) + ' ' + nbT(sub) + (nt ? '. ' + nbT(nt) : '');
   nbMem.key = 'arrive'; nbMem.shape = null;
   nbHeight(banner);
 }

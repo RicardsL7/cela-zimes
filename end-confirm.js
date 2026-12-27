@@ -65,6 +65,9 @@ function czEndAskInit() {
   addEventListener('resize', () => { if (!box.hidden) czEndPlaceBox(box); });   // pagriešana — jaunā vieta
   // Gala pārskats: kamēr atvērta — brīdinājums parādās / spidometrs paceļas (html klase un --ns-b) → jaunā vieta
   new MutationObserver(() => { if (!box.hidden) czEndPlaceBox(box); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
+  // Pamatcēlonis CI kļūmei (27.12): klase mainās uzreiz, bet spidometrs / brīdinājums pārvietojas ar CSS pāreju — vieta tika mērīta pārejas
+  // vidū un pēc tās vairs netika pārrēķināta. Pāreja beidzas → vēlreiz.
+  for (const id of ['limitBadge', 'nextSign']) { const el = document.getElementById(id); if (el) el.addEventListener('transitionend', () => { if (!box.hidden) czEndPlaceBox(box); }); }
   box.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); czEndAskClose(true); } });
   // Navigācija beigusies citādi (ierašanās, Braucieni, demo) — jautājums pazūd
   new MutationObserver(() => { if (!document.documentElement.classList.contains('navigating')) czEndAskClose(false); })

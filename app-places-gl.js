@@ -186,14 +186,22 @@ function renderPlaces(places, catId, c, fit) {
   ul.textContent = '';
   clearPlaceMarkers();
   const now = new Date(typeof hoursNow === 'function' ? hoursNow() : Date.now());    // preview: ?cz_now= (tools/build-preview.mjs)
-  for (const p of places) {
-    const st = placeStatus(p, now);
+  // Darba laiki 4. posms (hours-alt.js): alternatīvām — statuss ierodoties (p.arrSt); „Tikai atvērtās” — slēgtās paslēptas, nezināmās beigās
+  const alt = places.some(p => p.arrSt), sts = places.map(p => p.arrSt || placeStatus(p, now));
+  const ob = typeof czOpenOnlyButton === 'function' ? czOpenOnlyButton() : null;
+  const noF = alt || CZ_OPEN_NOFILTER.has(catId);   // palīdzība, medicīna, stāvvietas, parki — bez filtra (hours-alt.js)
+  if (ob) { ob.hidden = noF; ob.setAttribute('aria-pressed', String(czOpenOnly())); }
+  const filt = !noF && ob && czOpenOnly() && typeof hoursLib === 'function' && hoursLib() ? czOpenFilter(sts, czOpenShowUnknown) : null;
+  const order = filt ? filt.show : places.map((_, i) => i);
+  for (const i of order) {
+    const p = places[i], st = sts[i];
     const li = document.createElement('li');
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'place-item';
     b.innerHTML = placeIconSvg(catId, 34) + '<span class="pl-text"><strong></strong><span class="pl-sub"></span></span><span class="pl-go">Braukt</span>';
     b.querySelector('strong').textContent = p.name;
     b.querySelector('.pl-sub').textContent = placeSub(p, null);
+    if (st && st.eta) { const e = document.createElement('span'); e.className = 'pl-eta'; e.textContent = `Ieradīsies ${st.eta}`; b.querySelector('.pl-text').appendChild(e); }
     if (st) b.querySelector('.pl-text').appendChild(placeStatusEl(st));
     b.addEventListener('click', () => goToPlace(p));
     li.appendChild(b);
@@ -207,9 +215,18 @@ function renderPlaces(places, catId, c, fit) {
     el.addEventListener('click', ev => { ev.stopPropagation(); goToPlace(p); });
     placeMarkers.push(new maplibregl.Marker({ element: el }).setLngLat([p.lng, p.lat]).addTo(map));
   }
+  if (filt) {
+    const li = document.createElement('li');
+    if (filt.unknown) {
+      const m = document.createElement('button'); m.type = 'button'; m.className = 'link-btn pl-more';
+      m.textContent = `+${filt.unknown} bez darba laika — rādīt`;
+      m.addEventListener('click', () => { czOpenShowUnknown = true; renderPlaces(places, catId, c, false); });
+      li.appendChild(m); ul.appendChild(li);
+    } else if (!order.length && places.length) { li.className = 'empty'; li.textContent = 'Šobrīd tuvumā nekas nav atvērts.'; ul.appendChild(li); }
+  }
   if (fit && places.length) {
     state.follow = false;
-    const pts = places.slice(0, 8).map(p => [p.lng, p.lat]).concat([[c.lng, c.lat]]);
+    const pts = order.slice(0, 8).map(i => [places[i].lng, places[i].lat]).concat([[c.lng, c.lat]]);   // tikai redzamās (filtrs)
     const lngs = pts.map(q => q[0]), lats = pts.map(q => q[1]);
     map.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]],
       { padding: czSheetPad($('placesSheet'), { top: 90, left: 40, right: 90 }), maxZoom: 16, pitch: 0, bearing: 0, duration: 800 });   // V4
@@ -217,6 +234,8 @@ function renderPlaces(places, catId, c, fit) {
 }
 async function showPlaces(catId) {
   const cat = PLACE_CATEGORIES.find(c => c.id === catId);
+  if (typeof czOpenShowUnknown !== 'undefined') czOpenShowUnknown = false;
+  if ($('placesOpenOnly') && typeof CZ_OPEN_NOFILTER !== 'undefined') $('placesOpenOnly').hidden = CZ_OPEN_NOFILTER.has(catId);   // arī pirms saraksta
   const seq = ++placeSeq;
   clearPlaceMarkers();
   $('placesTitle').textContent = cat.label;
@@ -295,7 +314,7 @@ function goToPlace(p) {
   // F24: ja nosaukums jau ir kategorija („Elektroauto uzlāde · Elektrum”), to otrreiz nerāda
   // Darba laiki 2. posms: darba laiks līdzi — maršruta kartīte vērtē ierašanās brīdi (hours-dest.js czRouteHours)
   selectDestination({ name: p.name, sub: [p.addr, p.name.startsWith(label) ? '' : label].filter(Boolean).join(', '), lat: p.lat, lng: p.lng, ct: p.ct || null,
-    oh: p.oh ? p.oh : p.det ? '' : undefined, chk: p.chk || '', region: p.region, osm: p.osmType && p.osmId ? p.osmType[0].toUpperCase() + p.osmId : /^(node|way|relation)\d+$/.test(p.id || '') ? p.id[0].toUpperCase() + p.id.replace(/^\D+/, '') : '' });
+    oh: p.oh ? p.oh : p.det ? '' : undefined, chk: p.chk || '', cat: p.cat, region: p.region, osm: p.osmType && p.osmId ? p.osmType[0].toUpperCase() + p.osmId : /^(node|way|relation)\d+$/.test(p.id || '') ? p.id[0].toUpperCase() + p.id.replace(/^\D+/, '') : '' });
 }
 function wirePlaces() {
   const icons = $('placesBtnIcons');
